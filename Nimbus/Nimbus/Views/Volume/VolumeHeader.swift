@@ -9,6 +9,7 @@ struct VolumeHeader: View {
     var badgeType: String? = nil
     let providerName: String
     let quota: StorageQuota?
+    var storageNote: String? = nil
     let status: RemoteStatus
     let isInFinder: Bool
     let onPrimary: () -> Void
@@ -93,7 +94,11 @@ struct VolumeHeader: View {
         // With a limit, the bar below carries the numbers. Without one,
         // this line is the only place usage shows.
         if let quota, quota.fraction == nil, let used = quota.usedText {
-            parts.append("\(used) used")
+            if let note = storageNote {
+                parts.append("\(used) used across \(note)")
+            } else {
+                parts.append("\(used) used")
+            }
         }
         switch status {
         case .authNeeded, .unreachable, .error: parts.append(status.shortText)

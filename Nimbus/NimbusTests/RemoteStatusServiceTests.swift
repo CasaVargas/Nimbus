@@ -192,4 +192,94 @@ struct RemoteStatusServiceTests {
         }
         #expect(client.listCalls.isEmpty)
     }
+
+    // MARK: - Combine root probing
+
+    @Test func probeAllRemotesListsCombineAndCombineRootAliasInsteadOfAbout() async {
+        let client = MockRcloneClient()
+        client.aboutResults["gdrive:"] = .success(AboutResponse(total: 1_000, used: 400, trashed: nil, free: 600))
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+        let remotes = [
+            Remote(name: "gdrive", type: "drive", config: [:]),
+            Remote(name: "clouds", type: "combine", config: ["upstreams": "g=gdrive:"]),
+            Remote(name: "all", type: "alias", config: ["remote": "clouds:"]),
+        ]
+        await service.probeAll(remotes: remotes)
+
+        #expect(service.statuses["gdrive"] == .connected)
+        #expect(service.quotas["gdrive"] == StorageQuota(used: 400, total: 1_000))
+        #expect(service.statuses["clouds"] == .connected)
+        #expect(service.quotas["clouds"] == nil)
+        #expect(service.statuses["all"] == .connected)
+        #expect(service.quotas["all"] == nil)
+        #expect(client.calls == ["gdrive:"])
+        #expect(Set(client.listCalls) == ["clouds:", "all:"])
+
+        // refreshQuota on list-probed remotes makes no call.
+        await service.refreshQuota("clouds")
+        await service.refreshQuota("all")
+        #expect(client.calls == ["gdrive:"])
+
+        // clear forgets listProbed too.
+        service.clear("clouds")
+        #expect(!service.listProbed.contains("clouds"))
+    }
+
+    @Test func failingCombineListingClassifiesNormally() async {
+        let client = MockRcloneClient()
+        client.listResults["clouds:"] = .failure(
+            RcloneError.requestFailed(status: 500, message: "didn't find section in config file")
+        )
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+        let remotes = [
+            Remote(name: "clouds", type: "combine", config: ["upstreams": "g=missing:"]),
+        ]
+        await service.probeAll(remotes: remotes)
+
+        if case .error = service.statuses["clouds"] {} else {
+            Issue.record("expected .error, got \(String(describing: service.statuses["clouds"]))")
+        }
+        #expect(service.quotas["clouds"] == nil)
+        #expect(client.calls.isEmpty)
+        #expect(client.listCalls == ["clouds:"])
+    }
+
+    @Test func updateTopologyRoutesProbeAndRefreshQuotaAndHandlesTypeChanges() async {
+        let client = MockRcloneClient()
+        client.aboutResults["clouds:"] = .success(AboutResponse(total: 1_000, used: 400, trashed: nil, free: 600))
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+
+        // updateTopology before any probeAll routes probe to listing and skips refreshQuota.
+        service.updateTopology(remotes: [
+            Remote(name: "clouds", type: "combine", config: ["upstreams": "g=gdrive:"]),
+            Remote(name: "other", type: "combine", config: ["upstreams": "g=gdrive:"]),
+        ])
+        await service.probe("clouds")
+        await service.refreshQuota("clouds")
+        #expect(service.statuses["clouds"] == .connected)
+        #expect(service.quotas["clouds"] == nil)
+        #expect(client.calls.isEmpty)
+        #expect(client.listCalls == ["clouds:"])
+
+        // Type change combine -> drive, and updateTopology replaces (not appends to) listProbed.
+        service.updateTopology(remotes: [
+            Remote(name: "clouds", type: "drive", config: [:]),
+        ])
+        #expect(service.listProbed.isEmpty)
+        await service.probe("clouds")
+        #expect(service.statuses["clouds"] == .connected)
+        #expect(service.quotas["clouds"] == StorageQuota(used: 400, total: 1_000))
+        #expect(client.calls == ["clouds:"])
+
+        // Type change drive -> combine clears the previously stored quota on the next probe.
+        service.updateTopology(remotes: [
+            Remote(name: "clouds", type: "combine", config: ["upstreams": "g=gdrive:"]),
+        ])
+        #expect(service.listProbed == ["clouds"])
+        await service.probe("clouds")
+        #expect(service.statuses["clouds"] == .connected)
+        #expect(service.quotas["clouds"] == nil)
+        #expect(client.calls == ["clouds:"])
+        #expect(client.listCalls == ["clouds:", "clouds:"])
+    }
 }

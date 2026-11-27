@@ -96,11 +96,11 @@ final class CloudMonitor {
         let task = Task { @MainActor in
             guard let list = await loadRemotes() else { return }
             remotes = list
+            status.updateTopology(remotes: list)
             hasLoaded = true
             lastRefresh = now()
             await afterLoad(list)
-            let names = list.map(\.name)
-            if !names.isEmpty { await status.probeAll(names) }
+            if !list.isEmpty { await status.probeAll(remotes: list) }
         }
         inFlight = task
         await task.value

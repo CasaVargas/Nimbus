@@ -10,6 +10,14 @@ enum RemoteStatus: Equatable, Sendable {
     case unreachable(reason: String)
     case error(reason: String)
 
+    /// True when the last probe failed (auth, unreachable, or error).
+    var isFailure: Bool {
+        switch self {
+        case .unknown, .connected: return false
+        case .authNeeded, .unreachable, .error: return true
+        }
+    }
+
     /// Plain-language status, the same words Home and the menu bar use.
     var shortText: String {
         switch self {

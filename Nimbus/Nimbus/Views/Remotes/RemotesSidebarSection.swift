@@ -20,10 +20,11 @@ struct RemotesSidebarSection: View {
         Section {
             if !monitor.remotes.isEmpty {
                 ForEach(monitor.remotes, id: \.name) { remote in
+                    let status = statusService.statuses[remote.name] ?? .unknown
                     SidebarRemoteRow(
                         remote: remote,
-                        status: statusService.statuses[remote.name] ?? .unknown,
-                        quota: statusService.quotas[remote.name],
+                        status: status,
+                        quota: CloudTopology.displayQuota(of: remote, in: monitor.remotes, quotas: statusService.quotas, status: status),
                         iconType: CloudNaming.resolvedType(of: remote, in: monitor.remotes),
                         onEdit: { editingRemote = remote },
                         onDelete: { deletingRemote = remote },

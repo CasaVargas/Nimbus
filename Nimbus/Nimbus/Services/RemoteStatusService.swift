@@ -18,6 +18,9 @@ final class RemoteStatusService {
     /// When each remote last answered a probe. Persisted so Home can say
     /// "Last connected Friday" for a NAS that is only reachable at home.
     private(set) var lastConnected: [String: Date]
+    /// Remotes probed by listing their root instead of `operations/about`
+    /// (combines and wrappers over a combine root).
+    private(set) var listProbed: Set<String> = []
 
     private let client: RemoteProbeClient
     private let defaults: UserDefaults
@@ -46,11 +49,33 @@ final class RemoteStatusService {
         statuses[name] = .unknown
     }
 
+    /// Record which remotes are combine roots so `probe` and `refreshQuota`
+    /// use a root listing instead of `operations/about`.
+    func updateTopology(remotes: [Remote]) {
+        listProbed = Set(
+            remotes.filter { CloudTopology.isCombineRoot($0, in: remotes) }.map(\.name)
+        )
+    }
+
     /// Probe a single remote. Used by the Reconnect button and from
     /// `probeAll`. Replaces any prior status for `name`.
     func probe(_ name: String) async {
         guard !name.isEmpty else { return }
         statuses[name] = .unknown
+        if listProbed.contains(name) {
+            // Listing the root doesn't need every member's storage call
+            // (unlike `about`, which fails when any member lacks `about` or
+            // is offline). Quota is summed from members in `CloudTopology`.
+            quotas.removeValue(forKey: name)
+            do {
+                _ = try await client.listFiles(fs: "\(name):", remote: "")
+                statuses[name] = .connected
+                recordConnected(name)
+            } catch {
+                statuses[name] = Self.classify(error)
+            }
+            return
+        }
         do {
             let about = try await client.about(fs: "\(name):")
             statuses[name] = .connected
@@ -85,13 +110,19 @@ final class RemoteStatusService {
     /// Refresh only the capacity numbers, leaving the status dot alone. A
     /// failure here is not a connectivity verdict; it just clears the gauge.
     func refreshQuota(_ name: String) async {
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, !listProbed.contains(name) else { return }
         do {
             let about = try await client.about(fs: "\(name):")
             quotas[name] = StorageQuota(about: about)
         } catch {
             quotas.removeValue(forKey: name)
         }
+    }
+
+    /// Update topology from the full remote list, then probe every remote.
+    func probeAll(remotes: [Remote]) async {
+        updateTopology(remotes: remotes)
+        await probeAll(remotes.map(\.name))
     }
 
     /// Probe many remotes in parallel via a TaskGroup. Each entry is
@@ -113,6 +144,7 @@ final class RemoteStatusService {
     func clear(_ name: String) {
         statuses.removeValue(forKey: name)
         quotas.removeValue(forKey: name)
+        listProbed.remove(name)
         if lastConnected.removeValue(forKey: name) != nil {
             defaults.set(lastConnected, forKey: Self.lastConnectedKey)
         }
