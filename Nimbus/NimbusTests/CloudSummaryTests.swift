@@ -499,4 +499,113 @@ struct CloudSummaryTests {
             backups: [j], calendar: cal)
         #expect(dismissed.suggestions.isEmpty)
     }
+
+    // MARK: Topology (combines, unions, wrappers)
+
+    @Test func combineRowSumsMemberQuotasAndSetsStorageNote() {
+        let gdrive = remote("gdrive")
+        let s3 = remote("s3", "s3")
+        let tax = remote("tax", "sharefile")
+        let clouds = Remote(name: "clouds", type: "combine", config: [
+            "upstreams": "tax=tax: gdrive=gdrive: s3=s3:"
+        ])
+        let s = build(
+            [tax, gdrive, s3, clouds],
+            statuses: ["tax": .connected, "gdrive": .connected, "s3": .connected, "clouds": .connected],
+            quotas: [
+                "gdrive": StorageQuota(used: 400, total: 1_000),
+                "s3": StorageQuota(used: 200, total: nil),
+            ]
+        )
+        let row = s.rows[3]
+        #expect(row.quota == StorageQuota(used: 600, total: nil))
+        #expect(row.storageNote == "2 of 3 clouds")
+        #expect(!row.countsTowardTotals)
+        #expect(HomeHeadline.sentence(for: s) == "\(ByteText.format(600)) used across 3 clouds. Everything is ready.")
+    }
+
+    @Test func totalsExcludeCombineCloudAliasAndCryptButIncludeLocalAlias() {
+        let gdrive = remote("gdrive")
+        let s3 = remote("s3", "s3")
+        let clouds = Remote(name: "clouds", type: "combine", config: ["upstreams": "g=gdrive: s=s3:"])
+        let work = Remote(name: "work", type: "alias", config: ["remote": "gdrive:Work"])
+        let vault = Remote(name: "vault", type: "crypt", config: ["remote": "gdrive:Vault"])
+        let desk = Remote(name: "desk", type: "alias", config: ["remote": "/Users/me/Desktop"])
+        let s = build(
+            [gdrive, s3, clouds, work, vault, desk],
+            statuses: ["gdrive": .connected, "s3": .connected, "clouds": .connected,
+                       "work": .connected, "vault": .connected, "desk": .connected],
+            quotas: [
+                "gdrive": StorageQuota(used: 500, total: 1_000),
+                "s3": StorageQuota(used: 300, total: nil),
+                "work": StorageQuota(used: 500, total: 1_000),
+                "vault": StorageQuota(used: 500, total: 1_000),
+                "desk": StorageQuota(used: 200, total: 500),
+            ]
+        )
+        // Only gdrive (500/1000), s3 (300/nil), desk (200/500) count toward totals.
+        #expect(s.usedBytes == 1_000)
+        #expect(s.freeBytes == 800)
+        #expect(s.capacityBytes == 1_800)
+        #expect(HomeHeadline.sentence(for: s) == "\(ByteText.format(1_000)) used across 3 clouds. Everything is ready.")
+    }
+
+    @Test func nearlyFullSuggestionSkipsCombineWhoseMembersAreFull() {
+        let a = remote("A")
+        let b = remote("B")
+        let clouds = Remote(name: "clouds", type: "combine", config: ["upstreams": "a=A: b=B:"])
+        let s = build(
+            [a, b, clouds],
+            statuses: ["A": .connected, "B": .connected, "clouds": .connected],
+            quotas: [
+                "A": StorageQuota(used: 95, total: 100),
+                "B": StorageQuota(used: 95, total: 100),
+            ]
+        )
+        #expect(s.rows[2].quota == StorageQuota(used: 190, total: 200))
+        #expect(s.suggestions.map(\.id) == ["full:A", "full:B"])
+    }
+
+    @Test func homeHeadlinePayAsYouGoCountExcludesCombine() {
+        let s3 = remote("s3", "s3")
+        let b2 = remote("b2", "b2")
+        let clouds = Remote(name: "clouds", type: "combine", config: ["upstreams": "s=s3: b=b2:"])
+        let s = build(
+            [s3, b2, clouds],
+            statuses: ["s3": .connected, "b2": .connected, "clouds": .connected],
+            quotas: [
+                "s3": StorageQuota(used: 400, total: nil),
+                "b2": StorageQuota(used: 300, total: nil),
+            ]
+        )
+        #expect(s.freeBytes == nil)
+        #expect(s.usedBytes == 700)
+        #expect(HomeHeadline.sentence(for: s) == "Across 2 clouds. Everything is ready.")
+    }
+
+    @Test func nearlyFullSuggestionSkipsAliasAndCryptOverFullCloud() {
+        let gdrive = remote("gdrive")
+        let work = Remote(name: "work", type: "alias", config: ["remote": "gdrive:Work"])
+        let vault = Remote(name: "vault", type: "crypt", config: ["remote": "gdrive:Vault"])
+        let full = StorageQuota(used: 95, total: 100)
+        let s = build(
+            [gdrive, work, vault],
+            statuses: ["gdrive": .connected, "work": .connected, "vault": .connected],
+            quotas: ["gdrive": full, "work": full, "vault": full]
+        )
+        #expect(s.suggestions.map(\.id) == ["full:gdrive"])
+    }
+
+    @Test func failingCombineRowHasNoQuotaOrStorageNote() {
+        let gdrive = remote("gdrive")
+        let clouds = Remote(name: "clouds", type: "combine", config: ["upstreams": "g=gdrive: f=missing:"])
+        let s = build(
+            [gdrive, clouds],
+            statuses: ["gdrive": .connected, "clouds": .error(reason: "didn't find section in config file")],
+            quotas: ["gdrive": StorageQuota(used: 400, total: 1_000)]
+        )
+        #expect(s.rows[1].health == .failing)
+        #expect(s.rows[1].quota == nil)
+        #expect(s.rows[1].storageNote == nil)
+    }
 }

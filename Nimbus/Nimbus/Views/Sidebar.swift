@@ -128,9 +128,11 @@ struct SidebarStorageFooter: View {
     @Environment(\.cloudColors) private var cloudColors
 
     var body: some View {
-        let quotas = monitor.remotes.compactMap { remote in
-            statusService.quotas[remote.name].map { (name: remote.name, quota: $0) }
-        }
+        let quotas = monitor.remotes
+            .filter { CloudTopology.countsTowardTotals($0, in: monitor.remotes) }
+            .compactMap { remote in
+                statusService.quotas[remote.name].map { (name: remote.name, quota: $0) }
+            }
         SidebarStorageSummary(
             totals: StorageTotals(quotas: quotas.map(\.quota)),
             clouds: quotas.map { (name: $0.name, quota: $0.quota, color: cloudColors[$0.name]) }

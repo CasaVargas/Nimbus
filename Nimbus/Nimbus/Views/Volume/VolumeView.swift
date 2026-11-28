@@ -51,13 +51,19 @@ struct VolumeView: View {
     }
 
     var body: some View {
+        let status = statusService.statuses[remote.name] ?? .unknown
+        let combined = CloudTopology.combinedQuota(of: remote, in: allRemotes, quotas: statusService.quotas, status: status)
+        let quota = CloudTopology.multiTypes.contains(remote.type)
+            ? combined?.quota
+            : statusService.quotas[remote.name]
         VolumePaneLayout {
             VolumeHeader(
                 remote: remote,
                 badgeType: resolvedType,
                 providerName: CloudNaming.providerName(forType: resolvedType, directory: providers),
-                quota: statusService.quotas[remote.name],
-                status: statusService.statuses[remote.name] ?? .unknown,
+                quota: quota,
+                storageNote: combined?.cloudsText,
+                status: status,
                 isInFinder: isInFinder,
                 onPrimary: { Task { await primaryAction() } },
                 onSync: { onSync(remote.name, "") },
@@ -95,6 +101,9 @@ struct VolumeView: View {
                 model.path = browseTarget?.remote == remote.name ? (browseTarget?.path ?? "") : ""
                 browserModel = model
             }
+            // Combines and unions sum their members' quotas; their own `about`
+            // is never displayed.
+            guard !CloudTopology.multiTypes.contains(remote.type) else { return }
             if statusService.quotas[remote.name] == nil {
                 await statusService.refreshQuota(remote.name)
             }

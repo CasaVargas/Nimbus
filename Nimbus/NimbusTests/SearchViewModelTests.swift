@@ -141,6 +141,26 @@ struct SearchViewModelTests {
         #expect(SearchViewModel.searchableRemotes(remotes).map(\.name) == ["gdrive", "Home"])
     }
 
+    @Test func skipsCombinesAndUnionsOverConfiguredCloudsButKeepsLocalAndCrypt() {
+        let remotes = [
+            remote("gdrive"),
+            remote("s3", type: "s3"),
+            remote("clouds", type: "combine", config: ["upstreams": "g=gdrive: s=s3:bucket"]),
+            remote("mixed", type: "combine", config: ["upstreams": "g=gdrive: d=/Users/me/Docs"]),
+            remote("merged", type: "union", config: ["upstreams": "gdrive: s3:bucket:ro"]),
+            remote("vault", type: "crypt", config: ["remote": "gdrive:Vault"]),
+        ]
+        #expect(SearchViewModel.searchableRemotes(remotes).map(\.name) == ["gdrive", "s3", "mixed", "vault"])
+    }
+
+    @Test func keepsCombineWithInlineOptionUpstreamSearchable() {
+        let remotes = [
+            remote("gdrive"),
+            remote("shared", type: "combine", config: ["upstreams": "shared=gdrive,shared_with_me:"]),
+        ]
+        #expect(SearchViewModel.searchableRemotes(remotes).map(\.name) == ["gdrive", "shared"])
+    }
+
     @Test func capsResultsAndKeepsTheTotal() async {
         let many = (0..<(SearchViewModel.resultCap + 25)).map { item("report-\($0)") }
         let client = ScriptedSearchClient(["a:": .init(result: .success(many))])

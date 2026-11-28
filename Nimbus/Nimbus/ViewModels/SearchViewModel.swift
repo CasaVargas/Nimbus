@@ -78,13 +78,27 @@ final class SearchViewModel {
         normalized(raw).count >= minimumQueryLength
     }
 
-    /// The clouds worth searching: every remote except an alias that points
-    /// into another configured remote, whose files that remote already lists.
+    /// The clouds worth searching: every remote except an alias pointing into
+    /// another configured remote, or a combine/union whose upstreams are all
+    /// configured remotes shown as-is, since those remotes are already searched
+    /// directly. Crypt remotes stay searchable so plaintext file names can match.
     static func searchableRemotes(_ remotes: [Remote]) -> [Remote] {
         let names = Set(remotes.map(\.name))
         return remotes.filter { remote in
-            guard remote.type == "alias", let target = remote.config["remote"] else { return true }
-            return !names.contains(CloudSummaryBuilder.cloudName(of: target))
+            if remote.type == "alias", let target = remote.config["remote"] {
+                return !names.contains(CloudSummaryBuilder.cloudName(of: target))
+            }
+            if CloudTopology.multiTypes.contains(remote.type) {
+                let targets = CloudTopology.upstreamTargets(of: remote)
+                if !targets.isEmpty,
+                   targets.allSatisfy({ target in
+                       guard let name = CloudTopology.plainRemoteName(ofTarget: target) else { return false }
+                       return names.contains(name)
+                   }) {
+                    return false
+                }
+            }
+            return true
         }
     }
 

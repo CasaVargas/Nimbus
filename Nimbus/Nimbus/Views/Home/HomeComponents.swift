@@ -59,7 +59,8 @@ struct HomeHero: View {
     @Environment(\.stratosphere) private var palette
     @Environment(\.cloudColors) private var cloudColors
 
-    private var totals: StorageTotals { StorageTotals(quotas: summary.rows.compactMap(\.quota)) }
+    private var storageRows: [CloudSummary.Row] { summary.rows.filter(\.countsTowardTotals) }
+    private var totals: StorageTotals { StorageTotals(quotas: storageRows.compactMap(\.quota)) }
 
     var body: some View {
         Group {
@@ -111,7 +112,7 @@ struct HomeHero: View {
 
     private var ring: some View {
         StorageRing(
-            segments: summary.rows.compactMap { row -> StorageRingSegment? in
+            segments: storageRows.compactMap { row -> StorageRingSegment? in
                 guard let quota = row.quota else { return nil }
                 return StorageRingSegment(id: row.id, fraction: totals.share(of: quota),
                                           color: row.color(in: cloudColors))
@@ -148,7 +149,7 @@ struct HomeHero: View {
 
     private var legend: some View {
         VStack(alignment: .leading, spacing: 9) {
-            ForEach(summary.rows) { row in
+            ForEach(storageRows) { row in
                 legendRow(
                     swatch: row.quota?.used == nil ? palette.track.color : row.color(in: cloudColors).start.color,
                     name: row.name,
@@ -307,7 +308,16 @@ struct HomeCloudCard: View {
     private var usageText: String? {
         guard let quota = row.quota, let used = quota.usedText else { return nil }
         if let total = quota.totalText { return "\(used) of \(total)" }
+        if row.storageNote != nil { return "\(used) used" }
         return "\(used), billed by use"
+    }
+
+    /// Full usage sentence for hover tooltips and VoiceOver when a combine or
+    /// union without a total uses the short form on the card to fit one line.
+    private var usageFullText: String? {
+        guard let quota = row.quota, quota.totalText == nil,
+              let used = quota.usedText, let note = row.storageNote else { return nil }
+        return "\(used) used across \(note)"
     }
 
     var body: some View {
@@ -349,6 +359,7 @@ struct HomeCloudCard: View {
                     .monospacedDigit()
                     .foregroundStyle(palette.textSecondary.color)
                     .lineLimit(1)
+                    .help(Text(verbatim: usageFullText ?? ""))
             }
         }
         .padding(14)
@@ -367,7 +378,7 @@ struct HomeCloudCard: View {
         .contentShape(RoundedRectangle(cornerRadius: S.Radius.card, style: .continuous))
         .opacity(row.health == .unreachable ? 0.75 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(row.name), \(row.providerName), \(statusLine)\(row.isInFinder ? ", in Finder" : ""), \(usageText ?? "")"))
+        .accessibilityLabel(Text(verbatim: "\(row.name), \(row.providerName), \(statusLine)\(row.isInFinder ? ", in Finder" : ""), \(usageFullText ?? usageText ?? "")"))
         .accessibilityAddTraits(.isButton)
     }
 }

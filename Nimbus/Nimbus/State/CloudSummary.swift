@@ -26,6 +26,11 @@ struct CloudSummary: Equatable {
         let errorDetail: String?
         /// A Google Drive cloud signed in through rclone's shared client ID.
         var usesSharedGoogleID = false
+        /// False for combines, unions and wrappers whose storage is already
+        /// counted under their underlying clouds.
+        var countsTowardTotals = true
+        /// For a combine/union, how many member clouds its quota sums ("3 of 4 clouds").
+        var storageNote: String? = nil
 
         var name: String { id }
     }
@@ -125,9 +130,16 @@ enum CloudSummaryBuilder {
     ) -> CloudSummary {
         let rows = remotes.enumerated().map { index, remote in
             let type = resolveType(remote)
+            let status = statuses[remote.name] ?? .unknown
+            let combined = CloudTopology.combinedQuota(of: remote, in: remotes, quotas: quotas, status: status)
+            let quota = CloudTopology.multiTypes.contains(remote.type)
+                ? combined?.quota
+                : quotas[remote.name]
             return row(for: remote, type: type, index: index,
-                status: statuses[remote.name] ?? .unknown,
-                quota: quotas[remote.name],
+                status: status,
+                quota: quota,
+                countsTowardTotals: CloudTopology.countsTowardTotals(remote, in: remotes),
+                storageNote: combined?.cloudsText,
                 transfers: activeTransfers.filter { $0.involves(remote: remote.name) },
                 isInFinder: isInFinder(remote.name),
                 providerName: providerName(type),
@@ -152,7 +164,7 @@ enum CloudSummaryBuilder {
             }
         }
 
-        let totals = StorageTotals(quotas: rows.compactMap(\.quota))
+        let totals = StorageTotals(quotas: rows.filter(\.countsTowardTotals).compactMap(\.quota))
 
         return CloudSummary(
             rows: rows,
@@ -171,6 +183,7 @@ enum CloudSummaryBuilder {
 
     private static func row(
         for remote: Remote, type: String, index: Int, status: RemoteStatus, quota: StorageQuota?,
+        countsTowardTotals: Bool, storageNote: String?,
         transfers: [Transfer], isInFinder: Bool, providerName: String, lastConnected: Date?
     ) -> CloudSummary.Row {
         let health: CloudSummary.Health
@@ -218,7 +231,9 @@ enum CloudSummaryBuilder {
             tint: CloudTint.slot(forIndex: index),
             lastConnected: lastConnected,
             errorDetail: detail,
-            usesSharedGoogleID: SharedGoogleClientID.isUsed(by: remote)
+            usesSharedGoogleID: SharedGoogleClientID.isUsed(by: remote),
+            countsTowardTotals: countsTowardTotals,
+            storageNote: storageNote
         )
     }
 
@@ -296,7 +311,7 @@ enum CloudSummaryBuilder {
         for row in rows where row.usesSharedGoogleID && row.health != .needsSignIn {
             result.append(.sharedGoogleID(row))
         }
-        for row in rows where (row.quota?.fraction ?? 0) >= nearlyFullThreshold {
+        for row in rows where row.countsTowardTotals && (row.quota?.fraction ?? 0) >= nearlyFullThreshold {
             result.append(.nearlyFull(row))
         }
         for row in rows where row.health == .ready && !row.isInFinder {
@@ -547,16 +562,16 @@ enum HomeHeadline {
     static func title(for summary: CloudSummary) -> String {
         if let free = summary.freeBytes { return "\(ByteText.format(free)) free" }
         if summary.usedBytes > 0 { return "\(ByteText.format(summary.usedBytes)) used" }
-        return cloudCount(summary)
+        return cloudCount(summary.rows.count)
     }
 
     /// What's used and where, then the same status line the menu bar shows.
     static func sentence(for summary: CloudSummary) -> String {
         var parts: [String] = []
         if summary.freeBytes != nil {
-            parts.append("\(ByteText.format(summary.usedBytes)) used across \(cloudCount(summary)).")
+            parts.append("\(ByteText.format(summary.usedBytes)) used across \(storageCloudCount(summary)).")
         } else if summary.usedBytes > 0 {
-            parts.append("Across \(cloudCount(summary)).")
+            parts.append("Across \(storageCloudCount(summary)).")
         }
         let status = CompanionHeadline.title(for: summary.overall)
         let ended = status.last.map { ".…!?".contains($0) } ?? false
@@ -564,8 +579,13 @@ enum HomeHeadline {
         return parts.joined(separator: " ")
     }
 
-    private static func cloudCount(_ summary: CloudSummary) -> String {
-        summary.rows.count == 1 ? "1 cloud" : "\(summary.rows.count) clouds"
+    private static func storageCloudCount(_ summary: CloudSummary) -> String {
+        let counted = summary.rows.filter(\.countsTowardTotals).count
+        return cloudCount(counted > 0 ? counted : summary.rows.count)
+    }
+
+    private static func cloudCount(_ count: Int) -> String {
+        count == 1 ? "1 cloud" : "\(count) clouds"
     }
 }
 
