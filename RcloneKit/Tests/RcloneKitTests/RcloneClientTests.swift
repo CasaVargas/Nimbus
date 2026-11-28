@@ -13,6 +13,7 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) private static var storedRequestURLs: [String: URL] = [:]
     nonisolated(unsafe) private static var responseQueues: [String: [(Data, Int)]] = [:]
     nonisolated(unsafe) private static var storedRequestBodies: [String: Data] = [:]
+    nonisolated(unsafe) private static var storedRequestTimeouts: [String: TimeInterval] = [:]
 
     /// Last request URL seen per endpoint path, so tests can assert on
     /// query parameters (rclone reads uploadfile's fs/remote from the
@@ -27,6 +28,9 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
     /// Last request body seen per endpoint path. URLProtocol nils out
     /// `request.httpBody` for POSTs, so this is read from `httpBodyStream`.
     static var lastRequestBodies: [String: Data] { lock.withLock { storedRequestBodies } }
+
+    /// Last request `timeoutInterval` seen per endpoint path.
+    static var lastRequestTimeouts: [String: TimeInterval] { lock.withLock { storedRequestTimeouts } }
 
     /// Adds to the endpoint's FIFO queue, which is checked before
     /// `register`ed replies. Lets one test script a *sequence* of replies
@@ -48,6 +52,7 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         lock.withLock {
             responseQueues[endpoint] = nil
             storedRequestBodies[endpoint] = nil
+            storedRequestTimeouts[endpoint] = nil
         }
     }
 
@@ -84,6 +89,7 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         let reply: (Data, Int)? = Self.lock.withLock {
             Self.storedRequestURLs[path] = url
             if let body { Self.storedRequestBodies[path] = body }
+            Self.storedRequestTimeouts[path] = request.timeoutInterval
             if var queue = Self.responseQueues[path], !queue.isEmpty {
                 let head = queue.removeFirst()
                 Self.responseQueues[path] = queue
