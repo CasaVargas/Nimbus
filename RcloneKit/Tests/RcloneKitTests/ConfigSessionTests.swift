@@ -166,4 +166,30 @@ struct ConfigSessionTests {
         #expect(opt["state"] as? String == "*oauth-islocal,teamdrive,oauth,")
         #expect(opt["result"] as? String == "true")
     }
+
+    // #198: answering config_is_local blocks the request until the browser
+    // callback, and rclone closes its 127.0.0.1:53682 listener the moment
+    // the client drops the connection. The session's 30s idle timeout must
+    // not apply to config walk calls, or any sign-in slower than 30s fails
+    // with ERR_CONNECTION_REFUSED in the browser.
+    @Test func oauthSignInCallsOutliveTheIdleTimeout() async throws {
+        MockURLProtocol.reset(endpoint: "config/create")
+        MockURLProtocol.reset(endpoint: "config/update")
+        MockURLProtocol.enqueue(endpoint: "config/create", json: machineJSON(state: "", option: nil))
+        MockURLProtocol.enqueue(endpoint: "config/update", json: machineJSON(state: "", option: nil))
+        let client = makeTestClient()
+
+        _ = try await client.continueConfig(
+            name: "gd", type: "drive", state: "*oauth-islocal,teamdrive,oauth,",
+            result: "true", askAll: false
+        )
+        _ = try await client.continueUpdate(
+            name: "gd", state: "*oauth-islocal,teamdrive,oauth,", result: "true"
+        )
+
+        let create = try #require(MockURLProtocol.lastRequestTimeouts["config/create"])
+        let update = try #require(MockURLProtocol.lastRequestTimeouts["config/update"])
+        #expect(create >= 900)
+        #expect(update >= 900)
+    }
 }

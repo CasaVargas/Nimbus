@@ -136,6 +136,14 @@ extension RcloneClient {
         ])
     }
 
+    /// Per-request timeout for every walk call. Answering `config_is_local`
+    /// with "true" blocks the request, sending no bytes, until the browser
+    /// callback arrives, and rclone closes its 127.0.0.1:53682 listener as
+    /// soon as the client drops the connection (#198, verified on 1.76). The
+    /// session's 30s idle timeout would cut off any sign-in slower than that;
+    /// this matches the session's 900s resource ceiling instead.
+    static let configWalkTimeout: TimeInterval = 900
+
     private func configCall(
         method: String = "config/create",
         name: String,
@@ -149,7 +157,9 @@ extension RcloneClient {
             "opt": opt,
         ]
         if let type { params["type"] = type }
-        let response: ConfigMachineResponse = try await call(method, params: params)
+        let response: ConfigMachineResponse = try await call(
+            method, params: params, timeout: Self.configWalkTimeout
+        )
 
         // rclone reports config failures in the body of a 200, not the
         // status code. Checking only the status reports success on failure.
