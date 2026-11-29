@@ -9,47 +9,6 @@ enum CloudTopology {
     /// Backends built from several upstreams, listed in `upstreams`.
     static let multiTypes: Set<String> = ["combine", "union"]
 
-    /// rclone's `fs.SpaceSepList` format: space-separated tokens; a token
-    /// containing spaces or `"` is wrapped in `"` with inner `"` doubled.
-    static func parseSpaceSepList(_ text: String) -> [String] {
-        var tokens: [String] = []
-        var index = text.startIndex
-        let end = text.endIndex
-        while index < end {
-            while index < end, text[index].isWhitespace {
-                index = text.index(after: index)
-            }
-            guard index < end else { break }
-            var token = ""
-            if text[index] == "\"" {
-                index = text.index(after: index)
-                while index < end {
-                    let ch = text[index]
-                    index = text.index(after: index)
-                    if ch == "\"" {
-                        if index < end, text[index] == "\"" {
-                            token.append("\"")
-                            index = text.index(after: index)
-                        } else {
-                            break
-                        }
-                    } else {
-                        token.append(ch)
-                    }
-                }
-            } else {
-                while index < end, !text[index].isWhitespace {
-                    token.append(text[index])
-                    index = text.index(after: index)
-                }
-            }
-            if !token.isEmpty {
-                tokens.append(token)
-            }
-        }
-        return tokens
-    }
-
     /// The upstream targets of a combine (`dir=target` -> `target`, split on
     /// the first `=`) or union (`target`, possibly with a `:ro`/`:nc`/`:writeback`
     /// suffix, kept as is). Empty for other types or a missing/empty `upstreams`.
@@ -58,48 +17,18 @@ enum CloudTopology {
               let raw = remote.config["upstreams"], !raw.isEmpty else {
             return []
         }
-        let tokens = parseSpaceSepList(raw)
         if remote.type == "combine" {
-            return tokens.compactMap { token in
-                guard let eq = token.firstIndex(of: "=") else { return nil }
-                let target = String(token[token.index(after: eq)...])
-                return target.isEmpty ? nil : target
-            }
+            return CombineUpstreams.parse(raw).map(\.target)
         }
-        return tokens
+        return CombineUpstreams.splitSpaceSepList(raw)
     }
 
-    /// The configured-remote name a target points into: `"gdrive:"`,
-    /// `"gdrive:Docs"`, `"My Drive:a b"`, `"s3,profile=a/b:bucket"` ->
-    /// the part before the first `:` (with inline `,opt` stripped).
-    /// Nil for a local path (starts with `/` or `~`, has no `:`, contains `/`
-    /// or `\` in the name, or is a Windows drive path like `C:\...` / `C:/...`)
-    /// and for an on-the-fly backend (starts with `:`).
-    static func remoteName(ofTarget target: String) -> String? {
-        guard !target.hasPrefix("/"), !target.hasPrefix("~"),
-              let colon = target.firstIndex(of: ":") else {
-            return nil
-        }
-        let head = target[..<colon]
-        guard !head.isEmpty else { return nil }
-        let name = head.split(separator: ",", maxSplits: 1, omittingEmptySubsequences: false).first ?? head
-        guard !name.isEmpty, !name.contains("/"), !name.contains("\\") else { return nil }
-        // A single ASCII letter followed by `:\` or `:/` is a Windows drive path;
-        // a one-letter remote (`a:`, `a:sub`) stays a remote.
-        if head.count == 1, let ch = head.first, ch.isASCII, ch.isLetter {
-            let afterColon = target.index(after: colon)
-            if afterColon < target.endIndex, target[afterColon] == "\\" || target[afterColon] == "/" {
-                return nil
-            }
-        }
-        return String(name)
-    }
-
-    /// The configured remote a target shows as-is: like `remoteName(ofTarget:)`,
-    /// but nil when the target has inline options (`gdrive,shared_with_me:`),
-    /// since those can expose files that searching `gdrive:` won't find.
+    /// The configured remote a target shows as-is: like
+    /// `CombineUpstreams.remoteName(ofTarget:)`, but nil when the target has
+    /// inline options (`gdrive,shared_with_me:`), since those can expose files
+    /// that searching `gdrive:` won't find.
     static func plainRemoteName(ofTarget target: String) -> String? {
-        guard let name = remoteName(ofTarget: target),
+        guard let name = CombineUpstreams.remoteName(ofTarget: target),
               let colon = target.firstIndex(of: ":"),
               !target[..<colon].contains(",") else {
             return nil
@@ -117,7 +46,7 @@ enum CloudTopology {
             if current.type == "combine" { return true }
             guard wrapperTypes.contains(current.type),
                   let target = current.config["remote"],
-                  let nextName = remoteName(ofTarget: target),
+                  let nextName = CombineUpstreams.remoteName(ofTarget: target),
                   hasEmptyPath(target),
                   let next = byName[nextName] else {
                 return false
@@ -167,7 +96,7 @@ enum CloudTopology {
 
             if multiTypes.contains(current.type) {
                 for target in upstreamTargets(of: current) {
-                    guard let targetName = remoteName(ofTarget: target),
+                    guard let targetName = CombineUpstreams.remoteName(ofTarget: target),
                           let next = byName[targetName] else {
                         hasOtherStorage = true
                         continue
@@ -179,7 +108,7 @@ enum CloudTopology {
                     hasOtherStorage = true
                     return
                 }
-                if let targetName = remoteName(ofTarget: target) {
+                if let targetName = CombineUpstreams.remoteName(ofTarget: target) {
                     if let next = byName[targetName] {
                         walk(next)
                     } else {

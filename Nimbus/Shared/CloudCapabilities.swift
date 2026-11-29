@@ -11,21 +11,28 @@ final class CloudCapabilities: @unchecked Sendable {
     struct Entry: Codable, Equatable, Sendable {
         var shareLinks: Bool
         var fixedTopLevel: Bool
+        /// For a `combine` remote: top-level folder -> configured remote name
+        /// its upstream points into. Folders targeting a local path or
+        /// on-the-fly backend are omitted; nil on non-combines.
+        var memberRemotes: [String: String]?
 
-        init(shareLinks: Bool, fixedTopLevel: Bool = false) {
+        init(shareLinks: Bool, fixedTopLevel: Bool = false, memberRemotes: [String: String]? = nil) {
             self.shareLinks = shareLinks
             self.fixedTopLevel = fixedTopLevel
+            self.memberRemotes = memberRemotes
         }
 
         enum CodingKeys: String, CodingKey {
             case shareLinks
             case fixedTopLevel
+            case memberRemotes
         }
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             shareLinks = try container.decode(Bool.self, forKey: .shareLinks)
             fixedTopLevel = try container.decodeIfPresent(Bool.self, forKey: .fixedTopLevel) ?? false
+            memberRemotes = try container.decodeIfPresent([String: String].self, forKey: .memberRemotes)
         }
     }
 
@@ -61,6 +68,32 @@ final class CloudCapabilities: @unchecked Sendable {
 
     func canShare(cloud: String) -> Bool {
         entries()[cloud]?.shareLinks ?? false
+    }
+
+    /// Whether Finder should offer Copy Share Link for the item at `path`
+    /// (from the remote root). On a combine, the member's capability decides
+    /// and a top-level folder never shares; elsewhere it's the cloud's own.
+    func canShare(cloud: String, path: String) -> Bool {
+        Self.canShare(cloud: cloud, path: path, entries: entries())
+    }
+
+    /// True when `cloud`'s share links are decided per member (a combine).
+    func routesSharingThroughMembers(cloud: String) -> Bool {
+        entries()[cloud]?.memberRemotes != nil
+    }
+
+    /// Pure decision backing `canShare(cloud:path:)`. Resolves one combine hop
+    /// only (nested combines are out of scope and do not get per-member links).
+    static func canShare(cloud: String, path: String, entries: [String: Entry]) -> Bool {
+        guard let entry = entries[cloud] else { return false }
+        guard let members = entry.memberRemotes else { return entry.shareLinks }
+        guard let slash = path.firstIndex(of: "/") else { return false }
+        let folder = String(path[..<slash])
+        let rest = path[path.index(after: slash)...]
+        guard !folder.isEmpty, !rest.isEmpty, let memberRemote = members[folder] else {
+            return false
+        }
+        return entries[memberRemote]?.shareLinks ?? false
     }
 
     func hasFixedTopLevel(cloud: String) -> Bool {

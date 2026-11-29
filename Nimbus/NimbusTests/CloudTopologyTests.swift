@@ -9,30 +9,6 @@ struct CloudTopologyTests {
         Remote(name: name, type: type, config: config)
     }
 
-    // MARK: - parseSpaceSepList
-
-    @Test func parseSpaceSepListHandlesRealConfigsAndQuoting() {
-        #expect(
-            CloudTopology.parseSpaceSepList("tax=tax: gdrive=gdrive: nimbus-mg=nimbus-mg: files=files:")
-                == ["tax=tax:", "gdrive=gdrive:", "nimbus-mg=nimbus-mg:", "files=files:"]
-        )
-        #expect(
-            CloudTopology.parseSpaceSepList("\"My Drive=My Drive:\" alpha=alpha:")
-                == ["My Drive=My Drive:", "alpha=alpha:"]
-        )
-        #expect(
-            CloudTopology.parseSpaceSepList("\"weird=alpha:o'reilly, \"\"co\"\"\"")
-                == ["weird=alpha:o'reilly, \"co\""]
-        )
-        #expect(CloudTopology.parseSpaceSepList("") == [])
-        #expect(CloudTopology.parseSpaceSepList("   a=a:   b=b:  ") == ["a=a:", "b=b:"])
-        // Unclosed quote keeps the rest as one token without crashing.
-        #expect(
-            CloudTopology.parseSpaceSepList("a=a: \"My Drive=My Drive:Docs")
-                == ["a=a:", "My Drive=My Drive:Docs"]
-        )
-    }
-
     // MARK: - upstreamTargets
 
     @Test func upstreamTargetsExtractsCombineAndUnionUpstreams() {
@@ -48,27 +24,6 @@ struct CloudTopologyTests {
 
         #expect(CloudTopology.upstreamTargets(of: remote("gdrive", type: "drive")).isEmpty)
         #expect(CloudTopology.upstreamTargets(of: remote("empty", type: "combine")).isEmpty)
-    }
-
-    // MARK: - remoteName(ofTarget:)
-
-    @Test func remoteNameParsesTargetsAndRejectsLocalAndOnTheFly() {
-        #expect(CloudTopology.remoteName(ofTarget: "gdrive:") == "gdrive")
-        #expect(CloudTopology.remoteName(ofTarget: "gdrive:Docs") == "gdrive")
-        #expect(CloudTopology.remoteName(ofTarget: "My Drive:a b") == "My Drive")
-        #expect(CloudTopology.remoteName(ofTarget: "gdrive,shared_with_me:Docs") == "gdrive")
-        #expect(CloudTopology.remoteName(ofTarget: "s3,profile=a/b:bucket") == "s3")
-        #expect(CloudTopology.remoteName(ofTarget: "a:") == "a")
-        #expect(CloudTopology.remoteName(ofTarget: "a:sub") == "a")
-        #expect(CloudTopology.remoteName(ofTarget: "/Users/me/x") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "~/x") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: ":memory:") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "nocolon") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "a/b:x") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "backups/daily:ro") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "C:\\Users\\me") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "C:/Users/me") == nil)
-        #expect(CloudTopology.remoteName(ofTarget: "backups\\daily:ro") == nil)
     }
 
     @Test func plainRemoteNameRejectsInlineOptions() {

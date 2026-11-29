@@ -63,7 +63,32 @@ final class CloudSearchEnumerator: NSObject, NSFileProviderSearchEnumerator, @un
         let logger = logger
         let task = Task {
             do {
-                let files = try await rclone.search(fs: "\(remoteName):", query: query)
+                let upstreams: [CombineUpstream]?
+                do {
+                    upstreams = try await rclone.combineUpstreams(fs: "\(remoteName):")
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    upstreams = nil
+                }
+                try Task.checkCancellation()
+
+                let files: [FileItem]
+                if let upstreams, !upstreams.isEmpty {
+                    files = try await CombineUpstreams.search(
+                        upstreams: upstreams,
+                        query: query,
+                        remoteName: remoteName,
+                        search: { try await rclone.search(fs: $0, query: $1) },
+                        onMemberFailure: { upstream, error in
+                            logger.error("search \(remoteName, privacy: .public)/\(upstream.folder, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                        }
+                    )
+                } else {
+                    files = try await rclone.search(fs: "\(remoteName):", query: query)
+                }
+                try Task.checkCancellation()
+
                 let results = files.prefix(cap).map { file in
                     FileProviderItem(from: file, parentIdentifier: Self.parent(of: file.path, remoteName: remoteName), remoteName: remoteName)
                 }

@@ -52,5 +52,53 @@ struct CloudCapabilitiesTests {
         let store = CloudCapabilities(url: url)
         #expect(store.canShare(cloud: "gdrive"))
         #expect(!store.hasFixedTopLevel(cloud: "gdrive"))
+        #expect(!store.routesSharingThroughMembers(cloud: "gdrive"))
+    }
+
+    @Test func memberRemotesRoundTripsAndRoutesPerMemberSharing() throws {
+        let store = CloudCapabilities(url: url)
+        try store.replace(with: [
+            "clouds": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: [
+                "gdrive": "gdrive",
+                "tax": "tax",
+                "gone": "missing",
+                "nested": "inner",
+            ]),
+            "inner": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: ["g": "gdrive"]),
+            "gdrive": .init(shareLinks: true),
+            "tax": .init(shareLinks: false),
+        ])
+        let reloaded = CloudCapabilities(url: url)
+        #expect(reloaded.routesSharingThroughMembers(cloud: "clouds"))
+        #expect(!reloaded.routesSharingThroughMembers(cloud: "gdrive"))
+        #expect(reloaded.canShare(cloud: "clouds", path: "gdrive/doc.pdf"))
+        #expect(!reloaded.canShare(cloud: "clouds", path: "gdrive"))
+        #expect(!reloaded.canShare(cloud: "clouds", path: "tax/return.pdf"))
+        #expect(!reloaded.canShare(cloud: "clouds", path: "local/notes.txt"))
+        #expect(!reloaded.canShare(cloud: "clouds", path: "gone/file.txt"))
+        #expect(!reloaded.canShare(cloud: "clouds", path: "nested/g/file.txt"))
+        #expect(reloaded.canShare(cloud: "gdrive", path: "anything.pdf"))
+    }
+
+    @Test func pureCanShareDecidesOrdinaryAndCombinePaths() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": .init(shareLinks: true),
+            "tax": .init(shareLinks: false),
+            "clouds": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: [
+                "gdrive": "gdrive",
+                "tax": "tax",
+                "deleted": "ghost",
+            ]),
+        ]
+        #expect(CloudCapabilities.canShare(cloud: "gdrive", path: "a/b.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "tax", path: "a/b.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "gdrive", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "gdrive/", entries: entries))
+        #expect(CloudCapabilities.canShare(cloud: "clouds", path: "gdrive/a.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "tax/a.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "local/a.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "deleted/a.txt", entries: entries))
+        #expect(!CloudCapabilities.canShare(cloud: "unknown", path: "a.txt", entries: entries))
     }
 }

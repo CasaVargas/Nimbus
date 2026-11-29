@@ -83,7 +83,24 @@ final class CloudMonitor {
             let fs = "\(remote.name):"
             let features = try? await client.features(fs: fs)
             let fixedTopLevel = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
-            entries[remote.name] = .init(shareLinks: features?.publicLink ?? false, fixedTopLevel: fixedTopLevel)
+            var memberRemotes: [String: String]? = nil
+            if fixedTopLevel, let upstreams = try? await client.combineUpstreams(fs: fs) {
+                var mapped: [String: String] = [:]
+                for upstream in upstreams {
+                    if mapped[upstream.folder] == nil,
+                       let name = CombineUpstreams.remoteName(ofTarget: upstream.target) {
+                        mapped[upstream.folder] = name
+                    }
+                }
+                if !mapped.isEmpty {
+                    memberRemotes = mapped
+                }
+            }
+            entries[remote.name] = .init(
+                shareLinks: features?.publicLink ?? false,
+                fixedTopLevel: fixedTopLevel,
+                memberRemotes: memberRemotes
+            )
         }
         try? store.replace(with: entries)
     }

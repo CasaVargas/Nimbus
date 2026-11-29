@@ -42,15 +42,19 @@ enum SyncSnapshotStore {
         parentIdentifier: NSFileProviderItemIdentifier,
         remoteName: String
     ) -> [(item: FileProviderItem, record: SyncedItemRecord)] {
-        files.map { file in
+        let routesThroughMembers = CloudCapabilities.shared?.routesSharingThroughMembers(cloud: remoteName) ?? false
+        return files.map { file in
             let item = FileProviderItem(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName)
+            // Already-listed combine folders converge on the next full scan
+            // (up to `RemoteChangeCadence.fullInterval`, 10 min).
             let record = SyncedItemRecord(
                 identifier: item.itemIdentifier.rawValue,
                 name: file.name,
                 isDir: file.isDir,
                 size: file.size,
-                modTime: file.modTime?.timeIntervalSince1970,
-                keepState: item.keepState
+                modTime: item.contentModificationDate?.timeIntervalSince1970,
+                keepState: item.keepState,
+                canShare: (routesThroughMembers && item.canShare) ? true : nil
             )
             return (item, record)
         }
@@ -115,6 +119,16 @@ enum SyncSnapshotStore {
     /// listed it.
     static func records(remoteName: String, containerIdentifier: NSFileProviderItemIdentifier) -> [SyncedItemRecord]? {
         load(remoteName: remoteName, containerIdentifier: containerIdentifier)?.items
+    }
+
+    /// Modification time stored for `identifier` in the root container's
+    /// snapshot, or nil when absent. Used to keep fixed top-level folder dates
+    /// stable across rclone Fs recreations.
+    static func storedModTime(remoteName: String, identifier: String) -> TimeInterval? {
+        load(remoteName: remoteName, containerIdentifier: .rootContainer)?
+            .items
+            .first(where: { $0.identifier == identifier })?
+            .modTime
     }
 
     /// Whether the system has listed this container at least once (a

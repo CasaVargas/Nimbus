@@ -70,4 +70,50 @@ struct FixedTopLevelPolicyTests {
         FixedTopLevelPolicy.clearReportedState(remoteName: "clouds", base: base)
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "clouds", base: base) == nil)
     }
+
+    @Test func topLevelModTimeKeepsStoredDateForFixedTopLevelFoldersOnly() {
+        // Fixed top-level folder keeps the stored timestamp once recorded.
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: 1_000, isDir: true, isTopLevel: true, hasFixedTopLevel: true) == 1_000)
+        // First listing (or migrating from a nil snapshot) uses the listed date.
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: nil, isDir: true, isTopLevel: true, hasFixedTopLevel: true) == 2_000)
+        // Synthesized search result (listed == nil) picks up the stored date.
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: nil, stored: 1_000, isDir: true, isTopLevel: true, hasFixedTopLevel: true) == 1_000)
+        // Ordinary folders, nested folders, and files always use the listed date.
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: 1_000, isDir: true, isTopLevel: true, hasFixedTopLevel: false) == 2_000)
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: 1_000, isDir: true, isTopLevel: false, hasFixedTopLevel: true) == 2_000)
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: 1_000, isDir: false, isTopLevel: true, hasFixedTopLevel: true) == 2_000)
+        #expect(FixedTopLevelPolicy.topLevelModTime(
+            listed: 2_000, stored: 1_000, isDir: false, isTopLevel: false, hasFixedTopLevel: false) == 2_000)
+    }
+
+    @Test func shareMetadataSuffixMarksOnlyCombineSharingItemsAndNeverCollides() {
+        // Ordinary domains stay byte-identical regardless of `canShare`.
+        #expect(FixedTopLevelPolicy.shareMetadataSuffix(canShare: true, routesThroughMembers: false) == [])
+        #expect(FixedTopLevelPolicy.shareMetadataSuffix(canShare: false, routesThroughMembers: false) == [])
+        // Combine domains append `[3]` only when the item can share.
+        #expect(FixedTopLevelPolicy.shareMetadataSuffix(canShare: false, routesThroughMembers: true) == [])
+        #expect(FixedTopLevelPolicy.shareMetadataSuffix(canShare: true, routesThroughMembers: true) == [3])
+
+        // Every combination of keepState, uploadFailed, childMetadataSuffix, and
+        // shareMetadataSuffix produces a distinct metadata-version suffix.
+        var seen = Set<[UInt8]>()
+        for keepState in 0...2 {
+            for uploadFailed in [false, true] {
+                for fixedTopFolder in [false, true] {
+                    for combineCanShare in [false, true] {
+                        let bytes = ItemBadges.metadataSuffix(keepState: keepState, uploadFailed: uploadFailed)
+                            + FixedTopLevelPolicy.childMetadataSuffix(isDir: true, isTopLevel: true, hasFixedTopLevel: fixedTopFolder)
+                            + FixedTopLevelPolicy.shareMetadataSuffix(canShare: combineCanShare, routesThroughMembers: true)
+                        #expect(seen.insert(bytes).inserted)
+                    }
+                }
+            }
+        }
+    }
 }
