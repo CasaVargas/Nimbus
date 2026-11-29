@@ -18,6 +18,13 @@ struct SyncedItemRecord: Codable, Equatable, Sendable {
     /// diff as "no change" and the system would never re-read the item's
     /// content policy. Optional so snapshots saved by older builds decode.
     var keepState: Int? = nil
+    /// `true` only for items inside a combine whose member supports share links
+    /// (`routesSharingThroughMembers && canShare`); nil elsewhere. Mirrors
+    /// `FixedTopLevelPolicy.shareMetadataSuffix` so existing combine items pick
+    /// up Copy Share Link on the next full scan (up to
+    /// `RemoteChangeCadence.fullInterval`) without churning ordinary clouds or
+    /// non-sharing combine members. Optional so older snapshots decode.
+    var canShare: Bool? = nil
 }
 
 /// Persisted baseline for one listed container (root or a subfolder).

@@ -29,6 +29,33 @@ enum FixedTopLevelPolicy {
         (isDir && isTopLevel && hasFixedTopLevel) ? [2] : []
     }
 
+    /// Extra byte appended to an item's metadata version when per-member share
+    /// routing grants `canShare` on a combine domain, so File Provider re-reads
+    /// `userInfo` when existing items gain or lose Copy Share Link. Ordinary
+    /// clouds (`routesThroughMembers == false`) and non-sharing combine items
+    /// get `[]` (byte-identical to before, no version churn). Uses `3` so it
+    /// never collides with `ItemBadges.metadataSuffix` (`1`) or
+    /// `childMetadataSuffix` (`2`).
+    static func shareMetadataSuffix(canShare: Bool, routesThroughMembers: Bool) -> [UInt8] {
+        (routesThroughMembers && canShare) ? [3] : []
+    }
+
+    /// Modification time to report for an entry. rclone's `combine` returns its
+    /// own start time (`f.when`) for top-level folders, which changes whenever
+    /// rclone recreates the Fs; keeping the first timestamp stored in the root
+    /// snapshot (`stored ?? listed`) avoids both spurious working-set diffs and
+    /// the epoch date ("Dec 31, 1969") that a nil date produces in File Provider.
+    /// Ordinary folders, files, and nested folders always use `listed`.
+    static func topLevelModTime(
+        listed: TimeInterval?,
+        stored: TimeInterval?,
+        isDir: Bool,
+        isTopLevel: Bool,
+        hasFixedTopLevel: Bool
+    ) -> TimeInterval? {
+        (isDir && isTopLevel && hasFixedTopLevel) ? (stored ?? listed) : listed
+    }
+
     /// Whether the working-set enumerator should re-report the root (and its
     /// top-level folders) because the remote's fixed-top-level state changed
     /// since it was last reported. An unreported remote defaults to `false`

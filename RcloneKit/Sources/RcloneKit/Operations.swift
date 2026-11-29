@@ -121,6 +121,43 @@ extension RcloneClient {
         return Self.fixedTopLevelBackends.contains(location.type) && location.atRoot
     }
 
+    /// The upstreams of `fs` when it is the root of a `combine` remote,
+    /// directly or through `alias` remotes with no path; nil otherwise
+    /// (including crypt and other wrappers over a combine, whose top-level
+    /// names don't map to upstream folders one to one).
+    public func combineUpstreams(fs: String) async throws -> [CombineUpstream]? {
+        var current = fs
+        // Bounded loop matches `dataLocation(ofFs:)` and stops alias cycles.
+        for _ in 0..<5 {
+            guard !current.hasPrefix("~") else { return nil }
+            let split = Self.splitFs(current)
+            guard let name = split.name, split.root.isEmpty else { return nil }
+            let config: RemoteConfigResponse = try await call("config/get", params: ["name": name])
+            guard let type = config.type else { return nil }
+            if type == "combine" {
+                return CombineUpstreams.parse(config.upstreams ?? "")
+            }
+            if type == "alias", let wrapped = config.remote, !wrapped.isEmpty {
+                current = wrapped
+                continue
+            }
+            return nil
+        }
+        return nil
+    }
+
+    /// Where to ask for `remote`'s public link: inside a combine, its member
+    /// (`fs` = the member's target, `remote` = the path inside it), since the
+    /// combine itself only makes links when every member does. Otherwise
+    /// unchanged. Resolves one combine hop only (nested combines are out of scope).
+    public func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String) {
+        guard let upstreams = try await combineUpstreams(fs: fs),
+              let located = CombineUpstreams.locate(remote, in: upstreams) else {
+            return (fs, remote)
+        }
+        return (located.upstream.target, located.remote)
+    }
+
     /// Where `fs`'s data lives: the remote that stores it, as `baseRemote`,
     /// and whether `fs` is that remote's own root. A path anywhere along the
     /// chain (`crypt` over `"onedrive:Vault"`, or `"name:sub"` itself) or a
@@ -292,9 +329,11 @@ private struct RemoteConfigResponse: Decodable, Sendable {
     let remote: String?
     /// The folder some backends (OneDrive, Drive) treat as their root.
     let rootFolderID: String?
+    /// Upstream list for a `combine` or `union` remote.
+    let upstreams: String?
 
     enum CodingKeys: String, CodingKey {
-        case type, remote
+        case type, remote, upstreams
         case rootFolderID = "root_folder_id"
     }
 }

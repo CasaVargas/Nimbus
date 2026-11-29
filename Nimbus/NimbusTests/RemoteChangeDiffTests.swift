@@ -112,6 +112,24 @@ struct RemoteChangeDiffTests {
         #expect(decoded.pinSequence == 0)
         #expect(decoded.remoteGeneration == 0)
     }
+
+    @Test func syncedItemRecordDecodesWithoutCanShareAndDiffsOnCanShareChange() throws {
+        let legacyJSON = Data(#"{"identifier":"clouds:gdrive/a.pdf","name":"a.pdf","isDir":false,"size":42,"modTime":100,"keepState":0}"#.utf8)
+        let old = try JSONDecoder().decode(SyncedItemRecord.self, from: legacyJSON)
+        #expect(old.canShare == nil)
+
+        var updated = old
+        updated.canShare = true
+        #expect(old != updated)
+
+        let diff = RemoteChangeDiff.diff(old: [old], new: [updated])
+        #expect(diff.changed == ["clouds:gdrive/a.pdf"])
+        #expect(diff.deleted.isEmpty)
+
+        // Clearing `canShare` back to nil also diffs as a change.
+        let revoked = RemoteChangeDiff.diff(old: [updated], new: [old])
+        #expect(revoked.changed == ["clouds:gdrive/a.pdf"])
+    }
 }
 
 @Suite("RemoteChangeWalk")

@@ -131,17 +131,37 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         let keptByFolder = PinPolicy.keptByAncestor(identifier.rawValue, pins: pins, rootKey: PinPolicy.rootKey)
         self.isPinned = pinned
         self.isKeptByFolder = keptByFolder
-        self.canShare = CloudCapabilities.shared?.canShare(cloud: remoteName) ?? false
+        let entries = CloudCapabilities.shared?.entries() ?? [:]
+        let entry = entries[remoteName]
+        let canShare = CloudCapabilities.canShare(cloud: remoteName, path: fullPath, entries: entries)
+        let routesThroughMembers = entry?.memberRemotes != nil
+        self.canShare = canShare
         let uploadFailed = UploadFailureStore.shared?.hasFailed(identifier.rawValue, domain: remoteName) ?? false
         self.uploadFailed = uploadFailed
         self.isRoot = false
         self.isReadOnlyRoot = false
         self.filename = file.name
-        self.contentModificationDate = file.modTime
-        self.creationDate = file.modTime
 
-        let fixedTopLevel = hasFixedTopLevel ?? (CloudCapabilities.shared?.hasFixedTopLevel(cloud: remoteName) ?? false)
+        let fixedTopLevel = hasFixedTopLevel ?? (entry?.fixedTopLevel ?? false)
         let isTopLevel = parentIdentifier == .rootContainer
+        let storedModTime: TimeInterval? = (file.isDir && isTopLevel && fixedTopLevel)
+            ? SyncSnapshotStore.storedModTime(remoteName: remoteName, identifier: identifier.rawValue)
+            : nil
+        let effectiveVersionSeconds = FixedTopLevelPolicy.topLevelModTime(
+            listed: versionSeconds,
+            stored: storedModTime,
+            isDir: file.isDir,
+            isTopLevel: isTopLevel,
+            hasFixedTopLevel: fixedTopLevel
+        )
+        let effectiveModTime: Date? = if effectiveVersionSeconds == versionSeconds {
+            file.modTime
+        } else {
+            effectiveVersionSeconds.map { Date(timeIntervalSince1970: $0) }
+        }
+        self.contentModificationDate = effectiveModTime
+        self.creationDate = effectiveModTime
+
         if file.isDir {
             self.contentType = .folder
             self.documentSize = nil
@@ -158,16 +178,18 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
             self.capabilities = [.allowsReading, .allowsWriting, .allowsRenaming, .allowsDeleting]
         }
 
-        // The pin, badge, and fixed-top-level state are metadata: folding them
-        // into the metadata version tells the system the item changed (re-read
-        // capabilities, content policy, and decorations) while the unchanged
-        // content version means nothing re-downloads.
-        var metadataVersion = ItemVersionBytes.seconds(versionSeconds)
+        // The pin, badge, fixed-top-level, and combine share state are metadata:
+        // folding them into the metadata version tells the system the item changed
+        // (re-read capabilities, content policy, userInfo, and decorations) while
+        // the unchanged content version means nothing re-downloads.
+        var metadataVersion = ItemVersionBytes.seconds(effectiveVersionSeconds)
         metadataVersion.append(contentsOf: ItemBadges.metadataSuffix(
             keepState: Self.keepState(pinned: pinned, keptByFolder: keptByFolder), uploadFailed: uploadFailed))
         metadataVersion.append(contentsOf: FixedTopLevelPolicy.childMetadataSuffix(
             isDir: file.isDir, isTopLevel: isTopLevel, hasFixedTopLevel: fixedTopLevel))
-        let contentVersion = ItemVersionBytes.content(seconds: versionSeconds, size: file.size, isDir: file.isDir)
+        metadataVersion.append(contentsOf: FixedTopLevelPolicy.shareMetadataSuffix(
+            canShare: canShare, routesThroughMembers: routesThroughMembers))
+        let contentVersion = ItemVersionBytes.content(seconds: effectiveVersionSeconds, size: file.size, isDir: file.isDir)
         self.itemVersion = NSFileProviderItemVersion(contentVersion: contentVersion, metadataVersion: metadataVersion)
     }
 

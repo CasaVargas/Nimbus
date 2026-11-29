@@ -25,8 +25,20 @@ struct CopyShareLinkIntent: AppIntent {
         guard let url = file.fileURL else { throw ShortcutError.noFile }
         let target = try await ShortcutTarget.resolve(url)
         guard !target.isTopFolder else { throw ShortcutError.topFolder }
-        if CloudCapabilities.shared?.entries()[target.remote]?.shareLinks == false {
-            throw ShortcutError.cannotShare(cloud: target.remote)
+        if let entries = CloudCapabilities.shared?.entries(), let entry = entries[target.remote] {
+            if entry.fixedTopLevel && FixedTopLevelPolicy.isTopLevelPath(target.path) {
+                throw ShortcutError.topFolder
+            }
+            if !CloudCapabilities.canShare(cloud: target.remote, path: target.path, entries: entries) {
+                let failingCloud: String
+                if let members = entry.memberRemotes, let slash = target.path.firstIndex(of: "/") {
+                    let folder = String(target.path[..<slash])
+                    failingCloud = members[folder] ?? (folder.isEmpty ? target.remote : folder)
+                } else {
+                    failingCloud = target.remote
+                }
+                throw ShortcutError.cannotShare(cloud: failingCloud)
+            }
         }
 
         let services = try IntentServices.require()
@@ -34,8 +46,10 @@ struct CopyShareLinkIntent: AppIntent {
         let expiry = await Self.defaultExpiry(remote: target.remote, monitor: services.cloudMonitor)
         let link: URL?
         do {
+            let location = try await services.daemon.client.publicLinkLocation(
+                fs: "\(target.remote):", remote: target.path)
             link = try await services.daemon.client.publicLink(
-                fs: "\(target.remote):", remote: target.path, expire: expiry?.duration)
+                fs: location.fs, remote: location.remote, expire: expiry?.duration)
         } catch {
             throw ShortcutError.service("Couldn't make a link: \(Self.firstLine(of: error))")
         }

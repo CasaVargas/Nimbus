@@ -275,7 +275,7 @@ struct ShareLinkRow: View {
     }
 
     private var canShare: Bool {
-        canShareOverride ?? CloudCapabilities.shared?.canShare(cloud: remote) ?? false
+        canShareOverride ?? CloudCapabilities.shared?.canShare(cloud: remote, path: file.path) ?? false
     }
     private var support: ShareLinkSupport {
         if let supportOverride { return supportOverride }
@@ -363,8 +363,9 @@ struct ShareLinkRow: View {
         state = .working
         Task {
             do {
+                let location = try await daemon.client.publicLinkLocation(fs: "\(remote):", remote: file.path)
                 guard let url = try await daemon.client.publicLink(
-                    fs: "\(remote):", remote: file.path, expire: expiry?.duration) else {
+                    fs: location.fs, remote: location.remote, expire: expiry?.duration) else {
                     state = .failed("The service didn't return a link.")
                     return
                 }
@@ -381,7 +382,8 @@ struct ShareLinkRow: View {
         state = .working
         Task {
             do {
-                try await daemon.client.publicLink(fs: "\(remote):", remote: file.path, unlink: true)
+                let location = try await daemon.client.publicLinkLocation(fs: "\(remote):", remote: file.path)
+                try await daemon.client.publicLink(fs: location.fs, remote: location.remote, unlink: true)
                 state = .stopped
             } catch {
                 state = .failed("Couldn't stop sharing: \(Self.firstLine(of: error))")
