@@ -42,6 +42,7 @@ final class AppSettings {
         showsDockIcon = defaults.object(forKey: DockPolicy.settingKey) as? Bool ?? true
         idleDisconnect = IdleDisconnect(rawValue: defaults.integer(forKey: "idleDisconnectMinutes")) ?? .never
         opensAppFromFinder = defaults.object(forKey: "opensAppFromFinder") as? Bool ?? true
+        holdsBackgroundWorkOnMeteredNetworks = defaults.object(forKey: "holdsBackgroundWorkOnMeteredNetworks") as? Bool ?? true
     }
 
     /// Off: Nimbus lives in the menu bar only (`DockPolicy`).
@@ -58,6 +59,12 @@ final class AppSettings {
     /// drive is used in Finder while Nimbus isn't running (`NimbusWake`).
     var opensAppFromFinder: Bool {
         didSet { defaults.set(opensAppFromFinder, forKey: "opensAppFromFinder") }
+    }
+
+    /// Scheduled backups wait on an iPhone hotspot or in Low Data Mode
+    /// (`BackgroundWorkHold`).
+    var holdsBackgroundWorkOnMeteredNetworks: Bool {
+        didSet { defaults.set(holdsBackgroundWorkOnMeteredNetworks, forKey: "holdsBackgroundWorkOnMeteredNetworks") }
     }
 
     /// Home suggestions the user closed (`CloudSummary.Suggestion.id`).

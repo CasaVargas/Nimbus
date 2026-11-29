@@ -61,6 +61,8 @@ final class BackupScheduler {
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let settleDelay: Duration
     @ObservationIgnored private let busy: @MainActor () -> Set<UUID>
+    /// True while scheduled runs wait (`BackgroundWorkHold`).
+    @ObservationIgnored private let holdsBack: @MainActor () -> Bool
     @ObservationIgnored private let workspaceCenter: NotificationCenter
     @ObservationIgnored private let systemCenter: NotificationCenter
 
@@ -70,6 +72,8 @@ final class BackupScheduler {
     private var catchUpAt: Date?
     /// Passes still enqueueing (a cancelled timer's pass runs to the end).
     private var passesUnderWay = 0
+    /// Due jobs the last pass held back on an expensive or constrained network.
+    private(set) var heldBackJobs = 0
     @ObservationIgnored private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     init(
@@ -80,6 +84,7 @@ final class BackupScheduler {
         now: @escaping () -> Date = Date.init,
         settleDelay: Duration = .seconds(60),
         busy: @escaping @MainActor () -> Set<UUID>,
+        holdsBack: @escaping @MainActor () -> Bool = { false },
         workspaceCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
         systemCenter: NotificationCenter = .default
     ) {
@@ -90,6 +95,7 @@ final class BackupScheduler {
         self.now = now
         self.settleDelay = settleDelay
         self.busy = busy
+        self.holdsBack = holdsBack
         self.workspaceCenter = workspaceCenter
         self.systemCenter = systemCenter
     }
@@ -183,7 +189,15 @@ final class BackupScheduler {
         while isStarted {
             let current = now()
             let due = planner.dueJobs(store.jobs, now: current, busy: busy().union(tried))
-            guard let jobID = due.first else { return }
+            guard let jobID = due.first else {
+                heldBackJobs = 0
+                return
+            }
+            // Held jobs stay due; a re-plan once the network is normal runs them.
+            if holdsBack() {
+                heldBackJobs = due.count
+                return
+            }
             tried.insert(jobID)
             guard let job = store.job(id: jobID), let slot = planner.nextRun(for: job) else { continue }
             let trigger: BackupRunSummary.Trigger =
