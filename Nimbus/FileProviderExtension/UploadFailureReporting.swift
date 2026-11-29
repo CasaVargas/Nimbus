@@ -17,7 +17,7 @@ import os
 enum UploadFailureReporting {
     static func failed(_ error: Error, identifier: String, domain: NSFileProviderDomain, logger: Logger) async {
         guard UploadFailurePolicy.shouldRecord(error), let store = UploadFailureStore.shared else { return }
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         do {
             guard try store.record(identifier, domain: remoteName) else { return }
             try PinStore.shared?.markChanged([identifier], domain: remoteName)

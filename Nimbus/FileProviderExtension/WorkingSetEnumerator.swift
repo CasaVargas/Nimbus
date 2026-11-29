@@ -46,7 +46,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
     func invalidate() { listing = nil }
 
     func enumerateItems(for observer: any NSFileProviderEnumerationObserver, startingAt page: NSFileProviderPage) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let offset = Self.offset(of: page)
         if offset == 0 || listing == nil {
             listing = WorkingSetListing.collect(root: NSFileProviderItemIdentifier.rootContainer.rawValue) { raw in
@@ -87,13 +87,13 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
     }
 
     func currentSyncAnchor(completionHandler: @escaping (NSFileProviderSyncAnchor?) -> Void) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let pins = PinStore.shared?.latestSequence(domain: remoteName) ?? 0
         completionHandler(Self.anchor(pins: pins, generation: SyncSnapshotStore.remoteGeneration(remoteName: remoteName)))
     }
 
     func enumerateChanges(for observer: any NSFileProviderChangeObserver, from syncAnchor: NSFileProviderSyncAnchor) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let decoded = WorkingSetAnchor.decode(syncAnchor.rawValue)
         guard decoded.format >= WorkingSetAnchor.currentFormat else {
             // Anchored by an older build (an empty listing, items without

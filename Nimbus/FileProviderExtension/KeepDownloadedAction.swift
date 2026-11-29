@@ -24,7 +24,7 @@ enum KeepDownloadedAction {
         logger: Logger
     ) async throws {
         let pin = action.rawValue == keep
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         guard let store = PinStore.shared else {
             throw NSError(domain: NSCocoaErrorDomain, code: NSFeatureUnsupportedError)
         }

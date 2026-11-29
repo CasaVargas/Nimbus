@@ -42,6 +42,7 @@ final class AppSettings {
         showsDockIcon = defaults.object(forKey: DockPolicy.settingKey) as? Bool ?? true
         idleDisconnect = IdleDisconnect(rawValue: defaults.integer(forKey: "idleDisconnectMinutes")) ?? .never
         opensAppFromFinder = defaults.object(forKey: "opensAppFromFinder") as? Bool ?? true
+        externalStoragePath = defaults.string(forKey: ExternalStorage.settingKey) ?? ""
     }
 
     /// Off: Nimbus lives in the menu bar only (`DockPolicy`).
@@ -58,6 +59,12 @@ final class AppSettings {
     /// drive is used in Finder while Nimbus isn't running (`NimbusWake`).
     var opensAppFromFinder: Bool {
         didSet { defaults.set(opensAppFromFinder, forKey: "opensAppFromFinder") }
+    }
+
+    /// The drive that holds Finder drives added from now on (`ExternalStorage`).
+    /// Empty: this Mac.
+    var externalStoragePath: String {
+        didSet { defaults.set(externalStoragePath, forKey: ExternalStorage.settingKey) }
     }
 
     /// Home suggestions the user closed (`CloudSummary.Suggestion.id`).
