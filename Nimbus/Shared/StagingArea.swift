@@ -19,6 +19,14 @@ struct StagingArea: Sendable {
         folder = containerTemp.appendingPathComponent("app.casavargas.nimbus.FileProvider", isDirectory: true)
     }
 
+    /// Where downloads are staged. The system takes a file only from the
+    /// domain's own volume: for a domain on an external drive that is the
+    /// temporary folder the system keeps on the drive, and there is no
+    /// falling back when it can't be had, as that download would fail anyway.
+    static func forDownloads(isExternal: Bool, temporaryDirectory: () throws -> URL) throws -> StagingArea {
+        isExternal ? StagingArea(containerTemp: try temporaryDirectory()) : shared
+    }
+
     /// A new extension instance's staging folder, `<folder>/<pid>/<UUID>`:
     /// grouped by process so cleanup can remove a dead process's folder in
     /// one go, and a UUID per instance so sibling instances in the same

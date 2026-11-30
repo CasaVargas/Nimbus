@@ -16,6 +16,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     /// This instance's own staging folder for downloads and thumbnail
     /// sources (`StagingArea.makeInstanceFolder()`).
     let stagingFolder: URL
+    /// Where this instance stages downloads of a domain on an external drive,
+    /// made by the first one (`downloadStagingFolder()`).
+    private let externalStagingFolder = OSAllocatedUnfairLock<URL?>(initialState: nil)
 
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
@@ -43,6 +46,30 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         // handler but not yet taken by the system is lost and that download
         // fails, which is accepted. Crash leftovers are removed at startup.
         try? FileManager.default.removeItem(at: stagingFolder)
+        if let external = externalStagingFolder.withLock({ $0 }) {
+            try? FileManager.default.removeItem(at: external)
+        }
+    }
+
+    /// `stagingFolder`, or for a domain on an external drive a folder on that
+    /// drive (`StagingArea.forDownloads`).
+    private func downloadStagingFolder() throws -> URL {
+        guard DomainRemote(domain).isExternal else { return stagingFolder }
+        if let folder = externalStagingFolder.withLock({ $0 }) { return folder }
+        let area = try StagingArea.forDownloads(isExternal: true) {
+            guard let manager = NSFileProviderManager(for: domain) else {
+                throw NSFileProviderError(.providerNotFound)
+            }
+            return try manager.temporaryDirectoryURL()
+        }
+        area.removeOrphans()
+        let made = area.makeInstanceFolder()
+        // Two downloads may get here at once; both use the first one's folder.
+        return externalStagingFolder.withLock { folder in
+            let kept = folder ?? made
+            folder = kept
+            return kept
+        }
     }
 
     // MARK: - Item Lookup
@@ -138,7 +165,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: itemIdentifier, remoteName: remoteName)
-        let stagingFolder = self.stagingFolder
+        let staging = Result { try downloadStagingFolder() }
         // Opening a file makes its folder hot: checked for remote changes
         // more often for a while (#76).
         HotFolderStore.touchParent(remoteName: remoteName, of: itemIdentifier)
@@ -164,7 +191,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 // daemon downloads into the app group container and the
                 // file is moved over, or (the fallback) they are streamed
                 // over HTTP and this process writes them.
-                let downloadDir = stagingFolder.appendingPathComponent("Downloads", isDirectory: true)
+                // On an external drive the last step is a copy onto the drive.
+                let downloadDir = try staging.get().appendingPathComponent("Downloads", isDirectory: true)
                 try FileManager.default.createDirectory(at: downloadDir, withIntermediateDirectories: true)
 
                 let filename = (remotePath as NSString).lastPathComponent

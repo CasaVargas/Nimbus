@@ -60,6 +60,8 @@
 				<string>Copy Share Link</string>
 			</dict>
 		</array>
+		<key>NSExtensionFileProviderAllowsExternalVolumes</key>
+		<true/>
 		<key>NSExtensionFileProviderDocumentGroup</key>
 		<string>$(NIMBUS_APP_GROUP)</string>
 		<key>NSExtensionFileProviderSupportsEnumeration</key>

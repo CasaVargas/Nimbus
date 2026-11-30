@@ -148,6 +148,9 @@ targets:
         NimbusBundleID: $(NIMBUS_BUNDLE_ID)
         NSExtension:
           NSExtensionFileProviderDocumentGroup: $(NIMBUS_APP_GROUP)
+          # Without this macOS refuses every domain on another volume with
+          # NSFeatureUnsupportedError, though its eligibility check passes.
+          NSExtensionFileProviderAllowsExternalVolumes: true
           NSExtensionFileProviderSupportsEnumeration: true
           NSExtensionPointIdentifier: com.apple.fileprovider-nonui
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FileProviderExtension
