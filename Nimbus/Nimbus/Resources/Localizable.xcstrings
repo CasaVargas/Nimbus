@@ -36,11 +36,24 @@
     "%@ full" : {
 
     },
+    "%@ has uploads that haven't finished. Resolve them before turning this off." : {
+
+    },
     "%@ left" : {
 
     },
     "%@ needs a preview before it runs again." : {
 
+    },
+    "%@ then appears only inside %@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ then appears only inside %2$@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud."
+          }
+        }
+      }
     },
     "%@ used" : {
 
@@ -135,6 +148,9 @@
 
     },
     "%lld." : {
+
+    },
+    "(+%lld more)" : {
 
     },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
@@ -302,7 +318,13 @@
     "Allow removing download of ${files}" : {
 
     },
+    "Also shown separately" : {
+
+    },
     "Animation frames" : {
+
+    },
+    "Another cloud already uses that folder name." : {
 
     },
     "Appearance" : {
@@ -456,6 +478,9 @@
     "Check these files" : {
 
     },
+    "Checking folders…" : {
+
+    },
     "Checking rclone.org for the latest version…" : {
 
     },
@@ -538,6 +563,12 @@
 
     },
     "Column headers" : {
+
+    },
+    "Combine Clouds" : {
+
+    },
+    "Combine Clouds…" : {
 
     },
     "Compare" : {
@@ -667,6 +698,9 @@
     "Copying" : {
 
     },
+    "Couldn't Combine Clouds" : {
+
+    },
     "Couldn't Create the Folder" : {
 
     },
@@ -674,6 +708,9 @@
 
     },
     "Couldn't Read" : {
+
+    },
+    "Couldn't Save Changes" : {
 
     },
     "Couldn't add cloud" : {
@@ -745,6 +782,12 @@
     "Disabled" : {
 
     },
+    "Discard & Save" : {
+
+    },
+    "Discard Failed Uploads?" : {
+
+    },
     "Disconnect when idle" : {
 
     },
@@ -787,6 +830,9 @@
     "Edit" : {
 
     },
+    "Edit %@" : {
+
+    },
     "Edit Backup" : {
 
     },
@@ -802,6 +848,9 @@
     "Edit Finder Location" : {
 
     },
+    "Edit Raw Settings…" : {
+
+    },
     "Edit Settings…" : {
 
     },
@@ -815,6 +864,9 @@
 
     },
     "Empty Folder" : {
+
+    },
+    "Enter a folder name." : {
 
     },
     "Enter a name." : {
@@ -924,6 +976,18 @@
     "Folder name" : {
 
     },
+    "Folder name can't contain /, =, :, \" or `." : {
+
+    },
+    "Folder name can't contain a line break." : {
+
+    },
+    "Folder name can't start with a period." : {
+
+    },
+    "Folder name is too long." : {
+
+    },
     "Folders" : {
 
     },
@@ -1015,6 +1079,9 @@
 
     },
     "It would have removed more than %@. Open Nimbus to preview it." : {
+
+    },
+    "Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud." : {
 
     },
     "Keep ${files} downloaded" : {
@@ -1109,6 +1176,16 @@
     },
     "Mirror" : {
 
+    },
+    "Missing cloud: %@ (shown as \"%@\")" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing cloud: %1$@ (shown as \"%2$@\")"
+          }
+        }
+      }
     },
     "Mode" : {
 
@@ -1458,6 +1535,9 @@
     "Remove all downloaded files?" : {
 
     },
+    "Remove cloud" : {
+
+    },
     "Remove downloaded files from %@?" : {
 
     },
@@ -1465,6 +1545,9 @@
 
     },
     "Remove from List" : {
+
+    },
+    "Remove this cloud before saving." : {
 
     },
     "Remove…" : {
@@ -1480,6 +1563,9 @@
 
     },
     "Rename to:" : {
+
+    },
+    "Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac." : {
 
     },
     "Replace" : {
@@ -1702,6 +1788,9 @@
     "Shown in the sidebar and Finder" : {
 
     },
+    "Shows several clouds as folders of one place, in Nimbus and in Finder." : {
+
+    },
     "Shows up in Finder" : {
 
     },
@@ -1827,6 +1916,9 @@
     "Stratosphere Gallery" : {
 
     },
+    "Subfolder can't contain a line break." : {
+
+    },
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
 
     },
@@ -1860,6 +1952,16 @@
     "The destination matches the source. Files you delete here are removed there too." : {
 
     },
+    "The folder \"%@\" was used for %@ until now. Use a different name, or remove it and save first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The folder \"%1$@\" was used for %2$@ until now. Use a different name, or remove it and save first."
+          }
+        }
+      }
+    },
     "The name you'll see in Nimbus and in Finder." : {
 
     },
@@ -1867,6 +1969,9 @@
 
     },
     "The passwords don't match." : {
+
+    },
+    "The rest of %@ leaves Finder too." : {
 
     },
     "The source and the destination are the same folder." : {
@@ -1885,6 +1990,9 @@
 
     },
     "These backups were saved by a newer version of Nimbus. Update Nimbus to change them." : {
+
+    },
+    "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
 
     },
     "These folders match" : {
@@ -1923,6 +2031,9 @@
       }
     },
     "This build of Nimbus does not update itself." : {
+
+    },
+    "This combine" : {
 
     },
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
@@ -1973,6 +2084,16 @@
     "Turn off this item's share link" : {
 
     },
+    "Turn on %@ first, or %@ would leave Finder entirely." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn on %1$@ first, or %2$@ would leave Finder entirely."
+          }
+        }
+      }
+    },
     "Type" : {
 
     },
@@ -1989,6 +2110,9 @@
 
     },
     "Updates" : {
+
+    },
+    "Updating Finder…" : {
 
     },
     "Use at least %lld characters." : {
@@ -2065,6 +2189,9 @@
 
     },
     "Working in the background" : {
+
+    },
+    "You already have a cloud called “%@”. Names that differ only in capitals clash in Finder." : {
 
     },
     "You already have a cloud with that name." : {
@@ -2155,7 +2282,13 @@
     "© 2026 CasaVargas LLC" : {
 
     },
+    "“%@” is a file, not a folder. Choose a folder instead." : {
+
+    },
     "“%@” is already in that folder." : {
+
+    },
+    "“%@” is no longer configured. Remove it or pick another cloud." : {
 
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
