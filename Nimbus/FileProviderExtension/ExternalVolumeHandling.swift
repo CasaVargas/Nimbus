@@ -3,8 +3,8 @@ import Foundation
 
 /// A drive holding Finder drives was connected, perhaps one that another
 /// Mac's Nimbus made. Connect a domain only when it is this install's own
-/// (`DomainRemote.shouldConnect`); otherwise it stays disconnected and Finder
-/// says so. The app reconnects its own once their remote exists.
+/// (`DomainRemote.shouldConnect`); otherwise it stays disconnected until the
+/// system asks again, at the next mount.
 extension FileProviderExtension: NSFileProviderExternalVolumeHandling {
     func shouldConnectExternalDomain(completionHandler: @escaping ((any Error)?) -> Void) {
         let domain = DomainRemote(self.domain)
@@ -15,7 +15,7 @@ extension FileProviderExtension: NSFileProviderExternalVolumeHandling {
             // A list that can't be read counts as "don't connect".
             let others = try? await NSFileProviderManager.domains().map { DomainRemote($0) }
             if let others, DomainRemote.shouldConnect(
-                domain, installID: state?.installID, knownRemotes: state?.remotes ?? [], others: others
+                domain, installID: state?.installID, others: others
             ) {
                 handler.value(nil)
             } else {
