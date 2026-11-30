@@ -10,11 +10,14 @@ struct DaemonConnectionState: Equatable, Sendable {
     var rcUser: String?
     var rcPassword: String?
     var remotes: [String] = []
+    /// This install (`DomainRemote`). Nil in state an older build wrote.
+    var installID: String?
 
     static let portKey = "rclonePort"
     static let userKey = "rcUser"
     static let passwordKey = "rcPass"
     static let remotesKey = "remotes"
+    static let installIDKey = "installID"
 
     func encoded(updatedAt: Date = Date()) throws -> Data {
         var state: [String: Any] = [
@@ -26,14 +29,17 @@ struct DaemonConnectionState: Equatable, Sendable {
             state[Self.userKey] = rcUser
             state[Self.passwordKey] = rcPassword
         }
+        if let installID { state[Self.installIDKey] = installID }
         return try JSONSerialization.data(withJSONObject: state)
     }
 
-    init(port: Int, rcUser: String? = nil, rcPassword: String? = nil, remotes: [String] = []) {
+    init(port: Int, rcUser: String? = nil, rcPassword: String? = nil, remotes: [String] = [],
+         installID: String? = nil) {
         self.port = port
         self.rcUser = rcUser
         self.rcPassword = rcPassword
         self.remotes = remotes
+        self.installID = installID
     }
 
     init?(data: Data) {
@@ -43,5 +49,6 @@ struct DaemonConnectionState: Equatable, Sendable {
         rcUser = json[Self.userKey] as? String
         rcPassword = json[Self.passwordKey] as? String
         remotes = json[Self.remotesKey] as? [String] ?? []
+        installID = json[Self.installIDKey] as? String
     }
 }

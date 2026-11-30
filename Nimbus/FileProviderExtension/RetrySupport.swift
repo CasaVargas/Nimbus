@@ -52,13 +52,12 @@ enum FileProviderRetry {
         return files
     }
 
-    /// The remotes this Mac's rclone has, as the app last published them.
-    /// Nil when no state file is readable.
-    static func readKnownRemotes() -> [String]? {
+    /// What the app last published. Nil when no state file is readable.
+    static func readState() -> DaemonConnectionState? {
         for (url, _) in stateFiles() {
             guard let data = try? Data(contentsOf: url),
                   let state = DaemonConnectionState(data: data) else { continue }
-            return state.remotes
+            return state
         }
         return nil
     }

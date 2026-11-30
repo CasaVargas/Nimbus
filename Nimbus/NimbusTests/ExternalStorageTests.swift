@@ -25,12 +25,82 @@ struct ExternalStorageTests {
         #expect(DomainRemote.name(identifier: "8F2C-random", userInfo: info) == "gdrive")
     }
 
-    @Test func externalDomainConnectsOnlyForAKnownRemote() {
-        #expect(DomainRemote.shouldConnect(remote: "gdrive", knownRemotes: ["gdrive", "s3"]))
-        #expect(!DomainRemote.shouldConnect(remote: "gdrive", knownRemotes: ["s3"]))
-        // No published list yet: connect, as the system would.
-        #expect(DomainRemote.shouldConnect(remote: "gdrive", knownRemotes: nil))
-        #expect(DomainRemote.shouldConnect(remote: "gdrive", knownRemotes: []))
+    private func external(
+        _ remote: String, id: String = "8F2C", owner: String? = "me", disconnected: Bool = false
+    ) -> DomainRemote {
+        var info: [AnyHashable: Any] = [DomainRemote.userInfoKey: remote]
+        if let owner { info[DomainRemote.ownerKey] = owner }
+        return DomainRemote(identifier: id, userInfo: info, isDisconnected: disconnected)
+    }
+
+    private func onThisMac(_ remote: String) -> DomainRemote {
+        DomainRemote(identifier: remote, userInfo: nil)
+    }
+
+    @Test func anotherMacsDomainIsNotOurs() {
+        #expect(onThisMac("gdrive").isOwn(installID: "me"))
+        #expect(onThisMac("gdrive").isOwn(installID: nil))
+        #expect(external("gdrive").isOwn(installID: "me"))
+        #expect(!external("gdrive", owner: "other").isOwn(installID: "me"))
+        #expect(!external("gdrive", owner: nil).isOwn(installID: "me"))
+        #expect(!external("gdrive").isOwn(installID: nil))
+    }
+
+    @Test func externalDomainConnectsOnlyForAKnownRemoteOfThisInstall() {
+        func connects(_ domain: DomainRemote, installID: String? = "me", known: [String] = ["gdrive"],
+                      others: [DomainRemote] = []) -> Bool {
+            DomainRemote.shouldConnect(domain, installID: installID, knownRemotes: known, others: others)
+        }
+        let mine = external("gdrive")
+        #expect(connects(mine, others: [mine]))
+        #expect(!connects(mine, known: ["s3"]))
+        // Unknown means no; the app reconnects it later.
+        #expect(!connects(mine, known: []))
+        #expect(!connects(mine, installID: nil))
+        // Same remote name, another Mac's account.
+        #expect(!connects(external("gdrive", owner: "other")))
+        // Already shown by another domain of this install.
+        #expect(!connects(mine, others: [onThisMac("gdrive")]))
+        #expect(!connects(mine, others: [external("gdrive", id: "B")]))
+        #expect(connects(mine, others: [external("gdrive", id: "B", disconnected: true)]))
+        #expect(connects(mine, others: [external("gdrive", id: "B", owner: "other")]))
+    }
+
+    @Test func aDomainOnThisMacWinsOverOneOnADrive() {
+        let local = onThisMac("gdrive")
+        let drive = external("gdrive", id: "A")
+        #expect(DomainRemote.isPreferred(local, over: drive))
+        #expect(!DomainRemote.isPreferred(drive, over: local))
+        #expect(DomainRemote.isPreferred(external("gdrive", id: "B"),
+                                         over: external("gdrive", id: "A", disconnected: true)))
+        #expect(DomainRemote.isPreferred(drive, over: external("gdrive", id: "B")))
+    }
+
+    @Test func connectionsFollowThePreferredDomain() {
+        // Declined earlier, its remote is back.
+        var changes = FinderDomains.connectionChanges([external("gdrive", disconnected: true)], shown: ["gdrive"])
+        #expect(changes.reconnect == ["8F2C"])
+        #expect(changes.disconnect.isEmpty)
+        // Hidden or missing remote: left as it is.
+        changes = FinderDomains.connectionChanges([external("gdrive", disconnected: true)], shown: [])
+        #expect(changes.reconnect.isEmpty)
+        // A duplicate on a drive is parked, never reconnected.
+        changes = FinderDomains.connectionChanges([external("gdrive"), onThisMac("gdrive")], shown: ["gdrive"])
+        #expect(changes.disconnect == ["8F2C"])
+        #expect(changes.reconnect.isEmpty)
+        changes = FinderDomains.connectionChanges(
+            [external("gdrive", disconnected: true), onThisMac("gdrive")], shown: ["gdrive"])
+        #expect(changes.disconnect.isEmpty)
+        #expect(changes.reconnect.isEmpty)
+    }
+
+    @Test func installIDIsMadeOnceAndReachesTheExtension() throws {
+        let defaults = scratchDefaults()
+        let id = FinderDomains.installID(defaults: defaults)
+        #expect(!id.isEmpty)
+        #expect(FinderDomains.installID(defaults: defaults) == id)
+        let data = try DaemonConnectionState(port: 5572, remotes: ["gdrive"], installID: id).encoded()
+        #expect(DaemonConnectionState(data: data)?.installID == id)
     }
 
     // MARK: Setting
@@ -65,12 +135,15 @@ struct ExternalStorageTests {
 
     @Test func anEligibleDriveGetsTheDomainWithTheRemoteInUserInfo() throws {
         var checked: URL?
+        let defaults = scratchDefaults(drive: "/Volumes/Data")
         let domain = try ExternalStorage.makeDomain(
-            remote: "gdrive", displayName: "Google Drive", defaults: scratchDefaults(drive: "/Volumes/Data"),
+            remote: "gdrive", displayName: "Google Drive", defaults: defaults,
             check: { checked = $0; return .eligible }
         )
         #expect(checked?.path == "/Volumes/Data")
         #expect(domain.userInfo?[DomainRemote.userInfoKey] as? String == "gdrive")
+        #expect(DomainRemote(domain).isOwn(installID: FinderDomains.installID(defaults: defaults)))
+        #expect(!DomainRemote(domain).isOwn(installID: "another Mac"))
         #expect(domain.remoteName == "gdrive")
         #expect(domain.identifier.rawValue != "gdrive")
         #expect(domain.displayName == "Google Drive")

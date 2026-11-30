@@ -40,7 +40,9 @@ struct ShortcutTarget: Equatable, Sendable {
         } catch {
             throw ShortcutError.notInCloud(name: name)
         }
-        guard let target = from(itemIdentifier: ids.0.rawValue, domain: ids.1.rawValue) else {
+        // A domain on an external drive has a system-made identifier.
+        guard let remote = try? await FinderDomains.own().first(where: { $0.identifier == ids.1 })?.remoteName,
+              let target = from(itemIdentifier: ids.0.rawValue, domain: remote) else {
             throw ShortcutError.notInCloud(name: name)
         }
         return target

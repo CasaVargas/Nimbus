@@ -105,10 +105,14 @@ enum ExternalStorage {
             return onThisMac
         case .eligible:
             // The system makes up the identifier of a domain on another
-            // volume, so the remote name goes into userInfo (`DomainRemote`).
+            // volume, so the remote name goes into userInfo, with this
+            // install's id to tell it from another Mac's (`DomainRemote`).
             return NSFileProviderDomain(
                 displayName: displayName,
-                userInfo: [DomainRemote.userInfoKey: remote],
+                userInfo: [
+                    DomainRemote.userInfoKey: remote,
+                    DomainRemote.ownerKey: FinderDomains.installID(defaults: defaults),
+                ],
                 volumeURL: volume
             )
         case .notConnected:

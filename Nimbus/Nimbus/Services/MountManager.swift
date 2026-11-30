@@ -328,7 +328,7 @@ final class MountManager {
     private func reconcileFileProviderDomains() async {
         let nsDomains: [NSFileProviderDomain]
         do {
-            nsDomains = try await NSFileProviderManager.domains()
+            nsDomains = try await FinderDomains.own()
         } catch {
             logger.warning("refreshAll: getDomains failed: \(FileProviderErrorText.describe(error), privacy: .public)")
             return
