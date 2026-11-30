@@ -29,6 +29,20 @@ struct StagingAreaTests {
         #expect(!FileManager.default.fileExists(atPath: expected.path))
     }
 
+    @Test func downloadsToAnExternalDriveAreStagedOnIt() throws {
+        struct NoFolder: Error {}
+        let drive = URL(fileURLWithPath: "/Volumes/Data/tmp", isDirectory: true)
+        let external = try StagingArea.forDownloads(isExternal: true) { drive }
+        #expect(external.folder.path.hasPrefix(drive.path))
+        // On this Mac the system's folder isn't asked for.
+        let local = try StagingArea.forDownloads(isExternal: false) { throw NoFolder() }
+        #expect(local.folder == StagingArea.shared.folder)
+        // No folder on the drive: fail, rather than stage on this Mac.
+        #expect(throws: NoFolder.self) {
+            try StagingArea.forDownloads(isExternal: true) { throw NoFolder() }
+        }
+    }
+
     @Test func currentProcessCountsAsAlive() {
         #expect(StagingArea.processIsAlive(getpid()))
     }

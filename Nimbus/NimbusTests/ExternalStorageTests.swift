@@ -103,6 +103,13 @@ struct ExternalStorageTests {
         #expect(DaemonConnectionState(data: data)?.installID == id)
     }
 
+    /// macOS refuses domains on other volumes without it.
+    @Test func theExtensionAllowsExternalVolumes() throws {
+        let url = try #require(Bundle.main.builtInPlugInsURL?.appendingPathComponent("FileProviderExtension.appex"))
+        let info = try #require(Bundle(url: url)?.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])
+        #expect(info["NSExtensionFileProviderAllowsExternalVolumes"] as? Bool == true)
+    }
+
     // MARK: Setting
 
     @Test func noDriveChosenMeansThisMac() {

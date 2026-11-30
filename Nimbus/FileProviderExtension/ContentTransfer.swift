@@ -50,6 +50,7 @@ enum ContentTransfer {
 
         // Out of the shared folder and into our own container, where the
         // system has always picked downloads up. Same volume: a rename.
+        // (A domain on an external drive: a copy onto that drive.)
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: folder.appendingPathComponent(name), to: destination)
     }
