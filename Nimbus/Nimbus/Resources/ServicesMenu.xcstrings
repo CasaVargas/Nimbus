@@ -1,0 +1,10 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Send to Nimbus…" : {
+      "comment" : "Finder's Services menu (NSServices > NSMenuItem in Config/Nimbus-Info.plist). macOS reads it from ServicesMenu.strings.",
+      "extractionState" : "manual"
+    }
+  },
+  "version" : "1.0"
+}

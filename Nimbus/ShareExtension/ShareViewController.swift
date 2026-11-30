@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// and finishes. Choosing the cloud and folder, and the upload itself,
 /// happen in the app, where transfers are visible.
 final class ShareViewController: NSViewController {
-    private let label = NSTextField(labelWithString: "Opening Nimbus…")
+    private let label = NSTextField(labelWithString: String(localized: "Opening Nimbus…"))
 
     override func loadView() {
         label.alignment = .center
@@ -40,7 +40,7 @@ final class ShareViewController: NSViewController {
 
     private func handOff() async {
         guard let container = AppGroup.containerURL else {
-            return fail("Nimbus couldn't reach its shared folder.")
+            return fail(String(localized: "Nimbus couldn't reach its shared folder."))
         }
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? [])
             .flatMap { $0.attachments ?? [] }
@@ -79,15 +79,15 @@ final class ShareViewController: NSViewController {
             }
             guard !items.isEmpty else {
                 ShareInbox.remove(id: id, in: container)
-                return fail("There was nothing here Nimbus can send.")
+                return fail(String(localized: "There was nothing here Nimbus can send."))
             }
             try ShareInbox.write(ShareInbox.Manifest(items: items), id: id, in: container)
         } catch ShareInbox.Problem.tooLarge {
             ShareInbox.remove(id: id, in: container)
-            return fail("That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead.")
+            return fail(String(localized: "That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead."))
         } catch {
             ShareInbox.remove(id: id, in: container)
-            return fail("Nimbus couldn't prepare these items: \(error.localizedDescription)")
+            return fail(String(localized: "Nimbus couldn't prepare these items: \(error.localizedDescription)"))
         }
 
         NSWorkspace.shared.open(ShareInbox.handoffURL(id: id))

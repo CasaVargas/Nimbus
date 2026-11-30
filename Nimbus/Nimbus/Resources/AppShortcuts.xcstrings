@@ -1,0 +1,60 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Allow removing download with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Allow removing download with ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Copy a ${applicationName} share link" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Copy a ${applicationName} share link"
+            ]
+          }
+        }
+      }
+    },
+    "Keep downloaded with ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Keep downloaded with ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Run ${backup} in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Run ${backup} in ${applicationName}",
+              "Back up ${backup} with ${applicationName}",
+              "Run a ${applicationName} backup"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
