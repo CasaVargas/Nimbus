@@ -153,6 +153,24 @@ struct CompanionGlyphTests {
 
 @Suite("Companion layout")
 struct CompanionLayoutTests {
+    @Test func backupsWaitOnlyWhileHeldAndDue() {
+        #expect(CompanionContent.backupsWaiting(holdingBack: true, heldBackJobs: 2))
+        // On a hotspot with nothing due, and a stale count after the hold ended.
+        #expect(!CompanionContent.backupsWaiting(holdingBack: true, heldBackJobs: 0))
+        #expect(!CompanionContent.backupsWaiting(holdingBack: false, heldBackJobs: 2))
+    }
+
+    @MainActor @Test func rendersBackupsWaitingLine() throws {
+        let rows = [HomePreviewData.personal, HomePreviewData.workReady, HomePreviewData.archive]
+        try SnapshotHelpers.assertHostedSnapshot(
+            CompanionContent(summary: HomePreviewData.summary(rows, overall: .allReady), activity: [],
+                             openAtLogin: .constant(true), backupsWaiting: true)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: CompanionContent.width, height: 330),
+            named: "Companion-backups-waiting"
+        )
+    }
+
     @Test func shortListKeepsItsOwnHeight() {
         #expect(CompanionLayout.cloudListHeight(contentHeight: 200, screenHeight: 1000) == 200)
     }

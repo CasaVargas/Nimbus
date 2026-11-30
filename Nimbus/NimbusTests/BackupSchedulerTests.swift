@@ -237,6 +237,8 @@ final class BackupSchedulerTests {
     var store: BackupStore!
     var launcher: RecordingLauncher!
     var scheduler: BackupScheduler!
+    /// What `BackgroundWorkHold.isHoldingBack` would say.
+    var holding = false
 
     var now: Date { Self.start.addingTimeInterval(clock.elapsed + asleepFor) }
 
@@ -251,6 +253,7 @@ final class BackupSchedulerTests {
             store: store, launcher: launcher, planner: BackupSchedulePlanner(calendar: BackupJobTests.newYork),
             clock: clock, now: { [unowned self] in now }, settleDelay: .seconds(60),
             busy: { [unowned launcher] in launcher.inFlight },
+            holdsBack: { [unowned self] in holding },
             workspaceCenter: workspaceCenter, systemCenter: systemCenter
         )
         store.onJobsChanged = { [weak scheduler] in scheduler?.replan() }
@@ -657,6 +660,48 @@ final class BackupSchedulerTests {
         #expect(!scheduler.isCatchUpPending)
         scheduler.stop()
         #expect(!scheduler.isCatchUpPending)
+    }
+
+    /// Lets the scheduler's tasks run until `done` holds (or gives up).
+    private func settle(until done: () -> Bool) async {
+        for _ in 0..<10_000 where !done() { await Task.yield() }
+    }
+
+    @Test func heldBackJobWaitsAndStaysDue() async throws {
+        let job = Self.job(lastRunStart: "2026-11-07T02:00:00-05:00")
+        await setUp([job])
+        holding = true
+        scheduler.start()
+        await clock.waitForSleepCalls(1)
+        clock.advance(by: .seconds(60))
+        await settle { scheduler.heldBackJobs == 1 }
+
+        #expect(scheduler.heldBackJobs == 1)
+        #expect(launcher.calls.isEmpty)
+        #expect(!BackupSchedulePlanner(calendar: BackupJobTests.newYork).dueJobs(store.jobs, now: now, busy: []).isEmpty)
+        scheduler.stop()
+    }
+
+    @Test func heldBackJobRunsOnceTheHoldEnds() async throws {
+        let job = Self.job(lastRunStart: "2026-11-07T02:00:00-05:00")
+        await setUp([job])
+        holding = true
+        scheduler.start()
+        await clock.waitForSleepCalls(1)
+        clock.advance(by: .seconds(60))
+        await settle { scheduler.heldBackJobs == 1 }
+
+        // What `BackgroundWorkHold.onRelease` does.
+        holding = false
+        scheduler.replan(catchingUp: true)
+        await clock.waitForSleepCalls(2)
+        clock.advance(by: .seconds(60))
+        await launcher.waitForCalls(1)
+        await settle { scheduler.heldBackJobs == 0 }
+
+        #expect(launcher.calls.map(\.jobID) == [job.id])
+        #expect(scheduler.heldBackJobs == 0)
+        scheduler.stop()
     }
 
     @Test func stopCancelsTimer() async {

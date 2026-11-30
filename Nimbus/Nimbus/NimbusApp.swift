@@ -26,6 +26,8 @@ struct NimbusApp: App {
     @State private var backupStore: BackupStore
     @State private var backupRunner: BackupRunner
     @State private var backupScheduler: BackupScheduler
+    /// Holds back scheduled backups on an iPhone hotspot or in Low Data Mode.
+    @State private var backgroundHold: BackgroundWorkHold
     /// Stops rclone after the idle timeout; wakes it on the next use.
     @State private var idleController: IdleDisconnectController
     /// Settings → Storage: downloaded files per Finder drive.
@@ -72,13 +74,18 @@ struct NimbusApp: App {
             isDaemonConnected: { d.status == .connected }
         )
         _backupRunner = State(initialValue: runner)
+        let hold = BackgroundWorkHold(settings: settings)
+        _backgroundHold = State(initialValue: hold)
         let scheduler = BackupScheduler(
             store: backups,
             launcher: runner,
             planner: BackupSchedulePlanner(calendar: .autoupdatingCurrent),
-            busy: { runner.busyJobIDs }
+            busy: { runner.busyJobIDs },
+            holdsBack: { hold.isHoldingBack }
         )
         _backupScheduler = State(initialValue: scheduler)
+        // Held runs catch up once the network is normal or the switch is off.
+        hold.onRelease = { [weak scheduler] in scheduler?.replan(catchingUp: true) }
         // A lost scheduled run is left unrecorded; re-plan so it is caught up.
         runner.onRunLost = { [weak scheduler] in scheduler?.replan() }
         // The runner first, so the scheduler's busy set is current when it re-plans.
@@ -167,6 +174,7 @@ struct NimbusApp: App {
         MenuBarExtra {
             SceneAppearanceRoot(settings: settings) {
                 CompanionView()
+                    .environment(backgroundHold)
                     .environment(daemon)
                     .environment(statusService)
                     .environment(transferStore)
@@ -303,6 +311,8 @@ struct NimbusApp: App {
             }
             watchBackgroundSession()
         }
+
+        backgroundHold.start()
 
         mountManager.rcloneBinaryPath = settings.rcloneBinaryPath
         await mountManager.cleanupStaleMounts()

@@ -163,6 +163,7 @@ struct TransferSettingsView: View {
                     conflictPolicy: $settings.defaultConflictPolicy,
                     notificationMode: notificationModeBinding,
                     historyRetention: $settings.transferHistoryRetention,
+                    holdsBackgroundWork: $settings.holdsBackgroundWorkOnMeteredNetworks,
                     notificationAuthorizationStatus: notificationAuthorizationStatus,
                     notificationAuthorizationError: notificationAuthorizationError,
                     isRequestingNotificationAuthorization: isRequestingNotificationAuthorization
@@ -379,6 +380,7 @@ private struct TransferBehaviorSection: View {
     @Binding var conflictPolicy: ConflictPolicy
     @Binding var notificationMode: TransferNotificationMode
     @Binding var historyRetention: TransferHistoryRetention
+    @Binding var holdsBackgroundWork: Bool
     let notificationAuthorizationStatus: NotificationAuthorizationStatus
     let notificationAuthorizationError: String?
     let isRequestingNotificationAuthorization: Bool
@@ -432,6 +434,15 @@ private struct TransferBehaviorSection: View {
                 .labelsHidden()
                 .frame(width: 190, alignment: .trailing)
                 .accessibilityLabel("Keep activity for")
+            }
+        }
+        FormSection(title: "Hotspots and Low Data Mode", footer: nil) {
+            FormRow(label: "Scheduled backups wait for a regular network",
+                    help: "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away.") {
+                Toggle("", isOn: $holdsBackgroundWork)
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .accessibilityLabel("Scheduled backups wait for a regular network")
             }
         }
     }
