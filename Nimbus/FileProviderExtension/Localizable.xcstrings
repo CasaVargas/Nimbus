@@ -1,0 +1,29 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Allow Removing Download" : {
+      "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
+      "extractionState" : "manual"
+    },
+    "Copy Share Link" : {
+      "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
+      "extractionState" : "manual"
+    },
+    "Keep Downloaded" : {
+      "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml). macOS looks the action name up in this catalog.",
+      "extractionState" : "manual"
+    },
+    "Kept Downloaded" : {
+      "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
+      "extractionState" : "manual"
+    },
+    "Not Uploaded" : {
+      "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
+      "extractionState" : "manual"
+    },
+    "The service didn't return a link." : {
+
+    }
+  },
+  "version" : "1.0"
+}

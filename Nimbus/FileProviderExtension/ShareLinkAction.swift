@@ -28,7 +28,7 @@ enum ShareLinkAction {
         let target = try await rclone.publicLinkLocation(fs: prefix, remote: path)
         guard let url = try await rclone.publicLink(fs: target.fs, remote: target.remote) else {
             throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError,
-                          userInfo: [NSLocalizedDescriptionKey: "The service didn't return a link."])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "The service didn't return a link.")])
         }
         await MainActor.run {
             let pasteboard = NSPasteboard.general

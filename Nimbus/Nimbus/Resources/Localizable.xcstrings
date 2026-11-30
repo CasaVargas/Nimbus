@@ -1,0 +1,2182 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "%@ copy" : {
+
+    },
+    "%@ error: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ error: %2$@"
+          }
+        }
+      }
+    },
+    "%@ files" : {
+
+    },
+    "%@ full" : {
+
+    },
+    "%@ left" : {
+
+    },
+    "%@ needs a preview before it runs again." : {
+
+    },
+    "%@ used" : {
+
+    },
+    "%@ will be copied and %@ replaced." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ will be copied and %2$@ replaced."
+          }
+        }
+      }
+    },
+    "%@ will be copied, %@ replaced and %@ removed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ will be copied, %2$@ replaced and %3$@ removed."
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld files"
+          }
+        }
+      }
+    },
+    "%@, always skipped: versions are kept here" : {
+
+    },
+    "%@:%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@:%2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld configured" : {
+
+    },
+    "%lld files" : {
+
+    },
+    "%lld files are the same in both places." : {
+
+    },
+    "%lld files backed up" : {
+
+    },
+    "%lld items checked" : {
+
+    },
+    "%lld items selected" : {
+
+    },
+    "%lld more…" : {
+
+    },
+    "%lld moved to versions" : {
+
+    },
+    "%lld of these are already in that folder." : {
+
+    },
+    "%lld removed" : {
+
+    },
+    "%lld results" : {
+
+    },
+    "%lld." : {
+
+    },
+    "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
+
+    },
+    "--" : {
+
+    },
+    "/" : {
+
+    },
+    "1 file" : {
+
+    },
+    "1 file backed up" : {
+
+    },
+    "1 result" : {
+
+    },
+    "1 year" : {
+
+    },
+    "10k-item load" : {
+
+    },
+    "2.47 TB of 5.72 TB used" : {
+
+    },
+    "2.47 TB used across 5 clouds. Four are in sync. Work is waiting for you to sign in." : {
+
+    },
+    "2.47 of 5.72 TB used" : {
+
+    },
+    "214 files · 1.2 GB" : {
+
+    },
+    "3.25 TB free" : {
+
+    },
+    "30 days" : {
+
+    },
+    "43%" : {
+
+    },
+    "7 days" : {
+
+    },
+    "90 days" : {
+
+    },
+    "A" : {
+
+    },
+    "A cloud's name can't be changed after it's added." : {
+
+    },
+    "A copied file didn't match the original's checksum, so rclone removed the bad copy. Try the transfer again." : {
+
+    },
+    "A disk any app can open" : {
+
+    },
+    "A disk any app can open, at %@" : {
+
+    },
+    "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
+
+    },
+    "About" : {
+
+    },
+    "About %@ to copy" : {
+
+    },
+    "About %@ to upload" : {
+
+    },
+    "Access" : {
+
+    },
+    "Access for new network drives" : {
+
+    },
+    "Add Cloud" : {
+
+    },
+    "Add Cloud…" : {
+
+    },
+    "Add It to Finder" : {
+
+    },
+    "Add Pattern" : {
+
+    },
+    "Add Preset" : {
+
+    },
+    "Add Remote" : {
+
+    },
+    "Add a Cloud" : {
+
+    },
+    "Add a cloud first, then send these again." : {
+
+    },
+    "Add a cloud first." : {
+
+    },
+    "Add a cloud. Right-click to import from rclone.conf." : {
+
+    },
+    "Add one to see it here and in Finder." : {
+
+    },
+    "Add only" : {
+
+    },
+    "Add to Bookmarks" : {
+
+    },
+    "Add to Finder" : {
+
+    },
+    "Add your first cloud" : {
+
+    },
+    "Advanced" : {
+
+    },
+    "Advanced. Connects the remote as a traditional network volume." : {
+
+    },
+    "After 1 hour" : {
+
+    },
+    "After 15 minutes" : {
+
+    },
+    "After 30 minutes" : {
+
+    },
+    "After 5 minutes" : {
+
+    },
+    "After every copy" : {
+
+    },
+    "All drives" : {
+
+    },
+    "All your clouds" : {
+
+    },
+    "Allow Nimbus in Login Items so backups can run while it's closed." : {
+
+    },
+    "Allow Removing Download" : {
+
+    },
+    "Allow removing download of ${files}" : {
+
+    },
+    "Animation frames" : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Applies to network drives you add later. Most people use Show in Finder instead." : {
+
+    },
+    "Approve" : {
+
+    },
+    "Approve and Back Up Now" : {
+
+    },
+    "Ask every question this service supports, not just the essentials." : {
+
+    },
+    "Asking for permission to notify…" : {
+
+    },
+    "At" : {
+
+    },
+    "At least %lld characters" : {
+
+    },
+    "Available at %@." : {
+
+    },
+    "B" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back (⌘[)" : {
+
+    },
+    "Back Up Now" : {
+
+    },
+    "Back up" : {
+
+    },
+    "Back up a folder automatically" : {
+
+    },
+    "Backed up %@" : {
+
+    },
+    "Backed up %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Backed up %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Backend" : {
+
+    },
+    "Backing up… %lld%%" : {
+
+    },
+    "Backs up your folders" : {
+
+    },
+    "Backup" : {
+
+    },
+    "Backup %@ failed" : {
+
+    },
+    "Backup %@ stopped" : {
+
+    },
+    "Backup needs a preview" : {
+
+    },
+    "Backups" : {
+
+    },
+    "Backups can run once it has started again. Open Home to restart it." : {
+
+    },
+    "Backups…" : {
+
+    },
+    "Bookmarks" : {
+
+    },
+    "Bring a Cloud into Finder" : {
+
+    },
+    "Browse cloud files beside iCloud Drive. macOS downloads them on demand." : {
+
+    },
+    "Browse folders" : {
+
+    },
+    "Browse folders in %@" : {
+
+    },
+    "Browse, copy and back up across Google Drive, OneDrive, Dropbox and dozens more." : {
+
+    },
+    "Built on rclone" : {
+
+    },
+    "Can't Reach Cloud" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel Backup" : {
+
+    },
+    "Cancel Transfer" : {
+
+    },
+    "Changed on one side" : {
+
+    },
+    "Changes" : {
+
+    },
+    "Change…" : {
+
+    },
+    "Check Again" : {
+
+    },
+    "Check Now" : {
+
+    },
+    "Check for Update" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Check for a new version" : {
+
+    },
+    "Check for updates automatically" : {
+
+    },
+    "Check these files" : {
+
+    },
+    "Checking rclone.org for the latest version…" : {
+
+    },
+    "Checking the download against rclone's published checksums…" : {
+
+    },
+    "Checking what would change…" : {
+
+    },
+    "Checksum" : {
+
+    },
+    "Choose" : {
+
+    },
+    "Choose Different File…" : {
+
+    },
+    "Choose File…" : {
+
+    },
+    "Choose a folder for this version of “%@”." : {
+
+    },
+    "Choose a folder for versions." : {
+
+    },
+    "Choose an empty or new folder, or one you encrypted before with Nimbus or rclone." : {
+
+    },
+    "Choose an rclone.conf file. Nimbus adds each cloud in it." : {
+
+    },
+    "Choose from Google Drive, OneDrive, S3, Dropbox, and more." : {
+
+    },
+    "Choose the remote you want to make available from Finder." : {
+
+    },
+    "Choose two different folders." : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear Completed" : {
+
+    },
+    "Client ID" : {
+
+    },
+    "Client secret" : {
+
+    },
+    "Close" : {
+
+    },
+    "Cloud" : {
+
+    },
+    "Cloud Location" : {
+
+    },
+    "Cloud files appear in Finder and download only when you open them." : {
+
+    },
+    "Cloud sections" : {
+
+    },
+    "Clouds" : {
+
+    },
+    "Clouds you already have keep their own setting. Change one from its page in Nimbus." : {
+
+    },
+    "Collapses the transfer list" : {
+
+    },
+    "Column headers" : {
+
+    },
+    "Compare" : {
+
+    },
+    "Compare Folders" : {
+
+    },
+    "Compare by" : {
+
+    },
+    "Compare two folders" : {
+
+    },
+    "Compares size and content wherever both places share a checksum." : {
+
+    },
+    "Compares sizes only. Faster, but misses edits that keep the size." : {
+
+    },
+    "Comparing…" : {
+
+    },
+    "Comparing… %lld files checked" : {
+
+    },
+    "Configuration" : {
+
+    },
+    "Confirm Password" : {
+
+    },
+    "Connect a cloud service to get started." : {
+
+    },
+    "Connect at Login" : {
+
+    },
+    "Connect new network drives at login" : {
+
+    },
+    "Connected to %@." : {
+
+    },
+    "Connected to Personal." : {
+
+    },
+    "Connection" : {
+
+    },
+    "Connection Engine" : {
+
+    },
+    "Connection engine" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Copies and moves between clouds show up here." : {
+
+    },
+    "Copies and syncs that touch this volume appear here." : {
+
+    },
+    "Copies at once" : {
+
+    },
+    "Copies between clouds appear here." : {
+
+    },
+    "Copies cloud to cloud" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy %lld item%@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copy %1$lld item%2$@?"
+          }
+        }
+      }
+    },
+    "Copy (%lld)" : {
+
+    },
+    "Copy Between Clouds" : {
+
+    },
+    "Copy Between Clouds…" : {
+
+    },
+    "Copy Path" : {
+
+    },
+    "Copy Share Link" : {
+
+    },
+    "Copy To…" : {
+
+    },
+    "Copy a folder on this Mac or in one cloud to another cloud on a schedule. You see what will change before anything runs." : {
+
+    },
+    "Copy between clouds" : {
+
+    },
+    "Copy rclone Command" : {
+
+    },
+    "Copy share link for ${file}" : {
+
+    },
+    "Copy system information" : {
+
+    },
+    "Copy the rclone command line setting" : {
+
+    },
+    "Copy to…" : {
+
+    },
+    "Copying" : {
+
+    },
+    "Couldn't Create the Folder" : {
+
+    },
+    "Couldn't Load Folder" : {
+
+    },
+    "Couldn't Read" : {
+
+    },
+    "Couldn't add cloud" : {
+
+    },
+    "Couldn't check this backup" : {
+
+    },
+    "Couldn't compare" : {
+
+    },
+    "Couldn't list folder" : {
+
+    },
+    "Couldn't save changes" : {
+
+    },
+    "Couldn't start" : {
+
+    },
+    "Couldn't update Finder" : {
+
+    },
+    "Create" : {
+
+    },
+    "Creating…" : {
+
+    },
+    "Current folder" : {
+
+    },
+    "Custom speed limit" : {
+
+    },
+    "Dark" : {
+
+    },
+    "Date Modified" : {
+
+    },
+    "Debug" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete Backup" : {
+
+    },
+    "Delete the backup “%@”?" : {
+
+    },
+    "Delete this mount?" : {
+
+    },
+    "Delete…" : {
+
+    },
+    "Destination" : {
+
+    },
+    "Developer folders" : {
+
+    },
+    "Different" : {
+
+    },
+    "Disabled" : {
+
+    },
+    "Disconnect when idle" : {
+
+    },
+    "Dismiss" : {
+
+    },
+    "Dismiss suggestion" : {
+
+    },
+    "Don't show this again" : {
+
+    },
+    "Done" : {
+
+    },
+    "Download rclone" : {
+
+    },
+    "Downloaded files" : {
+
+    },
+    "Downloading rclone %@…" : {
+
+    },
+    "Download…" : {
+
+    },
+    "Drop files here or use ⌘N to create a folder." : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Duplicate check unavailable" : {
+
+    },
+    "Earlier copies the service kept of this file." : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit Backup" : {
+
+    },
+    "Edit Backup…" : {
+
+    },
+    "Edit Cloud" : {
+
+    },
+    "Edit Configuration…" : {
+
+    },
+    "Edit Finder Location" : {
+
+    },
+    "Edit Settings…" : {
+
+    },
+    "Edit advanced config" : {
+
+    },
+    "Edit…" : {
+
+    },
+    "Empty" : {
+
+    },
+    "Empty Folder" : {
+
+    },
+    "Enter a name." : {
+
+    },
+    "Every %@ at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Every %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Every 15 minutes, if Nimbus is closed, it opens in the background, runs any backups that are due, then quits." : {
+
+    },
+    "Every backup shows a preview before it removes or replaces anything." : {
+
+    },
+    "Every cloud, one window" : {
+
+    },
+    "Every day" : {
+
+    },
+    "Every day at %@" : {
+
+    },
+    "Every hour" : {
+
+    },
+    "Every week" : {
+
+    },
+    "Everything is already backed up." : {
+
+    },
+    "Existing destination files are preserved unless they share a name." : {
+
+    },
+    "Expands the transfer list" : {
+
+    },
+    "Expires" : {
+
+    },
+    "Failed %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Failed %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "File" : {
+
+    },
+    "Files" : {
+
+    },
+    "Files already backed up stay where they are." : {
+
+    },
+    "Files are encrypted on this Mac before they're uploaded. The cloud only sees scrambled names and contents." : {
+
+    },
+    "Files removed from the source will be deleted from %@ for good." : {
+
+    },
+    "Files stay in your clouds and in Finder, and download again when you open them." : {
+
+    },
+    "Filter" : {
+
+    },
+    "Finder (Recommended)" : {
+
+    },
+    "Finder Integration Needs Attention" : {
+
+    },
+    "Finder Locations" : {
+
+    },
+    "Finder change records" : {
+
+    },
+    "Finder change records unavailable: %@" : {
+
+    },
+    "Finder checks every folder again the next time you open it. Files in your clouds and on this Mac aren't touched." : {
+
+    },
+    "Folder" : {
+
+    },
+    "Folder A" : {
+
+    },
+    "Folder B" : {
+
+    },
+    "Folder name" : {
+
+    },
+    "Folders" : {
+
+    },
+    "Forever" : {
+
+    },
+    "Forward" : {
+
+    },
+    "Forward (⌘])" : {
+
+    },
+    "From" : {
+
+    },
+    "Getting ready to share…" : {
+
+    },
+    "Go" : {
+
+    },
+    "Hide" : {
+
+    },
+    "Hide value" : {
+
+    },
+    "Home" : {
+
+    },
+    "Hotspots and Low Data Mode" : {
+
+    },
+    "I've saved this password somewhere safe" : {
+
+    },
+    "If Nimbus isn't running, it opens in the menu bar so your Finder drives work." : {
+
+    },
+    "If a file already exists" : {
+
+    },
+    "If a file exists:" : {
+
+    },
+    "If you forget this password, nobody can recover these files. Not even Nimbus." : {
+
+    },
+    "Import" : {
+
+    },
+    "Import error" : {
+
+    },
+    "Import from rclone.conf" : {
+
+    },
+    "Import from rclone.conf…" : {
+
+    },
+    "Importing…" : {
+
+    },
+    "In Finder" : {
+
+    },
+    "In another folder" : {
+
+    },
+    "In both places" : {
+
+    },
+    "Inside the destination" : {
+
+    },
+    "Inspector" : {
+
+    },
+    "Installed it with Homebrew? Check again" : {
+
+    },
+    "Installing rclone…" : {
+
+    },
+    "Integration" : {
+
+    },
+    "It would have removed more files than the limit allows. Open Nimbus to preview it." : {
+
+    },
+    "It would have removed more than %@. Open Nimbus to preview it." : {
+
+    },
+    "Keep ${files} downloaded" : {
+
+    },
+    "Keep Both" : {
+
+    },
+    "Keep Downloaded" : {
+
+    },
+    "Keep activity for" : {
+
+    },
+    "Keep for" : {
+
+    },
+    "Keep on this Mac" : {
+
+    },
+    "Keep replaced and removed files" : {
+
+    },
+    "Keep them" : {
+
+    },
+    "Keep two places in sync" : {
+
+    },
+    "Keeps files or folders in your clouds downloaded on this Mac, so they open offline." : {
+
+    },
+    "Kept on this Mac" : {
+
+    },
+    "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
+
+    },
+    "License" : {
+
+    },
+    "Light" : {
+
+    },
+    "Link expires after" : {
+
+    },
+    "Loading folder contents" : {
+
+    },
+    "Loading..." : {
+
+    },
+    "Local folder where the remote appears in Finder." : {
+
+    },
+    "Location" : {
+
+    },
+    "Lock saved sign-ins with Keychain" : {
+
+    },
+    "Lock with Keychain" : {
+
+    },
+    "Logs" : {
+
+    },
+    "Looking for earlier versions…" : {
+
+    },
+    "Mac junk" : {
+
+    },
+    "Make this version the current file" : {
+
+    },
+    "Makes a link anyone can open for a file or folder in one of your clouds, and copies it." : {
+
+    },
+    "Manual" : {
+
+    },
+    "Manual only" : {
+
+    },
+    "Measuring Finder change records" : {
+
+    },
+    "Measuring…" : {
+
+    },
+    "Mirror" : {
+
+    },
+    "Mode" : {
+
+    },
+    "More" : {
+
+    },
+    "More actions" : {
+
+    },
+    "More actions for %@" : {
+
+    },
+    "More is faster on a fast connection; fewer is gentler on your Mac and network." : {
+
+    },
+    "Mount Point" : {
+
+    },
+    "Mount as a network volume" : {
+
+    },
+    "Mount error" : {
+
+    },
+    "Mount it for Finder →" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name conflict" : {
+
+    },
+    "Network Drive (NFS)" : {
+
+    },
+    "Network drives" : {
+
+    },
+    "Never" : {
+
+    },
+    "New Backup" : {
+
+    },
+    "New Backup…" : {
+
+    },
+    "New Encrypted Folder" : {
+
+    },
+    "New Encrypted Folder…" : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New and changed files are copied. Nothing is ever removed from the destination." : {
+
+    },
+    "New clouds" : {
+
+    },
+    "New name" : {
+
+    },
+    "Nimbus" : {
+
+    },
+    "Nimbus Bench" : {
+
+    },
+    "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
+
+    },
+    "Nimbus couldn't read these files. Fix them, then preview again:" : {
+
+    },
+    "Nimbus couldn't read your saved backups, so it set the file aside and started a new list." : {
+
+    },
+    "Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected." : {
+
+    },
+    "Nimbus downloaded this rclone from rclone.org. It only checks for a newer one when you ask." : {
+
+    },
+    "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected." : {
+
+    },
+    "Nimbus is free. These two pay for it." : {
+
+    },
+    "Nimbus is ready to manage your cloud storage." : {
+
+    },
+    "Nimbus looks for a new version on GitHub only when this is on or when you check." : {
+
+    },
+    "Nimbus lost track of this run when its connection engine restarted. It may not have finished." : {
+
+    },
+    "Nimbus opens the service in your browser. It never sees your password." : {
+
+    },
+    "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched." : {
+
+    },
+    "Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`." : {
+
+    },
+    "Nimbus uses rclone to talk to your clouds. It starts with Nimbus and restarts on its own after most problems." : {
+
+    },
+    "Nimbus's connection engine isn't running" : {
+
+    },
+    "Nimbus's connection engine stopped" : {
+
+    },
+    "No File Selected" : {
+
+    },
+    "No Transfers" : {
+
+    },
+    "No Transfers Yet" : {
+
+    },
+    "No changes." : {
+
+    },
+    "No clouds are in Finder." : {
+
+    },
+    "No clouds to search" : {
+
+    },
+    "No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them." : {
+
+    },
+    "No folder chosen yet" : {
+
+    },
+    "No matches" : {
+
+    },
+    "No services match “%@”." : {
+
+    },
+    "No subfolders" : {
+
+    },
+    "None" : {
+
+    },
+    "Not in Finder Yet" : {
+
+    },
+    "Not run yet" : {
+
+    },
+    "Nothing" : {
+
+    },
+    "Notifications and activity" : {
+
+    },
+    "Notifications are off for Nimbus in System Settings" : {
+
+    },
+    "Notify me" : {
+
+    },
+    "OK" : {
+
+    },
+    "Offline" : {
+
+    },
+    "On" : {
+
+    },
+    "On this Mac" : {
+
+    },
+    "One client ID works for all your Google Drive clouds. Also use it for:" : {
+
+    },
+    "Only in A" : {
+
+    },
+    "Only in B" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open %@" : {
+
+    },
+    "Open %@ Sign-In" : {
+
+    },
+    "Open Bench" : {
+
+    },
+    "Open Login Items" : {
+
+    },
+    "Open Nimbus" : {
+
+    },
+    "Open Nimbus when a drive is used in Finder" : {
+
+    },
+    "Open Nimbus →" : {
+
+    },
+    "Open at Login" : {
+
+    },
+    "Open at Login error: %@" : {
+
+    },
+    "Open in Console" : {
+
+    },
+    "Open in Finder" : {
+
+    },
+    "Open logs in Console" : {
+
+    },
+    "Optional for most users." : {
+
+    },
+    "Options" : {
+
+    },
+    "Overwrite" : {
+
+    },
+    "Pass" : {
+
+    },
+    "Password" : {
+
+    },
+    "Pattern" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Performance Harness" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Preview needed before it can run" : {
+
+    },
+    "Preview…" : {
+
+    },
+    "Private by design · Powered by macOS File Provider" : {
+
+    },
+    "Progress %lld percent" : {
+
+    },
+    "Provider Not Found" : {
+
+    },
+    "Quick Look" : {
+
+    },
+    "Quit" : {
+
+    },
+    "Quit Nimbus" : {
+
+    },
+    "Ran 6 hours ago" : {
+
+    },
+    "Read & write" : {
+
+    },
+    "Read and write" : {
+
+    },
+    "Read only" : {
+
+    },
+    "Read-only" : {
+
+    },
+    "Ready to connect to your clouds." : {
+
+    },
+    "Recommended. macOS manages downloads, local storage, and Finder status." : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Remote" : {
+
+    },
+    "Removal limit" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove %@ from Nimbus?" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove (%lld)" : {
+
+    },
+    "Remove All Downloads…" : {
+
+    },
+    "Remove Bookmark" : {
+
+    },
+    "Remove Cloud…" : {
+
+    },
+    "Remove Downloads" : {
+
+    },
+    "Remove Downloads…" : {
+
+    },
+    "Remove all downloaded files?" : {
+
+    },
+    "Remove downloaded files from %@?" : {
+
+    },
+    "Remove downloads from %@" : {
+
+    },
+    "Remove from List" : {
+
+    },
+    "Remove…" : {
+
+    },
+    "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed." : {
+
+    },
+    "Removing downloads from %@" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename to:" : {
+
+    },
+    "Replace" : {
+
+    },
+    "Replace (%lld)" : {
+
+    },
+    "Replaced and removed files are kept in %@." : {
+
+    },
+    "Reset" : {
+
+    },
+    "Reset Finder change records" : {
+
+    },
+    "Reset Finder change records?" : {
+
+    },
+    "Reset…" : {
+
+    },
+    "Restart" : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restore the version saved %@?" : {
+
+    },
+    "Restore…" : {
+
+    },
+    "Result" : {
+
+    },
+    "Retry" : {
+
+    },
+    "Retry Finder Integration" : {
+
+    },
+    "Reveal" : {
+
+    },
+    "Reveal in Finder" : {
+
+    },
+    "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it." : {
+
+    },
+    "Run" : {
+
+    },
+    "Run ${backup}" : {
+
+    },
+    "Run All" : {
+
+    },
+    "Run Backup" : {
+
+    },
+    "Safety" : {
+
+    },
+    "Same" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save Here" : {
+
+    },
+    "Save a copy of this version on this Mac" : {
+
+    },
+    "Save and Preview…" : {
+
+    },
+    "Save and Sign In" : {
+
+    },
+    "Save as Backup…" : {
+
+    },
+    "Save results JSON" : {
+
+    },
+    "Saved sign-ins" : {
+
+    },
+    "Saving…" : {
+
+    },
+    "Scenario" : {
+
+    },
+    "Schedule" : {
+
+    },
+    "Scheduled backups wait for a regular network" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search all clouds" : {
+
+    },
+    "Search every cloud" : {
+
+    },
+    "Searching…" : {
+
+    },
+    "See what's the same, what's different, and what's only on one side. Nothing is copied or changed." : {
+
+    },
+    "Select This Folder" : {
+
+    },
+    "Select a file to see its details." : {
+
+    },
+    "Send" : {
+
+    },
+    "Send to Nimbus" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Settings (⌘,)" : {
+
+    },
+    "Settings sections" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Setup Failed" : {
+
+    },
+    "Share…" : {
+
+    },
+    "Sharing" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show Details" : {
+
+    },
+    "Show Files Using" : {
+
+    },
+    "Show History" : {
+
+    },
+    "Show Transfers" : {
+
+    },
+    "Show Versions" : {
+
+    },
+    "Show a cloud as a Finder location. Files download when you open them, and macOS manages the space." : {
+
+    },
+    "Show all options" : {
+
+    },
+    "Show in Dock" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show in Nimbus" : {
+
+    },
+    "Show it in Finder" : {
+
+    },
+    "Show new clouds in Finder" : {
+
+    },
+    "Show or hide the inspector" : {
+
+    },
+    "Show this cloud beside iCloud Drive, or connect it as a network drive with the + button." : {
+
+    },
+    "Show transfers" : {
+
+    },
+    "Show value" : {
+
+    },
+    "Show your cloud beside iCloud Drive in Finder." : {
+
+    },
+    "Showing %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Shown in the sidebar and Finder" : {
+
+    },
+    "Shows up in Finder" : {
+
+    },
+    "Sign In" : {
+
+    },
+    "Sign In Required" : {
+
+    },
+    "Sign In to %@…" : {
+
+    },
+    "Sign In to OneDrive" : {
+
+    },
+    "Signed in" : {
+
+    },
+    "Size" : {
+
+    },
+    "Size Only" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skipped last night" : {
+
+    },
+    "Sort" : {
+
+    },
+    "Sort By" : {
+
+    },
+    "Sort items" : {
+
+    },
+    "Sorted ascending" : {
+
+    },
+    "Sorted descending" : {
+
+    },
+    "Sorts the list by this column" : {
+
+    },
+    "Source" : {
+
+    },
+    "Source Code" : {
+
+    },
+    "Speed" : {
+
+    },
+    "Speed limit" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start Browsing" : {
+
+    },
+    "Start Copy" : {
+
+    },
+    "Start Over" : {
+
+    },
+    "Start Sync" : {
+
+    },
+    "Starting…" : {
+
+    },
+    "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
+
+    },
+    "Step-by-step guide with pictures" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop Sharing" : {
+
+    },
+    "Stop a run that would remove more than" : {
+
+    },
+    "Stopped %@" : {
+
+    },
+    "Stopped %@: would remove more than %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped %1$@: would remove more than %2$@"
+          }
+        }
+      }
+    },
+    "Stops waiting and discards the partial remote." : {
+
+    },
+    "Storage used" : {
+
+    },
+    "Storage: %@ used of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Storage: %1$@ used of %2$@"
+          }
+        }
+      }
+    },
+    "Stratosphere Gallery" : {
+
+    },
+    "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
+
+    },
+    "System" : {
+
+    },
+    "System information" : {
+
+    },
+    "System information leaves out cloud names, passwords, and file paths." : {
+
+    },
+    "Target" : {
+
+    },
+    "Temporary files" : {
+
+    },
+    "Tertiary text sits at the contrast floor." : {
+
+    },
+    "The destination becomes an exact mirror of the source." : {
+
+    },
+    "The destination is inside the source, so each run would back up the last one." : {
+
+    },
+    "The destination matches the source. Files you delete here are moved to versions there." : {
+
+    },
+    "The destination matches the source. Files you delete here are removed there too." : {
+
+    },
+    "The name you'll see in Nimbus and in Finder." : {
+
+    },
+    "The password is saved in rclone.conf, scrambled but not encrypted. Turn on **Settings › Advanced › Lock with Keychain** to encrypt it." : {
+
+    },
+    "The passwords don't match." : {
+
+    },
+    "The source and the destination are the same folder." : {
+
+    },
+    "The source folder isn't available. Is the drive connected?" : {
+
+    },
+    "The source is inside the destination. Choose folders that don't contain each other." : {
+
+    },
+    "The versions folder can't be inside the destination, or contain it." : {
+
+    },
+    "The versions folder is inside the destination. Choose a folder outside it." : {
+
+    },
+    "These backups were saved by a newer version of Nimbus. Update Nimbus to change them." : {
+
+    },
+    "These folders match" : {
+
+    },
+    "These two locations have no checksum type in common, so rclone confirmed file sizes only." : {
+
+    },
+    "These two places share no checksum type, so Nimbus compared sizes only. Files with the same size but different content show as the same." : {
+
+    },
+    "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away." : {
+
+    },
+    "This Mac…" : {
+
+    },
+    "This backup will move %@ files out of %@ into versions." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This backup will move %1$@ files out of %2$@ into versions."
+          }
+        }
+      }
+    },
+    "This backup will permanently delete %@ files from %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This backup will permanently delete %1$@ files from %2$@."
+          }
+        }
+      }
+    },
+    "This build of Nimbus does not update itself." : {
+
+    },
+    "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
+
+    },
+    "This version of rclone can't list what a backup would change. Update rclone, then try again." : {
+
+    },
+    "This would remove more than %@, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit." : {
+
+    },
+    "To" : {
+
+    },
+    "Tokens, passwords, and keys are never shown here." : {
+
+    },
+    "Took too long. Narrow the search or browse instead." : {
+
+    },
+    "Tools" : {
+
+    },
+    "Top level" : {
+
+    },
+    "Transfer setting error: %@" : {
+
+    },
+    "Transfers" : {
+
+    },
+    "Transfers, %lld active" : {
+
+    },
+    "Troubleshooting" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Tuning options most people never need." : {
+
+    },
+    "Turn On…" : {
+
+    },
+    "Turn off this item's share link" : {
+
+    },
+    "Type" : {
+
+    },
+    "Type at least two letters to search file and folder names." : {
+
+    },
+    "Type it again" : {
+
+    },
+    "Under Locations in the Finder sidebar. Files download when you open them." : {
+
+    },
+    "Until Nimbus quits" : {
+
+    },
+    "Updates" : {
+
+    },
+    "Use at least %lld characters." : {
+
+    },
+    "Use letters, numbers, spaces and _ . + @ - only." : {
+
+    },
+    "Use your own Google sign-in for %@" : {
+
+    },
+    "Version" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Version History" : {
+
+    },
+    "Version History…" : {
+
+    },
+    "Versions" : {
+
+    },
+    "Versions are kept here, so they are never backed up or removed." : {
+
+    },
+    "Versions must be kept in the same place as the destination." : {
+
+    },
+    "View" : {
+
+    },
+    "Volumes" : {
+
+    },
+    "Waiting for another backup to finish" : {
+
+    },
+    "Waiting for your browser…" : {
+
+    },
+    "Waiting to start…" : {
+
+    },
+    "Website" : {
+
+    },
+    "When something fails" : {
+
+    },
+    "When this is off, Nimbus lives in the menu bar only." : {
+
+    },
+    "Whether Nimbus can change files here or only read them." : {
+
+    },
+    "While Nimbus is disconnected, opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected." : {
+
+    },
+    "Will select" : {
+
+    },
+    "Working in the background" : {
+
+    },
+    "You already have a cloud with that name." : {
+
+    },
+    "You can change this later in the cloud's settings." : {
+
+    },
+    "You can still choose differently for each copy." : {
+
+    },
+    "You're All Set" : {
+
+    },
+    "Your Mac is on a hotspot or in Low Data Mode. Change this in Settings > Transfers." : {
+
+    },
+    "Your backups" : {
+
+    },
+    "Your cloud is available as a Finder location." : {
+
+    },
+    "Your cloud is connected and ready in Finder." : {
+
+    },
+    "^[%lld file](inflect: true) downloaded" : {
+
+    },
+    "^[%lld file](inflect: true) downloaded. ^[%lld file](inflect: true) not removed: kept downloaded, open, or not yet uploaded." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld file](inflect: true) downloaded. ^[%2$lld file](inflect: true) not removed: kept downloaded, open, or not yet uploaded."
+          }
+        }
+      }
+    },
+    "as Gallery" : {
+
+    },
+    "as Grid" : {
+
+    },
+    "as List" : {
+
+    },
+    "e.g. 2M" : {
+
+    },
+    "e.g. gdrive" : {
+
+    },
+    "files" : {
+
+    },
+    "less than a minute left" : {
+
+    },
+    "next %@" : {
+
+    },
+    "no changes" : {
+
+    },
+    "rclone" : {
+
+    },
+    "rclone compared %@ checksums on both sides. A file the service stores without a checksum is checked by size only." : {
+
+    },
+    "rclone didn't return a comparison. Try again." : {
+
+    },
+    "rclone version %@" : {
+
+    },
+    "the destination" : {
+
+    },
+    "today at %@" : {
+
+    },
+    "tomorrow at %@" : {
+
+    },
+    "© 2026 CasaVargas LLC" : {
+
+    },
+    "“%@” is already in that folder." : {
+
+    },
+    "“%@” is replaced with this version. The current file is kept as an earlier version." : {
+
+    },
+    "• %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "• %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "✅" : {
+
+    },
+    "❌" : {
+
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,21 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Nimbus couldn't prepare these items: %@" : {
+
+    },
+    "Nimbus couldn't reach its shared folder." : {
+
+    },
+    "Opening Nimbus…" : {
+
+    },
+    "That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead." : {
+
+    },
+    "There was nothing here Nimbus can send." : {
+
+    }
+  },
+  "version" : "1.0"
+}
