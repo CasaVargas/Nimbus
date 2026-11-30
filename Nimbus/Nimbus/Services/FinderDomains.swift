@@ -38,8 +38,8 @@ enum FinderDomains {
     }
 
     /// What to do about connections, given every domain of this install:
-    /// connect the preferred domain of a shown remote when it was declined
-    /// earlier, and park an external one that duplicates a domain in use.
+    /// park an external one that duplicates a domain in use, and reconnect a
+    /// parked one that has become its remote's preferred domain.
     static func connectionChanges(
         _ domains: [DomainRemote], shown: Set<String>
     ) -> (reconnect: Set<String>, disconnect: Set<String>) {

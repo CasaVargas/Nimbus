@@ -60,14 +60,17 @@ struct DomainRemote: Equatable, Sendable {
     }
 
     /// Whether an external domain should connect on this Mac: this install
-    /// made it, its remote still exists, and no other domain is already
-    /// showing that remote (they would share pins and sync snapshots).
-    /// Anything unknown means no; the app reconnects the domain on its next
-    /// sync once it knows (`FileProviderBridge`).
-    static func shouldConnect(
-        _ domain: DomainRemote, installID: String?, knownRemotes: [String], others: [DomainRemote]
-    ) -> Bool {
-        guard domain.isOwn(installID: installID), knownRemotes.contains(domain.remoteName) else { return false }
+    /// made it, and no other domain is already showing its remote (they would
+    /// share pins and sync snapshots). An unknown owner means no.
+    ///
+    /// Whether the remote exists isn't asked. A "no" lasts until the system
+    /// restarts the domain (a remount, say): the domain isn't reported as
+    /// disconnected and `reconnect()` doesn't bring it back, so a remote list
+    /// that is only briefly incomplete would take the drive offline. Without
+    /// its remote the domain behaves like one on this Mac's disk: requests
+    /// fail, and `FileProviderDomainReconciler` removes it once confirmed.
+    static func shouldConnect(_ domain: DomainRemote, installID: String?, others: [DomainRemote]) -> Bool {
+        guard domain.isOwn(installID: installID) else { return false }
         return !others.contains {
             $0.identifier != domain.identifier && $0.remoteName == domain.remoteName
                 && $0.isOwn(installID: installID) && !$0.isDisconnected
