@@ -261,6 +261,7 @@
 		A2C663DDD788A6BAEDFE4B0F /* EmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773187DDF62D87927128DCAC /* EmptyState.swift */; };
 		A4B4FD4C770A77CC7C43889E /* KeepDownloadedAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AADFE40A0094C9D1B203763 /* KeepDownloadedAction.swift */; };
 		A581D77AD1539784A5D7A3BD /* EncryptedFolderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC18C970E1DB9DF7ECEFB23 /* EncryptedFolderSetup.swift */; };
+		A5FC398DC8C6ED708B3C011E /* RemoteEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */; };
 		A7476FA61FDE51F86661C8F0 /* BenchScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6BDD32CDD93AAFF19D9AC33 /* BenchScenarios.swift */; };
 		A76AA1BCD875893B5F5BDDC0 /* Radius.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C9DD7A0DC635154022B19D4 /* Radius.swift */; };
 		A7A9FEC67AC14E6731E22D62 /* FileProviderErrorTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E786A3EC72630B79374EE38 /* FileProviderErrorTextTests.swift */; };
@@ -579,6 +580,7 @@
 		49D6574FED65369AF72456E6 /* RemoteChangeDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteChangeDiff.swift; sourceTree = "<group>"; };
 		4A7C4535C61037DF771545DD /* TransferEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferEndpoint.swift; sourceTree = "<group>"; };
 		4B324F723793E7CE12706BCB /* BackupScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupScheduler.swift; sourceTree = "<group>"; };
+		4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteEdit.swift; sourceTree = "<group>"; };
 		4C49D5F221C70E71B1B85C42 /* EncryptedFolderSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedFolderSetupTests.swift; sourceTree = "<group>"; };
 		4D42FBCF57B5C9C095242E12 /* FolderBrowserPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBrowserPathTests.swift; sourceTree = "<group>"; };
 		4ED80F38BA5E2514871D0A76 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
@@ -1125,6 +1127,7 @@
 				200EAEC6F89B9468B9807785 /* FileIcon.swift */,
 				AC6333630F2E2BF0455B8D1D /* Notifications.swift */,
 				6EFB6DB3EF366558FF0BAF07 /* RcloneConfParser.swift */,
+				4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -1932,6 +1935,7 @@
 				05C9420F8507B021F4A2843B /* RemoteChangeCadence.swift in Sources */,
 				A1F862C44B2732FA8CAACA4F /* RemoteChangeDiff.swift in Sources */,
 				38A0EC2B9B597809B5078225 /* RemoteChangeTicker.swift in Sources */,
+				A5FC398DC8C6ED708B3C011E /* RemoteEdit.swift in Sources */,
 				98842DE504040C086A7C06A3 /* RemoteSetupFlow.swift in Sources */,
 				73699A6102245454444A825F /* RemoteStatus.swift in Sources */,
 				CA84245C980DE470FB035D8B /* RemoteStatusService.swift in Sources */,

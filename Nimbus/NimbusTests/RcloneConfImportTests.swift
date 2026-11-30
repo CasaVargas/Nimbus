@@ -1,4 +1,5 @@
 import Testing
+import RcloneKit
 
 @testable import Nimbus
 
@@ -28,5 +29,35 @@ struct RcloneConfImportTests {
 
     @Test func storedValuesAreNotObscuredAgainAndNothingIsAsked() {
         #expect(ParsedRemote.creationOptions == ["noObscure": true, "nonInteractive": true])
+    }
+
+    // MARK: Edit Cloud
+
+    private let stored: [String: String] = [
+        "type": "onedrive", "token": "{\"refresh_token\":\"r\"}", "drive_id": "abc", "drive_type": "business",
+    ]
+
+    @Test func savingAnUnchangedCloudSendsNothing() {
+        #expect(RemoteEdit.parameters(original: stored, edited: stored, passwordKeys: []).isEmpty)
+    }
+
+    @Test func editingASignedInCloudSendsOnlyTheChangeAndKeepsTheSignIn() {
+        var edited = stored
+        edited["drive_type"] = "personal"
+        let sent = RemoteEdit.parameters(original: stored, edited: edited, passwordKeys: [])
+        #expect(sent == ["drive_type": "personal", "config_refresh_token": "false"])
+        #expect(RemoteEdit.options == ["noObscure": true, "nonInteractive": true])
+    }
+
+    @Test func aNewPasswordIsObscuredAndAnUnchangedOneIsNotSent() throws {
+        let original = ["type": "smb", "host": "nas", "pass": RcloneObscure.obscure("old secret")]
+        var edited = original
+        #expect(RemoteEdit.parameters(original: original, edited: edited, passwordKeys: ["pass"]).isEmpty)
+        edited["pass"] = "new secret"
+        let sent = RemoteEdit.parameters(original: original, edited: edited, passwordKeys: ["pass"])
+        let obscured = try #require(sent["pass"])
+        #expect(obscured != "new secret")
+        #expect(RcloneObscure.reveal(obscured) == "new secret")
+        #expect(sent["config_refresh_token"] == nil)
     }
 }
