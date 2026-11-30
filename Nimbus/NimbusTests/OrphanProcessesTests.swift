@@ -185,7 +185,18 @@ struct OrphanProcessesTests {
         let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let orphan = try #require(pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)))
         defer { kill(orphan, SIGTERM) }
-        let found = try #require(OrphanProcesses.snapshot().first { $0.pid == orphan })
+        // `sh` can exit before its forked child has exec'd `sleep`; until
+        // then the child still carries the shell's arguments.
+        func snapshotEntry() -> RunningProcess? {
+            OrphanProcesses.snapshot().first { $0.pid == orphan }
+        }
+        var entry = snapshotEntry()
+        let deadline = Date.now.addingTimeInterval(5)
+        while entry?.arguments != ["/bin/sleep", "30"], Date.now < deadline {
+            usleep(10_000)
+            entry = snapshotEntry()
+        }
+        let found = try #require(entry)
         #expect(found.parentPID == 1)
         #expect(found.arguments == ["/bin/sleep", "30"])
     }
