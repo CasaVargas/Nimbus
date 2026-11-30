@@ -55,8 +55,8 @@ final class FileProviderBridge {
 
     func refreshDomains() async {
         do {
-            let domains = try await NSFileProviderManager.domains()
-            activeDomains = Set(domains.map { $0.identifier.rawValue })
+            let domains = try await FinderDomains.own()
+            activeDomains = Set(domains.map { $0.remoteName })
         } catch {
             logger.error("Failed to refresh domains: \(FileProviderErrorText.describe(error), privacy: .public)")
         }
@@ -67,8 +67,8 @@ final class FileProviderBridge {
         // reconcile can't treat an explicit "Show in Finder" as a new remote
         // and hide it when "Show new clouds in Finder" is off.
         recordKnownRemote(identifier)
-        let existing = try await NSFileProviderManager.domains()
-        if let current = existing.first(where: { $0.identifier.rawValue == identifier }) {
+        let existing = try await FinderDomains.own()
+        if let current = existing.first(where: { $0.remoteName == identifier }) {
             // Already registered — leave it alone. Removing and re-adding
             // (the old behavior) tears down the domain's local replica:
             // every materialized file is evicted and pending local edits
@@ -78,13 +78,15 @@ final class FileProviderBridge {
             // supported is updated in place. `add` with the same identifier
             // changes the domain's properties; it doesn't remove anything.
             try await turnOnSearchIfNeeded(current)
+            if DomainRemote(current).isExternal, current.isDisconnected {
+                try await NSFileProviderManager(for: current)?.reconnect()
+            }
             return
         }
 
-        let domain = NSFileProviderDomain(
-            identifier: NSFileProviderDomainIdentifier(rawValue: identifier),
-            displayName: displayName
-        )
+        // On this Mac, or on the drive chosen for Finder drives
+        // (`ExternalStorage`); throws rather than fall back to this Mac.
+        let domain = try ExternalStorage.makeDomain(remote: identifier, displayName: displayName)
         if #available(macOS 26.0, *) {
             // System search (Spotlight, Finder) asks the extension; see
             // the extension's `CloudSearchEnumerator`.
@@ -95,21 +97,29 @@ final class FileProviderBridge {
     }
 
     private func turnOnSearchIfNeeded(_ domain: NSFileProviderDomain) async throws {
+        // A domain on an external drive has a system-made identifier;
+        // re-adding by identifier would register a second domain on this
+        // Mac. Those domains get search when they're created.
+        guard !DomainRemote(domain).isExternal else { return }
         if #available(macOS 26.0, *), !domain.supportsStringSearchRequest {
             let updated = NSFileProviderDomain(identifier: domain.identifier, displayName: domain.displayName)
             updated.supportsStringSearchRequest = true
             try await NSFileProviderManager.add(updated)
-            logger.info("Turned on system search for File Provider domain: \(domain.identifier.rawValue)")
+            logger.info("Turned on system search for File Provider domain: \(domain.remoteName)")
         }
     }
 
     func removeDomain(identifier: String) async throws {
-        let domains = try await NSFileProviderManager.domains()
-        guard let domain = domains.first(where: { $0.identifier.rawValue == identifier }) else {
+        // All of this install's: a second one, parked on a drive, would
+        // otherwise take the removed one's place.
+        let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
+        if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
             return
         }
-        try await NSFileProviderManager.remove(domain)
+        for domain in domains {
+            try await NSFileProviderManager.remove(domain)
+        }
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: identifier, base: base)
         }
@@ -117,8 +127,8 @@ final class FileProviderBridge {
     }
 
     func listDomains() async throws -> [(identifier: String, displayName: String)] {
-        let domains = try await NSFileProviderManager.domains()
-        return domains.map { ($0.identifier.rawValue, $0.displayName) }
+        let domains = try await FinderDomains.own()
+        return domains.map { ($0.remoteName, $0.displayName) }
     }
 
     func syncState(remotes: [String], port: Int, credentials: RCCredentials?) {
@@ -142,7 +152,7 @@ final class FileProviderBridge {
         // The file carries the daemon's RC credentials, so it's owner-only.
         let state = DaemonConnectionState(
             port: port, rcUser: credentials?.user, rcPassword: credentials?.password,
-            remotes: remotes
+            remotes: remotes, installID: FinderDomains.installID()
         )
         guard let data = try? state.encoded() else { return }
 
@@ -243,20 +253,23 @@ final class FileProviderBridge {
         remotes: [String], port: Int, credentials: RCCredentials?, settings: AppSettings
     ) async {
         syncState(remotes: remotes, port: port, credentials: credentials)
-        let domains: [NSFileProviderDomain]
+        let allDomains: [NSFileProviderDomain]
         do {
-            domains = try await NSFileProviderManager.domains()
+            allDomains = try await FinderDomains.allOwn()
         } catch {
             logger.error("File Provider not available: \(FileProviderErrorText.describe(error), privacy: .public)")
             return
         }
+
+        var seen: Set<String> = []
+        let domains = allDomains.filter { seen.insert($0.remoteName).inserted }
 
         // Read settings and persisted state after the await so any switch flip
         // or addDomain that happened during `domains()` is visible here.
         let now = Date()
         let known = readKnownRemotes()
         let pendingStale = readPendingStale()
-        let registered = Set(domains.map(\.identifier.rawValue))
+        let registered = Set(domains.map(\.remoteName))
         let plan = FileProviderDomainReconciler.plan(
             remotes: remotes,
             registered: registered,
@@ -274,7 +287,7 @@ final class FileProviderBridge {
 
         let remoteSet = Set(remotes)
         for domain in domains {
-            let id = domain.identifier.rawValue
+            let id = domain.remoteName
             guard remoteSet.contains(id), !settings.disabledFileProviderDomains.contains(id) else { continue }
             do {
                 try await turnOnSearchIfNeeded(domain)
@@ -282,6 +295,8 @@ final class FileProviderBridge {
                 logger.warning("Failed to turn on system search for File Provider domain \(id): \(FileProviderErrorText.describe(error), privacy: .public)")
             }
         }
+
+        await updateConnections(of: allDomains, shown: remoteSet.subtracting(settings.disabledFileProviderDomains))
 
         for name in plan.toAdd {
             if settings.disabledFileProviderDomains.contains(name) { continue }
@@ -303,7 +318,7 @@ final class FileProviderBridge {
         }
 
         let domainsByID = Dictionary(
-            domains.map { ($0.identifier.rawValue, $0) },
+            domains.map { ($0.remoteName, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         var failedRemovals: Set<String> = []
@@ -340,6 +355,25 @@ final class FileProviderBridge {
         await refreshDomains()
     }
 
+    private func updateConnections(of domains: [NSFileProviderDomain], shown: Set<String>) async {
+        let changes = FinderDomains.connectionChanges(domains.map { DomainRemote($0) }, shown: shown)
+        for domain in domains {
+            let id = domain.identifier.rawValue
+            guard let manager = NSFileProviderManager(for: domain) else { continue }
+            do {
+                if changes.disconnect.contains(id) {
+                    try await manager.disconnect(
+                        reason: String(localized: "This cloud is already in Finder."), options: []
+                    )
+                } else if changes.reconnect.contains(id) {
+                    try await manager.reconnect()
+                }
+            } catch {
+                logger.warning("Failed to change the connection of \(domain.remoteName): \(FileProviderErrorText.describe(error), privacy: .public)")
+            }
+        }
+    }
+
     /// One-shot migration: when the extension's identifier scheme has
     /// changed since the replicas were built, ask the system to discard and
     /// re-import every domain's items. Without this, Finder keeps asking
@@ -350,11 +384,11 @@ final class FileProviderBridge {
             return
         }
         do {
-            let domains = try await NSFileProviderManager.domains()
+            let domains = try await FinderDomains.own()
             for domain in domains {
                 guard let manager = NSFileProviderManager(for: domain) else { continue }
                 try await manager.reimportItems(below: .rootContainer)
-                logger.info("Requested item re-import for \(domain.identifier.rawValue) (schema v\(Self.itemSchemaVersion))")
+                logger.info("Requested item re-import for \(domain.remoteName) (schema v\(Self.itemSchemaVersion))")
             }
             UserDefaults.standard.set(Self.itemSchemaVersion, forKey: Self.itemSchemaKey)
         } catch {
@@ -382,15 +416,15 @@ final class FileProviderBridge {
     nonisolated static func signalWorkingSets(remote: String? = nil, fullScan: Bool = true) async {
         let logger = Logger(subsystem: "app.casavargas.nimbus", category: "fileprovider")
         do {
-            let domains = try await NSFileProviderManager.domains()
-            for domain in domains where remote == nil || domain.identifier.rawValue == remote {
+            let domains = try await FinderDomains.own()
+            for domain in domains where remote == nil || domain.remoteName == remote {
                 guard let manager = NSFileProviderManager(for: domain) else { continue }
-                if fullScan { FullScanRequest.request(remote: domain.identifier.rawValue) }
+                if fullScan { FullScanRequest.request(remote: domain.remoteName) }
                 do {
                     try await manager.signalEnumerator(for: .workingSet)
-                    if fullScan { logger.info("Signaled working set: \(domain.identifier.rawValue, privacy: .public)") }
+                    if fullScan { logger.info("Signaled working set: \(domain.remoteName, privacy: .public)") }
                 } catch where fullScan {
-                    logger.info("Working-set signal failed for \(domain.identifier.rawValue, privacy: .public): \(FileProviderErrorText.describe(error), privacy: .public)")
+                    logger.info("Working-set signal failed for \(domain.remoteName, privacy: .public): \(FileProviderErrorText.describe(error), privacy: .public)")
                 } catch {
                     // The 30 s tick: the next full refresh logs a failure.
                 }
@@ -421,11 +455,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         try store.markChanged([identifier], domain: remote)
         NotificationCenter.default.post(name: .nimbusPinsChanged, object: nil)
 
-        let domain = NSFileProviderDomain(
-            identifier: NSFileProviderDomainIdentifier(rawValue: remote),
-            displayName: remote
-        )
-        guard let manager = NSFileProviderManager(for: domain) else { return }
+        guard let domain = await FinderDomains.domain(for: remote),
+              let manager = NSFileProviderManager(for: domain) else { return }
         // Replicated File Provider: only working-set signals are honoured; the
         // extension's working-set enumerator reports the changed pin.
         try? await manager.signalEnumerator(for: .workingSet)
@@ -444,11 +475,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// `NSFileProviderManager` (e.g. the extension hasn't finished registering
     /// yet). Callers should fall back to a temp-download path.
     func urlForItem(remote: String, path: String) async -> URL? {
-        let domain = NSFileProviderDomain(
-            identifier: NSFileProviderDomainIdentifier(rawValue: remote),
-            displayName: remote
-        )
-        guard let manager = NSFileProviderManager(for: domain) else { return nil }
+        guard let domain = await FinderDomains.domain(for: remote),
+              let manager = NSFileProviderManager(for: domain) else { return nil }
         guard let rootURL = try? await manager.getUserVisibleURL(for: .rootContainer) else {
             return nil
         }
@@ -495,11 +523,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// its materialized-items enumerator. Never walks the Finder folder:
     /// that would make Finder list the whole cloud.
     func materializedEntries(remote: String, maxPages: Int = 2_000, readsDisk: Bool = true) async -> [MaterializedEntry] {
-        let domain = NSFileProviderDomain(
-            identifier: NSFileProviderDomainIdentifier(rawValue: remote),
-            displayName: remote
-        )
-        guard let manager = NSFileProviderManager(for: domain) else {
+        guard let domain = await FinderDomains.domain(for: remote),
+              let manager = NSFileProviderManager(for: domain) else {
             return []
         }
         let enumerator = manager.enumeratorForMaterializedItems()
@@ -554,11 +579,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// and in Finder as placeholders). Returns how many the system refused:
     /// open files, unsynced edits.
     func evict(remote: String, identifiers: [String]) async -> Int {
-        let domain = NSFileProviderDomain(
-            identifier: NSFileProviderDomainIdentifier(rawValue: remote),
-            displayName: remote
-        )
-        guard let manager = NSFileProviderManager(for: domain) else { return identifiers.count }
+        guard let domain = await FinderDomains.domain(for: remote),
+              let manager = NSFileProviderManager(for: domain) else { return identifiers.count }
         var refused = 0
         for identifier in identifiers {
             do {

@@ -22,7 +22,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let (port, credentials) = FileProviderRetry.readConnection()
         self.rclone = RcloneClient(port: port, credentials: credentials)
         self.stagingFolder = StagingArea.shared.makeInstanceFolder()
-        logger.error("Extension init: domain=\(domain.identifier.rawValue), port=\(port)")
+        logger.error("Extension init: domain=\(domain.remoteName), port=\(port)")
         // Staged transfers an earlier, killed process left behind.
         if let container = AppGroup.containerURL {
             Task.detached(priority: .utility) { TransferStaging.sweep(in: container) }
@@ -60,7 +60,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         }
 
         let rclone = self.rclone
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let progress = Progress(totalUnitCount: 1)
@@ -95,7 +95,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         // for why they're always empty.
         if containerItemIdentifier == .workingSet {
             let rclone = self.rclone
-            let remoteName = domain.identifier.rawValue
+            let remoteName = domain.remoteName
             let logger = self.logger
             return WorkingSetEnumerator(domain: domain, fetchItem: { identifier in
                 try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "workingSet.item", wakesApp: false) {
@@ -134,7 +134,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     ) -> Progress {
         refreshPort()
         let rclone = self.rclone
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: itemIdentifier, remoteName: remoteName)
@@ -210,7 +210,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     ) -> Progress {
         refreshPort()
         let rclone = self.rclone
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let parentPath = Self.extractPathStatic(from: itemTemplate.parentItemIdentifier, remoteName: remoteName)
@@ -396,7 +396,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     ) -> Progress {
         refreshPort()
         let rclone = self.rclone
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let currentPath = Self.extractPathStatic(from: item.itemIdentifier, remoteName: remoteName)
@@ -798,7 +798,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     ) -> Progress {
         refreshPort()
         let rclone = self.rclone
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: identifier, remoteName: remoteName)
@@ -1208,7 +1208,7 @@ extension FileProviderExtension: NSFileProviderCustomAction {
         if ShareLinkAction.handles(actionIdentifier) {
             refreshPort()
             let rclone = self.rclone
-            let remoteName = domain.identifier.rawValue
+            let remoteName = domain.remoteName
             let logger = self.logger
             let handler = SendableBox(value: completionHandler)
             let task = Task { @Sendable in

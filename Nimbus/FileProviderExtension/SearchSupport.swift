@@ -16,7 +16,7 @@ extension FileProviderExtension: NSFileProviderSearching {
         return CloudSearchEnumerator(
             query: request.query,
             limit: request.desiredNumberOfResults,
-            remoteName: domain.identifier.rawValue,
+            remoteName: domain.remoteName,
             rclone: rclone
         )
     }

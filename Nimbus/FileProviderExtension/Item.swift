@@ -222,7 +222,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     }
 
     static func rootContainer(domain: NSFileProviderDomain) -> FileProviderItem {
-        rootContainer(remoteName: domain.identifier.rawValue, displayName: domain.displayName)
+        rootContainer(remoteName: domain.remoteName, displayName: domain.displayName)
     }
 
     static func rootContainer(remoteName: String, displayName: String, hasFixedTopLevel: Bool? = nil) -> FileProviderItem {

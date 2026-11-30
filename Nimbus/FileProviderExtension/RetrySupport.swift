@@ -38,9 +38,8 @@ enum FileProviderRetry {
     /// Support (the unsandboxed main app can write there too). Only those
     /// files carry the RC credentials. Then app-group `UserDefaults` (port
     /// only, written by older builds), then rclone's default port.
-    static func readConnection() -> (port: Int, credentials: RCCredentials?) {
-        let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "extension")
-
+    /// Where the app writes `shared-state.json`, in reading order.
+    private static func stateFiles() -> [(URL, String)] {
         var files: [(URL, String)] = []
         if let containerURL = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: appGroupID
@@ -50,7 +49,23 @@ enum FileProviderRetry {
         if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             files.append((appSupport.appendingPathComponent("shared-state.json"), "Application Support"))
         }
-        for (url, label) in files {
+        return files
+    }
+
+    /// What the app last published. Nil when no state file is readable.
+    static func readState() -> DaemonConnectionState? {
+        for (url, _) in stateFiles() {
+            guard let data = try? Data(contentsOf: url),
+                  let state = DaemonConnectionState(data: data) else { continue }
+            return state
+        }
+        return nil
+    }
+
+    static func readConnection() -> (port: Int, credentials: RCCredentials?) {
+        let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "extension")
+
+        for (url, label) in stateFiles() {
             guard let data = try? Data(contentsOf: url),
                   let state = DaemonConnectionState(data: data) else { continue }
             logger.debug("Read port \(state.port) from \(label)")

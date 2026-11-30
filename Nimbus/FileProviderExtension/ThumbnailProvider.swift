@@ -21,7 +21,7 @@ extension FileProviderExtension: NSFileProviderThumbnailing {
         refreshPort()
         let context = ThumbnailContext(
             rclone: rclone,
-            remoteName: domain.identifier.rawValue,
+            remoteName: domain.remoteName,
             maxPixel: max(1, Int(max(size.width, size.height).rounded(.up))),
             cache: thumbnailCache(for: domain),
             stagingFolder: stagingFolder,
@@ -61,7 +61,7 @@ extension FileProviderExtension: NSFileProviderThumbnailing {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
         }
-        let name = domain.identifier.rawValue
+        let name = domain.remoteName
         let safe = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
         return ThumbnailCache(directory: caches
             .appendingPathComponent("Thumbnails", isDirectory: true)

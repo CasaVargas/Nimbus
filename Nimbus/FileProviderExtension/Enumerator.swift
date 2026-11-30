@@ -28,7 +28,7 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         for observer: any NSFileProviderEnumerationObserver,
         startingAt page: NSFileProviderPage
     ) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let remotePath = extractPath()
         let parentId = containerIdentifier
         let rclone = self.rclone
@@ -102,7 +102,7 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         for observer: any NSFileProviderChangeObserver,
         from syncAnchor: NSFileProviderSyncAnchor
     ) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let remotePath = extractPath()
         let parentId = containerIdentifier
         let rclone = self.rclone
@@ -146,13 +146,13 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
     }
 
     func currentSyncAnchor(completionHandler: @escaping (NSFileProviderSyncAnchor?) -> Void) {
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         completionHandler(SyncSnapshotStore.currentAnchor(remoteName: remoteName, containerIdentifier: containerIdentifier))
     }
 
     private func extractPath() -> String {
         let raw = containerIdentifier.rawValue
-        let remoteName = domain.identifier.rawValue
+        let remoteName = domain.remoteName
         let prefix = "\(remoteName):"
         if raw.hasPrefix(prefix) {
             return String(raw.dropFirst(prefix.count))

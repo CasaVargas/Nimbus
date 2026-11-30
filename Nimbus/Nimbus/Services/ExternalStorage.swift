@@ -1,0 +1,126 @@
+import FileProvider
+import Foundation
+
+/// The drive chosen to hold Finder drives (#206). Finder drives added from
+/// then on keep their downloaded files there. No drive chosen: this Mac, as
+/// before.
+enum ExternalStorage {
+    static let settingKey = "externalStoragePath"
+
+    /// The chosen drive's root, or nil for this Mac.
+    static func configuredVolume(defaults: UserDefaults = .standard) -> URL? {
+        guard let path = defaults.string(forKey: settingKey), !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /// The root of the volume that holds `url`, so any folder the user picks
+    /// names its drive.
+    static func volumeRoot(of url: URL) -> URL? {
+        (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume
+    }
+
+    enum Eligibility: Equatable {
+        case thisMac
+        case eligible
+        case notConnected
+        case unsupported([Problem])
+        case checkFailed(String)
+    }
+
+    enum Problem: String, Equatable, CaseIterable {
+        case notAPFS, notEncrypted, readOnly, network, quarantined, unknown
+
+        var explanation: String {
+            switch self {
+            case .notAPFS: String(localized: "The drive isn't formatted as APFS.")
+            case .notEncrypted: String(localized: "The drive isn't encrypted.")
+            case .readOnly: String(localized: "The drive is read-only.")
+            case .network: String(localized: "Network drives can't hold Finder drives.")
+            case .quarantined: String(localized: "macOS has quarantined the drive.")
+            case .unknown: String(localized: "macOS doesn't allow this drive.")
+            }
+        }
+    }
+
+    static func problems(from reason: NSFileProviderVolumeUnsupportedReason) -> [Problem] {
+        var found: [Problem] = []
+        if reason.contains(.nonAPFS) { found.append(.notAPFS) }
+        if reason.contains(.nonEncrypted) { found.append(.notEncrypted) }
+        if reason.contains(.readOnly) { found.append(.readOnly) }
+        if reason.contains(.network) { found.append(.network) }
+        if reason.contains(.quarantined) { found.append(.quarantined) }
+        if found.isEmpty || reason.contains(.unknown) { found.append(.unknown) }
+        return found
+    }
+
+    /// Checks one chosen drive. Tests pass their own.
+    typealias VolumeCheck = (URL) -> Eligibility
+
+    /// Asks macOS whether `volume` can hold File Provider domains.
+    static func systemCheck(_ volume: URL) -> Eligibility {
+        guard FileManager.default.fileExists(atPath: volume.path) else { return .notConnected }
+        do {
+            switch try NSFileProviderManager.checkDomainsCanBeStoredOnVolume(at: volume) {
+            case .eligible: return .eligible
+            case .ineligible(let reason): return .unsupported(problems(from: reason))
+            @unknown default: return .unsupported([.unknown])
+            }
+        } catch {
+            return .checkFailed(error.localizedDescription)
+        }
+    }
+
+    static func eligibility(of volume: URL?, check: VolumeCheck = systemCheck) -> Eligibility {
+        guard let volume else { return .thisMac }
+        return check(volume)
+    }
+
+    /// Why a Finder drive wasn't added: the chosen drive can't take it.
+    /// Nimbus never falls back to this Mac, which would fill the disk the
+    /// setting exists to spare.
+    struct Unavailable: LocalizedError {
+        let volumeName: String
+        let reason: String
+        var errorDescription: String? {
+            String(localized: "Can't put this cloud on \(volumeName): \(reason)")
+        }
+    }
+
+    /// The domain to register for `remote`: on the chosen drive if there is
+    /// one, otherwise on this Mac under the remote's own name, as before.
+    static func makeDomain(
+        remote: String,
+        displayName: String,
+        defaults: UserDefaults = .standard,
+        check: VolumeCheck = systemCheck
+    ) throws -> NSFileProviderDomain {
+        let onThisMac = NSFileProviderDomain(
+            identifier: NSFileProviderDomainIdentifier(rawValue: remote),
+            displayName: displayName
+        )
+        guard let volume = configuredVolume(defaults: defaults) else { return onThisMac }
+        let name = volume.lastPathComponent
+        switch eligibility(of: volume, check: check) {
+        case .thisMac:
+            return onThisMac
+        case .eligible:
+            // The system makes up the identifier of a domain on another
+            // volume, so the remote name goes into userInfo, with this
+            // install's id to tell it from another Mac's (`DomainRemote`).
+            return NSFileProviderDomain(
+                displayName: displayName,
+                userInfo: [
+                    DomainRemote.userInfoKey: remote,
+                    DomainRemote.ownerKey: FinderDomains.installID(defaults: defaults),
+                ],
+                volumeURL: volume
+            )
+        case .notConnected:
+            throw Unavailable(volumeName: name, reason: String(localized: "the drive isn't connected."))
+        case .unsupported(let problems):
+            throw Unavailable(volumeName: name, reason: problems.map(\.explanation).joined(separator: " "))
+        case .checkFailed(let message):
+            throw Unavailable(volumeName: name, reason: message)
+        }
+    }
+}

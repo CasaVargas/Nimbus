@@ -328,13 +328,13 @@ final class MountManager {
     private func reconcileFileProviderDomains() async {
         let nsDomains: [NSFileProviderDomain]
         do {
-            nsDomains = try await NSFileProviderManager.domains()
+            nsDomains = try await FinderDomains.own()
         } catch {
             logger.warning("refreshAll: getDomains failed: \(FileProviderErrorText.describe(error), privacy: .public)")
             return
         }
         let domainInfos = nsDomains.map {
-            FPDomainInfo(identifier: $0.identifier.rawValue, displayName: $0.displayName)
+            FPDomainInfo(identifier: $0.remoteName, displayName: $0.displayName)
         }
         // configStore isn't directly accessible from MountManager; refreshAll
         // is called by callers that have a MountConfigStore in scope. Pass
