@@ -162,7 +162,8 @@ struct ImportConfigSheet: View {
                 try await daemon.client.createRemote(
                     name: effectiveName,
                     type: remote.type,
-                    parameters: remote.parameters
+                    parameters: remote.creationParameters,
+                    options: ParsedRemote.creationOptions
                 )
                 let result = await NewRemoteIntegration(domainAdder: fileProviderBridge).integrate(
                     names: [effectiveName],

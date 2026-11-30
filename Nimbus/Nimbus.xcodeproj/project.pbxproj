@@ -62,6 +62,7 @@
 		235AA0FE71613057F81EF398 /* BackupsHeadlineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE10A23B8CE67C3A3AE3D2E /* BackupsHeadlineTests.swift */; };
 		24737E3DFC915CD276DE3A46 /* AddMountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBA7B6CB016DCE782B5443EA /* AddMountSheet.swift */; };
 		248D80B738FA12FFA897ABFE /* ItemSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0812FDBA759DB1C7849EE4AC /* ItemSize.swift */; };
+		2544112E3225C5D768CF0A00 /* RcloneConfImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 888B970C5A0398E1B282C0CF /* RcloneConfImportTests.swift */; };
 		2570BA56ACD406EFCB8E602E /* WriteConflicts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DD4CCAFED7008151BE1601 /* WriteConflicts.swift */; };
 		25A7070405FE69D4AEDED6E3 /* ItemBadgesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C9AEFFEAD60115AF907ACA /* ItemBadgesTests.swift */; };
 		25DA4AD53EF27768DC29591B /* Sidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EB7927C6E50511B15E82C3 /* Sidebar.swift */; };
@@ -260,6 +261,7 @@
 		A2C663DDD788A6BAEDFE4B0F /* EmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773187DDF62D87927128DCAC /* EmptyState.swift */; };
 		A4B4FD4C770A77CC7C43889E /* KeepDownloadedAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AADFE40A0094C9D1B203763 /* KeepDownloadedAction.swift */; };
 		A581D77AD1539784A5D7A3BD /* EncryptedFolderSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC18C970E1DB9DF7ECEFB23 /* EncryptedFolderSetup.swift */; };
+		A5FC398DC8C6ED708B3C011E /* RemoteEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */; };
 		A7476FA61FDE51F86661C8F0 /* BenchScenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6BDD32CDD93AAFF19D9AC33 /* BenchScenarios.swift */; };
 		A76AA1BCD875893B5F5BDDC0 /* Radius.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C9DD7A0DC635154022B19D4 /* Radius.swift */; };
 		A7A9FEC67AC14E6731E22D62 /* FileProviderErrorTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E786A3EC72630B79374EE38 /* FileProviderErrorTextTests.swift */; };
@@ -578,6 +580,7 @@
 		49D6574FED65369AF72456E6 /* RemoteChangeDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteChangeDiff.swift; sourceTree = "<group>"; };
 		4A7C4535C61037DF771545DD /* TransferEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferEndpoint.swift; sourceTree = "<group>"; };
 		4B324F723793E7CE12706BCB /* BackupScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupScheduler.swift; sourceTree = "<group>"; };
+		4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteEdit.swift; sourceTree = "<group>"; };
 		4C49D5F221C70E71B1B85C42 /* EncryptedFolderSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedFolderSetupTests.swift; sourceTree = "<group>"; };
 		4D42FBCF57B5C9C095242E12 /* FolderBrowserPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderBrowserPathTests.swift; sourceTree = "<group>"; };
 		4ED80F38BA5E2514871D0A76 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
@@ -654,6 +657,7 @@
 		874F8F02608BC60887E74B8F /* CopyRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyRequestTests.swift; sourceTree = "<group>"; };
 		87FD94EF059DEBBE46EEC059 /* FixedTopLevelPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixedTopLevelPolicyTests.swift; sourceTree = "<group>"; };
 		88348B880E07B5FC72549637 /* GlassSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurface.swift; sourceTree = "<group>"; };
+		888B970C5A0398E1B282C0CF /* RcloneConfImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneConfImportTests.swift; sourceTree = "<group>"; };
 		892B02C86A4EAFE68AEE57C2 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8967C9A8AA5C626CF187B71A /* BackupPreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupPreviewSheet.swift; sourceTree = "<group>"; };
 		8A464404A4605D4412BFD10D /* VolumeHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeHeader.swift; sourceTree = "<group>"; };
@@ -1123,6 +1127,7 @@
 				200EAEC6F89B9468B9807785 /* FileIcon.swift */,
 				AC6333630F2E2BF0455B8D1D /* Notifications.swift */,
 				6EFB6DB3EF366558FF0BAF07 /* RcloneConfParser.swift */,
+				4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -1484,6 +1489,7 @@
 				ADEDCF3F309AB2843957D1B7 /* QuickLookHostTests.swift */,
 				0A4EA4E32808075B04BA5734 /* QuitGuardTests.swift */,
 				0958E0B2D957D8EF2F3FFBD5 /* RcloneConfigMachineTests.swift */,
+				888B970C5A0398E1B282C0CF /* RcloneConfImportTests.swift */,
 				1A65E95E3A964C6BB33215EF /* RcloneDaemonSettingsTests.swift */,
 				B7529A335F2DAE51FEFE5E9D /* RcloneInstallerTests.swift */,
 				1CD4E8CAFFAB8F0A899246EF /* ReconcileFPDomainsTests.swift */,
@@ -1929,6 +1935,7 @@
 				05C9420F8507B021F4A2843B /* RemoteChangeCadence.swift in Sources */,
 				A1F862C44B2732FA8CAACA4F /* RemoteChangeDiff.swift in Sources */,
 				38A0EC2B9B597809B5078225 /* RemoteChangeTicker.swift in Sources */,
+				A5FC398DC8C6ED708B3C011E /* RemoteEdit.swift in Sources */,
 				98842DE504040C086A7C06A3 /* RemoteSetupFlow.swift in Sources */,
 				73699A6102245454444A825F /* RemoteStatus.swift in Sources */,
 				CA84245C980DE470FB035D8B /* RemoteStatusService.swift in Sources */,
@@ -2130,6 +2137,7 @@
 				AC3DC0F21A2CF793F855C4ED /* ProviderPickerTests.swift in Sources */,
 				7372ADA10B5EAFFA4935D1F2 /* QuickLookHostTests.swift in Sources */,
 				19143B0DD437973E98D30BAA /* QuitGuardTests.swift in Sources */,
+				2544112E3225C5D768CF0A00 /* RcloneConfImportTests.swift in Sources */,
 				60C7AAB720B55F64773F1B4C /* RcloneConfigMachineTests.swift in Sources */,
 				5E112D3F787B4B6792B7F563 /* RcloneDaemonSettingsTests.swift in Sources */,
 				FCF4F526454B3DE04ADAF5CF /* RcloneInstallerTests.swift in Sources */,

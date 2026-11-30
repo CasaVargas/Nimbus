@@ -39,12 +39,16 @@ extension RcloneClient {
 
     public func updateRemote(
         name: String,
-        parameters: [String: String]
+        parameters: [String: String],
+        options: [String: Bool] = [:]
     ) async throws {
-        try await call("config/update", params: [
+        var params: [String: any Sendable] = [
             "name": name,
             "parameters": parameters,
-        ])
+        ]
+        // Same `opt` as config/create: `noObscure`, `nonInteractive`.
+        if !options.isEmpty { params["opt"] = options }
+        try await call("config/update", params: params)
     }
 
     public func deleteRemote(name: String) async throws {

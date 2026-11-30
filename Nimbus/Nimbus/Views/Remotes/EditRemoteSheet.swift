@@ -131,7 +131,13 @@ struct EditRemoteSheet: View {
         saving = true
         defer { saving = false }
         do {
-            try await client.updateRemote(name: remote.name, parameters: values)
+            let changed = RemoteEdit.parameters(
+                original: remote.config, edited: values,
+                passwordKeys: Set((provider?.options ?? []).filter(\.isPassword).map(\.name))
+            )
+            if !changed.isEmpty {
+                try await client.updateRemote(name: remote.name, parameters: changed, options: RemoteEdit.options)
+            }
             onDismiss()
             dismiss()
         } catch {
