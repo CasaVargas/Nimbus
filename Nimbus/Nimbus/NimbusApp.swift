@@ -174,6 +174,7 @@ struct NimbusApp: App {
         MenuBarExtra {
             SceneAppearanceRoot(settings: settings) {
                 CompanionView()
+                    .environment(backgroundHold)
                     .environment(daemon)
                     .environment(statusService)
                     .environment(transferStore)

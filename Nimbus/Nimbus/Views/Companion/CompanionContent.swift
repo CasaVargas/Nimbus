@@ -44,7 +44,15 @@ struct CompanionContent: View {
     let summary: CloudSummary
     let activity: [ActivityLine]
     @Binding var openAtLogin: Bool
+    /// Scheduled backups are due but held back (`BackgroundWorkHold`).
+    var backupsWaiting = false
     var actions = CompanionActions()
+
+    /// Held jobs are counted on the scheduler's last pass, which can be a
+    /// minute old once the network is normal again, so both must agree.
+    nonisolated static func backupsWaiting(holdingBack: Bool, heldBackJobs: Int) -> Bool {
+        holdingBack && heldBackJobs > 0
+    }
 
     static let width: CGFloat = 340
 
@@ -68,6 +76,20 @@ struct CompanionContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+            if backupsWaiting {
+                Divider()
+                Button(action: actions.showBackups) {
+                    Label("Scheduled backups wait for a regular network", systemImage: "pause.circle")
+                        .font(S.Typography.detail)
+                        .foregroundStyle(palette.textSecondary.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, DesignSystem.Spacing.l)
+                        .padding(.vertical, DesignSystem.Spacing.s)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Your Mac is on a hotspot or in Low Data Mode. Change this in Settings > Transfers.")
+            }
             if !summary.rows.isEmpty {
                 Divider()
                 section("Clouds") { cloudList }
@@ -361,10 +383,12 @@ struct CompanionCloudRow: View {
 private struct CompanionPreview: View {
     let summary: CloudSummary
     var activity: [ActivityLine] = HomePreviewData.activity
+    var backupsWaiting = false
     @State private var openAtLogin = true
 
     var body: some View {
-        CompanionContent(summary: summary, activity: activity, openAtLogin: $openAtLogin)
+        CompanionContent(summary: summary, activity: activity, openAtLogin: $openAtLogin,
+                         backupsWaiting: backupsWaiting)
             .preferredColorScheme(.dark)
     }
 }
@@ -392,6 +416,11 @@ private enum CompanionPreviewData {
 
 #Preview("All ready") {
     CompanionPreview(summary: HomePreviewData.summary(CompanionPreviewData.readyRows, overall: .allReady), activity: [])
+}
+
+#Preview("Backups waiting") {
+    CompanionPreview(summary: HomePreviewData.summary(CompanionPreviewData.readyRows, overall: .allReady),
+                     backupsWaiting: true)
 }
 
 #Preview("Many clouds") {

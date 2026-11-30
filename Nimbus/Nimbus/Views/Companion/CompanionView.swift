@@ -15,6 +15,7 @@ struct CompanionView: View {
     @Environment(BackupStore.self) private var backupStore
     @Environment(BackupRunner.self) private var backupRunner
     @Environment(BackupScheduler.self) private var backupScheduler
+    @Environment(BackgroundWorkHold.self) private var backgroundHold
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -31,6 +32,8 @@ struct CompanionView: View {
                     if on { launchAtLogin.register() } else { Task { await launchAtLogin.unregister() } }
                 }
             ),
+            backupsWaiting: CompanionContent.backupsWaiting(
+                holdingBack: backgroundHold.isHoldingBack, heldBackJobs: backupScheduler.heldBackJobs),
             actions: CompanionActions(
                 openCloud: { router.open(.cloud($0), openWindow: openWindow) },
                 openActivity: { router.open($0, openWindow: openWindow) },
