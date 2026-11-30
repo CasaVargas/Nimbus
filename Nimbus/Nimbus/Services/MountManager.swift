@@ -121,7 +121,7 @@ final class MountManager {
     private var isRestoring = false
 
     private static let nfsPortRange = 19049...19149
-    private static let nfsHost = "localhost"
+    nonisolated private static let nfsHost = "localhost"
     private static let lastActiveIDsKey = "lastActiveMountIDs"
 
     func mount(remote: String, mountPoint: String, readOnly: Bool) async throws {
@@ -197,18 +197,17 @@ final class MountManager {
     ) -> Process {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: binaryPath)
-        var args = ["serve", "nfs", remote, "--addr", "\(nfsHost):\(port)"]
-        if readOnly {
-            args.append("--read-only")
-        } else {
-            args.append(contentsOf: ["--vfs-cache-mode", "writes"])
-        }
-        process.arguments = args
+        process.arguments = nfsArguments(remote: remote, port: port, readOnly: readOnly)
         process.environment = RcloneEnvironment.childEnvironment(base: baseEnvironment)
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         return process
+    }
+
+    nonisolated static func nfsArguments(remote: String, port: Int, readOnly: Bool) -> [String] {
+        ["serve", "nfs", remote, "--addr", "\(nfsHost):\(port)"]
+            + (readOnly ? ["--read-only"] : ["--vfs-cache-mode", "writes"])
     }
 
     func unmount(mountPoint: String) async throws {
@@ -372,7 +371,7 @@ final class MountManager {
         // A test or preview host owns no mounts, so every mount and NFS
         // server it can see belongs to another running copy of the app.
         guard LaunchContext.current.managesSystemProcesses else { return }
-        await killOrphanServeProcesses()
+        let keptMountPoints = await killOrphanServeProcesses()
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/sbin/mount")
@@ -387,7 +386,7 @@ final class MountManager {
 
             let stale = parseStaleMountPoints(
                 mountOutput: output,
-                excluding: Set(activeMounts.map(\.mountPoint))
+                excluding: Set(activeMounts.map(\.mountPoint)).union(keptMountPoints)
             )
             for mountPoint in stale {
                 logger.info("Cleaning stale mount: \(mountPoint)")
@@ -404,42 +403,47 @@ final class MountManager {
         }
     }
 
-    /// SIGTERM any `rclone serve nfs` processes this session doesn't own.
-    /// Orphans from a crashed session keep listening in our port range; a
-    /// new mount that picked the same port would pass the readiness probe
-    /// against the orphan and hand mount_nfs someone else's filesystem.
-    private func killOrphanServeProcesses() async {
-        let ownedPIDs = Set(nfsProcesses.values.map(\.processIdentifier))
+    /// Ends the `rclone serve nfs` processes a crashed Nimbus left behind.
+    /// They keep listening in our port range; a new mount that picked the
+    /// same port would pass the readiness probe against the orphan and hand
+    /// mount_nfs someone else's filesystem. Servers of other running builds,
+    /// and ones the user started, are kept.
+    ///
+    /// Returns the mount points those kept servers still serve, so the sweep
+    /// leaves their volumes mounted too.
+    private func killOrphanServeProcesses() async -> Set<String> {
+        let range = Self.nfsPortRange
         let log = logger
-        await Task.detached(priority: .userInitiated) {
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-            proc.arguments = ["-f", "rclone serve nfs"]
-            let pipe = Pipe()
-            proc.standardOutput = pipe
-            proc.standardError = FileHandle.nullDevice
-
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let output = String(data: data, encoding: .utf8) ?? ""
-                let pids = output.split(separator: "\n")
-                    .compactMap { Int32($0.trimmingCharacters(in: .whitespaces)) }
-                    .filter { !ownedPIDs.contains($0) }
-
-                for pid in pids {
-                    kill(pid, SIGTERM)
-                    log.info("Killed orphan NFS server process: \(pid)")
-                }
-                if !pids.isEmpty {
-                    try? await Task.sleep(for: .milliseconds(500))
-                }
-            } catch {
-                // Non-fatal — the port probe in findAvailableNfsPort still
-                // steers new mounts away from any survivor.
+        return await Task.detached(priority: .userInitiated) {
+            let processes = OrphanProcesses.snapshot()
+            let pids = OrphanProcesses.nfsServers(in: processes, ports: range)
+            for pid in pids {
+                kill(pid, SIGTERM)
+                log.info("Killed orphan NFS server process: \(pid)")
             }
+            if !pids.isEmpty {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+
+            // Our own children's volumes are in `activeMounts` already.
+            let own = processes.filter { $0.parentPID == getpid() }.map(\.pid)
+            let ports = OrphanProcesses.nfsPorts(of: processes, excluding: pids + own)
+            guard !ports.isEmpty else { return [] }
+            return OrphanProcesses.mountPoints(servedFrom: ports, nfsstatOutput: Self.nfsstatOutput())
         }.value
+    }
+
+    nonisolated private static func nfsstatOutput() -> String {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/nfsstat")
+        proc.arguments = ["-m"]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        proc.standardError = FileHandle.nullDevice
+        guard (try? proc.run()) != nil else { return "" }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        proc.waitUntilExit()
+        return String(data: data, encoding: .utf8) ?? ""
     }
 
     // MARK: - Private

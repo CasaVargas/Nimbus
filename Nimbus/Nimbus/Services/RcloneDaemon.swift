@@ -290,7 +290,7 @@ final class RcloneDaemon {
     /// contents, so it requires the per-launch credentials `makeProcess`
     /// puts in the environment, and sends no CORS headers, so a web page
     /// can't read its responses. Every client is native code.
-    static func launchArguments(
+    nonisolated static func launchArguments(
         port: Int,
         bandwidthLimit: String,
         concurrentTransfers: Int
@@ -388,35 +388,20 @@ final class RcloneDaemon {
         try? await Task.sleep(for: .milliseconds(500))
     }
 
-    /// Kills any rclone rcd processes listening on ports in our range that were
-    /// left over from previous app sessions.
+    /// Ends the rclone daemons a crashed Nimbus left on our ports. Daemons of
+    /// other running builds, and ones the user started, are kept; launch
+    /// takes the next free port instead (`findAvailablePort`).
     nonisolated private static func killStaleRcloneDaemons(in range: ClosedRange<Int>, logger: Logger) async {
         await Task.detached(priority: .userInitiated) {
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-            proc.arguments = ["-f", "rclone rcd"]
-            let pipe = Pipe()
-            proc.standardOutput = pipe
-            proc.standardError = FileHandle.nullDevice
+            let pids = OrphanProcesses.daemons(in: OrphanProcesses.snapshot(), ports: range)
+            for pid in pids {
+                kill(pid, SIGTERM)
+                logger.info("Killed stale rclone process: \(pid)")
+            }
 
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                let output = String(data: data, encoding: .utf8) ?? ""
-                let pids = output.split(separator: "\n").compactMap { Int32($0.trimmingCharacters(in: .whitespaces)) }
-
-                for pid in pids {
-                    kill(pid, SIGTERM)
-                    logger.info("Killed stale rclone process: \(pid)")
-                }
-
-                // Brief pause to let ports free up
-                if !pids.isEmpty {
-                    try? await Task.sleep(for: .milliseconds(500))
-                }
-            } catch {
-                // Non-fatal
+            // Brief pause to let ports free up
+            if !pids.isEmpty {
+                try? await Task.sleep(for: .milliseconds(500))
             }
         }.value
     }
