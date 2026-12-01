@@ -4106,7 +4106,7 @@
 
     },
     "Rename conflict choice" : {
-      "comment" : "Choice for when a file already exists at the destination: the copy gets a new name and both files are kept. Next to Skip and Overwrite.",
+      "comment" : "Choice for when a file already exists at the destination: both files are kept, one of them under a new name. Next to Skip and Overwrite.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
