@@ -1,0 +1,68 @@
+# Text that is deliberately not localized. One `path:literal  # reason` per line,
+# sorted; the literal is as written in source (a multi-line one joined by \n).
+# Stale lines fail scripts/lint-unlocalized.py. Anything user-visible belongs in
+# a String Catalog, or in lint-unlocalized-baseline.txt until it is moved.
+Nimbus/FileProviderExtension/ContentTransfer.swift:immutable file modified  # internal RcloneError message, never shown
+Nimbus/FileProviderExtension/Extension.swift:no free conflict-copy name  # internal RcloneError message, never shown
+Nimbus/FileProviderExtension/RetrySupport.swift:Application Support  # file-location label in a developer-only log line
+Nimbus/FileProviderExtension/RetrySupport.swift:group container  # file-location label in a developer-only log line
+Nimbus/FileProviderExtension/WorkingSetEnumerator.swift:hot (\(folders.count))  # log description of the sync scope
+Nimbus/Nimbus/Components/ProviderIcon.swift:google cloud storage  # provider description used as a lookup key
+Nimbus/Nimbus/Components/ProviderIcon.swift:google photos  # provider description used as a lookup key
+Nimbus/Nimbus/DesignSystem/Lints.swift:accent color resolved to fully transparent  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/DesignSystem/Lints.swift:surface color resolved to fully transparent  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Interaction/KeyboardCoordinator.swift:duplicate keyboard binding for \(key.character) modifiers=\(modifiers.rawValue) scope=\(scope)  # assertion message, developer-only
+Nimbus/Nimbus/Services/ConfigEncryption.swift:# Encrypted rclone configuration File  # command line or file header, machine text
+Nimbus/Nimbus/Services/ConfigEncryption.swift:add-generic-password -s \(service) -a \(account) -l \"Nimbus rclone config\" -w \"\(password)\"\n  # command line or file header, machine text
+Nimbus/Nimbus/Services/ConfigEncryption.swift:export RCLONE_PASSWORD_COMMAND='\(passwordCommand)'  # command line or file header, machine text
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Architecture: \(info.architecture)  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Asleep (idle)  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Port: \(daemon.port)  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Status: \(safeDaemonStatus(daemon.status))  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Nimbus Version: \(info.nimbusVersion) (\(info.buildNumber))  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Not running  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:macOS Version: \(info.macOSVersion)  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion))  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:subsystem == \"app.casavargas.nimbus\"  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone v  # version-line prefix parsed from rclone output
+Nimbus/Nimbus/Services/RemoteStatusService.swift:connection refused  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:connection timed out  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:host is down  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:i/o timeout  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:network is unreachable  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:no route to host  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:no such host  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/Services/RemoteStatusService.swift:sign in  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/State/ErrorSignals.swift:sign in  # matched against rclone/network error text, never shown
+Nimbus/Nimbus/ViewModels/CopySyncViewModel.swift:CopySyncViewModel does not support .move  # assertion message, developer-only
+Nimbus/Nimbus/ViewModels/EncryptedFolderSetup.swift:\(words) Encrypted  # name written to storage, must not vary by language
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Desktop to B2  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Documents to B2  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:New backup  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Photos to Drive  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Work to Dropbox  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Browser/FileRowHostingCell.swift:FileRowHostingCell.configure called without env objects — FileTableCoordinator must set transferStore/fileProviderBridge first  # assertion message, developer-only
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Backblaze B2  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Can't reach this server right now  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Copied Yosemite 2026 to Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Couldn't copy Client Work to Dropbox  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Google Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Home NAS  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Microsoft OneDrive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Needs sign-in  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Uploading 3 items, 2 min left  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Amazon S3 Compliant Storage Providers  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Backblaze B2  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Encrypt/Decrypt a remote  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Google Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Microsoft OneDrive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Proton Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:iCloud Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:rclone backend: \(provider.name)  # Text(verbatim:) accessibility hint for developers
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Budget 2026.xlsx  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Home NAS  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Yosemite 2026.heic  # preview sample data inside #if DEBUG
+Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp) \(number))  # name written to storage, must not vary by language
+Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp))  # name written to storage, must not vary by language
