@@ -56,6 +56,9 @@ final class DownloadedStorageModel {
         /// Where each drive is; clouds waiting for their drive are listed
         /// here although `domains` doesn't have them.
         var locations: () async -> [String: DriveAssignments.Location] = { [:] }
+        /// Clouds the user hid from Finder. One on a drive can still have a
+        /// domain there, disconnected.
+        var hidden: () -> Set<String> = { [] }
     }
 
     private(set) var drives: [Drive] = []
@@ -74,7 +77,7 @@ final class DownloadedStorageModel {
         state = .loading
         var result: [Drive] = []
         let locations = await source.locations()
-        let names = Set(await source.domains()).union(locations.keys)
+        let names = Set(await source.domains()).union(locations.keys).subtracting(source.hidden())
         for remote in names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
             let location = locations[remote] ?? .thisMac
             // A drive that isn't connected has nothing to measure.
@@ -116,13 +119,14 @@ final class DownloadedStorageModel {
 
 extension DownloadedStorageModel.Source {
     @MainActor
-    static func live(bridge: FileProviderBridge) -> Self {
+    static func live(settings: AppSettings, bridge: FileProviderBridge) -> Self {
         Self(
             domains: { (try? await bridge.listDomains().map(\.identifier)) ?? [] },
             entries: { await bridge.materializedEntries(remote: $0) },
             pins: { PinStore.shared?.pins(domain: $0) ?? [] },
             evict: { await bridge.evict(remote: $0, identifiers: $1) },
-            locations: { await bridge.driveLocations() }
+            locations: { await bridge.driveLocations() },
+            hidden: { settings.disabledFileProviderDomains }
         )
     }
 }

@@ -435,6 +435,19 @@ struct DownloadedStorageLocationTests {
         #expect(model.drives.last?.location == .waiting("Photos SSD"))
         #expect(measured == ["Box"])
     }
+
+    @Test func aHiddenCloudIsNotListed() async {
+        let model = DownloadedStorageModel(source: .init(
+            domains: { ["Box", "Photos"] },
+            entries: { _ in [] },
+            pins: { _ in [] },
+            evict: { _, _ in 0 },
+            locations: { ["Box": .thisMac, "Photos": .onDrive("Photos SSD")] },
+            hidden: { ["Photos"] }
+        ))
+        await model.load()
+        #expect(model.drives.map(\.remote) == ["Box"])
+    }
 }
 
 @Suite("Storage settings with a drive", .serialized)

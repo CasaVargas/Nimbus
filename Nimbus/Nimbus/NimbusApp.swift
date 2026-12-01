@@ -56,7 +56,7 @@ struct NimbusApp: App {
         }, onRemoved: { bridge.forgetDrive(of: $0) })
         _cloudMonitor = State(initialValue: monitor)
         _fileProviderBridge = State(initialValue: bridge)
-        _storageModel = State(initialValue: DownloadedStorageModel(source: .live(bridge: bridge)))
+        _storageModel = State(initialValue: DownloadedStorageModel(source: .live(settings: settings, bridge: bridge)))
         _storageLocation = State(initialValue: StorageLocationModel(source: .live(settings: settings, bridge: bridge)))
         _settings = State(initialValue: settings)
         _diagnosticsService = State(initialValue: DiagnosticsService())

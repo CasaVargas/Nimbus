@@ -5264,6 +5264,9 @@
     "This cloud is already in Finder." : {
 
     },
+    "This cloud is hidden from Finder. Show it again in Nimbus." : {
+      "comment" : "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive."
+    },
     "This combine" : {
       "comment" : "Under the combine's own name, beside the switch that shows it in Finder. A combine is several clouds shown as folders of one place; a noun."
     },

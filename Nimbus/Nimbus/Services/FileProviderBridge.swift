@@ -62,8 +62,7 @@ final class FileProviderBridge {
 
     func refreshDomains() async {
         do {
-            let domains = try await FinderDomains.own()
-            activeDomains = Set(domains.map { $0.remoteName })
+            activeDomains = FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) })
         } catch {
             logger.error("Failed to refresh domains: \(FileProviderErrorText.describe(error), privacy: .public)")
         }
@@ -326,9 +325,10 @@ final class FileProviderBridge {
         var seen: Set<String> = []
         let domains = allDomains.filter { seen.insert($0.remoteName).inserted }
         let remoteSet = Set(remotes)
+        let shown = remoteSet.subtracting(settings.disabledFileProviderDomains)
         // Not a deleted cloud's: it would wait for its drive again if added
-        // anew under the same name.
-        recordAssignments(of: domains.filter { remoteSet.contains($0.remoteName) })
+        // anew under the same name. Nor a hidden one's, which no longer waits.
+        recordAssignments(of: domains.filter { shown.contains($0.remoteName) })
 
         // Read settings and persisted state after the await so any switch flip
         // or addDomain that happened during `domains()` is visible here.
@@ -362,7 +362,7 @@ final class FileProviderBridge {
             }
         }
 
-        await updateConnections(of: allDomains, shown: remoteSet.subtracting(settings.disabledFileProviderDomains))
+        await updateConnections(of: allDomains, remotes: remoteSet, settings: settings)
 
         var addedToDrive: [String] = []
         for name in plan.toAdd {
@@ -460,8 +460,13 @@ final class FileProviderBridge {
         return result
     }
 
-    private func updateConnections(of domains: [NSFileProviderDomain], shown: Set<String>) async {
-        let changes = FinderDomains.connectionChanges(domains.map { DomainRemote($0) }, shown: shown)
+    private func updateConnections(
+        of domains: [NSFileProviderDomain], remotes: Set<String>, settings: AppSettings
+    ) async {
+        let hidden = settings.disabledFileProviderDomains
+        let changes = FinderDomains.connectionChanges(
+            domains.map { DomainRemote($0) }, shown: remotes.subtracting(hidden), hidden: hidden
+        )
         for domain in domains {
             let id = domain.identifier.rawValue
             guard let manager = NSFileProviderManager(for: domain) else { continue }
@@ -469,6 +474,14 @@ final class FileProviderBridge {
                 if changes.disconnect.contains(id) {
                     try await manager.disconnect(
                         reason: String(localized: "This cloud is already in Finder."), options: []
+                    )
+                } else if changes.hide.contains(id) {
+                    // Shown again while an earlier change was made.
+                    guard settings.disabledFileProviderDomains.contains(domain.remoteName) else { continue }
+                    try await manager.disconnect(
+                        reason: String(localized: "This cloud is hidden from Finder. Show it again in Nimbus.",
+                                       comment: "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive."),
+                        options: []
                     )
                 } else if changes.reconnect.contains(id) {
                     try await manager.reconnect()

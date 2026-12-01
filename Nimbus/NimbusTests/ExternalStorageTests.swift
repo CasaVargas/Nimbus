@@ -92,6 +92,49 @@ struct ExternalStorageTests {
         #expect(changes.reconnect.isEmpty)
     }
 
+    @Test func aHiddenCloudsDomainOnAReturningDriveStaysOff() {
+        // The drive is back, with the domain connected by the system.
+        var changes = FinderDomains.connectionChanges([external("gdrive")], shown: ["box"], hidden: ["gdrive"])
+        #expect(changes.hide == ["8F2C"])
+        #expect(changes.reconnect.isEmpty && changes.disconnect.isEmpty)
+        // Later reconciles leave it off.
+        for _ in 0..<2 {
+            changes = FinderDomains.connectionChanges(
+                [external("gdrive", disconnected: true)], shown: ["box"], hidden: ["gdrive"])
+            #expect(changes.hide.isEmpty && changes.reconnect.isEmpty && changes.disconnect.isEmpty)
+        }
+        // Even if the list still has it as shown.
+        changes = FinderDomains.connectionChanges(
+            [external("gdrive", disconnected: true)], shown: ["gdrive"], hidden: ["gdrive"])
+        #expect(changes.reconnect.isEmpty)
+        // Shown again.
+        changes = FinderDomains.connectionChanges([external("gdrive", disconnected: true)], shown: ["gdrive"])
+        #expect(changes.reconnect == ["8F2C"])
+        // Only missing from the list, which may be incomplete: untouched.
+        changes = FinderDomains.connectionChanges([external("gdrive")], shown: [])
+        #expect(changes.hide.isEmpty && changes.disconnect.isEmpty)
+        // Domains on this Mac are never disconnected.
+        changes = FinderDomains.connectionChanges([onThisMac("gdrive")], shown: [], hidden: ["gdrive"])
+        #expect(changes.hide.isEmpty)
+    }
+
+    @Test func anotherInstallsDomainsAreUntouched() {
+        let listed = [external("gdrive", id: "A", owner: "other"), external("gdrive", id: "B"),
+                      external("box", id: "C", owner: nil), onThisMac("box")]
+        let own = FinderDomains.own(listed, installID: "me")
+        #expect(own.map(\.identifier) == ["box", "B"])
+        let changes = FinderDomains.connectionChanges(own, shown: [], hidden: ["gdrive", "box"])
+        #expect(changes.hide == ["B"])
+        #expect(changes.reconnect.isEmpty && changes.disconnect.isEmpty)
+    }
+
+    @Test func aDisconnectedDomainIsNotActive() {
+        #expect(FinderDomains.active([external("gdrive", disconnected: true), onThisMac("box"), external("s3", id: "C")])
+            == ["box", "s3"])
+        // A parked duplicate doesn't take its cloud out of Finder.
+        #expect(FinderDomains.active([onThisMac("gdrive"), external("gdrive", disconnected: true)]) == ["gdrive"])
+    }
+
     @Test func installIDIsMadeOnceAndReachesTheExtension() throws {
         let defaults = scratchDefaults()
         let id = FinderDomains.installID(defaults: defaults)
