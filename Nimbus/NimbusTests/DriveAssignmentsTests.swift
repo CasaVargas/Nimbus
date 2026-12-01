@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct DriveAssignmentsTests {
     private func scratchDefaults() -> UserDefaults {
-        UserDefaults(suiteName: "nimbus-drive-assignments-tests-\(UUID().uuidString)")!
+        ScratchDefaults.make("DriveAssignments")
     }
 
     private let drive = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
@@ -105,29 +105,38 @@ struct ForgetDeletedCloudTests {
 
     @MainActor
     private final class Install {
-        private let suite = "nimbus-forget-drive-tests-\(UUID().uuidString)"
-        lazy var defaults = UserDefaults(suiteName: suite)!
-        deinit { UserDefaults().removePersistentDomain(forName: suite) }
+        let defaults = ScratchDefaults.make("ForgetDrive")
         var known: Set<String>? = ["gdrive", "box"]
         var pending: [String: Date] = [:]
+        var failures = FinderAddFailures()
+        var mounted: [DriveAssignments.Drive] = []
+        /// Runs between the two halves, where the bridge awaits macOS.
+        var whileWaiting: () -> Void = {}
 
-        /// One reconcile, as `FileProviderBridge.performReconcile` runs it.
-        func sync(_ remotes: [String], registered: Set<String> = ["box"], disabled: Set<String> = [],
-                  failedRemovals: Set<String> = [], at now: Date) -> FileProviderDomainPlan {
-            let plan = FileProviderDomainReconciler.plan(
-                remotes: remotes, registered: registered, disabled: disabled, known: known,
-                pendingStale: pending, addNewRemotesToFinder: true,
-                assigned: Set(DriveAssignments.all(defaults: defaults).keys), now: now
-            )
-            for id in FileProviderDomainReconciler.forgotten(plan: plan, failedRemovals: failedRemovals) {
-                DriveAssignments.forget(id, defaults: defaults)
+        private var steps: DriveReconcile {
+            DriveReconcile(defaults: defaults, mounted: { drive in
+                self.mounted.first { $0.isSame(as: drive) }
+            })
+        }
+
+        /// One reconcile: the two halves `FileProviderBridge.performReconcile` runs.
+        func sync(_ remotes: [String], registered: Set<String> = ["box"], listed: [DriveReconcile.Listed] = [],
+                  disabled: Set<String> = [], failedRemovals: Set<String> = [], at now: Date) -> FileProviderDomainPlan {
+            let onThisMac = registered.map {
+                DriveReconcile.Listed(domain: DomainRemote(identifier: $0, userInfo: nil), volumeUUID: nil)
             }
+            let pass = steps.begin(
+                remotes: remotes, listed: onThisMac + listed, disabled: disabled, known: known,
+                pendingStale: pending, addNewRemotesToFinder: true, failures: &failures, now: now
+            )
+            whileWaiting()
+            steps.forget(after: pass, failedRemovals: failedRemovals, failures: &failures)
             let saved = FileProviderDomainReconciler.finalized(
-                plan: plan, liveKnown: [], previousPendingStale: pending, failedRemovals: failedRemovals, now: now
+                plan: pass.plan, liveKnown: [], previousPendingStale: pending, failedRemovals: failedRemovals, now: now
             )
             known = saved.known
             pending = saved.pendingStale
-            return plan
+            return pass.plan
         }
 
         func waits(_ name: String) -> Bool {
@@ -210,6 +219,37 @@ struct ForgetDeletedCloudTests {
         #expect(install.waits("gdrive"))
         _ = install.sync(["box"], registered: ["box", "gdrive"], at: start.addingTimeInterval(122))
         #expect(!install.waits("gdrive"))
+    }
+
+    private func listed(_ remote: String, uuid: String? = "E9A0-C4", disconnected: Bool = false) -> DriveReconcile.Listed {
+        .init(domain: DomainRemote(
+            identifier: "8F2C", userInfo: [DomainRemote.userInfoKey: remote, DomainRemote.ownerKey: "me"],
+            isDisconnected: disconnected), volumeUUID: uuid)
+    }
+
+    @Test func aWaitingCloudThatIsBackHasNoFailure() {
+        let install = install()
+        install.failures.record(.init(message: "Waits."), for: "gdrive")
+        _ = install.sync(["box", "gdrive"], at: start)
+        #expect(install.failures.byCloud.keys.contains("gdrive"))
+        install.mounted = [drive]
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive", disconnected: true)], at: start)
+        #expect(install.failures.byCloud.keys.contains("gdrive"))
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive")], at: start)
+        #expect(install.failures == FinderAddFailures())
+    }
+
+    @Test func aDomainMadeBeforeAssignmentsIsRecordedBeforeThePlan() {
+        let install = Install()
+        install.mounted = [drive]
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive")], at: start)
+        #expect(install.waits("gdrive"))
+        // Not a hidden or a deleted cloud's.
+        let other = Install()
+        other.mounted = [drive]
+        _ = other.sync(["box", "gdrive"], listed: [listed("gdrive")], disabled: ["gdrive"], at: start)
+        _ = other.sync(["box"], listed: [listed("gdrive")], at: start)
+        #expect(!other.waits("gdrive"))
     }
 
     /// With "Show new clouds in Finder" off, a cloud kept on a drive isn't new.
@@ -375,6 +415,14 @@ struct FinderAddFailureTests {
         #expect(!FinderIntegration.staysShown(after: other, wasHidden: true))
         #expect(FinderIntegration.staysShown(after: other, wasHidden: false))
         #expect(!FinderIntegration.staysShown(after: error(NSCocoaErrorDomain, 513), wasHidden: true))
+    }
+
+    @Test func aCloudInFinderHasNoFailure() {
+        var failures = FinderAddFailures()
+        failures.record(refused(ssd), for: "gdrive")
+        failures.record(refused(ssd), for: "box")
+        failures.clear(inFinder: ["gdrive", "s3"])
+        #expect(Set(failures.byCloud.keys) == ["box"])
     }
 
     private let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")

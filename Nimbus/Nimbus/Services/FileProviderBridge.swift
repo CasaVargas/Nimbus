@@ -63,6 +63,7 @@ final class FileProviderBridge {
     func refreshDomains() async {
         do {
             activeDomains = FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) })
+            addFailures.clear(inFinder: activeDomains)
         } catch {
             logger.error("Failed to refresh domains: \(FileProviderErrorText.describe(error), privacy: .public)")
         }
@@ -326,10 +327,6 @@ final class FileProviderBridge {
         var seen: Set<String> = []
         let domains = allDomains.filter { seen.insert($0.remoteName).inserted }
         let remoteSet = Set(remotes)
-        let shown = remoteSet.subtracting(settings.disabledFileProviderDomains)
-        // Not a deleted cloud's: it would wait for its drive again if added
-        // anew under the same name. Nor a hidden one's, which no longer waits.
-        recordAssignments(of: domains.filter { shown.contains($0.remoteName) })
 
         // Read settings and persisted state after the await so any switch flip
         // or addDomain that happened during `domains()` is visible here.
@@ -337,16 +334,18 @@ final class FileProviderBridge {
         let known = readKnownRemotes()
         let pendingStale = readPendingStale()
         let registered = Set(domains.map(\.remoteName))
-        let plan = FileProviderDomainReconciler.plan(
+        let steps = DriveReconcile()
+        let pass = steps.begin(
             remotes: remotes,
-            registered: registered,
+            listed: allDomains.map { .init(domain: DomainRemote($0), volumeUUID: $0.volumeUUID?.uuidString) },
             disabled: settings.disabledFileProviderDomains,
             known: known,
             pendingStale: pendingStale,
             addNewRemotesToFinder: settings.addNewRemotesToFinder,
-            assigned: Set(DriveAssignments.all().keys),
+            failures: &addFailures,
             now: now
         )
+        let plan = pass.plan
 
         if !plan.newlyDisabled.isEmpty {
             settings.disabledFileProviderDomains.formUnion(plan.newlyDisabled)
@@ -407,9 +406,7 @@ final class FileProviderBridge {
             }
         }
 
-        for id in FileProviderDomainReconciler.forgotten(plan: plan, failedRemovals: failedRemovals) {
-            forgetDrive(of: id)
-        }
+        steps.forget(after: pass, failedRemovals: failedRemovals, failures: &addFailures)
 
         let saved = FileProviderDomainReconciler.finalized(
             plan: plan,
@@ -428,17 +425,6 @@ final class FileProviderBridge {
         }
 
         await refreshDomains()
-    }
-
-    /// Records the drive of each listed domain on one, so it is known when
-    /// the drive is away (`DriveAssignments`). Covers domains made before
-    /// Nimbus kept assignments, and a drive that was renamed.
-    private func recordAssignments(of domains: [NSFileProviderDomain]) {
-        for domain in domains where DomainRemote(domain).isExternal {
-            guard let uuid = domain.volumeUUID,
-                  let drive = DriveAssignments.mountedDrive(uuid: uuid.uuidString) else { continue }
-            DriveAssignments.assign(domain.remoteName, to: drive)
-        }
     }
 
     /// Where each Finder drive is, for Settings › Storage: every domain of

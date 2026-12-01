@@ -38,6 +38,11 @@ struct FinderAddFailures: Equatable, Sendable {
         byCloud[cloud] = nil
     }
 
+    /// These clouds are in Finder, so whatever kept them out is over.
+    mutating func clear(inFinder clouds: Set<String>) {
+        byCloud = byCloud.filter { !clouds.contains($0.key) }
+    }
+
     /// A drive was chosen, which grants access to it; the next add tells.
     mutating func driveWasChosen() {
         for cloud in byCloud.keys { byCloud[cloud]?.noAccess = false }

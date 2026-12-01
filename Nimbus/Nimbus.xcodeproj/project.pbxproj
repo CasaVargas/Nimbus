@@ -251,6 +251,7 @@
 		8E0CFA72B544B42AEFA321C3 /* CopyRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874F8F02608BC60887E74B8F /* CopyRequestTests.swift */; };
 		8EB47E55D7D05325A3DEFFC7 /* ConfigFieldLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B4AA5DCF3B1E5DDEAD8A021 /* ConfigFieldLabel.swift */; };
 		8EC66C4DF1BBA6D8A81202D7 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 96C1D8D49FDC12C75D336B20 /* InfoPlist.xcstrings */; };
+		902323CF294DCCF6EB41E4A7 /* DriveReconcile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B080CCDD9473E081870CABDB /* DriveReconcile.swift */; };
 		90B100BD3149EF4A56D46D55 /* MountRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C10687F59D865FFB1CE1AF /* MountRestoreTests.swift */; };
 		912BAC08F7745480EA5992B8 /* ImportConfigSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2526A5E71E5C5ECDAD53597D /* ImportConfigSheet.swift */; };
 		916A8BC3106C31C82BC0D3AF /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEA720A6035E7CB4A0F11EA /* ShareInbox.swift */; };
@@ -781,6 +782,7 @@
 		AF7DD3A807EA1EDFB8319331 /* MountDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountDefaultsTests.swift; sourceTree = "<group>"; };
 		B07A2E84E597DE37C122A15B /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		B07CFC4EA5E09B550DC18B2C /* SendRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendRequest.swift; sourceTree = "<group>"; };
+		B080CCDD9473E081870CABDB /* DriveReconcile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveReconcile.swift; sourceTree = "<group>"; };
 		B1381D75853A2DC244378857 /* CloudStatusLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStatusLabelTests.swift; sourceTree = "<group>"; };
 		B1813355BB10E9306891A015 /* DragDropCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragDropCoordinatorTests.swift; sourceTree = "<group>"; };
 		B27D0FC2F26DE97E5EE0C98B /* GeneralSettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsViewTests.swift; sourceTree = "<group>"; };
@@ -1039,6 +1041,7 @@
 				0B02BA9D6DA1AAB68DBB6626 /* DockPolicy.swift */,
 				521C3426837F393530641552 /* DownloadedStorage.swift */,
 				11DFB46778A57847D65DFD7F /* DriveAssignments.swift */,
+				B080CCDD9473E081870CABDB /* DriveReconcile.swift */,
 				A542CD30E5A36026933012E0 /* ExternalStorage.swift */,
 				36F4DF18D93B378AC2C60ABC /* FileProviderBridge.swift */,
 				FD91BF0CC242AE2E6590C1F0 /* FileProviderDomainReconciler.swift */,
@@ -1960,6 +1963,7 @@
 				9E37FCAFE63FAFA410A3128A /* DownloadedStorage.swift in Sources */,
 				FB77045C44E0A163992B23CE /* DragDropCoordinator.swift in Sources */,
 				A529A31036303EEC33E9A7AF /* DriveAssignments.swift in Sources */,
+				902323CF294DCCF6EB41E4A7 /* DriveReconcile.swift in Sources */,
 				87CFD6A8899C1EA8058561D8 /* EditRemoteSheet.swift in Sources */,
 				A2C663DDD788A6BAEDFE4B0F /* EmptyState.swift in Sources */,
 				A581D77AD1539784A5D7A3BD /* EncryptedFolderSetup.swift in Sources */,
