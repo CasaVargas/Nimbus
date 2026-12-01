@@ -158,28 +158,7 @@
     "1 year" : {
 
     },
-    "10k-item load" : {
-
-    },
-    "2.47 TB of 5.72 TB used" : {
-
-    },
-    "2.47 TB used across 5 clouds. Four are in sync. Work is waiting for you to sign in." : {
-
-    },
-    "2.47 of 5.72 TB used" : {
-
-    },
-    "214 files · 1.2 GB" : {
-
-    },
-    "3.25 TB free" : {
-
-    },
     "30 days" : {
-
-    },
-    "43%" : {
 
     },
     "7 days" : {
@@ -302,9 +281,6 @@
     "Allow removing download of ${files}" : {
 
     },
-    "Animation frames" : {
-
-    },
     "Appearance" : {
 
     },
@@ -417,6 +393,16 @@
     "Can't Reach Cloud" : {
 
     },
+    "Can't put this cloud on %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Can't put this cloud on %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Cancel" : {
 
     },
@@ -499,9 +485,6 @@
 
     },
     "Choose…" : {
-
-    },
-    "Clear" : {
 
     },
     "Clear Completed" : {
@@ -740,9 +723,6 @@
 
     },
     "Different" : {
-
-    },
-    "Disabled" : {
 
     },
     "Disconnect when idle" : {
@@ -1149,6 +1129,9 @@
     "Network drives" : {
 
     },
+    "Network drives can't hold Finder drives." : {
+
+    },
     "Never" : {
 
     },
@@ -1177,9 +1160,6 @@
 
     },
     "Nimbus" : {
-
-    },
-    "Nimbus Bench" : {
 
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
@@ -1353,9 +1333,6 @@
     "Overwrite" : {
 
     },
-    "Pass" : {
-
-    },
     "Password" : {
 
     },
@@ -1363,9 +1340,6 @@
 
     },
     "Paused" : {
-
-    },
-    "Performance Harness" : {
 
     },
     "Preview" : {
@@ -1393,9 +1367,6 @@
 
     },
     "Quit Nimbus" : {
-
-    },
-    "Ran 6 hours ago" : {
 
     },
     "Read & write" : {
@@ -1515,9 +1486,6 @@
     "Restore…" : {
 
     },
-    "Result" : {
-
-    },
     "Retry" : {
 
     },
@@ -1537,9 +1505,6 @@
 
     },
     "Run ${backup}" : {
-
-    },
-    "Run All" : {
 
     },
     "Run Backup" : {
@@ -1569,16 +1534,10 @@
     "Save as Backup…" : {
 
     },
-    "Save results JSON" : {
-
-    },
     "Saved sign-ins" : {
 
     },
     "Saving…" : {
-
-    },
-    "Scenario" : {
 
     },
     "Schedule" : {
@@ -1714,9 +1673,6 @@
     "Sign In to %@…" : {
 
     },
-    "Sign In to OneDrive" : {
-
-    },
     "Signed in" : {
 
     },
@@ -1727,9 +1683,6 @@
 
     },
     "Skip" : {
-
-    },
-    "Skipped last night" : {
 
     },
     "Sort" : {
@@ -1824,9 +1777,6 @@
         }
       }
     },
-    "Stratosphere Gallery" : {
-
-    },
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
 
     },
@@ -1839,13 +1789,7 @@
     "System information leaves out cloud names, passwords, and file paths." : {
 
     },
-    "Target" : {
-
-    },
     "Temporary files" : {
-
-    },
-    "Tertiary text sits at the contrast floor." : {
 
     },
     "The destination becomes an exact mirror of the source." : {
@@ -1858,6 +1802,15 @@
 
     },
     "The destination matches the source. Files you delete here are removed there too." : {
+
+    },
+    "The drive is read-only." : {
+
+    },
+    "The drive isn't encrypted." : {
+
+    },
+    "The drive isn't formatted as APFS." : {
 
     },
     "The name you'll see in Nimbus and in Finder." : {
@@ -1923,6 +1876,9 @@
       }
     },
     "This build of Nimbus does not update itself." : {
+
+    },
+    "This cloud is already in Finder." : {
 
     },
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
@@ -2125,6 +2081,12 @@
     "less than a minute left" : {
 
     },
+    "macOS doesn't allow this drive." : {
+
+    },
+    "macOS has quarantined the drive." : {
+
+    },
     "next %@" : {
 
     },
@@ -2144,6 +2106,9 @@
 
     },
     "the destination" : {
+
+    },
+    "the drive isn't connected." : {
 
     },
     "today at %@" : {
@@ -2170,12 +2135,6 @@
           }
         }
       }
-    },
-    "✅" : {
-
-    },
-    "❌" : {
-
     }
   },
   "version" : "1.0"

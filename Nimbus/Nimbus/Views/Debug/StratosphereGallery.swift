@@ -6,7 +6,7 @@ import SwiftUI
 /// or use the previews below.
 struct StratosphereGalleryScene: Scene {
     var body: some Scene {
-        Window("Stratosphere Gallery", id: "stratosphere-gallery") {
+        Window(Text(verbatim: "Stratosphere Gallery"), id: "stratosphere-gallery") {
             StratosphereGallery()
         }
         .windowResizability(.contentSize)
@@ -55,31 +55,31 @@ struct StratosphereGallery: View {
     private var hero: some View {
         HStack(alignment: .center, spacing: DesignSystem.Spacing.xxl) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
-                Text("All your clouds")
+                Text(verbatim: "All your clouds")
                     .font(S.Typography.label)
                     .foregroundStyle(palette.textSecondary.color)
-                Text("3.25 TB free")
+                Text(verbatim: "3.25 TB free")
                     .font(S.Typography.hero)
                     .foregroundStyle(palette.textPrimary.color)
-                Text("2.47 TB used across 5 clouds. Four are in sync. Work is waiting for you to sign in.")
+                Text(verbatim: "2.47 TB used across 5 clouds. Four are in sync. Work is waiting for you to sign in.")
                     .font(S.Typography.lead)
                     .foregroundStyle(palette.textSecondary.color)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 380, alignment: .leading)
-                Button { } label: { Label("Add Cloud", systemImage: "plus") }
+                Button { } label: { Label { Text(verbatim: "Add Cloud") } icon: { Image(systemName: "plus") } }
                     .buttonStyle(.primaryPill)
             }
             Spacer(minLength: 0)
             StorageRing(
                 segments: clouds.map { .init(id: $0.id, fraction: $0.share, color: colors[$0.id] ?? S.CloudColors.sequence[0]) },
-                accessibilityLabel: Text("2.47 TB of 5.72 TB used")
+                accessibilityLabel: Text(verbatim: "2.47 TB of 5.72 TB used")
             ) {
                 VStack(spacing: 2) {
-                    Text("43%")
+                    Text(verbatim: "43%")
                         .font(S.Typography.ringValue)
                         .monospacedDigit()
                         .foregroundStyle(palette.textPrimary.color)
-                    Text("2.47 of 5.72 TB used")
+                    Text(verbatim: "2.47 of 5.72 TB used")
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
                 }
@@ -121,20 +121,20 @@ struct StratosphereGallery: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
             HStack(spacing: DesignSystem.Spacing.m) {
-                Button("Sign In to OneDrive") { }.buttonStyle(.primaryPill(.small))
-                Button("Copy To…") { }.buttonStyle(.glassCapsule)
+                Button { } label: { Text(verbatim: "Sign In to OneDrive") }.buttonStyle(.primaryPill(.small))
+                Button { } label: { Text(verbatim: "Copy To…") }.buttonStyle(.glassCapsule)
                 Button { } label: { Image(systemName: "ellipsis") }
                     .buttonStyle(.glassCapsule)
-                    .accessibilityLabel("More")
-                Button("Disabled") { }.buttonStyle(.primaryPill(.small)).disabled(true)
+                    .accessibilityLabel(Text(verbatim: "More"))
+                Button { } label: { Text(verbatim: "Disabled") }.buttonStyle(.primaryPill(.small)).disabled(true)
                 Spacer(minLength: 0)
             }
             HStack(spacing: DesignSystem.Spacing.s) {
-                Chip(text: Text("Ran 6 hours ago"), status: .ok)
-                Chip(text: Text("Skipped last night"), status: .warning)
-                Chip(text: Text("214 files · 1.2 GB"))
+                Chip(text: Text(verbatim: "Ran 6 hours ago"), status: .ok)
+                Chip(text: Text(verbatim: "Skipped last night"), status: .warning)
+                Chip(text: Text(verbatim: "214 files · 1.2 GB"))
                 Spacer(minLength: 0)
-                Text("Tertiary text sits at the contrast floor.")
+                Text(verbatim: "Tertiary text sits at the contrast floor.")
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textTertiary.color)
             }
