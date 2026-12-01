@@ -5,8 +5,8 @@ import RcloneKit
 /// well washed in its cloud's colour, saying what's chosen, with a
 /// `LocationPicker` beneath.
 struct EndpointWell: View {
-    let title: LocalizedStringKey
-    let label: LocalizedStringKey
+    let title: LocalizedStringResource
+    let label: LocalizedStringResource
     let remoteNames: [String]
     let client: RcloneClient
     @Binding var endpoint: TransferEndpoint?

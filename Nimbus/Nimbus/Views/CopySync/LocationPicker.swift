@@ -6,7 +6,7 @@ import RcloneKit
 /// through "This Mac…", a folder on this Mac via the system open panel.
 /// Shared by Copy Between Clouds and the backup editor.
 struct LocationPicker: View {
-    let label: LocalizedStringKey
+    let label: LocalizedStringResource
     let remoteNames: [String]
     let client: RcloneClient
     @Binding var endpoint: TransferEndpoint?
@@ -25,7 +25,7 @@ struct LocationPicker: View {
         Group {
             switch layout {
             case .row:
-                FormRow(label: label, help: nil) {
+                FormRow(labelText: String(localized: label), help: nil) {
                     HStack(spacing: DesignSystem.Spacing.s) {
                         menu.frame(width: 140)
                         // One width for every kind of place, so the menus of
@@ -64,7 +64,7 @@ struct LocationPicker: View {
             }
         }
         .labelsHidden()
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
     }
 
     @ViewBuilder
