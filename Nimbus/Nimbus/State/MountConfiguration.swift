@@ -18,6 +18,10 @@ struct MountConfig: Codable, Identifiable {
     var vfsMode: VFSMode
     var autoMount: Bool
     var backend: MountBackend
+    /// The drive a read-write network volume keeps rclone's cache on, fixed
+    /// when the volume was added (`NetworkVolumeCache`). Missing in older
+    /// configs, which means this Mac.
+    var cacheDrive: DriveAssignments.Drive? = nil
 
     /// Remote name without the trailing colon (e.g. "GoogleDrive" from "GoogleDrive:")
     var remoteNameOnly: String {
