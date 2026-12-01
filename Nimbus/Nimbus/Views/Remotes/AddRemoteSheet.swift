@@ -26,6 +26,7 @@ struct AddRemoteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(FileProviderBridge.self) private var fileProviderBridge
+    @Environment(CloudMonitor.self) private var monitor
     @State private var providers: [Provider] = []
     @State private var flow: RemoteSetupFlow?
     @State private var existingNames: Set<String> = []
@@ -46,6 +47,10 @@ struct AddRemoteSheet: View {
     /// Set when the nested encrypted-folder sheet created one; this sheet
     /// then closes behind it.
     @State private var createdEncryptedFolder = false
+    @State private var showCombineClouds = false
+    /// Set when the nested combine-clouds sheet created one; this sheet
+    /// then closes behind it.
+    @State private var createdCombineClouds = false
     @Environment(\.stratosphere) private var palette
 
     var body: some View {
@@ -71,6 +76,13 @@ struct AddRemoteSheet: View {
             EncryptedFolderSheet(client: client, remoteNames: existingNames.sorted()) {
                 createdEncryptedFolder = true
                 onDismiss()
+            }
+        }
+        .sheet(isPresented: $showCombineClouds, onDismiss: {
+            if createdCombineClouds { dismiss() }
+        }) {
+            CombineCloudsSheet(client: client, remotes: monitor.remotes, settings: settings) {
+                createdCombineClouds = true
             }
         }
         .alert(
@@ -134,12 +146,20 @@ struct AddRemoteSheet: View {
         } else if let flow {
             flowContent(flow)
         } else {
-            ProviderPicker(providers: providers, onPick: { provider in
-                oauthWaiting = false
-                finderFailures = []
-                integrationStarted = false
-                self.flow = RemoteSetupFlow(provider: provider, client: client)
-            }, onImport: { showImport = true }, onEncryptedFolder: { showEncryptedFolder = true })
+            ProviderPicker(
+                providers: providers,
+                onPick: { provider in
+                    oauthWaiting = false
+                    finderFailures = []
+                    integrationStarted = false
+                    self.flow = RemoteSetupFlow(provider: provider, client: client)
+                },
+                onImport: { showImport = true },
+                onEncryptedFolder: { showEncryptedFolder = true },
+                onCombineClouds: CombineClouds.allowedMembers(in: monitor.remotes).isEmpty ? nil : {
+                    showCombineClouds = true
+                }
+            )
         }
     }
 
