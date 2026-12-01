@@ -174,28 +174,7 @@
     "1 year" : {
 
     },
-    "10k-item load" : {
-
-    },
-    "2.47 TB of 5.72 TB used" : {
-
-    },
-    "2.47 TB used across 5 clouds. Four are in sync. Work is waiting for you to sign in." : {
-
-    },
-    "2.47 of 5.72 TB used" : {
-
-    },
-    "214 files · 1.2 GB" : {
-
-    },
-    "3.25 TB free" : {
-
-    },
     "30 days" : {
-
-    },
-    "43%" : {
 
     },
     "7 days" : {
@@ -321,9 +300,6 @@
     "Also shown separately" : {
 
     },
-    "Animation frames" : {
-
-    },
     "Another cloud already uses that folder name." : {
 
     },
@@ -439,6 +415,16 @@
     "Can't Reach Cloud" : {
 
     },
+    "Can't put this cloud on %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Can't put this cloud on %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Cancel" : {
 
     },
@@ -524,9 +510,6 @@
 
     },
     "Choose…" : {
-
-    },
-    "Clear" : {
 
     },
     "Clear Completed" : {
@@ -777,9 +760,6 @@
 
     },
     "Different" : {
-
-    },
-    "Disabled" : {
 
     },
     "Discard & Save" : {
@@ -1226,6 +1206,9 @@
     "Network drives" : {
 
     },
+    "Network drives can't hold Finder drives." : {
+
+    },
     "Never" : {
 
     },
@@ -1254,9 +1237,6 @@
 
     },
     "Nimbus" : {
-
-    },
-    "Nimbus Bench" : {
 
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
@@ -1430,9 +1410,6 @@
     "Overwrite" : {
 
     },
-    "Pass" : {
-
-    },
     "Password" : {
 
     },
@@ -1440,9 +1417,6 @@
 
     },
     "Paused" : {
-
-    },
-    "Performance Harness" : {
 
     },
     "Preview" : {
@@ -1470,9 +1444,6 @@
 
     },
     "Quit Nimbus" : {
-
-    },
-    "Ran 6 hours ago" : {
 
     },
     "Read & write" : {
@@ -1601,9 +1572,6 @@
     "Restore…" : {
 
     },
-    "Result" : {
-
-    },
     "Retry" : {
 
     },
@@ -1623,9 +1591,6 @@
 
     },
     "Run ${backup}" : {
-
-    },
-    "Run All" : {
 
     },
     "Run Backup" : {
@@ -1655,16 +1620,10 @@
     "Save as Backup…" : {
 
     },
-    "Save results JSON" : {
-
-    },
     "Saved sign-ins" : {
 
     },
     "Saving…" : {
-
-    },
-    "Scenario" : {
 
     },
     "Schedule" : {
@@ -1803,9 +1762,6 @@
     "Sign In to %@…" : {
 
     },
-    "Sign In to OneDrive" : {
-
-    },
     "Signed in" : {
 
     },
@@ -1816,9 +1772,6 @@
 
     },
     "Skip" : {
-
-    },
-    "Skipped last night" : {
 
     },
     "Sort" : {
@@ -1913,9 +1866,6 @@
         }
       }
     },
-    "Stratosphere Gallery" : {
-
-    },
     "Subfolder can't contain a line break." : {
 
     },
@@ -1931,13 +1881,7 @@
     "System information leaves out cloud names, passwords, and file paths." : {
 
     },
-    "Target" : {
-
-    },
     "Temporary files" : {
-
-    },
-    "Tertiary text sits at the contrast floor." : {
 
     },
     "The destination becomes an exact mirror of the source." : {
@@ -1950,6 +1894,15 @@
 
     },
     "The destination matches the source. Files you delete here are removed there too." : {
+
+    },
+    "The drive is read-only." : {
+
+    },
+    "The drive isn't encrypted." : {
+
+    },
+    "The drive isn't formatted as APFS." : {
 
     },
     "The folder \"%@\" was used for %@ until now. Use a different name, or remove it and save first." : {
@@ -2031,6 +1984,9 @@
       }
     },
     "This build of Nimbus does not update itself." : {
+
+    },
+    "This cloud is already in Finder." : {
 
     },
     "This combine" : {
@@ -2252,6 +2208,12 @@
     "less than a minute left" : {
 
     },
+    "macOS doesn't allow this drive." : {
+
+    },
+    "macOS has quarantined the drive." : {
+
+    },
     "next %@" : {
 
     },
@@ -2271,6 +2233,9 @@
 
     },
     "the destination" : {
+
+    },
+    "the drive isn't connected." : {
 
     },
     "today at %@" : {
@@ -2303,12 +2268,6 @@
           }
         }
       }
-    },
-    "✅" : {
-
-    },
-    "❌" : {
-
     }
   },
   "version" : "1.0"

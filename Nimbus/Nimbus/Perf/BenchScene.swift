@@ -5,7 +5,7 @@ import SwiftUI
 /// Reachable via the Debug → Open Bench menu (⌥⌘B).
 struct BenchScene: Scene {
     var body: some Scene {
-        Window("Nimbus Bench", id: "bench") {
+        Window(Text(verbatim: "Nimbus Bench"), id: "bench") {
             BenchView()
         }
         .windowResizability(.contentSize)
@@ -19,7 +19,7 @@ struct BenchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
-            Text("Performance Harness")
+            Text(verbatim: "Performance Harness")
                 .font(DesignSystem.Typography.titleEmphasized)
 
             Text(statusMessage)
@@ -27,34 +27,34 @@ struct BenchView: View {
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
 
             HStack(spacing: DesignSystem.Spacing.s) {
-                Button("Run All") { Task { await runAll() } }
+                Button { Task { await runAll() } } label: { Text(verbatim: "Run All") }
                     .buttonStyle(.borderedProminent)
                     .disabled(running)
-                Button("10k-item load") { Task { await runDirLoad() } }
+                Button { Task { await runDirLoad() } } label: { Text(verbatim: "10k-item load") }
                     .disabled(running)
-                Button("Animation frames") { Task { await runFrames() } }
+                Button { Task { await runFrames() } } label: { Text(verbatim: "Animation frames") }
                     .disabled(running)
                 Spacer()
-                Button("Clear") { results.removeAll() }
+                Button { results.removeAll() } label: { Text(verbatim: "Clear") }
                     .disabled(running || results.isEmpty)
-                Button("Save results JSON") { BenchResult.write(results) }
+                Button { BenchResult.write(results) } label: { Text(verbatim: "Save results JSON") }
                     .disabled(running || results.isEmpty)
             }
 
             Table(results) {
-                TableColumn("Scenario") { Text($0.scenario).font(DesignSystem.Typography.body) }
-                TableColumn("Result") { r in
+                TableColumn(Text(verbatim: "Scenario")) { Text($0.scenario).font(DesignSystem.Typography.body) }
+                TableColumn(Text(verbatim: "Result")) { r in
                     Text(String(format: "%.1f ms", r.durationMs))
                         .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 }
-                TableColumn("Target") { r in
+                TableColumn(Text(verbatim: "Target")) { r in
                     Text(r.targetDescription)
                         .font(DesignSystem.Typography.callout)
                         .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
                 }
-                TableColumn("Pass") { r in
-                    Text(r.passes ? "✅" : "❌")
+                TableColumn(Text(verbatim: "Pass")) { r in
+                    Text(verbatim: r.passes ? "✅" : "❌")
                         .font(DesignSystem.Typography.body)
                 }
             }
