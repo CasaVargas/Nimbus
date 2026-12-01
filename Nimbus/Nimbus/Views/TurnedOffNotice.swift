@@ -21,6 +21,10 @@ enum TurnedOffNotice {
         }
     }
 
+    static func presents(names: [String], isPresented: Bool, windowIsVisible: Bool) -> Bool {
+        !names.isEmpty && (isPresented || windowIsVisible)
+    }
+
     static func title(_ names: [String]) -> String {
         if names.count == 1, let name = names.first {
             return String(localized: "Turn on \(name) in System Settings",
@@ -45,15 +49,21 @@ extension View {
     }
 }
 
+/// Waits for the window to be on screen. A login or background-backups
+/// launch orders it out, and an alert would bring it back.
 private struct TurnedOffNoticeAlert: ViewModifier {
     let bridge: FileProviderBridge
+    @State private var isPresented = false
 
     func body(content: Content) -> some View {
         content.alert(
             Text(verbatim: TurnedOffNotice.title(bridge.turnedOffNotice)),
             isPresented: Binding(
-                get: { !bridge.turnedOffNotice.isEmpty },
-                set: { if !$0 { bridge.turnedOffNotice = [] } }
+                get: { isPresented },
+                set: { shown in
+                    isPresented = shown
+                    if !shown { bridge.turnedOffNotice = [] }
+                }
             ),
             presenting: bridge.turnedOffNotice
         ) { _ in
@@ -67,5 +77,16 @@ private struct TurnedOffNoticeAlert: ViewModifier {
         } message: { names in
             Text(verbatim: TurnedOffNotice.message(count: names.count))
         }
+        .onChange(of: bridge.turnedOffNotice, initial: true) { update() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in update() }
+    }
+
+    private func update() {
+        isPresented = TurnedOffNotice.presents(
+            names: bridge.turnedOffNotice, isPresented: isPresented,
+            windowIsVisible: NSApp.windows.contains {
+                $0.isVisible && $0.level == .normal && $0.canBecomeMain && !($0 is NSPanel)
+            }
+        )
     }
 }

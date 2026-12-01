@@ -443,6 +443,15 @@ struct TurnedOffNoticeTests {
         #expect(TurnedOffNotice.message(count: 1).contains("Turn it on under General"))
         #expect(TurnedOffNotice.message(count: 2).contains("Turn them on under General"))
     }
+
+    @Test func itWaitsForTheWindow() {
+        // A background launch: the window is ordered out.
+        #expect(!TurnedOffNotice.presents(names: ["Photos"], isPresented: false, windowIsVisible: false))
+        #expect(TurnedOffNotice.presents(names: ["Photos"], isPresented: false, windowIsVisible: true))
+        // Minimized while it is up.
+        #expect(TurnedOffNotice.presents(names: ["Photos"], isPresented: true, windowIsVisible: false))
+        #expect(!TurnedOffNotice.presents(names: [], isPresented: true, windowIsVisible: true))
+    }
 }
 
 @Suite("Downloaded files with drives")
