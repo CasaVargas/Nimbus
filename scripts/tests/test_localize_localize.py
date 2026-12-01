@@ -468,9 +468,19 @@ class RunTests(RepoCase):
         self.assertEqual(self.es("Run", SHORTCUTS), {"stringSet": {"state": "needs_review", "values": values}})
         self.assertEqual(self.es("Stop", SHORTCUTS), mine)
 
+    @staticmethod
+    def committed(rel):
+        """A real catalog without its translations: these tests draft them anew."""
+        data = catalog.load(REPO / rel)
+        for entry in data["strings"].values():
+            entry["localizations"] = {k: v for k, v in entry.get("localizations", {}).items() if k == "en"}
+            if not entry["localizations"]:
+                del entry["localizations"]
+        return data
+
     def test_substitutions_round_trip(self):
         key = "%lld of %lld backups are up to date"
-        entry = catalog.load(REPO / MAIN)["strings"][key]
+        entry = self.committed(MAIN)["strings"][key]
         self.put(MAIN, {key: entry})
         report = self.run_es()
         self.assertEqual(report.rejected, [])
@@ -560,7 +570,7 @@ class RunTests(RepoCase):
 
     def test_the_real_catalogs_take_a_draft_of_every_key(self):
         for rel in project.CATALOGS:
-            (self.repo / rel).write_bytes((REPO / rel).read_bytes())
+            catalog.save(self.repo / rel, self.committed(rel))
         # Not the real lists: a contributor's new string needn't be in them.
         self.classify(high={
             rel: [k for k, e in self.strings(rel).items() if catalog.translatable(k, e) and risk.matches(k, e)]
