@@ -22,27 +22,31 @@ the script refuses it.
 - An entry without a value, as `needs_review`.
 - An entry whose English changed, if the value is still the recorded draft.
 - Never a person's entry. One whose English changed is listed as
-  `ENGLISH CHANGED`. It stays listed until its record is deleted from
-  `drafts.json`; after that the value simply has no record.
+  `ENGLISH CHANGED` until a person edits it.
 - Never `shouldTranslate: false` or `stale` keys.
 
 ## drafts.json
 
-`{catalog: {key: {locale: {"en": h, "value": h} | {"en": h, "held": true}}}}`.
-`h` is the first 16 hex digits of the SHA-256 of the content as sorted-key
+`{catalog: {key: {locale: record}}}`. A record is `{"en": h, "value": h}` for a
+draft, `{"en": h, "held": true}` for a held string, and `{"en": h, "seen": h}`
+for a person's value and the English it was written for. `h` is the first 16 hex digits of the SHA-256 of the content as sorted-key
 JSON. States are not part of it, so marking a draft reviewed does not make it a
-person's; changing its text does. A value with no record, or one that no longer
-matches its record, is a person's. Commit the file with the catalogs.
+person's; changing its text does. A value that matches no `value` hash is a
+person's, and the next run notes it as `seen`. A dry run notes nothing. Commit the file with the catalogs.
 
-A held string stays in English until its English changes. Delete its record to
-try it again sooner.
+A held string stays in English until its English changes.
+
+One run at a time works in a checkout; a second one is refused. The lock ends
+with its process, so a crash leaves nothing to clean up. An interrupted run
+leaves a missing entry at worst: run again.
 
 ## Checks
 
 Rejected, never written: a placeholder that is dropped, added or retyped, a
 missing plural category, a plural form without the number where English prints
 it, a substitution that is missing or used twice, a Shortcut phrase without
-`${applicationName}`, changed `**` or backquoted code, and empty text. Numbered
+`${applicationName}`, a dropped or added percent sign (`％` may stand in for
+one), changed `**` or backquoted code, and empty text. Numbered
 placeholders may change order.
 
 Written with a warning: text identical to the English, over 1.5 times its

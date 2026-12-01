@@ -146,7 +146,7 @@ def write(entry: dict, locale: str, value: dict) -> None:
     """Put a draft into an entry, every unit marked needs_review."""
     if "localizations" not in entry:
         _insert(entry, "localizations", {})
-    draft = _map_units(value, lambda unit: {"state": NEEDS_REVIEW, **unit})
+    draft = _map_units(value, lambda unit: {**unit, "state": NEEDS_REVIEW})
     _insert(entry["localizations"], locale, _sorted(draft))
 
 
@@ -161,6 +161,7 @@ _TOKEN = re.compile(
     r"|(?P<stray>%)"
 )
 _VARIABLE = re.compile(r"\$\{[^}]*\}")
+_FULL_WIDTH = "％"
 _CODE = re.compile(r"`[^`]*`")
 _APP_NAME = "${applicationName}"
 
@@ -171,8 +172,12 @@ class _Text:
     def __init__(self, text: str):
         self.placeholders = Counter()
         self.doubled = self.stray = 0
+        self.full_width = text.count(_FULL_WIDTH)
         self.numbered = self.unnumbered = 0
+        self.order = []  # placeholders and substitutions as they come
         for match in _TOKEN.finditer(text):
+            if match["name"] or match["type"]:
+                self.order.append(match[0])
             if match["name"]:
                 self.placeholders[f"%#@{match['name']}@"] += 1
             elif match["arg"]:
@@ -195,6 +200,17 @@ def _list(counter: Counter) -> str:
     return " ".join(sorted(counter.elements())) or "none"
 
 
+def _percent_differs(en: _Text, tr: _Text) -> bool:
+    """The same number of percent signs. A sign may become the full-width one,
+    which printf ignores, but never change between doubled and single."""
+    if en.doubled + en.stray + en.full_width != tr.doubled + tr.stray + tr.full_width:
+        return True
+    if tr.doubled > en.doubled or tr.stray > en.stray:
+        return True
+    formatted = bool(en.placeholders) or en.doubled > 0
+    return formatted and tr.stray > 0  # printf would read it
+
+
 def _text_reason(source: str, text) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return "empty"
@@ -203,7 +219,7 @@ def _text_reason(source: str, text) -> str | None:
         return "mixes numbered and unnumbered placeholders"
     if en.placeholders != tr.placeholders:
         return f"placeholders differ: {_list(en.placeholders)} became {_list(tr.placeholders)}"
-    if tr.stray > en.stray or (tr.doubled and not en.doubled):
+    if _percent_differs(en, tr):
         return "percent signs differ"
     if Counter(_VARIABLE.findall(source)) != Counter(_VARIABLE.findall(text)):
         return "${…} variables differ"
@@ -240,9 +256,12 @@ def _substitutions_reason(source: dict, translation: dict, locale: str) -> str |
     reason = _text_reason(sentence, text)
     if reason:
         return reason
+    # %#@name@ takes an argument too, so unnumbered placeholders can't be told
+    # apart by counting them alone.
     if _Text(sentence).numbered and _Text(text).unnumbered:
-        # %#@name@ takes an argument too, so counting placeholders isn't enough here.
         return "placeholder positions are missing"
+    if _Text(sentence).unnumbered and _Text(sentence).order != _Text(text).order:
+        return "order of unnumbered placeholders differs"
     for name in sorted(en):
         for field in ("argNum", "formatSpecifier"):
             if en[name].get(field) != tr[name].get(field):

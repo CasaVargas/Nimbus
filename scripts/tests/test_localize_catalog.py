@@ -138,6 +138,27 @@ class ValidateTests(unittest.TestCase):
         self.bad(unit("%lld%% done"), unit("%lld% de"), "percent")
         self.bad(unit("Half done"), unit("50%% listo"), "percent")
 
+    def test_percent_signs_are_counted(self):
+        self.bad(unit("%lld%% done"), unit("%lld listo"), "percent")
+        self.bad(unit("%lld%% done"), unit("%lld%%%% listo"), "percent")
+        self.bad(unit("%lld%% done"), unit("%lld%%% de"), "percent")
+        self.bad(unit("%lld%% done"), unit("%lld%% ％ listo"), "percent")
+        self.ok(unit("%lld%% done"), unit("%lld％完了"), "ja")
+        self.ok(unit("Half is 50%"), unit("La mitad es 50 %"))
+        self.bad(unit("Half is 50%"), unit("La mitad es 50 %%"), "percent")
+        self.bad(unit("Half is 50%"), unit("La mitad"), "percent")
+        # printf reads the sign when the text is formatted at all.
+        self.bad(unit("%@ is 50% done"), unit("%@: 50 % de"), "percent")
+        self.ok(unit("%@ is 50% done"), unit("%@: 50％"))
+        self.bad(plural(one="%lld%%", other="%lld%%"), plural(one="%lld", many="%lld%%", other="%lld%%"), "one: percent")
+
+    def test_unnumbered_placeholders_beside_substitutions_keep_their_order(self):
+        en = subs("%@: %#@a@ of %@", a=sub(2, one="%arg x", other="%arg xs"))
+        a = sub(2, one="%arg x", many="%arg x", other="%arg x")
+        self.ok(en, subs("%@ — %#@a@ de %@", a=a))
+        self.bad(en, subs("%#@a@ de %@: %@", a=a), "order")
+        self.bad(en, subs("%1$@ — %#@a@ de %2$@", a=a), "order")
+
     def test_markup(self):
         self.bad(unit("Turn on **Lock**"), unit("Activa Lock"), "emphasis")
         self.bad(unit("Run `brew`"), unit("Ejecuta brew"), "code")

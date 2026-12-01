@@ -1,7 +1,8 @@
 """Which translations are the script's own drafts (drafts.json).
 
 A value is a draft only while it still matches the hash recorded when the
-script wrote it. Anything else is a person's, whatever its state says.
+script wrote it. Anything else is a person's, whatever its state says. A
+person's value is recorded too, with the English it was written for.
 """
 from __future__ import annotations
 
@@ -19,7 +20,9 @@ def digest(content: dict) -> str:
 class Drafts:
     def __init__(self, path, records: dict):
         self.path = Path(path)
-        self.records = records  # {catalog: {key: {locale: {"en": h, "value": h} | {"en": h, "held": true}}}}
+        self.records = records
+        # {catalog: {key: {locale: record}}}, a record being {"en": h, "value": h},
+        # {"en": h, "held": true} or, for a person's value, {"en": h, "seen": h}.
 
     @classmethod
     def load(cls, path) -> Drafts:
@@ -52,6 +55,20 @@ class Drafts:
 
     def hold(self, cat: str, key: str, locale: str, en_content: dict) -> None:
         self._set(cat, key, locale, {"en": digest(en_content), "held": True})
+
+    def see(self, cat: str, key: str, locale: str, en_content: dict, content: dict) -> None:
+        """Note a person's value. `source_changed` then says whether its English moved on.
+
+        A value met for the first time, or edited since, counts as written for
+        the current English. One that replaced a draft (or a held string) was
+        written for the English of that record.
+        """
+        record = self._get(cat, key, locale)
+        seen = digest(content)
+        if record.get("seen") == seen:
+            return
+        en = record["en"] if record and "seen" not in record else digest(en_content)
+        self._set(cat, key, locale, {"en": en, "seen": seen})
 
     def save(self) -> None:
         text = json.dumps(self.records, indent=2, sort_keys=True, ensure_ascii=False)

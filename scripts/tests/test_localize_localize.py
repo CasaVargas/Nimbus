@@ -4,6 +4,8 @@ import copy
 import io
 import json
 import os
+import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -15,7 +17,7 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
-from localize import catalog, engine, localize, project  # noqa: E402
+from localize import catalog, drafts as drafts_module, engine, localize, project  # noqa: E402
 from localize.drafts import Drafts  # noqa: E402
 
 MAIN, SHORTCUTS = project.CATALOGS[0], "Nimbus/Nimbus/Resources/AppShortcuts.xcstrings"
@@ -160,8 +162,210 @@ class RunTests(RepoCase):
         self.assertEqual(self.engine.items, [])
         for key in ("Save", "Open", "Close"):
             self.assertEqual(self.es(key), before[key]["localizations"]["es"])
-        # "Close" never had a record, so its old English is unknown.
-        self.assertEqual(report.source_changed, [(MAIN, "es", "Save"), (MAIN, "es", "Open")])
+        # "Close" was first met by the run above, which noted its English.
+        self.assertEqual(report.source_changed, [(MAIN, "es", "Save"), (MAIN, "es", "Open"), (MAIN, "es", "Close")])
+
+    def record(self, key):
+        return self.drafts().records.get(MAIN, {}).get(key, {}).get("es")
+
+    def english(self, key, value):
+        self.edit(key, lambda e: e.setdefault("localizations", {}).update(en=stated(value, "new")))
+
+    def test_the_life_of_a_persons_value(self):
+        h = drafts_module.digest
+        self.put(MAIN, {"Close": {"localizations": {"es": stated("Cerrar")}}})
+        # First met: noted, not listed.
+        self.assertEqual(self.run_es().source_changed, [])
+        first = {"en": h(unit("Close")), "seen": h(unit("Cerrar"))}
+        self.assertEqual(self.record("Close"), first)
+        # English changes under it: listed on every run, record unchanged.
+        self.english("Close", "Close it")
+        for _ in range(2):
+            self.assertEqual(self.run_es().source_changed, [(MAIN, "es", "Close")])
+            self.assertEqual(self.record("Close"), first)
+        # The person edits it again: they have seen the new English.
+        self.edit("Close", lambda e: e["localizations"].update(es=stated("Ciérralo")))
+        self.assertEqual(self.run_es().source_changed, [])
+        self.assertEqual(self.record("Close"), {"en": h(unit("Close it")), "seen": h(unit("Ciérralo"))})
+        self.assertEqual(self.es("Close"), stated("Ciérralo"))
+        self.assertEqual(self.engine.items, [])
+
+    def test_a_corrected_draft_keeps_the_english_it_was_drafted_from(self):
+        h = drafts_module.digest
+        self.put(MAIN, {"Save": {}, "Open": {}})
+        self.run_es()
+        for key in ("Save", "Open"):
+            self.edit(key, lambda e: e["localizations"].update(es=stated("Mío")))
+        self.english("Open", "Open it")
+        for _ in range(2):
+            self.assertEqual(self.run_es().source_changed, [(MAIN, "es", "Open")])
+            self.assertEqual(self.record("Save"), {"en": h(unit("Save")), "seen": h(unit("Mío"))})
+            self.assertEqual(self.record("Open"), {"en": h(unit("Open")), "seen": h(unit("Mío"))})
+
+    def test_a_held_key_a_person_translated_is_theirs(self):
+        h = drafts_module.digest
+        self.put(MAIN, {"Delete": {"localizations": {"es": stated("Eliminar")}}})
+        drafts = self.drafts()
+        drafts.hold(MAIN, "Delete", "es", unit("Delete"))
+        drafts.save()
+        self.assertEqual(self.run_es().source_changed, [])
+        self.assertEqual(self.record("Delete"), {"en": h(unit("Delete")), "seen": h(unit("Eliminar"))})
+
+    def test_a_persons_value_they_delete_is_drafted(self):
+        self.put(MAIN, {"Close": {"localizations": {"es": stated("Cerrar")}}})
+        self.run_es()
+        self.edit("Close", lambda e: e["localizations"].pop("es"))
+        self.run_es()
+        self.assertEqual(self.es("Close"), stated("Close."))
+        self.assertTrue(self.drafts().is_draft(MAIN, "Close", "es", unit("Close.")))
+
+    def test_a_dry_run_notes_nothing_but_lists(self):
+        self.put(MAIN, {"Close": {"localizations": {"es": stated("Cerrar")}}, "Save": {}})
+        before = self.snapshot()
+        localize.run(self.repo, ["es"], None, dry_run=True)
+        self.assertEqual(self.snapshot(), before)
+        self.run_es()
+        self.english("Close", "Close it")
+        before = self.snapshot()
+        self.assertEqual(localize.run(self.repo, ["es"], None, dry_run=True).source_changed, [(MAIN, "es", "Close")])
+        self.assertEqual(self.snapshot(), before)
+
+    def test_german_gets_no_record(self):
+        self.put(MAIN, {"Close": {"localizations": {"de": stated("Schließen"), "es": stated("Cerrar")}}})
+        self.run_es()
+        self.assertEqual(list(self.drafts().records[MAIN]["Close"]), ["es"])
+
+    def interrupt(self, fake, write):
+        """Run with the write-th file write failing before it happens."""
+        real, count = project.write_text, []
+
+        def failing(path, text):
+            count.append(path)
+            if len(count) == write:
+                raise OSError("disk full")
+            real(path, text)
+
+        with mock.patch.object(project, "write_text", failing):
+            with self.assertRaises(OSError):
+                self.run_es(fake)
+
+    def test_an_interrupted_redraft_is_drafted_again(self):
+        for write in (1, 2, 3):
+            with self.subTest(write=write):
+                self.put(MAIN, {"Save": {}, "Other": {}})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                self.run_es(FakeEngine({"Save": unit("Guardar")}))
+                self.english("Save", "Save it")
+                self.interrupt(FakeEngine({"Save": unit("Guardarlo")}), write)
+                self.assertIn(self.es("Save"), (None, stated("Guardar")))
+                report = self.run_es(FakeEngine({"Save": unit("Guardarlo")}))
+                self.assertEqual((report.translated, report.source_changed), (1, []))
+                self.assertEqual(self.es("Save"), stated("Guardarlo"))
+                self.assertTrue(self.drafts().is_draft(MAIN, "Save", "es", unit("Guardarlo")))
+                # Still the script's: the next English change redrafts it.
+                self.english("Save", "Save all")
+                self.assertEqual(self.run_es().translated, 1)
+
+    def test_an_interrupted_first_draft_is_drafted_again(self):
+        for write in (1, 2):
+            with self.subTest(write=write):
+                self.put(MAIN, {"Save": {}})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                self.interrupt(FakeEngine(), write)
+                self.assertIsNone(self.es("Save"))
+                self.assertEqual(self.run_es().translated, 1)
+                self.assertTrue(self.drafts().is_draft(MAIN, "Save", "es", unit("Save.")))
+
+    def test_a_failing_catalog_save_during_a_redraft(self):
+        for attempt in (1, 2):
+            with self.subTest(attempt=attempt):
+                self.put(MAIN, {"Save": {}})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                self.run_es()
+                self.english("Save", "Save it")
+                real, calls = catalog.save, []
+
+                def failing(*args):
+                    calls.append(args)
+                    if len(calls) == attempt:
+                        raise OSError("no")
+                    real(*args)
+
+                with mock.patch.object(catalog, "save", failing), self.assertRaises(OSError):
+                    self.run_es()
+                self.assertEqual(self.run_es().translated, 1)
+                self.assertEqual(self.es("Save"), stated("Save it."))
+                self.assertTrue(self.drafts().is_draft(MAIN, "Save", "es", unit("Save it.")))
+
+    def test_records_written_by_someone_else_during_a_run_survive(self):
+        self.put(MAIN, {"Save": {}})
+        fake = FakeEngine()
+
+        def other():
+            drafts = self.drafts()
+            drafts.record(MAIN, "Elsewhere", "fr", unit("Elsewhere"), unit("Ailleurs"))
+            drafts.save()
+
+        fake.before = other
+        self.run_es(fake)
+        self.assertTrue(self.drafts().is_draft(MAIN, "Elsewhere", "fr", unit("Ailleurs")))
+        self.assertTrue(self.drafts().is_draft(MAIN, "Save", "es", unit("Save.")))
+
+    def test_a_second_run_is_refused_while_one_works(self):
+        self.put(MAIN, {"Save": {}})
+        fake, refused = FakeEngine(), []
+
+        def second():
+            try:
+                localize.run(self.repo, ["fr"], FakeEngine())
+            except localize.Busy:
+                refused.append(True)
+            refused.append(localize.run(self.repo, ["fr"], None, dry_run=True).would_translate)
+
+        fake.before = second
+        self.run_es(fake)
+        self.assertEqual(refused, [True, 1])
+        # Released when done, and after a failure.
+        self.put(MAIN, {"Open": {}})
+        with self.assertRaises(engine.EngineError):
+            self.run_es(FakeEngine(fail_on="Open"))
+        self.assertEqual(self.run_es().translated, 1)
+
+    def test_a_killed_run_leaves_no_lock(self):
+        self.put(MAIN, {"Save": {}})
+        code = (
+            "import sys, time\nsys.path.insert(0, sys.argv[1])\nfrom localize import localize\n"
+            "with localize._only_run(__import__('pathlib').Path(sys.argv[2])):\n"
+            "    print('locked', flush=True); time.sleep(60)"
+        )
+        child = subprocess.Popen(
+            [sys.executable, "-c", code, str(REPO / "scripts"), str(self.repo)], stdout=subprocess.PIPE, text=True
+        )
+        self.addCleanup(child.stdout.close)
+        self.assertEqual(child.stdout.readline().strip(), "locked")
+        with self.assertRaises(localize.Busy):
+            self.run_es()
+        child.send_signal(signal.SIGKILL)
+        child.wait()
+        self.assertEqual(self.run_es().translated, 1)
+
+    def test_the_command_prints_the_report_when_the_disk_fails(self):
+        self.put(MAIN, {"Bad": {}, "Save": {}})
+        fake = FakeEngine({"Bad": unit("%@")})
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(localize, "ClaudeEngine", lambda **_: fake), \
+                mock.patch.object(catalog, "save", mock.Mock(side_effect=OSError("disk full"))), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = localize.main(["--locale", "es", "--repo", str(self.repo)])
+        self.assertEqual(code, 1)
+        self.assertIn("REJECTED", out.getvalue())
+        self.assertIn("disk full", err.getvalue())
+
+    def test_an_answer_cannot_set_its_state(self):
+        self.put(MAIN, {"Save": {}})
+        self.run_es(FakeEngine({"Save": stated("Guardar", "translated")}))
+        self.assertEqual(self.es("Save"), stated("Guardar"))
+        self.assertTrue(self.drafts().is_draft(MAIN, "Save", "es", unit("Guardar")))
 
     def test_a_draft_marked_translated_is_still_a_draft(self):
         self.put(MAIN, {"Save": {}})

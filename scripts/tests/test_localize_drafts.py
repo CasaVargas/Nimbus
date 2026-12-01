@@ -62,6 +62,20 @@ class DraftsTests(unittest.TestCase):
         self.drafts.record(CAT, KEY, "es", EN, ES)
         self.assertFalse(self.drafts.is_held(CAT, KEY, "es", EN))
 
+    def test_seen(self):
+        mine, again = {"stringUnit": {"value": "Mío"}}, {"stringUnit": {"value": "Mío 2"}}
+        changed = {"stringUnit": {"value": "Save it"}}
+        self.drafts.see(CAT, KEY, "es", EN, mine)
+        self.assertEqual(self.drafts.records, {CAT: {KEY: {"es": {"en": h(EN), "seen": h(mine)}}}})
+        self.assertFalse(self.drafts.is_draft(CAT, KEY, "es", mine))
+        self.drafts.see(CAT, KEY, "es", changed, mine)
+        self.assertTrue(self.drafts.source_changed(CAT, KEY, "es", changed))
+        self.drafts.see(CAT, KEY, "es", changed, again)
+        self.assertEqual(self.drafts.records[CAT][KEY]["es"], {"en": h(changed), "seen": h(again)})
+        self.drafts.record(CAT, KEY, "es", EN, ES)
+        self.drafts.see(CAT, KEY, "es", changed, mine)
+        self.assertEqual(self.drafts.records[CAT][KEY]["es"], {"en": h(EN), "seen": h(mine)})
+
     def test_saves_and_loads(self):
         self.drafts.record(CAT, KEY, "es", EN, ES)
         self.drafts.save()

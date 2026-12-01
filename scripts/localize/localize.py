@@ -9,6 +9,10 @@ A value a person wrote or edited is never changed. See README.md.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import copy
+import fcntl
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -18,6 +22,27 @@ from pathlib import Path
 from . import catalog, project
 from .drafts import Drafts
 from .engine import ClaudeEngine, EngineError
+
+
+class Busy(Exception):
+    """Another run is writing in the same checkout."""
+
+
+@contextlib.contextmanager
+def _only_run(repo: Path):
+    """Lock this checkout's scripts/localize. The lock is the kernel's, on the
+    directory itself: no file is left behind, and it ends with the process."""
+    directory = (repo / project.DRAFTS).parent
+    directory.mkdir(parents=True, exist_ok=True)
+    handle = os.open(directory, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Busy("another run is writing in this checkout") from None
+        yield
+    finally:
+        os.close(handle)
 
 
 @dataclass
@@ -40,6 +65,7 @@ def _is_pending(drafts: Drafts, rel: str, key: str, entry: dict, locale: str) ->
 
 
 def _plan(data: dict, drafts: Drafts, rel: str, locale: str, report: Report) -> list[str]:
+    """The keys to draft. Notes each person's value in `drafts`, unsaved."""
     pending = []
     for key, entry in data["strings"].items():
         if not catalog.translatable(key, entry):
@@ -50,19 +76,18 @@ def _plan(data: dict, drafts: Drafts, rel: str, locale: str, report: Report) -> 
                 report.warnings.append((rel, locale, key, "English has a shape the script can't write; left missing"))
             else:
                 pending.append(key)
-        elif (
-            current is not None
-            and not drafts.is_draft(rel, key, locale, current)
-            and drafts.source_changed(rel, key, locale, en)
-        ):
-            report.source_changed.append((rel, locale, key))
+        elif current is not None and not drafts.is_draft(rel, key, locale, current):
+            drafts.see(rel, key, locale, en, current)
+            if drafts.source_changed(rel, key, locale, en):
+                report.source_changed.append((rel, locale, key))
     return pending
 
 
-def _apply(path: Path, drafts: Drafts, rel: str, locale: str, items: list, answers: dict, terms, report: Report) -> None:
-    # The catalog is read again: someone may have edited it while the engine worked.
-    data = catalog.load(path)
-    written = False
+def _apply(repo: Path, rel: str, locale: str, items: list, answers: dict, terms, report: Report) -> None:
+    # Both files are read again: someone may have edited them while the engine worked.
+    path = repo / rel
+    data, drafts = catalog.load(path), Drafts.load(repo / project.DRAFTS)
+    accepted = []
     for item in items:
         key, en = item["key"], item["source"]
         entry = data["strings"].get(key)
@@ -81,34 +106,54 @@ def _apply(path: Path, drafts: Drafts, rel: str, locale: str, items: list, answe
         if reason:
             report.rejected.append((rel, locale, key, reason))
             continue
-        catalog.write(entry, locale, answer)
-        drafts.record(rel, key, locale, en, answer)
-        report.translated += 1
-        report.warnings += [(rel, locale, key, w) for w in catalog.warnings(en, answer, terms)]
-        written = True
-    if written:
-        # Drafts first: a record without its value only means drafting again,
-        # a value without its record would pass for a person's.
-        drafts.save()
+        accepted.append((key, entry, en, answer))
+    if not accepted:
+        return
+    # Wherever this is interrupted, an entry reads as missing or as the old
+    # draft with its old record, never as a value that matches no record: that
+    # would pass for a person's. So an old draft goes before its record changes,
+    # and a new value comes after it.
+    old = [entry for _, entry, _, _ in accepted if entry.get("localizations", {}).pop(locale, None)]
+    if old:
         catalog.save(path, data)
+    for key, entry, en, answer in accepted:
+        catalog.write(entry, locale, answer)
+        drafts.record(rel, key, locale, en, catalog.content(entry, locale))
+    drafts.save()
+    catalog.save(path, data)
+    report.translated += len(accepted)
+    for key, _, en, answer in accepted:
+        report.warnings += [(rel, locale, key, w) for w in catalog.warnings(en, answer, terms)]
 
 
 def run(repo, locales, engine, dry_run: bool = False, batch_size: int = 40, concurrency: int = 4) -> Report:
-    """The engine runs on up to `concurrency` threads; catalogs are read and
-    written on the calling thread, after every batch."""
+    """The engine runs on up to `concurrency` threads; files are read and
+    written on the calling thread, after every batch. An exception carries the
+    report so far as `.report`."""
     project.check_locales(locales)
     repo = Path(repo)
     report = Report()
-    drafts = Drafts.load(repo / project.DRAFTS)
+    try:
+        with contextlib.nullcontext() if dry_run else _only_run(repo):
+            _run(repo, locales, engine, dry_run, batch_size, concurrency, report)
+    except Exception as error:
+        error.report = report
+        raise
+    return report
+
+
+def _run(repo: Path, locales, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
     for locale in locales:
         terms = project.glossary_terms(project.glossary(repo, locale))
         for rel in project.CATALOGS:
-            path = repo / rel
-            data = catalog.load(path)
+            data, drafts = catalog.load(repo / rel), Drafts.load(repo / project.DRAFTS)
+            before = copy.deepcopy(drafts.records)
             keys = _plan(data, drafts, rel, locale, report)
             if dry_run:
                 report.would_translate += len(keys)
                 continue
+            if drafts.records != before:
+                drafts.save()
             items = [
                 {
                     "key": key,
@@ -119,11 +164,10 @@ def run(repo, locales, engine, dry_run: bool = False, batch_size: int = 40, conc
                 for key in keys
             ]
             batches = [items[i:i + batch_size] for i in range(0, len(items), batch_size)]
-            _run_batches(path, drafts, rel, locale, batches, engine, terms, report, concurrency)
-    return report
+            _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency)
 
 
-def _run_batches(path, drafts, rel, locale, batches, engine, terms, report, concurrency) -> None:
+def _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency) -> None:
     stop = threading.Event()
 
     def ask(batch):
@@ -147,13 +191,12 @@ def _run_batches(path, drafts, rel, locale, batches, engine, terms, report, conc
                     continue
                 if answers is None:
                     continue
-                _apply(path, drafts, rel, locale, futures[future], answers, terms, report)
+                _apply(repo, rel, locale, futures[future], answers, terms, report)
                 done += len(futures[future])
                 print(f"{rel} [{locale}] {done}/{total}", file=sys.stderr)
         finally:
             stop.set()
     if error is not None:
-        error.report = report
         raise error
 
 
@@ -193,9 +236,11 @@ def main(argv=None) -> int:
             args.repo, args.locale, ClaudeEngine(repo=args.repo),
             batch_size=args.batch_size, concurrency=args.concurrency,
         )
-    except EngineError as error:
+    except Exception as error:  # noqa: BLE001
         if getattr(error, "report", None):
             _print(error.report)
+        if not isinstance(error, (Busy, EngineError, OSError)):
+            raise
         print(f"stopped: {error}", file=sys.stderr)
         return 1
     _print(report)
