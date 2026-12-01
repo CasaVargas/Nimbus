@@ -76,7 +76,7 @@ struct VolumeHeader: View {
             UsageBar(fraction: fraction, color: quota.isNearlyFull ? S.CloudColors.nearlyFull : color, height: 12)
             HStack(spacing: DesignSystem.Spacing.m) {
                 Text(verbatim: String(localized: "\(quota.usedText ?? "--") used",
-                                      comment: "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."))
+                                      comment: "How much space is used. The text is the amount, such as 400 GB."))
                     .font(S.Typography.label)
                     .foregroundStyle(palette.textPrimary.color)
                 Text(verbatim: String(localized: "\(quota.freeText ?? "--") free",
@@ -103,7 +103,7 @@ struct VolumeHeader: View {
                 parts.append(note.usedAcross(used))
             } else {
                 parts.append(String(localized: "\(used) used",
-                                    comment: "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."))
+                                    comment: "How much space is used. The text is the amount, such as 400 GB."))
             }
         }
         switch status {

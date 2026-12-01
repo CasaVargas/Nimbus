@@ -116,6 +116,11 @@ struct SearchSectionHeader: View {
         .padding(.vertical, DesignSystem.Spacing.xs)
     }
 
+    static func showingText(shown: Int, total: Int) -> String {
+        String(localized: "Showing \(shown) of \(total)",
+               comment: "Search found more than it lists. First: how many results are listed. Second: how many were found in all.")
+    }
+
     static func resultsText(total: Int) -> String {
         String(localized: "\(total) results",
                comment: "How many files and folders a search found in one cloud. The number is how many.")
@@ -132,7 +137,7 @@ struct SearchSectionHeader: View {
         case .done where cloud.total == 0:
             Text("No matches")
         case .done where cloud.isTruncated:
-            Text("Showing \(cloud.items.count) of \(cloud.total)")
+            Text(verbatim: Self.showingText(shown: cloud.items.count, total: cloud.total))
         case .done:
             Text(verbatim: Self.resultsText(total: cloud.total))
         case .failed(let message):

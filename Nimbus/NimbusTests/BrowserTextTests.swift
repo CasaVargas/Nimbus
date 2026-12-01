@@ -186,4 +186,19 @@ struct BrowserTextTests {
         #expect(header(note: note, inFinder: true).subtitle
             == "Combined · \(used) used across 3 of 4 clouds · Shown in Finder")
     }
+
+    // MARK: Fix round 1
+
+    @Test func searchShowingText() {
+        #expect(SearchSectionHeader.showingText(shown: 1, total: 1) == "Showing 1 of 1")
+        #expect(SearchSectionHeader.showingText(shown: 2, total: 2) == "Showing 2 of 2")
+        #expect(SearchSectionHeader.showingText(shown: 200, total: 0) == "Showing 200 of 0")
+    }
+
+    @Test func externalDriveErrors() {
+        #expect(ExternalStorage.Unavailable.notConnected(volumeName: "Backup").errorDescription
+            == "Can't put this cloud on Backup: the drive isn't connected.")
+        #expect(ExternalStorage.Unavailable(volumeName: "Backup", reason: "The drive is read-only.").errorDescription
+            == "Can't put this cloud on Backup: The drive is read-only.")
+    }
 }

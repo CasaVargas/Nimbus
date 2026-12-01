@@ -74,7 +74,8 @@ struct ConfirmCopySheet: View {
                     Button("Cancel") { request = nil }
                         .keyboardShortcut(.cancelAction)
                         .buttonStyle(.glassCapsule)
-                    Button("Copy") {
+                    Button(String(localized: "Copy files", defaultValue: "Copy",
+                                  comment: "Button that starts copying the dropped files to another cloud")) {
                         onCopy(req)
                         request = nil
                     }

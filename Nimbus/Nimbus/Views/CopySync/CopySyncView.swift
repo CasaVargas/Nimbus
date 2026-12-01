@@ -96,7 +96,7 @@ struct CopySyncView: View {
             }
             Spacer(minLength: 0)
             GlassSegmented(
-                options: [.init(value: TransferOperation.copy, title: String(localized: "Copy")),
+                options: [.init(value: TransferOperation.copy, title: String(localized: "Copy mode", defaultValue: "Copy", comment: "Mode of the Copy Between Clouds screen: copy files, leaving the destination's other files alone. Next to Sync.")),
                           .init(value: TransferOperation.sync, title: String(localized: "Sync", comment: "Mode of the Copy Between Clouds screen: make two places the same"))],
                 selection: $operation
             )

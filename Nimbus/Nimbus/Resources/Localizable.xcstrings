@@ -259,7 +259,7 @@
       "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
     },
     "%@ used" : {
-      "comment" : "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."
+      "comment" : "How much space is used. The text is the amount, such as 400 GB."
     },
     "%@ used across %lld clouds" : {
       "comment" : "Hover text on a combined cloud. First: how much space is used, such as 5 GB. Second: how many clouds it adds up.",
@@ -1218,6 +1218,7 @@
 
     },
     "Can't put this cloud on %@: %@" : {
+      "comment" : "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1226,6 +1227,9 @@
           }
         }
       }
+    },
+    "Can't put this cloud on %@: the drive isn't connected." : {
+      "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive."
     },
     "Cancel" : {
 
@@ -1470,7 +1474,7 @@
 
     },
     "Copy" : {
-
+      "comment" : "Button that puts text on the clipboard"
     },
     "Copy %lld items?" : {
       "comment" : "Title of the sheet that asks to copy dropped files to another cloud. The number is how many.",
@@ -1538,6 +1542,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Copy files" : {
+      "comment" : "Button that starts copying the dropped files to another cloud",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "Copy mode" : {
+      "comment" : "Mode of the Copy Between Clouds screen: copy files, leaving the destination's other files alone. Next to Sync.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
           }
         }
       }
@@ -3044,11 +3070,34 @@
 
     },
     "Showing %lld of %lld" : {
+      "comment" : "Search found more than it lists. First: how many results are listed. Second: how many were found in all.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Showing %1$lld of %2$lld"
+            "state" : "translated",
+            "value" : "Showing %1$lld of %#@total@"
+          },
+          "substitutions" : {
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3748,9 +3797,6 @@
       "comment" : "Legend of the storage ring, beside a cloud that doesn't say how much it holds"
     },
     "the destination" : {
-
-    },
-    "the drive isn't connected." : {
 
     },
     "today at %@" : {
