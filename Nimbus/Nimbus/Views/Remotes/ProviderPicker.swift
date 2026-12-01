@@ -13,6 +13,8 @@ struct ProviderPicker: View {
     var onImport: (() -> Void)? = nil
     /// "New Encrypted Folder…" chip in the same row, when set (#68).
     var onEncryptedFolder: (() -> Void)? = nil
+    /// "Combine Clouds…" chip in the same row, when set (#204).
+    var onCombineClouds: (() -> Void)? = nil
     @State private var search = ""
     @Environment(\.stratosphere) private var palette
 
@@ -41,7 +43,7 @@ struct ProviderPicker: View {
                         }
                     }
                 }
-                if !servers.isEmpty || onImport != nil || onEncryptedFolder != nil {
+                if !servers.isEmpty || onImport != nil || onEncryptedFolder != nil || onCombineClouds != nil {
                     sectionTitle("Storage you run or rent")
                     FlowRows(spacing: DesignSystem.Spacing.s) {
                         ForEach(servers, id: \.provider.name) { entry in
@@ -53,6 +55,9 @@ struct ProviderPicker: View {
                         }
                         if let onEncryptedFolder {
                             ProviderChip(title: "New Encrypted Folder…", prefix: "crypt", onPick: onEncryptedFolder)
+                        }
+                        if let onCombineClouds {
+                            ProviderChip(title: "Combine Clouds…", prefix: "combine", onPick: onCombineClouds)
                         }
                     }
                 }
