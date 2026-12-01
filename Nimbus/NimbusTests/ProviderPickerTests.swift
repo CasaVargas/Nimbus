@@ -51,6 +51,38 @@ struct ProviderPickerTests {
         #expect(servers.map(\.title) == ["NAS or server (SFTP)"])
     }
 
+    @Test func popularServicesKeepTheirHints() throws {
+        let hints = PickerCatalog.entries(PickerCatalog.popular, in: try sampleProviders()).map(\.hint)
+        #expect(hints == ["Sign in with Google", "Personal or work account", "Sign in with Dropbox",
+                          "Uses your Apple Account", "Sign in with Box", "Sign in with pCloud",
+                          "End-to-end encrypted", "Email and password"])
+        let titles = PickerCatalog.entries(PickerCatalog.servers, in: try sampleProviders()).map(\.title)
+        #expect(titles == ["Amazon S3 and compatible", "Backblaze B2", "NAS or server (SFTP)", "WebDAV"])
+    }
+
+    @Test(arguments: [(0, "Search services"), (1, "Search services"), (2, "Search 2 services"), (74, "Search 74 services")])
+    func searchPromptCountsServices(count: Int, expected: String) {
+        #expect(ProviderPicker.searchPrompt(count: count) == expected)
+    }
+
+    @Test func searchStillMatchesProviderNamesAndDescriptions() throws {
+        let providers = try sampleProviders()
+        #expect(ProviderPicker.matches(providers, query: "sftp").map(\.name) == ["sftp"])
+        #expect(ProviderPicker.matches(providers, query: "amazon").map(\.name) == ["s3"])
+        #expect(ProviderPicker.matches(providers, query: "NAS or").map(\.name) == ["sftp"])
+        #expect(ProviderPicker.matches(providers, query: "no such service").isEmpty)
+    }
+
+    @Test func addCloudStepsNameTheThirdStepByHowItWorks() {
+        #expect(AddRemoteSheet.stepTitles(isOAuth: true) == ["Choose a service", "Name it", "Sign in"])
+        #expect(AddRemoteSheet.stepTitles(isOAuth: false) == ["Choose a service", "Name it", "Set up"])
+    }
+
+    @Test func signInStepNamesTheService() {
+        #expect(OAuthStep.title(service: "Google Drive") == "Sign in to Google Drive")
+        #expect(OAuthStep.title(service: "Dropbox") == "Sign in to Dropbox")
+    }
+
     @Test func oauthCatalogMatchesBrowserSignInBackends() {
         for prefix in ["drive", "dropbox", "onedrive", "box", "pcloud"] {
             #expect(PickerCatalog.isOAuth(prefix))

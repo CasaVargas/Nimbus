@@ -13,6 +13,12 @@ struct OAuthStep: View {
 
     @Environment(\.stratosphere) private var palette
 
+    /// The step's heading, and its VoiceOver label.
+    static func title(service: String) -> String {
+        String(localized: "Sign in to \(service)",
+               comment: "Heading of the step where a cloud is signed in through the browser. The text is the name of the service, such as Google Drive.")
+    }
+
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.l) {
             // The service's logo in a soft halo: the one thing on this step.
@@ -28,7 +34,7 @@ struct OAuthStep: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 6) {
-                Text(verbatim: "Sign in to \(PickerCatalog.title(forPrefix: provider.prefix) ?? provider.description)")
+                Text(verbatim: Self.title(service: PickerCatalog.title(forPrefix: provider.prefix) ?? provider.description))
                     .font(DesignSystem.Stratosphere.Typography.sheetTitle)
                     .foregroundStyle(palette.textPrimary.color)
                     .multilineTextAlignment(.center)
@@ -58,7 +64,7 @@ struct OAuthStep: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, DesignSystem.Spacing.l)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Sign in to \(provider.description)"))
+        .accessibilityLabel(Text(verbatim: Self.title(service: provider.description)))
     }
 }
 

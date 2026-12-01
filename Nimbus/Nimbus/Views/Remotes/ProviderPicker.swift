@@ -24,7 +24,7 @@ struct ProviderPicker: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(palette.textTertiary.color)
                     .accessibilityHidden(true)
-                TextField(searchPrompt, text: $search)
+                TextField(Self.searchPrompt(count: providers.count), text: $search)
                     .textFieldStyle(.plain)
                     .foregroundStyle(palette.textPrimary.color)
             }
@@ -35,7 +35,8 @@ struct ProviderPicker: View {
 
             if search.isEmpty {
                 if !popular.isEmpty {
-                    sectionTitle("Popular")
+                    sectionTitle(String(localized: "Popular",
+                                        comment: "Heading above the tiles of the most-used services when adding a cloud."))
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
                               spacing: 10) {
                         ForEach(popular, id: \.provider.name) { entry in
@@ -44,25 +45,27 @@ struct ProviderPicker: View {
                     }
                 }
                 if !servers.isEmpty || onImport != nil || onEncryptedFolder != nil || onCombineClouds != nil {
-                    sectionTitle("Storage you run or rent")
+                    sectionTitle(String(localized: "Storage you run or rent",
+                                        comment: "Heading above the chips for servers and storage the person runs or rents themselves (S3, SFTP, WebDAV) when adding a cloud."))
                     FlowRows(spacing: DesignSystem.Spacing.s) {
                         ForEach(servers, id: \.provider.name) { entry in
                             ProviderChip(title: entry.title, prefix: entry.provider.prefix,
                                          onPick: { onPick(entry.provider) })
                         }
                         if let onImport {
-                            ProviderChip(title: "Import from rclone.conf…", prefix: nil, onPick: onImport)
+                            ProviderChip(title: String(localized: "Import from rclone.conf…"), prefix: nil, onPick: onImport)
                         }
                         if let onEncryptedFolder {
-                            ProviderChip(title: "New Encrypted Folder…", prefix: "crypt", onPick: onEncryptedFolder)
+                            ProviderChip(title: String(localized: "New Encrypted Folder…"), prefix: "crypt", onPick: onEncryptedFolder)
                         }
                         if let onCombineClouds {
-                            ProviderChip(title: "Combine Clouds…", prefix: "combine", onPick: onCombineClouds)
+                            ProviderChip(title: String(localized: "Combine Clouds…", comment: "Button and menu item that opens the sheet to show several clouds as folders of one place. Combine is a verb."), prefix: "combine", onPick: onCombineClouds)
                         }
                     }
                 }
                 if !everythingElse.isEmpty {
-                    sectionTitle("All services")
+                    sectionTitle(String(localized: "All services",
+                                        comment: "Heading above the full list of every service rclone supports when adding a cloud."))
                     rowStack(everythingElse)
                 }
             } else if filtered.isEmpty {
@@ -79,8 +82,14 @@ struct ProviderPicker: View {
 
     // MARK: - Data
 
-    private var searchPrompt: String {
-        providers.count > 1 ? "Search \(providers.count) services" : "Search services"
+    /// The search field's placeholder. With one service or none there is no
+    /// number worth printing.
+    static func searchPrompt(count: Int) -> String {
+        count > 1
+            ? String(localized: "Search \(count) services",
+                     comment: "Placeholder of the search field when adding a cloud. The number is how many services can be searched.")
+            : String(localized: "Search services",
+                     comment: "Placeholder of the search field when adding a cloud, before the list of services has loaded.")
     }
 
     private var popular: [PickerCatalog.Entry] { PickerCatalog.entries(PickerCatalog.popular, in: providers) }
@@ -93,8 +102,13 @@ struct ProviderPicker: View {
             .sorted { $0.description.localizedCaseInsensitiveCompare($1.description) == .orderedAscending }
     }
 
-    private var filtered: [Provider] {
-        let q = search.lowercased()
+    private var filtered: [Provider] { Self.matches(providers, query: search) }
+
+    /// The services a search finds: rclone's name (`sftp`) and description
+    /// (always English) as well as the title shown here, so typing the
+    /// English name finds a service whatever language the titles are in.
+    static func matches(_ providers: [Provider], query: String) -> [Provider] {
+        let q = query.lowercased()
         return providers
             .filter {
                 $0.name.lowercased().contains(q) || $0.description.lowercased().contains(q)
@@ -134,23 +148,51 @@ enum PickerCatalog {
     /// Backends whose `config/create` walk is a browser sign-in.
     static let oauthPrefixes: Set<String> = ["drive", "dropbox", "onedrive", "box", "pcloud"]
 
-    static let popular: [Item] = [
-        .init(prefix: "drive", title: "Google Drive", hint: "Sign in with Google"),
-        .init(prefix: "onedrive", title: "OneDrive", hint: "Personal or work account"),
-        .init(prefix: "dropbox", title: "Dropbox", hint: "Sign in with Dropbox"),
-        .init(prefix: "iclouddrive", title: "iCloud Drive", hint: "Uses your Apple Account"),
-        .init(prefix: "box", title: "Box", hint: "Sign in with Box"),
-        .init(prefix: "pcloud", title: "pCloud", hint: "Sign in with pCloud"),
-        .init(prefix: "protondrive", title: "Proton Drive", hint: "End-to-end encrypted"),
-        .init(prefix: "mega", title: "MEGA", hint: "Email and password"),
-    ]
+    /// Brand names are the same in every language and stay as written. The
+    /// hint under each is a sentence about how signing in works.
+    static var popular: [Item] {
+        [
+            .init(prefix: "drive", title: "Google Drive",
+                  hint: String(localized: "Sign in with Google",
+                               comment: "Hint under the Google Drive tile when adding a cloud: you sign in with your Google account.")),
+            .init(prefix: "onedrive", title: "OneDrive",
+                  hint: String(localized: "Personal or work account",
+                               comment: "Hint under the OneDrive tile when adding a cloud: either a personal Microsoft account or a work or school one works.")),
+            .init(prefix: "dropbox", title: "Dropbox",
+                  hint: String(localized: "Sign in with Dropbox",
+                               comment: "Hint under the Dropbox tile when adding a cloud: you sign in with your Dropbox account.")),
+            .init(prefix: "iclouddrive", title: "iCloud Drive",
+                  hint: String(localized: "Uses your Apple Account",
+                               comment: "Hint under the iCloud Drive tile when adding a cloud: it uses the person's Apple Account. \"Apple Account\" is Apple's current name for an Apple ID.")),
+            .init(prefix: "box", title: "Box",
+                  hint: String(localized: "Sign in with Box",
+                               comment: "Hint under the Box tile when adding a cloud: you sign in with your Box account.")),
+            .init(prefix: "pcloud", title: "pCloud",
+                  hint: String(localized: "Sign in with pCloud",
+                               comment: "Hint under the pCloud tile when adding a cloud: you sign in with your pCloud account.")),
+            .init(prefix: "protondrive", title: "Proton Drive",
+                  hint: String(localized: "End-to-end encrypted",
+                               comment: "Hint under the Proton Drive tile when adding a cloud: Proton encrypts files so only the person can read them.")),
+            .init(prefix: "mega", title: "MEGA",
+                  hint: String(localized: "Email and password",
+                               comment: "Hint under the MEGA tile when adding a cloud: you sign in with an email address and a password.")),
+        ]
+    }
 
-    static let servers: [Item] = [
-        .init(prefix: "s3", title: "Amazon S3 and compatible", hint: nil),
-        .init(prefix: "b2", title: "Backblaze B2", hint: nil),
-        .init(prefix: "sftp", title: "NAS or server (SFTP)", hint: nil),
-        .init(prefix: "webdav", title: "WebDAV", hint: nil),
-    ]
+    /// Storage people run or rent. The two grouping titles are text; the
+    /// brand and protocol names are not.
+    static var servers: [Item] {
+        [
+            .init(prefix: "s3", title: String(localized: "Amazon S3 and compatible",
+                                              comment: "A chip when adding a cloud: Amazon S3 and the many services that work the same way (Wasabi, MinIO and others). Amazon S3 is a product name."),
+                  hint: nil),
+            .init(prefix: "b2", title: "Backblaze B2", hint: nil),
+            .init(prefix: "sftp", title: String(localized: "NAS or server (SFTP)",
+                                                comment: "A chip when adding a cloud: a NAS or other server reached over SFTP, a file-transfer protocol. NAS is a network-attached storage box. SFTP stays as written."),
+                  hint: nil),
+            .init(prefix: "webdav", title: "WebDAV", hint: nil),
+        ]
+    }
 
     static func entries(_ items: [Item], in providers: [Provider]) -> [Entry] {
         items.compactMap { item in
@@ -315,7 +357,8 @@ private struct ProviderRow: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(provider.description)
-        .accessibilityHint(Text(verbatim: "rclone backend: \(provider.name)"))
+        .accessibilityHint(Text(verbatim: String(localized: "rclone backend: \(provider.name)",
+                                                  comment: "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name.")))
     }
 }
 

@@ -360,3 +360,23 @@ struct RemoteStatusServiceTests {
         #expect(client.listCalls == ["clouds:", "clouds:"])
     }
 }
+
+/// The words a cloud's status is shown in, on screen and to VoiceOver.
+@Suite("RemoteStatus text")
+struct RemoteStatusTextTests {
+    @Test func shortTextReadsAsBefore() {
+        #expect(RemoteStatus.unknown.shortText == "Checking…")
+        #expect(RemoteStatus.connected.shortText == "Ready")
+        #expect(RemoteStatus.authNeeded.shortText == "Needs sign-in")
+        #expect(RemoteStatus.unreachable(reason: "refused").shortText == "Can't reach this server right now")
+        #expect(RemoteStatus.error(reason: "boom").shortText == "Can't connect")
+    }
+
+    @Test func accessibilityLabelReadsAsBefore() {
+        #expect(RemoteStatus.unknown.accessibilityLabel == "Status checking")
+        #expect(RemoteStatus.connected.accessibilityLabel == "Ready")
+        #expect(RemoteStatus.authNeeded.accessibilityLabel == "Sign in required")
+        #expect(RemoteStatus.unreachable(reason: "refused").accessibilityLabel == "Can't reach this server right now")
+        #expect(RemoteStatus.error(reason: "boom").accessibilityLabel == "Can't connect: boom")
+    }
+}

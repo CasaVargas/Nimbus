@@ -58,4 +58,31 @@ struct ConfigQuestionCopyTests {
         let copy = ConfigQuestionCopy.copy(for: option("config_name", help: "Name of the thing"))
         #expect(copy.choices.isEmpty)
     }
+
+    @Test func verificationCodeQuestionsAreWrittenAndNotChangeableLater() {
+        let apple = ConfigQuestionCopy.copy(for: option("config_2fa", help: "2FA code"))
+        #expect(apple.title == "Enter the verification code shown on your Apple device")
+        #expect(apple.status == "Password accepted")
+        #expect(apple.choices.isEmpty)
+        #expect(!apple.isChangeableLater)
+        let sms = ConfigQuestionCopy.copy(for: option("config_2fa_sms", help: "2FA code"))
+        #expect(sms.title == "Enter the verification code sent by text message")
+        #expect(sms.status == "Password accepted")
+    }
+
+    @Test func driveChoicesCarryTheirSentences() {
+        let copy = ConfigQuestionCopy.copy(for: option("config_change_team_drive", type: "bool"))
+        #expect(copy.status == "Signed in")
+        #expect(copy.isChangeableLater)
+        #expect(copy.choices.map(\.detail) == [
+            "The files in your own Google account.",
+            "A team space your organization owns. You pick which one next.",
+        ])
+    }
+
+    @Test func aQuestionWithNoHelpIsStillTitled() {
+        let copy = ConfigQuestionCopy.copy(for: option("config_name", help: ""))
+        #expect(copy.title == "One more question")
+        #expect(copy.status == "Signed in")
+    }
 }

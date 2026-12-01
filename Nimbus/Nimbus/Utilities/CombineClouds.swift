@@ -127,7 +127,7 @@ enum CombineClouds {
     /// Validation problem for a typed subfolder path, or nil when valid.
     static func subfolderProblem(_ subfolder: String) -> String? {
         if containsLineBreak(subfolder) {
-            return String(localized: "Subfolder can't contain a line break.")
+            return String(localized: "Subfolder can't contain a line break.", comment: "Problem under a path field: the folder inside a cloud that a combine shows.")
         }
         return nil
     }
@@ -143,24 +143,24 @@ enum CombineClouds {
     /// ignoring case).
     static func folderNameProblem(_ raw: String, otherNames: Set<String> = []) -> String? {
         if containsLineBreak(raw) {
-            return String(localized: "Folder name can't contain a line break.")
+            return String(localized: "Folder name can't contain a line break.", comment: "Problem under the folder name of a cloud in a combine.")
         }
         let trimmed = trimmedFolderName(raw)
         if trimmed.isEmpty {
-            return String(localized: "Enter a folder name.")
+            return String(localized: "Enter a folder name.", comment: "Problem under the folder name of a cloud in a combine, when it is empty.")
         }
         if trimmed.utf8.count > maxFolderNameUTF8Bytes {
-            return String(localized: "Folder name is too long.")
+            return String(localized: "Folder name is too long.", comment: "Problem under the folder name of a cloud in a combine.")
         }
         if trimmed.hasPrefix(".") {
-            return String(localized: "Folder name can't start with a period.")
+            return String(localized: "Folder name can't start with a period.", comment: "Problem under the folder name of a cloud in a combine. A period is the character . at the start of the name.")
         }
         if trimmed.unicodeScalars.contains(where: isDisallowedFolderScalar) {
-            return String(localized: #"Folder name can't contain /, =, :, " or `."#)
+            return String(localized: #"Folder name can't contain /, =, :, " or `."#, comment: "Problem under the folder name of a cloud in a combine. Keep the characters / = : \" ` as they are; the last one is a backtick, followed by the full stop of the sentence.")
         }
         let lower = trimmed.lowercased()
         if otherNames.contains(where: { $0.lowercased() == lower }) {
-            return String(localized: "Another cloud already uses that folder name.")
+            return String(localized: "Another cloud already uses that folder name.", comment: "Problem under the folder name of a cloud in a combine: two clouds in it can't show as folders of the same name.")
         }
         return nil
     }
@@ -179,6 +179,7 @@ enum CombineClouds {
         } else {
             candidate = sanitizeFolderBase(cloud)
         }
+        // Stays English: the name is written to rclone's config.
         let base = candidate.isEmpty ? "Folder" : candidate
         return uniqueFolderName(base: base, taken: taken)
     }
@@ -215,7 +216,7 @@ enum CombineClouds {
             return nil
         }
         let oldPlace = displayTarget(previous.target)
-        return String(localized: "The folder \"\(previous.folder)\" was used for \(oldPlace) until now. Use a different name, or remove it and save first.")
+        return String(localized: "The folder \"\(previous.folder)\" was used for \(oldPlace) until now. Use a different name, or remove it and save first.", comment: "Problem under the folder name of a cloud in a combine. First: the folder name. Second: the cloud or folder of a cloud it showed before, such as gdrive/Work. It is the cloud's row in the list of the combine; nothing in the cloud is deleted.")
     }
 
     // MARK: - Helpers

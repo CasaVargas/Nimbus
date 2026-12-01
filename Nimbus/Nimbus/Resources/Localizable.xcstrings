@@ -118,7 +118,7 @@
       }
     },
     "%@ has uploads that haven't finished. Resolve them before turning this off." : {
-
+      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads, which failed or are still to be sent."
     },
     "%@ hasn't run in %lld days" : {
       "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.",
@@ -262,6 +262,7 @@
       "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
     },
     "%@ then appears only inside %@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud." : {
+      "comment" : "Warning when the switch that shows a cloud in Finder is turned off. First: the cloud's name. Second: the combine's name. Its is the first cloud. Changes not yet uploaded are lost. Keep Downloaded is an action's name in Finder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -530,6 +531,29 @@
     },
     "%@/s" : {
       "comment" : "Transfer speed under a progress bar. The text is a size such as 1.5 MB; /s means per second."
+    },
+    "%@: %@ (+%lld more)" : {
+      "comment" : "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its first five files, separated by commas. Third: how many more files there are.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$@ (+%3$lld more)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$@ (+%3$lld more)"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%@:%@" : {
       "localizations" : {
@@ -936,9 +960,6 @@
     "%llds" : {
       "comment" : "Time left under a progress bar, short. The number is the seconds; s means seconds."
     },
-    "(+%lld more)" : {
-
-    },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
 
     },
@@ -990,6 +1011,12 @@
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
 
     },
+    "A shared drive" : {
+      "comment" : "Answer to which Google Drive this is: a shared (team) drive that an organization owns."
+    },
+    "A team space your organization owns. You pick which one next." : {
+      "comment" : "Explains the answer \"A shared drive\". The person chooses which shared drive on the next step."
+    },
     "About" : {
 
     },
@@ -1002,8 +1029,20 @@
     "Access" : {
 
     },
+    "Access control" : {
+      "comment" : "Label of the rclone option `acl` on a setup or edit page: the access control list (ACL) applied to objects Nimbus uploads to an S3-style service, such as private or public-read."
+    },
     "Access for new network drives" : {
 
+    },
+    "Access key ID" : {
+      "comment" : "Label of the rclone option `access_key_id` on a setup or edit page. It is the public half of an S3-style key pair (the ID, not the secret)."
+    },
+    "Access level" : {
+      "comment" : "Label of the rclone option `scope` on a setup or edit page: the permissions (OAuth scope) Nimbus asks the service for when signing in, such as read-only or full access."
+    },
+    "Account ID" : {
+      "comment" : "Label of the rclone option `account` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the account ID or application key ID (not secret)."
     },
     "Across %lld clouds." : {
       "comment" : "Home headline sentence. The number is how many clouds the storage is spread over.",
@@ -1061,6 +1100,18 @@
     "Add a cloud. Right-click to import from rclone.conf." : {
 
     },
+    "Add cloud to combine" : {
+      "comment" : "Button under the list of clouds in a combine: adds a row to pick one more of the person's clouds. It doesn't set up a new cloud.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add Cloud"
+          }
+        }
+      }
+    },
     "Add one to see it here and in Finder." : {
 
     },
@@ -1103,6 +1154,9 @@
     "All drives" : {
 
     },
+    "All services" : {
+      "comment" : "Heading above the full list of every service rclone supports when adding a cloud."
+    },
     "All your clouds" : {
 
     },
@@ -1116,10 +1170,13 @@
 
     },
     "Also shown separately" : {
-
+      "comment" : "Heading in the Show in Finder section, above one switch for each cloud in the combine: the cloud also has its own place in Finder, beside the combine."
+    },
+    "Amazon S3 and compatible" : {
+      "comment" : "A chip when adding a cloud: Amazon S3 and the many services that work the same way (Wasabi, MinIO and others). Amazon S3 is a product name."
     },
     "Another cloud already uses that folder name." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine: two clouds in it can't show as folders of the same name."
     },
     "Anyone with the link can open it." : {
 
@@ -1129,6 +1186,9 @@
     },
     "Appearance" : {
 
+    },
+    "Application key" : {
+      "comment" : "Label of the rclone option `key` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the application key. It holds a secret."
     },
     "Applies to network drives you add later. Most people use Show in Finder instead." : {
 
@@ -1215,6 +1275,9 @@
     "Backups…" : {
 
     },
+    "Bearer token" : {
+      "comment" : "Label of the rclone option `bearer_token` on a setup or edit page. It holds a secret: an access token sent as a bearer token."
+    },
     "Bookmarks" : {
 
     },
@@ -1233,11 +1296,20 @@
     "Browse, copy and back up across Google Drive, OneDrive, Dropbox and dozens more." : {
 
     },
+    "Bucket access control" : {
+      "comment" : "Label of the rclone option `bucket_acl` on a setup or edit page: the access control list (ACL) applied to a bucket when Nimbus creates it on an S3-style service."
+    },
     "Built on rclone" : {
 
     },
     "Can't Reach Cloud" : {
 
+    },
+    "Can't connect" : {
+      "comment" : "Status of a cloud that Nimbus could not connect to, for a reason other than the network or an expired sign-in. Short, shown on a row."
+    },
+    "Can't connect: %@" : {
+      "comment" : "VoiceOver label for a cloud Nimbus could not connect to. The text after the colon is the reason, as the service or rclone gave it."
     },
     "Can't put this cloud on %@: %@" : {
       "comment" : "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.",
@@ -1252,6 +1324,9 @@
     },
     "Can't put this cloud on %@: the drive isn't connected." : {
       "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive."
+    },
+    "Can't reach this server right now" : {
+      "comment" : "Status of a cloud whose server could not be reached at all (no network, wrong address). The person should check the network, not a setting."
     },
     "Cancel" : {
 
@@ -1296,7 +1371,7 @@
 
     },
     "Checking folders…" : {
-
+      "comment" : "Progress while Nimbus checks that the folders of a combine exist in their clouds."
     },
     "Checking rclone.org for the latest version…" : {
 
@@ -1333,6 +1408,9 @@
     },
     "Choose a place" : {
 
+    },
+    "Choose a service" : {
+      "comment" : "First step of adding a cloud, in the progress strip at the top: pick which service. Kept short."
     },
     "Choose an empty or new folder, or one you encrypted before with Nimbus or rclone." : {
 
@@ -1376,6 +1454,9 @@
     "Cloud Location" : {
 
     },
+    "Cloud and folder" : {
+      "comment" : "Label of the rclone option `remote` on a setup or edit page: for an encrypted folder, the cloud and folder whose files it encrypts (rclone calls this the underlying remote)."
+    },
     "Cloud badge" : {
       "comment" : "Small badge on a file that exists only in the cloud. Not the Cloud heading or picker.",
       "extractionState" : "extracted_with_value",
@@ -1388,11 +1469,35 @@
         }
       }
     },
+    "Cloud checking" : {
+      "comment" : "Status of a cloud whose connection Nimbus is still checking. Short, shown on a row.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
+          }
+        }
+      }
+    },
     "Cloud files appear in Finder and download only when you open them." : {
 
     },
     "Cloud only" : {
       "comment" : "VoiceOver label of a file that exists only in the cloud"
+    },
+    "Cloud ready" : {
+      "comment" : "Status of a cloud that is connected and working. Short, shown on a row.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
+          }
+        }
+      }
     },
     "Cloud sections" : {
 
@@ -1410,10 +1515,10 @@
 
     },
     "Combine Clouds" : {
-
+      "comment" : "Title of the sheet that shows several clouds as folders of one place. Combine is a verb."
     },
     "Combine Clouds…" : {
-
+      "comment" : "Button and menu item that opens the sheet to show several clouds as folders of one place. Combine is a verb."
     },
     "Compare" : {
 
@@ -1667,7 +1772,7 @@
       "comment" : "Progress of a file coming down to this Mac. The number is a percentage."
     },
     "Couldn't Combine Clouds" : {
-
+      "comment" : "Title when a combine couldn't be created. The reason is below."
     },
     "Couldn't Complete Action" : {
 
@@ -1691,7 +1796,7 @@
 
     },
     "Couldn't Save Changes" : {
-
+      "comment" : "Title when changes to a combine couldn't be saved. The reason is below."
     },
     "Couldn't add cloud" : {
 
@@ -1709,6 +1814,9 @@
           }
         }
       }
+    },
+    "Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue." : {
+      "comment" : "Warning when Nimbus couldn't read the cloud names already in use, so it can't warn about a duplicate name early. Adding a cloud still works."
     },
     "Couldn't check this backup" : {
 
@@ -1823,11 +1931,26 @@
     "Debug" : {
 
     },
+    "Default choice" : {
+      "comment" : "The choice in a pop-up menu that leaves an rclone option at its default. Shown when rclone gives no description for it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default"
+          }
+        }
+      }
+    },
     "Delete" : {
 
     },
     "Delete Backup" : {
 
+    },
+    "Delete files permanently" : {
+      "comment" : "Label of the rclone option `hard_delete` on a setup or edit page."
     },
     "Delete the backup “%@”?" : {
 
@@ -1848,10 +1971,10 @@
 
     },
     "Discard & Save" : {
-
+      "comment" : "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine."
     },
     "Discard Failed Uploads?" : {
-
+      "comment" : "Alert title when saving a combine: changes on this Mac that couldn't be uploaded to a cloud would be lost. Discard is a verb."
     },
     "Disconnect when idle" : {
 
@@ -1960,7 +2083,7 @@
 
     },
     "Edit %@" : {
-
+      "comment" : "Title of the sheet that edits a combine. The text is the combine's name."
     },
     "Edit Backup" : {
 
@@ -1978,7 +2101,7 @@
 
     },
     "Edit Raw Settings…" : {
-
+      "comment" : "Link that opens a combine in the plain form of rclone options in place of this sheet. Raw means as rclone stores them."
     },
     "Edit Settings…" : {
 
@@ -1989,6 +2112,9 @@
     "Edit…" : {
 
     },
+    "Email and password" : {
+      "comment" : "Hint under the MEGA tile when adding a cloud: you sign in with an email address and a password."
+    },
     "Empty" : {
 
     },
@@ -1998,11 +2124,35 @@
     "Enable the Google Drive API for it." : {
 
     },
+    "Encrypt folder names" : {
+      "comment" : "Label of the rclone option `directory_name_encryption` on a setup or edit page."
+    },
+    "End-to-end encrypted" : {
+      "comment" : "Hint under the Proton Drive tile when adding a cloud: Proton encrypts files so only the person can read them."
+    },
+    "Endpoint option" : {
+      "comment" : "Label of the rclone option `endpoint` on a setup or edit page: the web address (URL or host name) of the service's API, for example an S3-compatible server. Many services leave it blank.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Endpoint"
+          }
+        }
+      }
+    },
     "Enter a folder name." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine, when it is empty."
     },
     "Enter a name." : {
-
+      "comment" : "Problem under a Name field left empty when adding an encrypted folder or a combine."
+    },
+    "Enter the verification code sent by text message" : {
+      "comment" : "Title of a sign-in step for iCloud Drive: the person types the code Apple sent them in a text message."
+    },
+    "Enter the verification code shown on your Apple device" : {
+      "comment" : "Title of a sign-in step for iCloud Drive: the person types the six-digit code Apple shows on one of their devices."
     },
     "Error" : {
       "comment" : "Badge: something went wrong with this file"
@@ -2081,6 +2231,9 @@
     "File" : {
 
     },
+    "File name encryption" : {
+      "comment" : "Label of the rclone option `filename_encryption` on a setup or edit page."
+    },
     "Files" : {
 
     },
@@ -2132,20 +2285,32 @@
     "Folder B" : {
 
     },
+    "Folder and its files" : {
+      "comment" : "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its files, separated by commas.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "Folder name" : {
 
     },
     "Folder name can't contain /, =, :, \" or `." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine. Keep the characters / = : \" ` as they are; the last one is a backtick, followed by the full stop of the sentence."
     },
     "Folder name can't contain a line break." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine."
     },
     "Folder name can't start with a period." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine. A period is the character . at the start of the name."
     },
     "Folder name is too long." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine."
     },
     "Folders" : {
 
@@ -2297,7 +2462,7 @@
       "comment" : "Label of a row that says how many items there are"
     },
     "Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud." : {
-
+      "comment" : "Warning when the switch that shows a combine in Finder is turned off. Its is the combine. Changes not yet uploaded are lost."
     },
     "Job failed" : {
 
@@ -2364,6 +2529,9 @@
     "Kind" : {
       "comment" : "Inspector row: what sort of file this is, such as PDF document"
     },
+    "Known hosts file" : {
+      "comment" : "Label of the rclone option `known_hosts_file` on a setup or edit page."
+    },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
     },
@@ -2403,6 +2571,9 @@
     "Location" : {
 
     },
+    "Location constraint" : {
+      "comment" : "Label of the rclone option `location_constraint` on a setup or edit page: the region (location) in which an S3-style service creates new buckets."
+    },
     "Lock saved sign-ins with Keychain" : {
 
     },
@@ -2440,6 +2611,7 @@
 
     },
     "Missing cloud: %@ (shown as \"%@\")" : {
+      "comment" : "A row in a combine whose cloud no longer exists in Nimbus. First: the cloud's name. Second: the folder name the combine shows it as.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2511,11 +2683,23 @@
         }
       }
     },
+    "My Drive" : {
+      "comment" : "Answer to which Google Drive this is: the person's own Drive. Google's own name for it."
+    },
+    "NAS or server (SFTP)" : {
+      "comment" : "A chip when adding a cloud: a NAS or other server reached over SFTP, a file-transfer protocol. NAS is a network-attached storage box. SFTP stays as written."
+    },
     "Name" : {
 
     },
     "Name conflict" : {
 
+    },
+    "Name it" : {
+      "comment" : "Second step of adding a cloud, in the progress strip: give the cloud a name. Kept short."
+    },
+    "Needs sign-in" : {
+      "comment" : "Status of a cloud whose sign-in has expired, so the person has to sign in again. Short, shown on a row."
     },
     "Network Drive (NFS)" : {
 
@@ -2631,6 +2815,18 @@
     "No Transfers Yet" : {
 
     },
+    "No answer" : {
+      "comment" : "The \"no\" answer to a yes/no question in setup.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No"
+          }
+        }
+      }
+    },
     "No changes." : {
 
     },
@@ -2682,6 +2878,30 @@
     "Notify me" : {
 
     },
+    "OAuth client ID option" : {
+      "comment" : "Label of the rclone option `client_id` on a setup or edit page: the OAuth client ID of the person's own app registration with the service (Google, Microsoft, Dropbox and others). Optional; left blank, Nimbus uses its own.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Client ID"
+          }
+        }
+      }
+    },
+    "OAuth client secret option" : {
+      "comment" : "Label of the rclone option `client_secret` on a setup or edit page. It holds a secret: the OAuth client secret of the person's own app registration with the service. Optional.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Client secret"
+          }
+        }
+      }
+    },
     "OK" : {
 
     },
@@ -2699,6 +2919,9 @@
     },
     "One client ID works for all your Google Drive clouds. Also use it for:" : {
 
+    },
+    "One more question" : {
+      "comment" : "Title of a sign-in question when the service gave no text for it. The question's answers or a field follow."
     },
     "Only in A" : {
 
@@ -2772,6 +2995,21 @@
     "Password" : {
 
     },
+    "Password accepted" : {
+      "comment" : "Status line above a sign-in question: the account password was accepted and one more step (a verification code) is needed."
+    },
+    "Password option" : {
+      "comment" : "Label of an rclone option that holds a password, used by many backends (the options named `pass` and `password`, for example an account on a server or a cloud login). It holds a secret.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Password"
+          }
+        }
+      }
+    },
     "Paste the client ID." : {
 
     },
@@ -2786,6 +3024,24 @@
     },
     "Pending" : {
       "comment" : "VoiceOver hint of a setup step that hasn't started"
+    },
+    "Personal or work account" : {
+      "comment" : "Hint under the OneDrive tile when adding a cloud: either a personal Microsoft account or a work or school one works."
+    },
+    "Popular" : {
+      "comment" : "Heading above the tiles of the most-used services when adding a cloud."
+    },
+    "Port option" : {
+      "comment" : "Label of the rclone option `port` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port"
+          }
+        }
+      }
     },
     "Preview" : {
 
@@ -2802,6 +3058,15 @@
     "Private by design · Powered by macOS File Provider" : {
 
     },
+    "Private key" : {
+      "comment" : "Label of the rclone option `key_pem` on a setup or edit page. It holds a secret: the private key itself, pasted as text."
+    },
+    "Private key file" : {
+      "comment" : "Label of the rclone option `key_file` on a setup or edit page."
+    },
+    "Private key passphrase" : {
+      "comment" : "Label of the rclone option `key_file_pass` on a setup or edit page. It holds a secret: the passphrase that unlocks a private key file."
+    },
     "Problem" : {
       "comment" : "A file in the On this Mac column that has a problem"
     },
@@ -2810,6 +3075,18 @@
     },
     "Provider Not Found" : {
 
+    },
+    "Provider option" : {
+      "comment" : "Label of the rclone option `provider` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Provider"
+          }
+        }
+      }
     },
     "Quick Look" : {
 
@@ -2846,6 +3123,18 @@
     },
     "Refresh" : {
 
+    },
+    "Region option" : {
+      "comment" : "Label of the rclone option `region` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Region"
+          }
+        }
+      }
     },
     "Remote" : {
 
@@ -2887,7 +3176,7 @@
 
     },
     "Remove cloud" : {
-
+      "comment" : "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted."
     },
     "Remove downloaded files from %@?" : {
 
@@ -2899,7 +3188,7 @@
 
     },
     "Remove this cloud before saving." : {
-
+      "comment" : "Problem under a cloud in a combine that no longer exists in Nimbus: take it out of the list. Nothing in the cloud is deleted."
     },
     "Remove…" : {
 
@@ -2917,7 +3206,7 @@
 
     },
     "Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac." : {
-
+      "comment" : "Note under the list of clouds while editing a combine. A folder is how the combine shows one cloud. Changes not yet uploaded are lost; nothing in the cloud is deleted."
     },
     "Replace" : {
 
@@ -2981,6 +3270,9 @@
     "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it." : {
 
     },
+    "Root folder ID" : {
+      "comment" : "Label of the rclone option `root_folder_id` on a setup or edit page."
+    },
     "Run" : {
 
     },
@@ -2992,6 +3284,9 @@
     },
     "Safety" : {
 
+    },
+    "Salt password" : {
+      "comment" : "Label of the rclone option `password2` on a setup or edit page. It holds a secret: a second password (a salt) that strengthens an encrypted folder's password."
     },
     "Same" : {
 
@@ -3029,6 +3324,29 @@
     "Search" : {
 
     },
+    "Search %lld services" : {
+      "comment" : "Placeholder of the search field when adding a cloud. The number is how many services can be searched.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Search %lld service"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Search %lld services"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Search all clouds" : {
 
     },
@@ -3038,8 +3356,14 @@
     "Search failed" : {
 
     },
+    "Search services" : {
+      "comment" : "Placeholder of the search field when adding a cloud, before the list of services has loaded."
+    },
     "Searching…" : {
 
+    },
+    "Secret access key" : {
+      "comment" : "Label of the rclone option `secret_access_key` on a setup or edit page. It holds a secret: the second half of an S3-style key pair, which is a password."
     },
     "See what went wrong and run it again." : {
 
@@ -3053,14 +3377,38 @@
     "Select a file to see its details." : {
 
     },
+    "Select an rclone configuration file (usually rclone.conf)" : {
+      "comment" : "Message in the open panel for choosing an rclone configuration file. rclone.conf is the file's usual name and stays as is."
+    },
+    "Select rclone Config File" : {
+      "comment" : "Title of the open panel for choosing an rclone configuration file (rclone.conf)."
+    },
     "Send" : {
 
     },
     "Send to Nimbus" : {
 
     },
+    "Server URL" : {
+      "comment" : "Label of the rclone option `url` on a setup or edit page."
+    },
+    "Server address" : {
+      "comment" : "Label of the rclone option `host` on a setup or edit page."
+    },
+    "Server type" : {
+      "comment" : "Label of the rclone option `vendor` on a setup or edit page: which server software a WebDAV server runs (Nextcloud, ownCloud, SharePoint and so on), so Nimbus can use its extensions."
+    },
+    "Server-side encryption" : {
+      "comment" : "Label of the rclone option `server_side_encryption` on a setup or edit page."
+    },
+    "Service account file" : {
+      "comment" : "Label of the rclone option `service_account_file` on a setup or edit page."
+    },
     "Set Up…" : {
 
+    },
+    "Set up" : {
+      "comment" : "Third step of adding a cloud (a service that needs a short form), in the progress strip. A short phrase for the step, not a button. Kept short."
     },
     "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
 
@@ -3082,6 +3430,9 @@
     },
     "Share link copied" : {
 
+    },
+    "Shared drive ID" : {
+      "comment" : "Label of the rclone option `team_drive` on a setup or edit page."
     },
     "Share…" : {
 
@@ -3195,7 +3546,7 @@
 
     },
     "Shows several clouds as folders of one place, in Nimbus and in Finder." : {
-
+      "comment" : "Explains Combine Clouds at the top of its sheet. The subject is the combine, the new cloud made of the others."
     },
     "Shows up in Finder" : {
 
@@ -3212,8 +3563,35 @@
     "Sign In to %@…" : {
 
     },
+    "Sign in" : {
+      "comment" : "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A short phrase for the step, not a button. Kept short."
+    },
+    "Sign in required" : {
+      "comment" : "VoiceOver label for a cloud whose sign-in has expired."
+    },
+    "Sign in to %@" : {
+      "comment" : "Heading of the step where a cloud is signed in through the browser. The text is the name of the service, such as Google Drive."
+    },
     "Sign in to %@ again" : {
       "comment" : "Title of the sign-in-again sheet. The text is the name of the service, such as Google Drive."
+    },
+    "Sign in with Box" : {
+      "comment" : "Hint under the Box tile when adding a cloud: you sign in with your Box account."
+    },
+    "Sign in with Dropbox" : {
+      "comment" : "Hint under the Dropbox tile when adding a cloud: you sign in with your Dropbox account."
+    },
+    "Sign in with Google" : {
+      "comment" : "Hint under the Google Drive tile when adding a cloud: you sign in with your Google account."
+    },
+    "Sign in with pCloud" : {
+      "comment" : "Hint under the pCloud tile when adding a cloud: you sign in with your pCloud account."
+    },
+    "Sign-in URL" : {
+      "comment" : "Label of the rclone option `auth_url` on a setup or edit page."
+    },
+    "Sign-in didn't finish. Try again, or edit the cloud's settings." : {
+      "comment" : "Shown when signing in to a cloud again stopped without finishing. The person can try again or open the cloud's settings."
     },
     "Signed in" : {
 
@@ -3287,6 +3665,9 @@
     "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
 
     },
+    "Status checking" : {
+      "comment" : "VoiceOver label for a cloud whose connection Nimbus is still checking."
+    },
     "Stays downloaded and up to date." : {
 
     },
@@ -3335,8 +3716,14 @@
     "Stops waiting and discards the partial remote." : {
 
     },
+    "Storage class" : {
+      "comment" : "Label of the rclone option `storage_class` on a setup or edit page."
+    },
     "Storage used" : {
 
+    },
+    "Storage you run or rent" : {
+      "comment" : "Heading above the chips for servers and storage the person runs or rents themselves (S3, SFTP, WebDAV) when adding a cloud."
     },
     "Storage: %@ used of %@" : {
       "localizations" : {
@@ -3349,7 +3736,7 @@
       }
     },
     "Subfolder can't contain a line break." : {
-
+      "comment" : "Problem under a path field: the folder inside a cloud that a combine shows."
     },
     "Sync" : {
       "comment" : "Mode of the Copy Between Clouds screen: make two places the same"
@@ -3416,7 +3803,11 @@
     "The drive isn't formatted as APFS." : {
 
     },
+    "The files in your own Google account." : {
+      "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account."
+    },
     "The folder \"%@\" was used for %@ until now. Use a different name, or remove it and save first." : {
+      "comment" : "Problem under the folder name of a cloud in a combine. First: the folder name. Second: the cloud or folder of a cloud it showed before, such as gdrive/Work. It is the cloud's row in the list of the combine; nothing in the cloud is deleted.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3435,8 +3826,34 @@
     "The passwords don't match." : {
 
     },
+    "The provider type '%@' isn't recognised by this rclone build." : {
+      "comment" : "Shown when a saved cloud is of a type this version of rclone doesn't know. The text in quotes is rclone's own name for the type, such as drive or s3."
+    },
+    "The remote setup walk did not finish after %lld steps." : {
+      "comment" : "Shown when setting up a cloud kept asking questions and never finished, so Nimbus gave up. The number is how many round trips with rclone it made before stopping.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote setup walk did not finish after %lld step."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote setup walk did not finish after %lld steps."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The rest of %@ leaves Finder too." : {
-
+      "comment" : "Warning when the switch that shows a cloud in Finder is turned off and only a folder of it is in the combine. The text is the cloud's name. Its files stay in the cloud."
     },
     "The service didn't return a link." : {
 
@@ -3466,7 +3883,7 @@
 
     },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
-
+      "comment" : "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away."
     },
     "These folders match" : {
 
@@ -3516,7 +3933,7 @@
 
     },
     "This combine" : {
-
+      "comment" : "Under the combine's own name, beside the switch that shows it in Finder. A combine is several clouds shown as folders of one place; a noun."
     },
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
 
@@ -3535,6 +3952,9 @@
     },
     "To" : {
 
+    },
+    "Token URL" : {
+      "comment" : "Label of the rclone option `token_url` on a setup or edit page."
     },
     "Tokens, passwords, and keys are never shown here." : {
 
@@ -3601,6 +4021,7 @@
 
     },
     "Turn on %@ first, or %@ would leave Finder entirely." : {
+      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. First: the name of the combine, whose own switch is above. Second: the name of the cloud.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3628,6 +4049,18 @@
     "Unmounting, please wait" : {
 
     },
+    "Unnamed setting" : {
+      "comment" : "Label of a setup option that has no name at all. A last resort, almost never shown.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Setting"
+          }
+        }
+      }
+    },
     "Until Nimbus quits" : {
 
     },
@@ -3635,7 +4068,7 @@
 
     },
     "Updating Finder…" : {
-
+      "comment" : "Progress while Nimbus adds a combine and its clouds to Finder or removes them from it."
     },
     "Uploading %lld items" : {
       "comment" : "Status of a cloud: how many items are being sent to it. The number is the count of items.",
@@ -3660,14 +4093,32 @@
         }
       }
     },
+    "Use TLS" : {
+      "comment" : "Label of the rclone option `tls` on a setup or edit page."
+    },
     "Use at least %lld characters." : {
 
     },
+    "Use credentials from this Mac" : {
+      "comment" : "Label of the rclone option `env_auth` on a setup or edit page."
+    },
+    "Use explicit TLS" : {
+      "comment" : "Label of the rclone option `explicit_tls` on a setup or edit page."
+    },
     "Use letters, numbers, spaces and _ . + @ - only." : {
-
+      "comment" : "Problem under a Name field: the only characters a cloud's name may hold. Keep the characters _ . + @ - as they are."
+    },
+    "Use the SSH agent" : {
+      "comment" : "Label of the rclone option `key_use_agent` on a setup or edit page."
     },
     "Use your own Google sign-in for %@" : {
 
+    },
+    "User name" : {
+      "comment" : "Label of the rclone option `user` on a setup or edit page."
+    },
+    "Uses your Apple Account" : {
+      "comment" : "Hint under the iCloud Drive tile when adding a cloud: it uses the person's Apple Account. \"Apple Account\" is Apple's current name for an Apple ID."
     },
     "Version" : {
 
@@ -3727,6 +4178,9 @@
     "Whether Nimbus can change files here or only read them." : {
 
     },
+    "Which drive is this?" : {
+      "comment" : "Question after signing in to Google Drive: whether this cloud is the person's own Drive or a shared (team) drive. The two answers follow."
+    },
     "While Nimbus is disconnected, opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected." : {
 
     },
@@ -3742,11 +4196,23 @@
     "Worth a look" : {
 
     },
+    "Yes answer" : {
+      "comment" : "The \"yes\" answer to a yes/no question in setup.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
     "You already have a cloud called “%@”. Names that differ only in capitals clash in Finder." : {
-
+      "comment" : "Problem under a Name field. The text is the name of one of the person's clouds, which differs from the new one only in capital letters."
     },
     "You already have a cloud with that name." : {
-
+      "comment" : "Problem under a Name field: one of the person's clouds already has exactly this name."
     },
     "You can change this later in the cloud's settings." : {
 
@@ -3908,6 +4374,9 @@
     "rclone" : {
 
     },
+    "rclone backend: %@" : {
+      "comment" : "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name."
+    },
     "rclone compared %@ checksums on both sides. A file the service stores without a checksum is checked by size only." : {
 
     },
@@ -3982,13 +4451,13 @@
       }
     },
     "“%@” is a file, not a folder. Choose a folder instead." : {
-
+      "comment" : "Why a combine couldn't be saved. The text is a path in a cloud, such as gdrive:notes.txt."
     },
     "“%@” is already in that folder." : {
 
     },
     "“%@” is no longer configured. Remove it or pick another cloud." : {
-
+      "comment" : "Why a combine couldn't be saved. The text is the name of a cloud that was removed from Nimbus. Remove it means take it out of the list of the combine."
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
 

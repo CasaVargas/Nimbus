@@ -102,13 +102,13 @@ struct CombineCloudsSheet: View {
             maxHeight: Self.maxSheetHeight
         )
         .alert(
-            "Discard Failed Uploads?",
+            Text("Discard Failed Uploads?", comment: "Alert title when saving a combine: changes on this Mac that couldn't be uploaded to a cloud would be lost. Discard is a verb."),
             isPresented: Binding(
                 get: { !pendingDiscards.isEmpty },
                 set: { if !$0 { pendingDiscards = [] } }
             )
         ) {
-            Button("Discard & Save", role: .destructive) {
+            Button(String(localized: "Discard & Save", comment: "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine."), role: .destructive) {
                 pendingDiscards = []
                 Task { await runSubmit(setup, confirmedDiscard: true) }
             }
@@ -116,7 +116,7 @@ struct CombineCloudsSheet: View {
                 pendingDiscards = []
             }
         } message: {
-            Text(verbatim: discardConfirmationMessage)
+            Text(verbatim: Self.discardMessage(for: pendingDiscards))
         }
     }
 
@@ -160,7 +160,7 @@ struct CombineCloudsSheet: View {
     private func form(_ model: CombineCloudsSetup) -> some View {
         @Bindable var bindable = model
         return VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
-            Text("Shows several clouds as folders of one place, in Nimbus and in Finder.")
+            Text("Shows several clouds as folders of one place, in Nimbus and in Finder.", comment: "Explains Combine Clouds at the top of its sheet. The subject is the combine, the new cloud made of the others.")
                 .font(DesignSystem.Typography.body)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -178,14 +178,14 @@ struct CombineCloudsSheet: View {
                         Button {
                             model.addRow()
                         } label: {
-                            Label("Add Cloud", systemImage: "plus")
+                            Label(String(localized: "Add cloud to combine", defaultValue: "Add Cloud", comment: "Button under the list of clouds in a combine: adds a row to pick one more of the person's clouds. It doesn't set up a new cloud."), systemImage: "plus")
                         }
                         .controlSize(.small)
                         Spacer()
                     }
 
                     if model.mode.isEdit {
-                        Text("Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac.")
+                        Text("Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac.", comment: "Note under the list of clouds while editing a combine. A folder is how the combine shows one cloud. Changes not yet uploaded are lost; nothing in the cloud is deleted.")
                             .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +214,7 @@ struct CombineCloudsSheet: View {
                     if !model.finderSwitches.isEmpty {
                         Divider()
                             .padding(.vertical, DesignSystem.Spacing.s)
-                        Text("Also shown separately")
+                        Text("Also shown separately", comment: "Heading in the Show in Finder section, above one switch for each cloud in the combine: the cloud also has its own place in Finder, beside the combine.")
                             .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                             .padding(.bottom, DesignSystem.Spacing.xs)
@@ -232,7 +232,7 @@ struct CombineCloudsSheet: View {
             }
 
             if model.mode.isEdit, let onEditRaw {
-                Button("Edit Raw Settings…") {
+                Button(String(localized: "Edit Raw Settings…", comment: "Link that opens a combine in the plain form of rclone options in place of this sheet. Raw means as rclone stores them.")) {
                     dismiss()
                     onEditRaw()
                 }
@@ -248,7 +248,7 @@ struct CombineCloudsSheet: View {
             if let missing = row.missingCloud {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     Label {
-                        Text("Missing cloud: \(missing) (shown as \"\(row.folderName)\")")
+                        Text("Missing cloud: \(missing) (shown as \"\(row.folderName)\")", comment: "A row in a combine whose cloud no longer exists in Nimbus. First: the cloud's name. Second: the folder name the combine shows it as.")
                             .font(DesignSystem.Typography.body)
                             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
                     } icon: {
@@ -308,7 +308,7 @@ struct CombineCloudsSheet: View {
                         .font(DesignSystem.Typography.body)
                         .fontWeight(.semibold)
                         .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
-                    Text("This combine")
+                    Text("This combine", comment: "Under the combine's own name, beside the switch that shows it in Finder. A combine is several clouds shown as folders of one place; a noun.")
                         .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 }
@@ -322,7 +322,7 @@ struct CombineCloudsSheet: View {
                 .accessibilityLabel(model.combineDisplayName)
             }
             if model.isCombineBeingHidden {
-                Text("Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud.")
+                Text("Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud.", comment: "Warning when the switch that shows a combine in Finder is turned off. Its is the combine. Changes not yet uploaded are lost.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -357,12 +357,12 @@ struct CombineCloudsSheet: View {
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else if item.isBeingHidden {
-                Text("\(item.cloud) then appears only inside \(model.combineDisplayName). Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud.")
+                Text("\(item.cloud) then appears only inside \(model.combineDisplayName). Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud.", comment: "Warning when the switch that shows a cloud in Finder is turned off. First: the cloud's name. Second: the combine's name. Its is the first cloud. Changes not yet uploaded are lost. Keep Downloaded is an action's name in Finder.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if item.isSubfolderOnly {
-                    Text("The rest of \(item.cloud) leaves Finder too.")
+                    Text("The rest of \(item.cloud) leaves Finder too.", comment: "Warning when the switch that shows a cloud in Finder is turned off and only a folder of it is in the combine. The text is the cloud's name. Its files stay in the cloud.")
                         .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -380,8 +380,8 @@ struct CombineCloudsSheet: View {
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
         }
         .buttonStyle(.plain)
-        .help("Remove cloud")
-        .accessibilityLabel("Remove cloud")
+        .help(Text("Remove cloud", comment: "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted."))
+        .accessibilityLabel(Text("Remove cloud", comment: "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted."))
     }
 
     @ViewBuilder
@@ -401,7 +401,7 @@ struct CombineCloudsSheet: View {
         if finderOutcome.hasFailures {
             if retryingFinder {
                 ProgressView().controlSize(.small)
-                Text("Updating Finder…")
+                Text("Updating Finder…", comment: "Progress while Nimbus adds a combine and its clouds to Finder or removes them from it.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
@@ -412,7 +412,7 @@ struct CombineCloudsSheet: View {
         } else {
             if model.isBusy {
                 ProgressView().controlSize(.small)
-                Text(busyLabel(for: model))
+                Text(verbatim: busyLabel(for: model))
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
@@ -430,14 +430,14 @@ struct CombineCloudsSheet: View {
         }
     }
 
-    private func busyLabel(for model: CombineCloudsSetup) -> LocalizedStringKey {
+    private func busyLabel(for model: CombineCloudsSetup) -> String {
         switch model.phase {
         case .checking:
-            "Checking folders…"
+            String(localized: "Checking folders…", comment: "Progress while Nimbus checks that the folders of a combine exist in their clouds.")
         case .writing:
-            model.mode.isEdit ? "Saving…" : "Creating…"
+            model.mode.isEdit ? String(localized: "Saving…") : String(localized: "Creating…")
         case .finishing:
-            "Updating Finder…"
+            String(localized: "Updating Finder…", comment: "Progress while Nimbus adds a combine and its clouds to Finder or removes them from it.")
         default:
             ""
         }
@@ -448,19 +448,21 @@ struct CombineCloudsSheet: View {
         return false
     }
 
-    private var discardConfirmationMessage: String {
-        let lines = pendingDiscards.map { item -> String in
+    static func discardMessage(for discards: [CombineCloudsSetup.PendingDiscard]) -> String {
+        let lines = discards.map { item -> String in
             let listed = item.files.prefix(5).joined(separator: ", ")
-            let suffix = item.files.count > 5
-                ? " " + String(localized: "(+\(item.files.count - 5) more)")
-                : ""
-            return "\(item.folder): \(listed)\(suffix)"
+            let more = item.files.count - 5
+            return more > 0
+                ? String(localized: "\(item.folder): \(listed) (+\(more) more)",
+                         comment: "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its first five files, separated by commas. Third: how many more files there are.")
+                : String(localized: "Folder and its files", defaultValue: "\(item.folder): \(listed)",
+                         comment: "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its files, separated by commas.")
         }
         return String(localized: """
             These folders have changes that haven't finished uploading and will be discarded when you save:
 
             \(lines.joined(separator: "\n"))
-            """)
+            """, comment: "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away.")
     }
 
     // MARK: - Submit & Finder steps

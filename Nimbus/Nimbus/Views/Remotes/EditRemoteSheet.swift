@@ -41,7 +41,8 @@ struct EditRemoteSheet: View {
                     EmptyState(
                         icon: "exclamationmark.triangle",
                         title: "Provider Not Found",
-                        messageVerbatim: "The provider type '\(remote.type)' isn't recognised by this rclone build.",
+                        messageVerbatim: String(localized: "The provider type '\(remote.type)' isn't recognised by this rclone build.",
+                                                comment: "Shown when a saved cloud is of a type this version of rclone doesn't know. The text in quotes is rclone's own name for the type, such as drive or s3."),
                         action: nil
                     )
                 }
@@ -113,7 +114,7 @@ struct EditRemoteSheet: View {
 
     private func formRow(for option: ProviderOption) -> some View {
         FormRow(
-            label: LocalizedStringKey(ConfigFieldLabel.label(forOption: option.name)),
+            labelText: ConfigFieldLabel.label(forOption: option.name),
             help: option.help.isEmpty ? nil : LocalizedStringKey(option.help)
         ) {
             ConfigFieldView(option: option, value: binding(for: option.name))
