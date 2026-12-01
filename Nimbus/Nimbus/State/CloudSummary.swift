@@ -57,8 +57,9 @@ struct CloudSummary: Equatable {
     enum Suggestion: Equatable, Identifiable {
         case nearlyFull(Row)
         case notInFinder(Row)
-        /// Showing it in Finder failed: the reason, from `FileProviderBridge.addFailures`.
-        case finderUnavailable(Row, String)
+        /// Showing it in Finder failed: the reason, from `FileProviderBridge.addFailures`,
+        /// and what tells this failure from others of the same cloud.
+        case finderUnavailable(Row, String, key: String)
         case backup(BackupNote)
         /// A Google Drive cloud on rclone's shared, rate-limited client ID.
         case sharedGoogleID(Row)
@@ -68,7 +69,7 @@ struct CloudSummary: Equatable {
             case .sharedGoogleID(let row): "sharedid:\(row.id)"
             case .nearlyFull(let row): "full:\(row.id)"
             case .notInFinder(let row): "finder:\(row.id)"
-            case .finderUnavailable(let row, _): "finderfail:\(row.id)"
+            case .finderUnavailable(let row, _, let key): "finderfail:\(row.id):\(key)"
             case .backup(let note): note.dismissKey
             }
         }
@@ -129,7 +130,7 @@ enum CloudSummaryBuilder {
         busyBackups: Set<UUID> = [],
         backupCatchUpPending: Bool = false,
         calendar: Calendar = .autoupdatingCurrent,
-        finderFailures: [String: String] = [:],
+        finderFailures: [String: FinderAddFailures.Failure] = [:],
         resolveType: (Remote) -> String = { $0.type }
     ) -> CloudSummary {
         let rows = remotes.enumerated().map { index, remote in
@@ -349,7 +350,7 @@ enum CloudSummaryBuilder {
 
     private static func suggestions(
         for rows: [CloudSummary.Row], backups: [BackupJob], busyBackups: Set<UUID>, backupCatchUpPending: Bool,
-        dismissed: Set<String>, now: Date, calendar: Calendar, finderFailures: [String: String]
+        dismissed: Set<String>, now: Date, calendar: Calendar, finderFailures: [String: FinderAddFailures.Failure]
     ) -> [CloudSummary.Suggestion] {
         // A backup that needs you outranks storage tips.
         var result: [CloudSummary.Suggestion] = BackupSuggestions
@@ -358,8 +359,8 @@ enum CloudSummaryBuilder {
         // Onboarding and the launch sync can't show why a cloud didn't make
         // it into Finder; this does, until an add succeeds.
         for row in rows {
-            if let reason = finderFailures[row.name] {
-                result.append(.finderUnavailable(row, reason))
+            if let failure = finderFailures[row.name] {
+                result.append(.finderUnavailable(row, failure.message, key: failure.dismissKey))
             }
         }
         // Slow, failing folders and a retirement date outrank storage tips.
@@ -696,7 +697,7 @@ extension CloudSummaryBuilder {
         remotes: [Remote], status: RemoteStatusService, transfers: TransferStore,
         providers: ProviderDirectory, settings: AppSettings, daemon: RcloneDaemon,
         backups: BackupStore, runner: BackupRunner, scheduler: BackupScheduler,
-        finderFailures: [String: String] = [:]
+        finderFailures: [String: FinderAddFailures.Failure] = [:]
     ) -> CloudSummary {
         build(
             remotes: remotes,

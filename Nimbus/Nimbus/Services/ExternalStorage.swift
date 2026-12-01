@@ -86,7 +86,7 @@ enum ExternalStorage {
         /// A cause that has its own whole sentence, instead of a `reason`.
         var cause: Cause?
 
-        enum Cause: Equatable {
+        enum Cause: String, Equatable {
             /// The drive chosen for Finder drives isn't plugged in.
             case notConnected
             /// The drive this cloud lives on isn't plugged in, or was erased,

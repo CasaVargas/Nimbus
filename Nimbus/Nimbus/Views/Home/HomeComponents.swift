@@ -451,7 +451,7 @@ struct SuggestionView: View {
         switch suggestion {
         case .nearlyFull(let row): String(localized: "\(row.name) is almost full", comment: "Home suggestion title. The text is the name of a cloud.")
         case .notInFinder(let row): String(localized: "\(row.name) isn't in Finder yet", comment: "Home suggestion title. The text is the name of a cloud.")
-        case .finderUnavailable(let row, _): String(localized: "\(row.name) isn't in Finder", comment: "Home suggestion title: showing it there failed. The text is the name of a cloud.")
+        case .finderUnavailable(let row, _, _): String(localized: "\(row.name) isn't in Finder", comment: "Home suggestion title: showing it there failed. The text is the name of a cloud.")
         case .backup(let note): note.sentence
         case .sharedGoogleID(let row): String(localized: "\(row.name) uses a shared Google sign-in", comment: "Home suggestion title. The text is the name of a cloud.")
         }
@@ -468,7 +468,7 @@ struct SuggestionView: View {
             }
         case .notInFinder:
             String(localized: "Show it under Locations so you can open its files from any app.")
-        case .finderUnavailable(_, let reason):
+        case .finderUnavailable(_, let reason, _):
             String(localized: "\(reason) \(Self.retryText(minutes: Self.retryMinutes))",
                    comment: "Two sentences, one after the other.")
         case .backup(let note):

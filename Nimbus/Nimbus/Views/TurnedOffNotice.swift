@@ -21,8 +21,18 @@ enum TurnedOffNotice {
         }
     }
 
-    static func presents(names: [String], isPresented: Bool, windowIsVisible: Bool) -> Bool {
-        !names.isEmpty && (isPresented || windowIsVisible)
+    /// What one window shows. It takes the clouds from the bridge, so no
+    /// other window shows them too, and keeps them while the alert goes away.
+    struct Presentation: Equatable {
+        private(set) var names: [String] = []
+        var isPresented = false
+
+        mutating func update(pending: inout [String], windowIsVisible: Bool) {
+            guard !isPresented, windowIsVisible, !pending.isEmpty else { return }
+            names = pending
+            pending = []
+            isPresented = true
+        }
     }
 
     static func title(_ names: [String]) -> String {
@@ -53,40 +63,53 @@ extension View {
 /// launch orders it out, and an alert would bring it back.
 private struct TurnedOffNoticeAlert: ViewModifier {
     let bridge: FileProviderBridge
-    @State private var isPresented = false
+    @State private var presentation = TurnedOffNotice.Presentation()
+    @State private var window: NSWindow?
 
     func body(content: Content) -> some View {
         content.alert(
-            Text(verbatim: TurnedOffNotice.title(bridge.turnedOffNotice)),
-            isPresented: Binding(
-                get: { isPresented },
-                set: { shown in
-                    isPresented = shown
-                    if !shown { bridge.turnedOffNotice = [] }
-                }
-            ),
-            presenting: bridge.turnedOffNotice
-        ) { _ in
+            Text(verbatim: TurnedOffNotice.title(presentation.names)),
+            isPresented: $presentation.isPresented
+        ) {
             Button(String(localized: "Open System Settings", comment: "Button")) {
                 SMAppService.openSystemSettingsLoginItems()
-                bridge.turnedOffNotice = []
             }
-            Button(String(localized: "Later", comment: "Button: do it another time."), role: .cancel) {
-                bridge.turnedOffNotice = []
-            }
-        } message: { names in
-            Text(verbatim: TurnedOffNotice.message(count: names.count))
+            Button(String(localized: "Later", comment: "Button: do it another time."), role: .cancel) {}
+        } message: {
+            Text(verbatim: TurnedOffNotice.message(count: presentation.names.count))
         }
+        .background(WindowReader(window: $window))
         .onChange(of: bridge.turnedOffNotice, initial: true) { update() }
+        .onChange(of: presentation.isPresented) { update() }
+        .onChange(of: window) { update() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in update() }
     }
 
     private func update() {
-        isPresented = TurnedOffNotice.presents(
-            names: bridge.turnedOffNotice, isPresented: isPresented,
-            windowIsVisible: NSApp.windows.contains {
-                $0.isVisible && $0.level == .normal && $0.canBecomeMain && !($0 is NSPanel)
-            }
-        )
+        guard !bridge.turnedOffNotice.isEmpty else { return }
+        presentation.update(pending: &bridge.turnedOffNotice, windowIsVisible: window?.isVisible == true)
     }
+}
+
+/// The window this view is in.
+private struct WindowReader: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    final class ReaderView: NSView {
+        var onMove: (NSWindow?) -> Void = { _ in }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // Not while SwiftUI is updating.
+            DispatchQueue.main.async { [weak self] in self?.onMove(self?.window) }
+        }
+    }
+
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onMove = { window = $0 }
+        return view
+    }
+
+    func updateNSView(_ view: ReaderView, context: Context) {}
 }

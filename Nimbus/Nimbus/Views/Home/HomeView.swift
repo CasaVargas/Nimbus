@@ -35,7 +35,7 @@ struct HomeView: View {
         CloudSummaryBuilder.live(remotes: remotes, status: statusService, transfers: transferStore,
                                  providers: providers, settings: settings, daemon: daemon,
                                  backups: backupStore, runner: backupRunner, scheduler: backupScheduler,
-                                 finderFailures: fileProviderBridge.addFailures.messages(hidden: settings.disabledFileProviderDomains))
+                                 finderFailures: fileProviderBridge.addFailures.shown(hidden: settings.disabledFileProviderDomains))
     }
 
     var body: some View {
@@ -120,7 +120,7 @@ struct HomeView: View {
     private func act(on suggestion: CloudSummary.Suggestion) {
         switch suggestion {
         case .nearlyFull(let row): onOpenCloud(row.name)
-        case .notInFinder(let row), .finderUnavailable(let row, _): Task { await showInFinder(row.name) }
+        case .notInFinder(let row), .finderUnavailable(let row, _, _): Task { await showInFinder(row.name) }
         case .backup(let note): router.pending = .backups(note.jobID)
         case .sharedGoogleID(let row): settingUpClientID = row
         }

@@ -458,30 +458,54 @@ struct StorageLocationTests {
 @Suite("Finder add failures on Home")
 @MainActor
 struct FinderAddFailureSummaryTests {
-    private func build(failures: [String: String], inFinder: Bool = true) -> CloudSummary {
+    private func build(failures: [String: FinderAddFailures.Failure], dismissed: Set<String> = [],
+                       inFinder: Bool = true) -> CloudSummary {
         CloudSummaryBuilder.build(
             remotes: [Remote(name: "Photos", type: "s3", config: [:])],
             statuses: ["Photos": .connected], quotas: [:], activeTransfers: [],
             isInFinder: { _ in inFinder }, providerName: { $0 },
-            lastConnected: [:], dismissedSuggestions: [], daemon: .connected,
+            lastConnected: [:], dismissedSuggestions: dismissed, daemon: .connected,
             now: Date(timeIntervalSince1970: 1_800_000_000),
             finderFailures: failures
         )
     }
 
     @Test func aFailedAddIsSuggestedWithItsReason() {
-        let summary = build(failures: ["Photos": "Can't put this cloud on X: the drive isn't connected."])
-        #expect(summary.suggestions.map(\.id) == ["finderfail:Photos"])
-        guard case .finderUnavailable(_, let reason) = summary.suggestions.first else {
+        let summary = build(failures: ["Photos": .init(ExternalStorage.Unavailable.notConnected(volumeName: "X"))])
+        #expect(summary.suggestions.map(\.id) == ["finderfail:Photos:notConnected:"])
+        guard case .finderUnavailable(_, let reason, _) = summary.suggestions.first else {
             Issue.record("expected finderUnavailable")
             return
         }
         #expect(reason.hasPrefix("Can't put this cloud on X"))
     }
 
+    /// The id says what failed and where, in no language, so dismissing one
+    /// failure doesn't hide the next.
+    @Test func dismissingOneFailureDoesNotHideAnother() {
+        let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+        let waits = FinderAddFailures.Failure(ExternalStorage.Unavailable.waitingForDrive(volumeName: "Photos SSD"), drive: ssd)
+        let refused = FinderAddFailures.Failure(NSError(domain: NSCocoaErrorDomain, code: 513), drive: ssd)
+        let readOnly = FinderAddFailures.Failure(
+            ExternalStorage.Unavailable(volumeName: "Photos SSD", reason: "x", problems: [.readOnly]), drive: ssd)
+        var elsewhere = waits
+        elsewhere.drive?.volumeUUID = "77B1-02"
+        let id = build(failures: ["Photos": waits]).suggestions[0].id
+        #expect(id == "finderfail:Photos:waitingForDrive:E9A0-C4")
+        #expect(build(failures: ["Photos": waits], dismissed: [id]).suggestions.isEmpty)
+        for other in [refused, readOnly, elsewhere] {
+            #expect(build(failures: ["Photos": other], dismissed: [id]).suggestions.count == 1)
+        }
+        // Renaming the drive isn't another failure.
+        var renamed = waits
+        renamed.drive?.path = "/Volumes/New name"
+        #expect(build(failures: ["Photos": renamed], dismissed: [id]).suggestions.isEmpty)
+    }
+
     @Test func itReplacesTheNotInFinderTip() {
         #expect(build(failures: [:], inFinder: false).suggestions.map(\.id) == ["finder:Photos"])
-        #expect(build(failures: ["Photos": "No."], inFinder: false).suggestions.map(\.id) == ["finderfail:Photos"])
+        #expect(build(failures: ["Photos": .init(message: "No.")], inFinder: false).suggestions.map(\.id)
+            == ["finderfail:Photos::"])
     }
 
     @Test func retryIntervalFollowsTheMonitor() {
@@ -567,8 +591,8 @@ struct FinderAddFailureTests {
         failures.driveWasChosen()
         #expect(!failures.hasNoAccess(to: ssd))
         // Still not in Finder, so Home still says why.
-        #expect(failures.messages(hidden: []) == ["gdrive": "No tienes permiso."])
-        #expect(failures.messages(hidden: ["gdrive"]).isEmpty)
+        #expect(failures.shown(hidden: []).mapValues(\.message) == ["gdrive": "No tienes permiso."])
+        #expect(failures.shown(hidden: ["gdrive"]).isEmpty)
         // Added, hidden or deleted.
         failures.record(refused(ssd), for: "gdrive")
         failures.clear("gdrive")
@@ -655,12 +679,31 @@ struct TurnedOffNoticeTests {
     }
 
     @Test func itWaitsForTheWindow() {
+        var pending = ["Photos"]
+        var window = TurnedOffNotice.Presentation()
         // A background launch: the window is ordered out.
-        #expect(!TurnedOffNotice.presents(names: ["Photos"], isPresented: false, windowIsVisible: false))
-        #expect(TurnedOffNotice.presents(names: ["Photos"], isPresented: false, windowIsVisible: true))
-        // Minimized while it is up.
-        #expect(TurnedOffNotice.presents(names: ["Photos"], isPresented: true, windowIsVisible: false))
-        #expect(!TurnedOffNotice.presents(names: [], isPresented: true, windowIsVisible: true))
+        window.update(pending: &pending, windowIsVisible: false)
+        #expect(!window.isPresented && pending == ["Photos"])
+        window.update(pending: &pending, windowIsVisible: true)
+        #expect(window.isPresented && window.names == ["Photos"] && pending.isEmpty)
+        // Minimized while it is up; another cloud waits for its turn.
+        pending = ["Box"]
+        window.update(pending: &pending, windowIsVisible: false)
+        window.update(pending: &pending, windowIsVisible: true)
+        #expect(window.isPresented && window.names == ["Photos"] && pending == ["Box"])
+        // Going away it still says what it said: never "0 clouds".
+        window.isPresented = false
+        #expect(window.names == ["Photos"])
+        window.update(pending: &pending, windowIsVisible: true)
+        #expect(window.isPresented && window.names == ["Box"])
+    }
+
+    @Test func oneWindowShowsIt() {
+        var pending = ["Photos"]
+        var first = TurnedOffNotice.Presentation(), second = TurnedOffNotice.Presentation()
+        first.update(pending: &pending, windowIsVisible: true)
+        second.update(pending: &pending, windowIsVisible: true)
+        #expect(first.isPresented && !second.isPresented)
     }
 }
 

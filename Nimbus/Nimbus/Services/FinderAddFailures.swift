@@ -11,6 +11,13 @@ struct FinderAddFailures: Equatable, Sendable {
         var noAccess = false
         /// The drive the cloud was to be put on; nil for this Mac.
         var drive: DriveAssignments.Drive?
+        /// What went wrong, the same in every language: a cause, what is
+        /// wrong with the drive, or an error's domain and code.
+        var kind = ""
+
+        /// Tells this failure from another of the same cloud, for a
+        /// dismissed suggestion. Not the drive's name, which can change.
+        var dismissKey: String { "\(kind):\(drive?.volumeUUID ?? drive?.path ?? "")" }
 
         init(message: String, noAccess: Bool = false, drive: DriveAssignments.Drive? = nil) {
             self.message = message
@@ -24,6 +31,12 @@ struct FinderAddFailures: Equatable, Sendable {
             // `FileProviderErrorText` is for logs: it names domains and codes.
             message = UserFacingError.text(error)
             self.drive = drive
+            if let unavailable = error as? ExternalStorage.Unavailable {
+                kind = unavailable.cause?.rawValue
+                    ?? unavailable.problems.map(\.rawValue).sorted().joined(separator: ",")
+            } else {
+                kind = "\(ns.domain).\(ns.code)"
+            }
         }
     }
 
@@ -56,7 +69,7 @@ struct FinderAddFailures: Equatable, Sendable {
 
     /// For Home, which says they are tried again: not those of `hidden`
     /// clouds, which aren't.
-    func messages(hidden: Set<String>) -> [String: String] {
-        byCloud.filter { !hidden.contains($0.key) }.mapValues(\.message)
+    func shown(hidden: Set<String>) -> [String: Failure] {
+        byCloud.filter { !hidden.contains($0.key) }
     }
 }
