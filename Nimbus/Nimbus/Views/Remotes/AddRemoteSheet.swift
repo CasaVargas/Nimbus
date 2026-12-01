@@ -114,9 +114,9 @@ struct AddRemoteSheet: View {
                    comment: "Second step of adding a cloud, in the progress strip: give the cloud a name. Kept short."),
             isOAuth
                 ? String(localized: "Sign in",
-                         comment: "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A noun phrase, not a button. Kept short.")
+                         comment: "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A short phrase for the step, not a button. Kept short.")
                 : String(localized: "Set up",
-                         comment: "Third step of adding a cloud (a service that needs a short form), in the progress strip. A noun phrase, not a button. Kept short."),
+                         comment: "Third step of adding a cloud (a service that needs a short form), in the progress strip. A short phrase for the step, not a button. Kept short."),
         ]
     }
 

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftUI
 @testable import Nimbus
 
 @Suite("ConfigFieldLabel")
@@ -72,5 +73,22 @@ struct ConfigFieldLabelTests {
     ])
     func everyWrittenLabelReadsAsBefore(name: String, expected: String) {
         #expect(ConfigFieldLabel.label(forOption: name) == expected)
+    }
+
+    /// Mechanical labels that spell an existing catalog key ("Private key",
+    /// "Name", "Mode") must stay as rclone's words on the Add and Edit forms:
+    /// both build rows with `labelText:`, which is never looked up again.
+    @Test(arguments: ["private_key", "name", "mode", "location", "read_only"])
+    func aMechanicalLabelIsShownAsIsNotLookedUpAgain(option: String) {
+        let label = ConfigFieldLabel.label(forOption: option)
+        let row = FormRow(labelText: label, help: nil) { EmptyView() }
+        #expect(String(describing: row.label).contains("verbatim"), "\(option)")
+        let keyed = FormRow(label: "Name", help: nil) { EmptyView() }
+        #expect(!String(describing: keyed.label).contains("verbatim"))
+    }
+
+    @Test func bothPasswordOptionsShareOneLabel() {
+        #expect(ConfigFieldLabel.label(forOption: "pass") == "Password")
+        #expect(ConfigFieldLabel.label(forOption: "password") == "Password")
     }
 }

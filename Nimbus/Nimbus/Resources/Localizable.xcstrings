@@ -993,7 +993,7 @@
 
     },
     "Access control" : {
-      "comment" : "Label of the rclone option `acl` on a setup or edit page."
+      "comment" : "Label of the rclone option `acl` on a setup or edit page: the access control list (ACL) applied to objects Nimbus uploads to an S3-style service, such as private or public-read."
     },
     "Access for new network drives" : {
 
@@ -1002,22 +1002,10 @@
       "comment" : "Label of the rclone option `access_key_id` on a setup or edit page. It is the public half of an S3-style key pair (the ID, not the secret)."
     },
     "Access level" : {
-      "comment" : "Label of the rclone option `scope` on a setup or edit page."
+      "comment" : "Label of the rclone option `scope` on a setup or edit page: the permissions (OAuth scope) Nimbus asks the service for when signing in, such as read-only or full access."
     },
     "Account ID" : {
-      "comment" : "Label of the rclone option `account` on a setup or edit page. It is the account or key ID of a Backblaze B2 style key pair."
-    },
-    "Account password option" : {
-      "comment" : "Label of the rclone option `pass` on a setup or edit page. It holds a secret: the password for the account on the server.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Password"
-          }
-        }
-      }
+      "comment" : "Label of the rclone option `account` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the account ID or application key ID (not secret)."
     },
     "Across %lld clouds." : {
       "comment" : "Home headline sentence. The number is how many clouds the storage is spread over.",
@@ -1145,7 +1133,7 @@
 
     },
     "Application key" : {
-      "comment" : "Label of the rclone option `key` on a setup or edit page. It holds a secret: the application key of a Backblaze B2 style key pair."
+      "comment" : "Label of the rclone option `key` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the application key. It holds a secret."
     },
     "Applies to network drives you add later. Most people use Show in Finder instead." : {
 
@@ -1254,7 +1242,7 @@
 
     },
     "Bucket access control" : {
-      "comment" : "Label of the rclone option `bucket_acl` on a setup or edit page."
+      "comment" : "Label of the rclone option `bucket_acl` on a setup or edit page: the access control list (ACL) applied to a bucket when Nimbus creates it on an S3-style service."
     },
     "Built on rclone" : {
 
@@ -1409,7 +1397,7 @@
 
     },
     "Cloud and folder" : {
-      "comment" : "Label of the rclone option `remote` on a setup or edit page."
+      "comment" : "Label of the rclone option `remote` on a setup or edit page: for an encrypted folder, the cloud and folder whose files it encrypts (rclone calls this the underlying remote)."
     },
     "Cloud badge" : {
       "comment" : "Small badge on a file that exists only in the cloud. Not the Cloud heading or picker.",
@@ -2057,23 +2045,11 @@
     "Encrypt folder names" : {
       "comment" : "Label of the rclone option `directory_name_encryption` on a setup or edit page."
     },
-    "Encryption password option" : {
-      "comment" : "Label of the rclone option `password` on a setup or edit page. It holds a secret: the password that locks an encrypted folder.",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Password"
-          }
-        }
-      }
-    },
     "End-to-end encrypted" : {
       "comment" : "Hint under the Proton Drive tile when adding a cloud: Proton encrypts files so only the person can read them."
     },
     "Endpoint option" : {
-      "comment" : "Label of the rclone option `endpoint` on a setup or edit page.",
+      "comment" : "Label of the rclone option `endpoint` on a setup or edit page: the web address (URL or host name) of the service's API, for example an S3-compatible server. Many services leave it blank.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -2484,7 +2460,7 @@
 
     },
     "Location constraint" : {
-      "comment" : "Label of the rclone option `location_constraint` on a setup or edit page."
+      "comment" : "Label of the rclone option `location_constraint` on a setup or edit page: the region (location) in which an S3-style service creates new buckets."
     },
     "Lock saved sign-ins with Keychain" : {
 
@@ -2780,7 +2756,7 @@
 
     },
     "OAuth client ID option" : {
-      "comment" : "Label of the rclone option `client_id` on a setup or edit page.",
+      "comment" : "Label of the rclone option `client_id` on a setup or edit page: the OAuth client ID of the person's own app registration with the service (Google, Microsoft, Dropbox and others). Optional; left blank, Nimbus uses its own.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -2792,7 +2768,7 @@
       }
     },
     "OAuth client secret option" : {
-      "comment" : "Label of the rclone option `client_secret` on a setup or edit page. It holds a secret: the OAuth client secret the person pastes in from the service's developer console.",
+      "comment" : "Label of the rclone option `client_secret` on a setup or edit page. It holds a secret: the OAuth client secret of the person's own app registration with the service. Optional.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -2898,6 +2874,18 @@
     },
     "Password accepted" : {
       "comment" : "Status line above a sign-in question: the account password was accepted and one more step (a verification code) is needed."
+    },
+    "Password option" : {
+      "comment" : "Label of an rclone option that holds a password, used by many backends (the options named `pass` and `password`, for example an account on a server or a cloud login). It holds a secret.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Password"
+          }
+        }
+      }
     },
     "Paste the client ID." : {
 
@@ -3276,7 +3264,7 @@
       "comment" : "Label of the rclone option `host` on a setup or edit page."
     },
     "Server type" : {
-      "comment" : "Label of the rclone option `vendor` on a setup or edit page."
+      "comment" : "Label of the rclone option `vendor` on a setup or edit page: which server software a WebDAV server runs (Nextcloud, ownCloud, SharePoint and so on), so Nimbus can use its extensions."
     },
     "Server-side encryption" : {
       "comment" : "Label of the rclone option `server_side_encryption` on a setup or edit page."
@@ -3288,7 +3276,7 @@
 
     },
     "Set up" : {
-      "comment" : "Third step of adding a cloud (a service that needs a short form), in the progress strip. A noun phrase, not a button. Kept short."
+      "comment" : "Third step of adding a cloud (a service that needs a short form), in the progress strip. A short phrase for the step, not a button. Kept short."
     },
     "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
 
@@ -3441,7 +3429,7 @@
 
     },
     "Sign in" : {
-      "comment" : "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A noun phrase, not a button. Kept short."
+      "comment" : "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A short phrase for the step, not a button. Kept short."
     },
     "Sign in required" : {
       "comment" : "VoiceOver label for a cloud whose sign-in has expired."
