@@ -1,0 +1,264 @@
+import Foundation
+import RcloneKit
+import SwiftUI
+import Testing
+
+@testable import Nimbus
+
+/// #206 part 2: which drive a cloud lives on, the Location section's
+/// sentences, and where an add that failed is shown.
+@Suite("Drive assignments")
+struct DriveAssignmentsTests {
+    private func scratchDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "nimbus-drive-assignments-tests-\(UUID().uuidString)")!
+    }
+
+    private let drive = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+
+    @Test func assignmentsRoundTripAndForget() {
+        let defaults = scratchDefaults()
+        #expect(DriveAssignments.all(defaults: defaults).isEmpty)
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: defaults) == drive)
+        #expect(drive.name == "Photos SSD")
+        DriveAssignments.forget("gdrive", defaults: defaults)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: defaults) == nil)
+        #expect(defaults.object(forKey: DriveAssignments.settingKey) == nil)
+    }
+
+    @Test func aCloudOnAMissingDriveWaitsForItEvenWithThisMacChosen() {
+        let defaults = scratchDefaults()
+        // This Mac is chosen: no `ExternalStorage.settingKey`.
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
+                                                      isMounted: { _ in false })
+        #expect(blocked?.volumeName == "Photos SSD")
+        #expect(blocked?.errorDescription?.contains("isn't connected") == true)
+    }
+
+    @Test func aCloudWhoseDriveIsBackButNotYetListedStillWaits() {
+        let defaults = scratchDefaults()
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
+                                                      isMounted: { _ in true })
+        #expect(blocked?.errorDescription?.contains("hasn't found this cloud") == true)
+    }
+
+    @Test func listedOrUnassignedCloudsAreNotBlocked() {
+        let defaults = scratchDefaults()
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        #expect(DriveAssignments.blockingReason(for: "gdrive", listed: true, defaults: defaults,
+                                                isMounted: { _ in false }) == nil)
+        #expect(DriveAssignments.blockingReason(for: "dropbox", listed: false, defaults: defaults,
+                                                isMounted: { _ in false }) == nil)
+    }
+
+    @Test func aMountedDriveMustMatchItsUUID() {
+        // The startup disk is mounted at "/", under some UUID other than this one.
+        let other = DriveAssignments.Drive(path: "/", volumeUUID: "not-this-volume")
+        #expect(!DriveAssignments.systemIsMounted(other))
+        #expect(DriveAssignments.systemIsMounted(DriveAssignments.Drive(path: "/", volumeUUID: nil)))
+        // A folder is not a mount point.
+        #expect(!DriveAssignments.systemIsMounted(DriveAssignments.Drive(path: NSTemporaryDirectory(), volumeUUID: nil)))
+    }
+
+    @Test func locationOfEachDrive() {
+        let mounted: DriveAssignments.MountCheck = { _ in true }
+        let away: DriveAssignments.MountCheck = { _ in false }
+        #expect(DriveAssignments.location(domain: (false, true), drive: nil, isMounted: mounted) == .thisMac)
+        #expect(DriveAssignments.location(domain: (true, true), drive: drive, isMounted: mounted) == .onDrive("Photos SSD"))
+        #expect(DriveAssignments.location(domain: (true, false), drive: drive, isMounted: mounted) == .turnedOff("Photos SSD"))
+        // macOS doesn't list a domain whose drive is away.
+        #expect(DriveAssignments.location(domain: nil, drive: drive, isMounted: away) == .waiting("Photos SSD"))
+        #expect(DriveAssignments.location(domain: nil, drive: nil, isMounted: away) == .thisMac)
+    }
+}
+
+@Suite("Storage location")
+@MainActor
+struct StorageLocationTests {
+    @Test func statusSentences() {
+        #expect(StorageLocation.status(eligibility: .thisMac, driveName: "", freeBytes: nil, noAccess: false) == nil)
+
+        let free = StorageLocation.status(eligibility: .eligible, driveName: "Photos SSD",
+                                          freeBytes: 412_000_000_000, noAccess: false)
+        #expect(free?.isProblem == false)
+        #expect(free?.text.hasSuffix("free on Photos SSD.") == true)
+
+        let noAccess = StorageLocation.status(eligibility: .eligible, driveName: "Photos SSD", freeBytes: 1, noAccess: true)
+        #expect(noAccess?.isProblem == true)
+        #expect(noAccess?.text.contains("no access to Photos SSD") == true)
+
+        let away = StorageLocation.status(eligibility: .notConnected, driveName: "Photos SSD", freeBytes: nil, noAccess: false)
+        #expect(away?.text.hasPrefix("Photos SSD isn't connected.") == true)
+
+        let failed = StorageLocation.status(eligibility: .checkFailed("Boom."), driveName: "X", freeBytes: nil, noAccess: false)
+        #expect(failed == .init(text: "Boom.", isProblem: true))
+    }
+
+    @Test func unsupportedNamesEachProblemAndTheWayOutForEncryption() {
+        let plain = StorageLocation.status(eligibility: .unsupported([.notAPFS]), driveName: "X", freeBytes: nil, noAccess: false)
+        #expect(plain?.text == "The drive isn't formatted as APFS. A drive for Finder drives must be APFS, encrypted and writable.")
+
+        let unencrypted = StorageLocation.status(eligibility: .unsupported([.notEncrypted]), driveName: "X",
+                                                 freeBytes: nil, noAccess: false)
+        #expect(unencrypted?.text.hasSuffix("in Disk Utility without erasing it.") == true)
+    }
+
+    @Test func onlyADrivesRootIsAccepted() {
+        let root = URL(fileURLWithPath: "/Volumes/Photos SSD", isDirectory: true)
+        #expect(StorageLocation.choice(for: root, volumeRoot: root) == .drive(root))
+        #expect(StorageLocation.choice(for: root.appendingPathComponent("Clouds"), volumeRoot: root) == .notDriveRoot)
+        #expect(StorageLocation.choice(for: URL(fileURLWithPath: "/Users/me"), volumeRoot: URL(fileURLWithPath: "/")) == .thisMac)
+        #expect(StorageLocation.choice(for: root, volumeRoot: nil) == .notDriveRoot)
+    }
+
+    @Test func modelChoosesAndFallsBackToThisMac() {
+        var stored: URL?
+        let model = StorageLocationModel(source: .init(
+            current: { stored },
+            set: { stored = $0 },
+            check: { _ in .eligible },
+            freeBytes: { _ in 1_000 },
+            noAccess: { false }
+        ))
+        #expect(model.drive == nil && model.status == nil)
+
+        let root = URL(fileURLWithPath: "/Volumes/Photos SSD", isDirectory: true)
+        model.choose(root.appendingPathComponent("Clouds"), volumeRoot: root)
+        #expect(stored == nil)
+        #expect(model.choiceProblem != nil)
+
+        model.choose(root, volumeRoot: root)
+        #expect(stored == root)
+        #expect(model.choiceProblem == nil)
+        #expect(model.driveName == "Photos SSD")
+        #expect(model.status?.isProblem == false)
+
+        model.useThisMac()
+        #expect(stored == nil && model.status == nil)
+    }
+}
+
+@Suite("Finder add failures on Home")
+@MainActor
+struct FinderAddFailureSummaryTests {
+    private func build(failures: [String: String], inFinder: Bool = true) -> CloudSummary {
+        CloudSummaryBuilder.build(
+            remotes: [Remote(name: "Photos", type: "s3", config: [:])],
+            statuses: ["Photos": .connected], quotas: [:], activeTransfers: [],
+            isInFinder: { _ in inFinder }, providerName: { $0 },
+            lastConnected: [:], dismissedSuggestions: [], daemon: .connected,
+            now: Date(timeIntervalSince1970: 1_800_000_000),
+            finderFailures: failures
+        )
+    }
+
+    @Test func aFailedAddIsSuggestedWithItsReason() {
+        let summary = build(failures: ["Photos": "Can't put this cloud on X: the drive isn't connected."])
+        #expect(summary.suggestions.map(\.id) == ["finderfail:Photos"])
+        guard case .finderUnavailable(_, let reason) = summary.suggestions.first else {
+            Issue.record("expected finderUnavailable")
+            return
+        }
+        #expect(reason.hasPrefix("Can't put this cloud on X"))
+    }
+
+    @Test func itReplacesTheNotInFinderTip() {
+        #expect(build(failures: [:], inFinder: false).suggestions.map(\.id) == ["finder:Photos"])
+        #expect(build(failures: ["Photos": "No."], inFinder: false).suggestions.map(\.id) == ["finderfail:Photos"])
+    }
+
+    @Test func retryIntervalFollowsTheMonitor() {
+        #expect(SuggestionView.retryMinutes == 10)
+    }
+}
+
+@Suite("Downloaded files with drives")
+@MainActor
+struct DownloadedStorageLocationTests {
+    @Test func aCloudWaitingForItsDriveIsListedWithoutMeasuring() async {
+        var measured: [String] = []
+        let model = DownloadedStorageModel(source: .init(
+            domains: { ["Box"] },
+            entries: { remote in
+                measured.append(remote)
+                return []
+            },
+            pins: { _ in [] },
+            evict: { _, _ in 0 },
+            locations: { ["Box": .thisMac, "Photos": .waiting("Photos SSD")] }
+        ))
+        await model.load()
+        #expect(model.drives.map(\.remote) == ["Box", "Photos"])
+        #expect(model.drives.last?.location == .waiting("Photos SSD"))
+        #expect(measured == ["Box"])
+    }
+}
+
+@Suite("Storage settings with a drive", .serialized)
+@MainActor
+struct StorageLocationSnapshotTests {
+    private func models(
+        drive: URL?, eligibility: ExternalStorage.Eligibility,
+        locations: [String: DriveAssignments.Location]
+    ) async -> (DownloadedStorageModel, StorageLocationModel) {
+        let entry = { (id: String, size: Int64) in
+            MaterializedEntry(identifier: id, filename: id, size: size, isFolder: false)
+        }
+        let storage = DownloadedStorageModel(source: .init(
+            domains: { ["Google Drive", "Dropbox"] },
+            entries: { remote in
+                remote == "Google Drive" ? [entry("g:a.mov", 1_400_000_000)] : [entry("d:c.zip", 86_000_000)]
+            },
+            pins: { _ in [] },
+            evict: { _, _ in 0 },
+            locations: { locations }
+        ))
+        await storage.load()
+        let location = StorageLocationModel(source: .init(
+            current: { drive },
+            set: { _ in },
+            check: { _ in eligibility },
+            freeBytes: { _ in 412_000_000_000 },
+            noAccess: { false }
+        ))
+        return (storage, location)
+    }
+
+    private func snapshot(_ name: String, drive: URL?, eligibility: ExternalStorage.Eligibility,
+                          locations: [String: DriveAssignments.Location] = [:]) async throws {
+        let (storage, location) = await models(drive: drive, eligibility: eligibility, locations: locations)
+        try SnapshotHelpers.assertHostedSnapshot(
+            StorageSettingsView(model: storage, location: location).preferredColorScheme(.dark),
+            size: CGSize(width: 680, height: 520),
+            named: name
+        )
+    }
+
+    private let ssd = URL(fileURLWithPath: "/Volumes/Photos SSD", isDirectory: true)
+
+    @Test func thisMac() async throws {
+        try await snapshot("Settings-Storage-Location-ThisMac", drive: nil, eligibility: .thisMac)
+    }
+
+    @Test func eligibleDrive() async throws {
+        try await snapshot("Settings-Storage-Location-Eligible", drive: ssd, eligibility: .eligible,
+                           locations: ["Google Drive": .onDrive("Photos SSD")])
+    }
+
+    @Test func driveNotConnected() async throws {
+        try await snapshot("Settings-Storage-Location-NotConnected", drive: ssd, eligibility: .notConnected,
+                           locations: ["Photos": .waiting("Photos SSD")])
+    }
+
+    @Test func unsupportedDrive() async throws {
+        try await snapshot("Settings-Storage-Location-Unsupported", drive: ssd,
+                           eligibility: .unsupported([.notEncrypted]))
+    }
+
+    @Test func turnedOff() async throws {
+        try await snapshot("Settings-Storage-Location-TurnedOff", drive: ssd, eligibility: .eligible,
+                           locations: ["Google Drive": .turnedOff("Photos SSD")])
+    }
+}

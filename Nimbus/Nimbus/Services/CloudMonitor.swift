@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import RcloneKit
@@ -9,7 +10,9 @@ import RcloneKit
 /// Refreshing = reload the list from rclone, signal the File Provider
 /// working sets (server-side changes reach Finder), then probe every cloud. It runs
 /// on daemon connect, every `periodicInterval`, when anything posts
-/// `.nimbusRemotesChanged`, and when the companion opens with stale data.
+/// `.nimbusRemotesChanged`, when a drive is mounted (a cloud kept on it may
+/// be waiting to be added to Finder), and when the companion opens with
+/// stale data.
 /// Concurrent callers share one run instead of stacking probes.
 @Observable
 @MainActor
@@ -33,6 +36,7 @@ final class CloudMonitor {
     /// True skips a periodic refresh (the engine is idle-stopped).
     @ObservationIgnored var skipsPeriodicRefresh: @MainActor () -> Bool = { false }
     private var observer: NSObjectProtocol?
+    private var mountObserver: NSObjectProtocol?
     /// Runs after each successful list load, before probing. Production
     /// uses it to record what each cloud supports (share links, fixed top
     /// level) for the File Provider extension.
@@ -68,6 +72,11 @@ final class CloudMonitor {
         })
         monitor.observer = NotificationCenter.default.addObserver(
             forName: .nimbusRemotesChanged, object: nil, queue: .main
+        ) { [weak monitor] _ in
+            Task { @MainActor in await monitor?.refresh() }
+        }
+        monitor.mountObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
         ) { [weak monitor] _ in
             Task { @MainActor in await monitor?.refresh() }
         }

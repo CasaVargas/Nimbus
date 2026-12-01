@@ -57,6 +57,8 @@ struct CloudSummary: Equatable {
     enum Suggestion: Equatable, Identifiable {
         case nearlyFull(Row)
         case notInFinder(Row)
+        /// Showing it in Finder failed: the reason, from `FileProviderBridge.addFailures`.
+        case finderUnavailable(Row, String)
         case backup(BackupNote)
         /// A Google Drive cloud on rclone's shared, rate-limited client ID.
         case sharedGoogleID(Row)
@@ -66,6 +68,7 @@ struct CloudSummary: Equatable {
             case .sharedGoogleID(let row): "sharedid:\(row.id)"
             case .nearlyFull(let row): "full:\(row.id)"
             case .notInFinder(let row): "finder:\(row.id)"
+            case .finderUnavailable(let row, _): "finderfail:\(row.id)"
             case .backup(let note): note.dismissKey
             }
         }
@@ -126,6 +129,7 @@ enum CloudSummaryBuilder {
         busyBackups: Set<UUID> = [],
         backupCatchUpPending: Bool = false,
         calendar: Calendar = .autoupdatingCurrent,
+        finderFailures: [String: String] = [:],
         resolveType: (Remote) -> String = { $0.type }
     ) -> CloudSummary {
         let rows = remotes.enumerated().map { index, remote in
@@ -172,7 +176,7 @@ enum CloudSummaryBuilder {
             attention: attention,
             suggestions: suggestions(
                 for: rows, backups: backups, busyBackups: busyBackups, backupCatchUpPending: backupCatchUpPending,
-                dismissed: dismissedSuggestions, now: now, calendar: calendar),
+                dismissed: dismissedSuggestions, now: now, calendar: calendar, finderFailures: finderFailures),
             usedBytes: totals.usedBytes,
             freeBytes: totals.freeBytes,
             capacityBytes: totals.capacityBytes
@@ -299,12 +303,19 @@ enum CloudSummaryBuilder {
 
     private static func suggestions(
         for rows: [CloudSummary.Row], backups: [BackupJob], busyBackups: Set<UUID>, backupCatchUpPending: Bool,
-        dismissed: Set<String>, now: Date, calendar: Calendar
+        dismissed: Set<String>, now: Date, calendar: Calendar, finderFailures: [String: String]
     ) -> [CloudSummary.Suggestion] {
         // A backup that needs you outranks storage tips.
         var result: [CloudSummary.Suggestion] = BackupSuggestions
             .notes(for: backups, now: now, calendar: calendar, busy: busyBackups, catchUpPending: backupCatchUpPending)
             .map { .backup($0) }
+        // Onboarding and the launch sync can't show why a cloud didn't make
+        // it into Finder; this does, until an add succeeds.
+        for row in rows {
+            if let reason = finderFailures[row.name] {
+                result.append(.finderUnavailable(row, reason))
+            }
+        }
         // Slow, failing folders and a retirement date outrank storage tips.
         // Only for a cloud that's signed in: one that needs sign-in gets
         // that banner first.
@@ -314,7 +325,7 @@ enum CloudSummaryBuilder {
         for row in rows where row.countsTowardTotals && (row.quota?.fraction ?? 0) >= nearlyFullThreshold {
             result.append(.nearlyFull(row))
         }
-        for row in rows where row.health == .ready && !row.isInFinder {
+        for row in rows where row.health == .ready && !row.isInFinder && finderFailures[row.name] == nil {
             result.append(.notInFinder(row))
         }
         return Array(result.filter { !dismissed.contains($0.id) }.prefix(2))
@@ -596,7 +607,8 @@ extension CloudSummaryBuilder {
     static func live(
         remotes: [Remote], status: RemoteStatusService, transfers: TransferStore,
         providers: ProviderDirectory, settings: AppSettings, daemon: RcloneDaemon,
-        backups: BackupStore, runner: BackupRunner, scheduler: BackupScheduler
+        backups: BackupStore, runner: BackupRunner, scheduler: BackupScheduler,
+        finderFailures: [String: String] = [:]
     ) -> CloudSummary {
         build(
             remotes: remotes,
@@ -612,6 +624,7 @@ extension CloudSummaryBuilder {
             backups: backups.jobs,
             busyBackups: runner.busyJobIDs,
             backupCatchUpPending: scheduler.isCatchUpPending,
+            finderFailures: finderFailures,
             resolveType: { CloudNaming.resolvedType(of: $0, in: remotes) }
         )
     }

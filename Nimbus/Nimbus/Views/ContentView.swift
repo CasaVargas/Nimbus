@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 import RcloneKit
 import os
@@ -25,6 +26,7 @@ struct ContentView: View {
     @Environment(TransferStore.self) private var transferStore
     @Environment(CloudMonitor.self) private var monitor
     @Environment(AppRouter.self) private var router
+    @Environment(FileProviderBridge.self) private var fileProviderBridge
 
     private var remotes: [Remote] { monitor.remotes }
 
@@ -85,6 +87,23 @@ struct ContentView: View {
                 selection = .remote(remote)
                 browseTarget = BrowseTarget(remote: remote, path: "")
             })
+            // macOS starts a cloud on an external drive turned off (#206);
+            // until the user turns it on, every request times out.
+            .alert(
+                Text("Turn on \(fileProviderBridge.turnedOffNotice ?? "") in System Settings"),
+                isPresented: Binding(
+                    get: { fileProviderBridge.turnedOffNotice != nil },
+                    set: { if !$0 { fileProviderBridge.turnedOffNotice = nil } }
+                )
+            ) {
+                Button("Open System Settings") {
+                    SMAppService.openSystemSettingsLoginItems()
+                    fileProviderBridge.turnedOffNotice = nil
+                }
+                Button("Later", role: .cancel) { fileProviderBridge.turnedOffNotice = nil }
+            } message: {
+                Text("Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.")
+            }
             .sheet(item: $pendingSend) { request in
                 SendToNimbusSheet(
                     request: request,

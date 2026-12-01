@@ -36,6 +36,8 @@ final class DownloadedStorageModel {
         var fileCount: Int
         /// Files that weren't removed last time (open, unsynced, or kept).
         var keptCount: Int = 0
+        /// On this Mac or on a drive (`DriveAssignments`).
+        var location: DriveAssignments.Location = .thisMac
         var id: String { remote }
     }
 
@@ -51,6 +53,9 @@ final class DownloadedStorageModel {
         var pins: (String) -> Set<String>
         /// Returns how many items the system refused to evict.
         var evict: (String, [String]) async -> Int
+        /// Where each drive is; clouds waiting for their drive are listed
+        /// here although `domains` doesn't have them.
+        var locations: () async -> [String: DriveAssignments.Location] = { [:] }
     }
 
     private(set) var drives: [Drive] = []
@@ -68,11 +73,16 @@ final class DownloadedStorageModel {
     func load() async {
         state = .loading
         var result: [Drive] = []
-        for remote in await source.domains().sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
-            let entries = await source.entries(remote)
+        let locations = await source.locations()
+        let names = Set(await source.domains()).union(locations.keys)
+        for remote in names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
+            let location = locations[remote] ?? .thisMac
+            // A drive that isn't connected has nothing to measure.
+            let entries = if case .waiting = location { [MaterializedEntry]() } else { await source.entries(remote) }
             let kept = drives.first { $0.remote == remote }?.keptCount ?? 0
             result.append(Drive(remote: remote, bytes: DownloadedStorage.totalBytes(entries),
-                                fileCount: DownloadedStorage.fileCount(entries), keptCount: kept))
+                                fileCount: DownloadedStorage.fileCount(entries), keptCount: kept,
+                                location: location))
         }
         drives = result
         state = .loaded
@@ -99,7 +109,8 @@ final class DownloadedStorageModel {
         let entries = await source.entries(remote)
         guard let index = drives.firstIndex(where: { $0.remote == remote }) else { return }
         drives[index] = Drive(remote: remote, bytes: DownloadedStorage.totalBytes(entries),
-                              fileCount: DownloadedStorage.fileCount(entries), keptCount: keptCount)
+                              fileCount: DownloadedStorage.fileCount(entries), keptCount: keptCount,
+                              location: drives[index].location)
     }
 }
 
@@ -110,7 +121,8 @@ extension DownloadedStorageModel.Source {
             domains: { (try? await bridge.listDomains().map(\.identifier)) ?? [] },
             entries: { await bridge.materializedEntries(remote: $0) },
             pins: { PinStore.shared?.pins(domain: $0) ?? [] },
-            evict: { await bridge.evict(remote: $0, identifiers: $1) }
+            evict: { await bridge.evict(remote: $0, identifiers: $1) },
+            locations: { await bridge.driveLocations() }
         )
     }
 }

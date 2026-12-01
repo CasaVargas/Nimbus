@@ -32,6 +32,7 @@ struct NimbusApp: App {
     @State private var idleController: IdleDisconnectController
     /// Settings → Storage: downloaded files per Finder drive.
     @State private var storageModel: DownloadedStorageModel
+    @State private var storageLocation: StorageLocationModel
 
     /// Guards the parts of daemon-connect handling that must run once per
     /// process (pollers, monitors); the rest of `onDaemonConnected` is
@@ -56,6 +57,7 @@ struct NimbusApp: App {
         _cloudMonitor = State(initialValue: monitor)
         _fileProviderBridge = State(initialValue: bridge)
         _storageModel = State(initialValue: DownloadedStorageModel(source: .live(bridge: bridge)))
+        _storageLocation = State(initialValue: StorageLocationModel(source: .live(settings: settings, bridge: bridge)))
         _settings = State(initialValue: settings)
         _diagnosticsService = State(initialValue: DiagnosticsService())
         _transferNotifier = State(initialValue: transferNotifier)
@@ -203,7 +205,8 @@ struct NimbusApp: App {
 
         Settings {
             SceneAppearanceRoot(settings: settings) {
-                SettingsView(generalModel: generalSettingsModel, storageModel: storageModel)
+                SettingsView(generalModel: generalSettingsModel, storageModel: storageModel,
+                             locationModel: storageLocation)
                     .environment(daemon)
                     .environment(mountManager)
                     .environment(transferStore)

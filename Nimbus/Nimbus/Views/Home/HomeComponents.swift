@@ -387,6 +387,9 @@ struct HomeCloudCard: View {
 
 struct SuggestionView: View {
     let suggestion: CloudSummary.Suggestion
+
+    /// How often clouds are checked again (`CloudMonitor.periodicInterval`).
+    static let retryMinutes = Int(CloudMonitor.periodicInterval.components.seconds / 60)
     let onAct: () -> Void
     let onDismiss: () -> Void
 
@@ -422,6 +425,7 @@ struct SuggestionView: View {
         switch suggestion {
         case .nearlyFull(let row): "\(row.name) is almost full"
         case .notInFinder(let row): "\(row.name) isn't in Finder yet"
+        case .finderUnavailable(let row, _): "\(row.name) isn't in Finder"
         case .backup(let note): note.sentence
         case .sharedGoogleID(let row): "\(row.name) uses a shared Google sign-in"
         }
@@ -437,6 +441,8 @@ struct SuggestionView: View {
             }
         case .notInFinder:
             "Show it under Locations so you can open its files from any app."
+        case .finderUnavailable(_, let reason):
+            "\(reason) Nimbus tries again when a drive is connected and every \(Self.retryMinutes) minutes."
         case .backup(let note):
             switch note.kind {
             case .stopped: "It would have removed more files than its limit allows. Review it, then approve it to continue."
@@ -452,6 +458,7 @@ struct SuggestionView: View {
         switch suggestion {
         case .nearlyFull(let row): "Open \(row.name)"
         case .notInFinder: "Show in Finder"
+        case .finderUnavailable: "Try Again"
         case .backup: "Open Backups"
         case .sharedGoogleID: "Set Up…"
         }
