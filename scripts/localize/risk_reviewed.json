@@ -1,6 +1,7 @@
 {
   "Nimbus/Nimbus/Resources/Localizable.xcstrings": {
     "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password.": "832acd1d411dacca",
+    "A drive for Finder drives must be APFS, encrypted and writable.": "25cbb2e8cb62c2ec",
     "Copies and syncs that touch this volume appear here.": "a7b2808f5df53da1",
     "Couldn't sync %@ to %@": "eaa93bc8b227fbcf",
     "Email and password": "60080462bf2a944a",

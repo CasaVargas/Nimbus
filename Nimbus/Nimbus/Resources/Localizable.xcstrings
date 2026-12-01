@@ -107,6 +107,17 @@
     "%@ free" : {
       "comment" : "How much space is left in a cloud. The text is the amount, such as 400 GB."
     },
+    "%@ free on %@." : {
+      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. First: free space, such as 412 GB. Second: the name of the drive.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ free on %2$@."
+          }
+        }
+      }
+    },
     "%@ full" : {
 
     },
@@ -178,6 +189,12 @@
     },
     "%@ is the latest." : {
       "comment" : "Status when the rclone Nimbus downloaded is already the newest. The text is the version number, such as 1.76.0."
+    },
+    "%@ isn't connected. Clouds you show in Finder now are added when you connect it, or when you choose This Mac." : {
+      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive."
+    },
+    "%@ isn't in Finder" : {
+      "comment" : "Home suggestion title: showing it there failed. The text is the name of a cloud."
     },
     "%@ isn't in Finder yet" : {
       "comment" : "Home suggestion title. The text is the name of a cloud."
@@ -1618,6 +1635,9 @@
     "A disk any app can open, at %@" : {
 
     },
+    "A drive for Finder drives must be APFS, encrypted and writable." : {
+      "comment" : "Settings > Storage, after what is wrong with the chosen drive. The first drive is a disk; Finder drives are clouds shown in Finder."
+    },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
 
     },
@@ -1832,6 +1852,9 @@
     "Application key" : {
       "comment" : "Label of the rclone option `key` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the application key. It holds a secret."
     },
+    "Applies to clouds you show in Finder from now on. Clouds already in Finder stay where they are. A drive set up on this Mac stays disconnected on another Mac." : {
+
+    },
     "Applies to network drives you add later. Most people use Show in Finder instead." : {
 
     },
@@ -1989,8 +2012,14 @@
         }
       }
     },
+    "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again." : {
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. What may have been erased is the drive."
+    },
     "Can't put this cloud on %@: the drive isn't connected." : {
       "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive."
+    },
+    "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud." : {
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive."
     },
     "Can't reach this server right now" : {
       "comment" : "Status of a cloud whose server could not be reached at all (no network, wrong address). The person should check the network, not a setting."
@@ -2064,6 +2093,12 @@
     "Choose Different File…" : {
 
     },
+    "Choose Drive" : {
+      "comment" : "Button in the panel for picking the disk that new Finder drives are kept on."
+    },
+    "Choose Drive…" : {
+      "comment" : "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on."
+    },
     "Choose File…" : {
 
     },
@@ -2093,6 +2128,12 @@
     },
     "Choose from Google Drive, OneDrive, S3, Dropbox, and more." : {
 
+    },
+    "Choose the drive itself, not a folder on it." : {
+      "comment" : "Settings > Storage, after a folder was picked where a whole drive is needed."
+    },
+    "Choose the drive to keep new Finder drives on." : {
+      "comment" : "Message in the panel for picking a disk. The first drive is that disk; Finder drives are clouds shown in Finder."
     },
     "Choose the remote you want to make available from Finder." : {
 
@@ -2177,6 +2218,9 @@
     },
     "Clouds" : {
 
+    },
+    "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
+      "comment" : "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus."
     },
     "Clouds you already have keep their own setting. Change one from its page in Nimbus." : {
 
@@ -3349,6 +3393,9 @@
     "Keep for" : {
 
     },
+    "Keep new Finder drives on" : {
+      "comment" : "Label in Settings > Storage. After it comes where they are kept: This Mac, or the name of a disk. Finder drives are clouds shown in Finder."
+    },
     "Keep on this Mac" : {
 
     },
@@ -3413,6 +3460,9 @@
     },
     "Last Mounted" : {
 
+    },
+    "Later" : {
+      "comment" : "Button: do it another time."
     },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
@@ -3709,6 +3759,9 @@
     "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected." : {
 
     },
+    "Nimbus has no access to %@. Choose it again with Choose Drive…" : {
+      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive. Choose Drive… is the name of a button."
+    },
     "Nimbus is free. These two pay for it." : {
 
     },
@@ -3729,6 +3782,29 @@
     },
     "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched." : {
 
+    },
+    "Nimbus tries again when a drive is connected and every %lld minutes." : {
+      "comment" : "Home suggestion, after why a cloud couldn't be shown in Finder. The drive is an external disk. The number is how many minutes lie between two tries.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nimbus tries again when a drive is connected and every %lld minute."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nimbus tries again when a drive is connected and every %lld minutes."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`." : {
 
@@ -3868,6 +3944,15 @@
     "On" : {
 
     },
+    "On %@" : {
+      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."
+    },
+    "On %@, which isn't connected." : {
+      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."
+    },
+    "On a drive" : {
+      "comment" : "Under a cloud in Settings > Storage: its files are kept on an external drive with an unknown name."
+    },
     "On this Mac" : {
 
     },
@@ -3958,6 +4043,9 @@
     },
     "Open Nimbus →" : {
 
+    },
+    "Open System Settings" : {
+      "comment" : "Button"
     },
     "Open at Login" : {
 
@@ -4140,6 +4228,9 @@
     },
     "Read-write" : {
 
+    },
+    "Ready on %@." : {
+      "comment" : "Settings > Storage: new Finder drives can be kept on the chosen drive. The text is the name of the drive."
     },
     "Ready to connect to your clouds." : {
 
@@ -5337,6 +5428,12 @@
         }
       }
     },
+    "Turn on %@ in System Settings" : {
+      "comment" : "Alert title. The text is the name of a cloud just shown in Finder."
+    },
+    "Turned off for Finder. Turn it on in System Settings." : {
+      "comment" : "Under a cloud in Settings > Storage. What is turned off is the cloud."
+    },
     "Type" : {
 
     },
@@ -5419,6 +5516,9 @@
     },
     "Use TLS" : {
       "comment" : "Label of the rclone option `tls` on a setup or edit page."
+    },
+    "Use This Mac" : {
+      "comment" : "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive."
     },
     "Use at least %lld characters." : {
 
@@ -5562,6 +5662,9 @@
     },
     "You already have a cloud with that name." : {
       "comment" : "Problem under a Name field: one of the person's clouds already has exactly this name."
+    },
+    "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it." : {
+      "comment" : "Settings > Storage, when the chosen drive isn't encrypted. What isn't erased is the drive."
     },
     "You can change this later in the cloud's settings." : {
 

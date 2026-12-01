@@ -90,19 +90,21 @@ struct ContentView: View {
             // macOS starts a cloud on an external drive turned off (#206);
             // until the user turns it on, every request times out.
             .alert(
-                Text("Turn on \(fileProviderBridge.turnedOffNotice ?? "") in System Settings"),
+                Text("Turn on \(fileProviderBridge.turnedOffNotice ?? "") in System Settings",
+                     comment: "Alert title. The text is the name of a cloud just shown in Finder."),
                 isPresented: Binding(
                     get: { fileProviderBridge.turnedOffNotice != nil },
                     set: { if !$0 { fileProviderBridge.turnedOffNotice = nil } }
                 )
             ) {
-                Button("Open System Settings") {
+                Button(String(localized: "Open System Settings", comment: "Button")) {
                     SMAppService.openSystemSettingsLoginItems()
                     fileProviderBridge.turnedOffNotice = nil
                 }
-                Button("Later", role: .cancel) { fileProviderBridge.turnedOffNotice = nil }
+                Button(String(localized: "Later", comment: "Button: do it another time."), role: .cancel) { fileProviderBridge.turnedOffNotice = nil }
             } message: {
-                Text("Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.")
+                Text("Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.",
+                     comment: "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus.")
             }
             .sheet(item: $pendingSend) { request in
                 SendToNimbusSheet(

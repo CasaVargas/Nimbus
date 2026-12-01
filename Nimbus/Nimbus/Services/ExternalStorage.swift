@@ -83,20 +83,45 @@ enum ExternalStorage {
         let reason: String
         /// What was wrong with the drive, by type, so nothing has to read `reason`.
         var problems: [Problem] = []
-        /// The drive isn't plugged in: its own whole sentence.
-        var isNotConnected = false
+        /// A cause that has its own whole sentence, instead of a `reason`.
+        var cause: Cause?
+
+        enum Cause: Equatable {
+            /// The drive chosen for Finder drives isn't plugged in.
+            case notConnected
+            /// The drive this cloud lives on isn't plugged in (`DriveAssignments`).
+            case waitingForDrive
+            /// That drive is plugged in, but macOS doesn't list the cloud on it.
+            case notFoundOnDrive
+        }
 
         static func notConnected(volumeName: String) -> Unavailable {
-            Unavailable(volumeName: volumeName, reason: "", isNotConnected: true)
+            Unavailable(volumeName: volumeName, reason: "", cause: .notConnected)
+        }
+
+        static func waitingForDrive(volumeName: String) -> Unavailable {
+            Unavailable(volumeName: volumeName, reason: "", cause: .waitingForDrive)
+        }
+
+        static func notFoundOnDrive(volumeName: String) -> Unavailable {
+            Unavailable(volumeName: volumeName, reason: "", cause: .notFoundOnDrive)
         }
 
         var errorDescription: String? {
-            if isNotConnected {
-                return String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
-                              comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
+            switch cause {
+            case .notConnected:
+                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
+                       comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
+            case .waitingForDrive:
+                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected. Connect it to use this cloud.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive.")
+            case .notFoundOnDrive:
+                String(localized: "Can't put this cloud on \(volumeName): macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. What may have been erased is the drive.")
+            case nil:
+                String(localized: "Can't put this cloud on \(volumeName): \(reason)",
+                       comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")
             }
-            return String(localized: "Can't put this cloud on \(volumeName): \(reason)",
-                          comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")
         }
     }
 

@@ -93,25 +93,20 @@ enum DriveAssignments {
     ) -> ExternalStorage.Unavailable? {
         guard !listed, let drive = drive(for: remote, defaults: defaults) else { return nil }
         if isMounted(drive) {
-            return ExternalStorage.Unavailable(
-                volumeName: drive.name,
-                reason: String(localized: "macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.")
-            )
+            return .notFoundOnDrive(volumeName: drive.name)
         }
-        return ExternalStorage.Unavailable(
-            volumeName: drive.name,
-            reason: String(localized: "the drive isn't connected. Connect it to use this cloud.")
-        )
+        return .waitingForDrive(volumeName: drive.name)
     }
 
     /// Where a Finder drive is, for its row in Settings › Storage.
     enum Location: Equatable, Sendable {
         case thisMac
-        /// On a connected drive, turned on.
-        case onDrive(String)
+        /// On a connected drive, turned on. The name is nil when macOS
+        /// doesn't say which drive.
+        case onDrive(String?)
         /// On a connected drive, turned off in System Settings, so every
         /// request times out until the user turns it on.
-        case turnedOff(String)
+        case turnedOff(String?)
         /// Its drive isn't connected.
         case waiting(String)
     }
@@ -126,7 +121,6 @@ enum DriveAssignments {
             return isMounted(drive) ? .onDrive(drive.name) : .waiting(drive.name)
         }
         guard domain.isExternal else { return .thisMac }
-        let name = drive?.name ?? String(localized: "a drive")
-        return domain.userEnabled ? .onDrive(name) : .turnedOff(name)
+        return domain.userEnabled ? .onDrive(drive?.name) : .turnedOff(drive?.name)
     }
 }

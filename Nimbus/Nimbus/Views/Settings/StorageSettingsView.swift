@@ -125,15 +125,18 @@ private struct LocationSection: View {
             title: "Location",
             footer: "Applies to clouds you show in Finder from now on. Clouds already in Finder stay where they are. A drive set up on this Mac stays disconnected on another Mac."
         ) {
-            FormRow(label: "Keep new Finder drives on", help: nil) {
+            FormRow(labelText: String(localized: "Keep new Finder drives on",
+                                      comment: "Label in Settings > Storage. After it comes where they are kept: This Mac, or the name of a disk. Finder drives are clouds shown in Finder."),
+                    help: nil) {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     Text(verbatim: model.driveName ?? String(localized: "This Mac"))
                         .font(DesignSystem.Typography.body)
                         .foregroundStyle(.themeText(.secondary))
-                    Button("Choose Drive…", action: choose)
+                    Button(String(localized: "Choose Drive…", comment: "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on."),
+                           action: choose)
                         .controlSize(.small)
                     if model.drive != nil {
-                        Button("Use This Mac") { model.useThisMac() }
+                        Button(String(localized: "Use This Mac", comment: "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive.")) { model.useThisMac() }
                             .controlSize(.small)
                     }
                 }
@@ -161,8 +164,9 @@ private struct LocationSection: View {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = false
         panel.directoryURL = URL(fileURLWithPath: "/Volumes", isDirectory: true)
-        panel.message = String(localized: "Choose the drive to keep new Finder drives on.")
-        panel.prompt = String(localized: "Choose Drive")
+        panel.message = String(localized: "Choose the drive to keep new Finder drives on.",
+                               comment: "Message in the panel for picking a disk. The first drive is that disk; Finder drives are clouds shown in Finder.")
+        panel.prompt = String(localized: "Choose Drive", comment: "Button in the panel for picking the disk that new Finder drives are kept on.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         model.choose(url, volumeRoot: ExternalStorage.volumeRoot(of: url))
     }
@@ -186,7 +190,7 @@ private struct DriveRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if case .turnedOff = drive.location {
                         Spacer()
-                        Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
+                        Button(String(localized: "Open System Settings", comment: "Button")) { SMAppService.openSystemSettingsLoginItems() }
                             .controlSize(.small)
                     }
                 }
@@ -199,12 +203,16 @@ private struct DriveRow: View {
         switch drive.location {
         case .thisMac:
             nil
-        case .onDrive(let name):
-            (String(localized: "On \(name)"), false)
+        case .onDrive(let name?):
+            (String(localized: "On \(name)", comment: "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."), false)
+        case .onDrive(nil):
+            (String(localized: "On a drive", comment: "Under a cloud in Settings > Storage: its files are kept on an external drive with an unknown name."), false)
         case .turnedOff:
-            (String(localized: "Turned off for Finder. Turn it on in System Settings."), true)
+            (String(localized: "Turned off for Finder. Turn it on in System Settings.",
+                    comment: "Under a cloud in Settings > Storage. What is turned off is the cloud."), true)
         case .waiting(let name):
-            (String(localized: "On \(name), which isn't connected."), true)
+            (String(localized: "On \(name), which isn't connected.",
+                    comment: "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."), true)
         }
     }
 

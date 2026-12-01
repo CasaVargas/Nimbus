@@ -33,7 +33,9 @@ struct DriveAssignmentsTests {
         let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
                                                       isMounted: { _ in false })
         #expect(blocked?.volumeName == "Photos SSD")
-        #expect(blocked?.errorDescription?.contains("isn't connected") == true)
+        #expect(blocked?.cause == .waitingForDrive)
+        #expect(blocked?.errorDescription
+            == "Can't put this cloud on Photos SSD: the drive isn't connected. Connect it to use this cloud.")
     }
 
     @Test func aCloudWhoseDriveIsBackButNotYetListedStillWaits() {
@@ -41,7 +43,9 @@ struct DriveAssignmentsTests {
         DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
         let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
                                                       isMounted: { _ in true })
-        #expect(blocked?.errorDescription?.contains("hasn't found this cloud") == true)
+        #expect(blocked?.cause == .notFoundOnDrive)
+        #expect(blocked?.errorDescription
+            == "Can't put this cloud on Photos SSD: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.")
     }
 
     @Test func listedOrUnassignedCloudsAreNotBlocked() {
@@ -68,6 +72,7 @@ struct DriveAssignmentsTests {
         #expect(DriveAssignments.location(domain: (false, true), drive: nil, isMounted: mounted) == .thisMac)
         #expect(DriveAssignments.location(domain: (true, true), drive: drive, isMounted: mounted) == .onDrive("Photos SSD"))
         #expect(DriveAssignments.location(domain: (true, false), drive: drive, isMounted: mounted) == .turnedOff("Photos SSD"))
+        #expect(DriveAssignments.location(domain: (true, true), drive: nil, isMounted: mounted) == .onDrive(nil))
         // macOS doesn't list a domain whose drive is away.
         #expect(DriveAssignments.location(domain: nil, drive: drive, isMounted: away) == .waiting("Photos SSD"))
         #expect(DriveAssignments.location(domain: nil, drive: nil, isMounted: away) == .thisMac)
@@ -171,6 +176,10 @@ struct FinderAddFailureSummaryTests {
 
     @Test func retryIntervalFollowsTheMonitor() {
         #expect(SuggestionView.retryMinutes == 10)
+        #expect(SuggestionView.retryText(minutes: 10)
+            == "Nimbus tries again when a drive is connected and every 10 minutes.")
+        #expect(SuggestionView.retryText(minutes: 1)
+            == "Nimbus tries again when a drive is connected and every 1 minute.")
     }
 }
 

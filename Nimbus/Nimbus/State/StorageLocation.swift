@@ -19,22 +19,32 @@ enum StorageLocation {
             return nil
         case .eligible:
             if noAccess {
-                return Status(text: String(localized: "Nimbus has no access to \(driveName). Choose it again with Choose Drive…"),
+                return Status(text: String(localized: "Nimbus has no access to \(driveName). Choose it again with Choose Drive…",
+                                           comment: "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive. Choose Drive… is the name of a button."),
                               isProblem: true)
             }
-            guard let freeBytes else { return Status(text: String(localized: "Ready on \(driveName)."), isProblem: false) }
+            guard let freeBytes else {
+                return Status(text: String(localized: "Ready on \(driveName).",
+                                           comment: "Settings > Storage: new Finder drives can be kept on the chosen drive. The text is the name of the drive."),
+                              isProblem: false)
+            }
             let free = ByteCountFormatter.string(fromByteCount: freeBytes, countStyle: .file)
-            return Status(text: String(localized: "\(free) free on \(driveName)."), isProblem: false)
+            return Status(text: String(localized: "\(free) free on \(driveName).",
+                                       comment: "Settings > Storage, about the drive chosen for new Finder drives. First: free space, such as 412 GB. Second: the name of the drive."),
+                          isProblem: false)
         case .notConnected:
             return Status(
-                text: String(localized: "\(driveName) isn't connected. Clouds you show in Finder now are added when you connect it, or when you choose This Mac."),
+                text: String(localized: "\(driveName) isn't connected. Clouds you show in Finder now are added when you connect it, or when you choose This Mac.",
+                             comment: "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive."),
                 isProblem: true
             )
         case .unsupported(let problems):
             var parts = problems.map(\.explanation)
-            parts.append(String(localized: "A drive for Finder drives must be APFS, encrypted and writable."))
+            parts.append(String(localized: "A drive for Finder drives must be APFS, encrypted and writable.",
+                                comment: "Settings > Storage, after what is wrong with the chosen drive. The first drive is a disk; Finder drives are clouds shown in Finder."))
             if problems.contains(.notEncrypted) {
-                parts.append(String(localized: "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it."))
+                parts.append(String(localized: "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it.",
+                                    comment: "Settings > Storage, when the chosen drive isn't encrypted. What isn't erased is the drive."))
             }
             return Status(text: parts.joined(separator: " "), isProblem: true)
         case .checkFailed(let message):
@@ -103,7 +113,8 @@ final class StorageLocationModel {
             choiceProblem = nil
             source.set(root)
         case .notDriveRoot:
-            choiceProblem = String(localized: "Choose the drive itself, not a folder on it.")
+            choiceProblem = String(localized: "Choose the drive itself, not a folder on it.",
+                                   comment: "Settings > Storage, after a folder was picked where a whole drive is needed.")
         }
         refresh()
     }
