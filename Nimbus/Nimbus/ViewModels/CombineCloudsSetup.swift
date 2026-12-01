@@ -750,13 +750,8 @@ final class CombineCloudsSetup {
             _ = try await client.listFiles(fs: target, remote: "")
             return .exists
         } catch {
-            let text = error.localizedDescription.lowercased()
-            if text.contains("directory not found") {
-                return .missing
-            }
-            if text.contains("is a file") {
-                return .isFile
-            }
+            if ErrorSignals.isDirectoryNotFound(error) { return .missing }
+            if ErrorSignals.isFile(error) { return .isFile }
             throw error
         }
     }
