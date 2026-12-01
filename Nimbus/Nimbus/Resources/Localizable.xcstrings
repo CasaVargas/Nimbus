@@ -271,6 +271,12 @@
             "state" : "new",
             "value" : "%1$@ free on %2$@."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ libres en %2$@."
+          }
         }
       }
     },
@@ -426,6 +432,12 @@
             "state" : "new",
             "value" : "%1$@ is kept on %2$@ and waits for it. Nimbus stops waiting for the drive, and changes on it that weren't uploaded may never be uploaded. If you show %3$@ again, it's added where new Finder drives go."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ se guarda en %2$@ y está esperando a esa unidad. Nimbus dejará de esperarla, y es posible que los cambios de la unidad que no se hayan cargado no se carguen nunca. Si vuelves a mostrar %3$@, se añadirá en el lugar donde se guardan las nuevas unidades del Finder."
+          }
         }
       }
     },
@@ -452,10 +464,26 @@
       }
     },
     "%@ isn't connected. Clouds you show in Finder now are added when you connect it, or when you choose This Mac." : {
-      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive."
+      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La unidad %@ no está conectada. Las nubes que muestres ahora en el Finder se añadirán cuando la conectes o cuando elijas Este Mac."
+          }
+        }
+      }
     },
     "%@ isn't in Finder" : {
-      "comment" : "Home suggestion title: showing it there failed. The text is the name of a cloud."
+      "comment" : "Home suggestion title: showing it there failed. The text is the name of a cloud.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ no está en el Finder"
+          }
+        }
+      }
     },
     "%@ isn't in Finder yet" : {
       "comment" : "Home suggestion title. The text is the name of a cloud.",
@@ -1003,6 +1031,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ waits for %2$@. Changes on the drive that weren't uploaded may never be uploaded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ está esperando a %2$@. Es posible que los cambios de la unidad que no se hayan cargado no se carguen nunca."
           }
         }
       }
@@ -3537,7 +3571,15 @@
       }
     },
     "A drive for Finder drives must be APFS, encrypted and writable." : {
-      "comment" : "Settings > Storage, after what is wrong with the chosen drive. The first drive is a disk; Finder drives are clouds shown in Finder."
+      "comment" : "Settings > Storage, after what is wrong with the chosen drive. The first drive is a disk; Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una unidad para guardar unidades del Finder debe ser APFS, estar encriptada y permitir la escritura."
+          }
+        }
+      }
     },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
       "localizations" : {
@@ -4193,7 +4235,14 @@
       }
     },
     "Applies to clouds you show in Finder from now on. Clouds already in Finder stay where they are. A drive set up on this Mac stays disconnected on another Mac." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se aplica a las nubes que muestres en el Finder a partir de ahora. Las nubes que ya están en el Finder se quedan donde están. Una unidad configurada en este Mac permanece desconectada en otro Mac."
+          }
+        }
+      }
     },
     "Applies to network drives you add later. Most people use Show in Finder instead." : {
       "localizations" : {
@@ -4694,7 +4743,15 @@
       }
     },
     "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again." : {
-      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive, which is connected."
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive, which is connected.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se puede poner esta nube en %@: macOS aún no ha encontrado esta nube en la unidad. Espera un momento, o desconecta la unidad y vuelve a conectarla."
+          }
+        }
+      }
     },
     "Can't put this cloud on %@: the drive isn't connected." : {
       "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive.",
@@ -4708,7 +4765,15 @@
       }
     },
     "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then." : {
-      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. Erased, or no longer had, is the drive. Changes are edits to files on the drive, lost by turning the cloud off and on."
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. Erased, or no longer had, is the drive. Changes are edits to files on the drive, lost by turning the cloud off and on.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se puede poner esta nube en %@: la unidad no está conectada. Conecta la unidad para usar esta nube. Si borraste la unidad o ya no la tienes, desactiva la nube en el Finder y vuelve a activarla. En ese caso, se perderán los cambios de la unidad que no se hayan cargado."
+          }
+        }
+      }
     },
     "Can't reach this server right now" : {
       "comment" : "Status of a cloud whose server could not be reached at all (no network, wrong address). The person should check the network, not a setting.",
@@ -4963,10 +5028,26 @@
       }
     },
     "Choose Drive" : {
-      "comment" : "Button in the panel for picking the disk that new Finder drives are kept on."
+      "comment" : "Button in the panel for picking the disk that new Finder drives are kept on.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elegir unidad"
+          }
+        }
+      }
     },
     "Choose Drive…" : {
-      "comment" : "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on."
+      "comment" : "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elegir unidad…"
+          }
+        }
+      }
     },
     "Choose File…" : {
       "localizations" : {
@@ -5072,10 +5153,26 @@
       }
     },
     "Choose the drive itself, not a folder on it." : {
-      "comment" : "Settings > Storage, after a folder was picked where a whole drive is needed."
+      "comment" : "Settings > Storage, after a folder was picked where a whole drive is needed.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige la unidad en sí, no una carpeta que contenga."
+          }
+        }
+      }
     },
     "Choose the drive to keep new Finder drives on." : {
-      "comment" : "Message in the panel for picking a disk. The first drive is that disk; Finder drives are clouds shown in Finder."
+      "comment" : "Message in the panel for picking a disk. The first drive is that disk; Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige la unidad en la que guardar las nuevas unidades del Finder."
+          }
+        }
+      }
     },
     "Choose the remote you want to make available from Finder." : {
       "localizations" : {
@@ -5300,10 +5397,26 @@
       }
     },
     "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
-      "comment" : "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus."
+      "comment" : "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las nubes guardadas en una unidad empiezan desactivadas. Actívala en General, Ítems de inicio y extensiones, Proveedores de archivos. Ajustes › Almacenamiento muestra qué nubes siguen desactivadas."
+          }
+        }
+      }
     },
     "Clouds on a drive start turned off. Turn them on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
-      "comment" : "Alert text about several clouds. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus."
+      "comment" : "Alert text about several clouds. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las nubes guardadas en una unidad empiezan desactivadas. Actívalas en General, Ítems de inicio y extensiones, Proveedores de archivos. Ajustes › Almacenamiento muestra qué nubes siguen desactivadas."
+          }
+        }
+      }
     },
     "Clouds you already have keep their own setting. Change one from its page in Nimbus." : {
       "localizations" : {
@@ -8292,7 +8405,15 @@
       }
     },
     "If %@ is kept on a drive, changes on the drive that weren't uploaded may never be uploaded." : {
-      "comment" : "Alert text when removing a cloud from Nimbus, after another sentence. The text is the name of the cloud. The drive is an external disk."
+      "comment" : "Alert text when removing a cloud from Nimbus, after another sentence. The text is the name of the cloud. The drive is an external disk.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si %@ se guarda en una unidad, es posible que los cambios de la unidad que no se hayan cargado no se carguen nunca."
+          }
+        }
+      }
     },
     "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users." : {
       "comment" : "A hint under the setup steps. Access blocked, Testing and Test users are Google's words.",
@@ -8765,7 +8886,15 @@
       }
     },
     "Keep new Finder drives on" : {
-      "comment" : "Label in Settings > Storage. After it comes where they are kept: This Mac, or the name of a disk. Finder drives are clouds shown in Finder."
+      "comment" : "Label in Settings > Storage. After it comes where they are kept: This Mac, or the name of a disk. Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guardar las nuevas unidades del Finder en"
+          }
+        }
+      }
     },
     "Keep on this Mac" : {
       "comment" : "Switch on a file or folder of a cloud: it stays downloaded to this Mac.",
@@ -8966,7 +9095,15 @@
       }
     },
     "Later" : {
-      "comment" : "Button: do it another time."
+      "comment" : "Button: do it another time.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más tarde"
+          }
+        }
+      }
     },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
       "localizations" : {
@@ -9784,11 +9921,25 @@
             "state" : "new",
             "value" : "Nimbus can't read whether %1$@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %2$@ again, it's added where new Finder drives go."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no puede leer si %1$@ se guarda en una unidad. Si es así, Nimbus dejará de esperar a esa unidad, y es posible que los cambios de la unidad que no se hayan cargado no se carguen nunca. Si vuelves a mostrar %2$@, se añadirá en el lugar donde se guardan las nuevas unidades del Finder."
+          }
         }
       }
     },
     "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost." : {
-      "comment" : "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all."
+      "comment" : "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no puede leer qué nubes se guardan en una unidad, así que no añade esta. Si no se guarda en ninguna, desactiva la nube en el Finder y vuelve a activarla. Es posible que se pierdan los cambios en una unidad que no se hayan cargado."
+          }
+        }
+      }
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
       "localizations" : {
@@ -9882,7 +10033,15 @@
       }
     },
     "Nimbus has no access to %@. Choose it again with Choose Drive…" : {
-      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive. Choose Drive… is the name of a button."
+      "comment" : "Settings > Storage, about the drive chosen for new Finder drives. The text is the name of the drive. Choose Drive… is the name of a button.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no tiene acceso a %@. Vuelve a elegir la unidad con Elegir unidad…"
+          }
+        }
+      }
     },
     "Nimbus is free. These two pay for it." : {
       "comment" : "Heading in About. These two are apps by the same studio, listed below it.",
@@ -9961,6 +10120,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Nimbus tries again when a drive is connected and every %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Nimbus vuelve a intentarlo cuando se conecta una unidad y cada %lld minutos."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Nimbus vuelve a intentarlo cuando se conecta una unidad y cada %lld minuto."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Nimbus vuelve a intentarlo cuando se conecta una unidad y cada %lld minutos."
                 }
               }
             }
@@ -10378,13 +10561,37 @@
       }
     },
     "On %@" : {
-      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."
+      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En %@"
+          }
+        }
+      }
     },
     "On %@, which isn't connected." : {
-      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on."
+      "comment" : "Under a cloud in Settings > Storage. The text is the name of the drive its files are kept on.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En la unidad %@, que no está conectada."
+          }
+        }
+      }
     },
     "On a drive" : {
-      "comment" : "Under a cloud in Settings > Storage: its files are kept on an external drive with an unknown name."
+      "comment" : "Under a cloud in Settings > Storage: its files are kept on an external drive with an unknown name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En una unidad"
+          }
+        }
+      }
     },
     "On this Mac" : {
       "comment" : "Column heading: whether each file is downloaded to this Mac.",
@@ -10629,7 +10836,15 @@
       }
     },
     "Open System Settings" : {
-      "comment" : "Button"
+      "comment" : "Button",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir Ajustes del Sistema"
+          }
+        }
+      }
     },
     "Open at Login" : {
       "comment" : "Setting: Nimbus opens when the person logs in to the Mac.",
@@ -11165,7 +11380,15 @@
       }
     },
     "Ready on %@." : {
-      "comment" : "Settings > Storage: new Finder drives can be kept on the chosen drive. The text is the name of the drive."
+      "comment" : "Settings > Storage: new Finder drives can be kept on the chosen drive. The text is the name of the drive.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todo listo en %@."
+          }
+        }
+      }
     },
     "Ready to connect to your clouds." : {
       "localizations" : {
@@ -13427,7 +13650,15 @@
       }
     },
     "Stop Waiting" : {
-      "comment" : "Button in an alert: Nimbus stops waiting for an external drive and lets go of the cloud kept on it."
+      "comment" : "Button in an alert: Nimbus stops waiting for an external drive and lets go of the cloud kept on it.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dejar de esperar"
+          }
+        }
+      }
     },
     "Stop a run that would remove more than" : {
       "comment" : "Switch in the backup editor, followed by a number field and the word files. A run is one time the backup runs.",
@@ -13441,7 +13672,15 @@
       }
     },
     "Stop waiting for %@?" : {
-      "comment" : "Alert title when turning off a cloud in Finder. The text is the name of the external drive it is kept on, which isn't available."
+      "comment" : "Alert title when turning off a cloud in Finder. The text is the name of the external drive it is kept on, which isn't available.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Dejar de esperar a %@?"
+          }
+        }
+      }
     },
     "Stop waiting for the drives of %lld clouds?" : {
       "comment" : "Alert title when turning off clouds in Finder that are kept on external drives. The number is how many clouds.",
@@ -13459,6 +13698,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Stop waiting for the drives of %lld clouds?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Dejar de esperar a las unidades de %lld nubes?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Dejar de esperar a las unidades de %lld nube?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Dejar de esperar a las unidades de %lld nubes?"
                 }
               }
             }
@@ -14103,10 +14366,26 @@
       }
     },
     "These clouds are kept on a drive and wait for it:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go." : {
-      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive. The drives are external disks; Finder drives are clouds shown in Finder."
+      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive. The drives are external disks; Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estas nubes se guardan en una unidad y la están esperando:\n\n%@\n\nNimbus dejará de esperar a las unidades, y es posible que los cambios de las unidades que no se hayan cargado no se carguen nunca. Si vuelves a mostrar estas nubes, se añadirán en el lugar donde se guardan las nuevas unidades del Finder."
+          }
+        }
+      }
     },
     "These clouds are kept on a drive, or may be:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go." : {
-      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive if Nimbus knows it. The drives are external disks; Finder drives are clouds shown in Finder."
+      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive if Nimbus knows it. The drives are external disks; Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estas nubes se guardan en una unidad, o puede que se guarden en una:\n\n%@\n\nNimbus dejará de esperar a las unidades, y es posible que los cambios de las unidades que no se hayan cargado no se carguen nunca. Si vuelves a mostrar estas nubes, se añadirán en el lugar donde se guardan las nuevas unidades del Finder."
+          }
+        }
+      }
     },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
       "comment" : "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away.",
@@ -14305,7 +14584,15 @@
       }
     },
     "This cloud is hidden from Finder. Show it again in Nimbus." : {
-      "comment" : "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive."
+      "comment" : "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta nube está oculta en el Finder. Vuelve a mostrarla en Nimbus."
+          }
+        }
+      }
     },
     "This combine" : {
       "comment" : "Under the combine's own name, beside the switch that shows it in Finder. A combine is several clouds shown as folders of one place; a noun.",
@@ -14704,7 +14991,15 @@
       }
     },
     "Turn off %@ in Finder?" : {
-      "comment" : "Alert title. The text is the name of a cloud."
+      "comment" : "Alert title. The text is the name of a cloud.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Desactivar %@ en el Finder?"
+          }
+        }
+      }
     },
     "Turn off this item's share link" : {
       "localizations" : {
@@ -14734,7 +15029,15 @@
       }
     },
     "Turn on %@ in System Settings" : {
-      "comment" : "Alert title. The text is the name of a cloud just shown in Finder."
+      "comment" : "Alert title. The text is the name of a cloud just shown in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activa %@ en Ajustes del Sistema"
+          }
+        }
+      }
     },
     "Turn on %lld clouds in System Settings" : {
       "comment" : "Alert title. The number is how many clouds were just shown in Finder; Settings shows which.",
@@ -14756,6 +15059,30 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Activa %lld nubes en Ajustes del Sistema"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Activa %lld nube en Ajustes del Sistema"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Activa %lld nubes en Ajustes del Sistema"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -14768,11 +15095,25 @@
             "state" : "new",
             "value" : "Turn on %@ in System Settings"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activa %@ en Ajustes del Sistema"
+          }
         }
       }
     },
     "Turned off for Finder. Turn it on in System Settings." : {
-      "comment" : "Under a cloud in Settings > Storage. What is turned off is the cloud."
+      "comment" : "Under a cloud in Settings > Storage. What is turned off is the cloud.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactivada para el Finder. Actívala en Ajustes del Sistema."
+          }
+        }
+      }
     },
     "Type" : {
       "comment" : "Label in a cloud's settings: what kind of service it is. A noun.",
@@ -14987,7 +15328,15 @@
       }
     },
     "Use This Mac" : {
-      "comment" : "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive."
+      "comment" : "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usar este Mac"
+          }
+        }
+      }
     },
     "Use at least %lld characters." : {
       "localizations" : {
@@ -15271,6 +15620,12 @@
             "state" : "new",
             "value" : "%1$@: %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@: %2$@"
+          }
         }
       }
     },
@@ -15453,7 +15808,15 @@
       }
     },
     "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it." : {
-      "comment" : "Settings > Storage, when the chosen drive isn't encrypted. What isn't erased is the drive."
+      "comment" : "Settings > Storage, when the chosen drive isn't encrypted. What isn't erased is the drive.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puedes añadir un volumen APFS encriptado a la unidad en Utilidad de Discos sin borrarla."
+          }
+        }
+      }
     },
     "You can change this later in the cloud's settings." : {
       "localizations" : {
