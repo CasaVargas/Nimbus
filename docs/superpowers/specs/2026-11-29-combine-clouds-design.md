@@ -22,7 +22,8 @@ Want: pick the clouds, name the folders, done, like New Encrypted Folder.
    `CombineUpstreams.parse` enforces). The combine's own name follows `isValidRemoteName`.
 4. **Editing:** an existing combine reopens the sheet when every upstream is a plain `cloud:` or
    `cloud:subfolder`; anything else (inline options, a local path) uses the raw config form.
-5. **Hiding the member clouds' own Finder locations:** a checkbox, off by default.
+5. **Hiding the member clouds' own Finder locations:** a checkbox, off by default (now a switch per
+   cloud, below).
 6. **Entry points:** as for New Encrypted Folder: the context menu of the sidebar's Add Cloud row and
    a chip in the provider picker.
 
@@ -56,13 +57,16 @@ Checked against rclone 1.76 (source, and a scratch config reloaded from disk) an
   create + delete would make a new Finder location and lose its downloads and pins.
 - **At least one member.** rclone accepts an empty `upstreams`, but the combine then fails on every
   call ("combine can't point to an empty upstream"). To get rid of a combine, remove it like any cloud.
-- **Hiding a member's Finder location removes everything of it on this Mac**, downloaded copies and
-  edits not yet uploaded alike (it unregisters the domain, as the Show in Finder switch does), and it
-  hides the whole cloud, not just the folder in the combine. So the checkbox applies only to clouds
-  that are members at their root, skips any with failed uploads (`UploadFailureStore`), names the
-  ones it skips, and is offered only when the combine itself will be in Finder. A cloud hidden this
-  way stays hidden if it's later taken out of the combine; its own Show in Finder switch brings it
-  back. Its Keep Downloaded settings don't carry over into the combine.
+- **A switch per cloud instead of a checkbox.** A cloud's own Finder location is one setting, shared
+  by every combine it's in and by its Show in Finder switch elsewhere, so a "hide" checkbox in one
+  combine's sheet would read as unticked in another's. The sheet shows each picked cloud's own
+  location as a switch with its current state instead. Turning one off removes everything of that
+  cloud on this Mac, downloaded copies and edits not yet uploaded alike (it unregisters the domain,
+  as the Show in Finder switch does), and it's the whole cloud, not just the folder in the combine.
+  So turning off is refused while the cloud has failed uploads (`UploadFailureStore`) or while the
+  combine itself won't be in Finder, and the warning names what leaves Finder. Keep Downloaded
+  settings don't carry over into the combine. The combine gets a switch in the same section, so
+  whether it's in Finder is decided right there, not only by "Show new clouds in Finder".
 - **Editing member folders in Finder's eyes.** Finder knows items by `<combine>:<folder>/…`, so:
   - renaming or removing a member folder removes its downloaded copies and changes not yet
     uploaded from this Mac (like hiding). When the folder has failed uploads, Save first asks to
@@ -84,24 +88,34 @@ Checked against rclone 1.76 (source, and a scratch config reloaded from disk) an
 - Lead line: "Shows several clouds as folders of one place, in Nimbus and in Finder."
 - **Clouds:** member rows, each with a `LocationPicker` (`.stacked`) for cloud + optional subfolder,
   given only the allowed clouds and a new `allowsThisMac: Bool = true` parameter set to false; a
-  **Folder name** field with its problem footer; and a remove button. On a new row, the name follows
-  the pick until edited. On a saved row, changing the pick is the re-point above: the footer says
-  "*Work* showed gdrive:Work until now. Remove it and save first, or give this a new name." "Add
-  Cloud" appends a row.
+  **Folder name** field with its problem footer; and a remove button. The name follows the pick until
+  edited. Picking a different cloud or subfolder on a saved row replaces that member: the row becomes
+  a new member (its name follows the new pick) and the old one is removed, so the one-save rule only
+  applies if the old name is typed back in. Then the footer says: "The folder "*Work*" was used for
+  *gdrive* until now. Use a different name, or remove it and save first." "Add Cloud" appends a
+  row.
 - In edit mode, a member whose cloud no longer exists (e.g. deleted in Terminal) shows as "Missing
   cloud: *name*", "Remove this cloud before saving"; it blocks Save, so the sheet never writes a
   combine rclone can't open and never drops a member unseen. A note under the list: "Renaming or
   removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac."
 - **Name** (create only; read-only in edit): default "Clouds", then "Clouds 2"…; collision and
-  `isValidRemoteName` footer as in the encrypted-folder sheet.
-- **Checkbox** "Hide these clouds' own Finder locations", off. Caption: "Each cloud then appears only
-  inside this one. Its downloaded files, and changes not yet uploaded, are removed from this Mac;
-  set Keep Downloaded again in the combine. Nothing changes in the clouds." It lists the clouds
-  it will skip: picked at a subfolder (the rest of the cloud would leave Finder), or with failed
-  uploads. Shown when at least one cloud picked at its root is in Finder and the combine will be too
-  (create: "Add new clouds to Finder" is on; edit: the combine is shown in Finder).
+  `isValidRemoteName` footer as in the encrypted-folder sheet. A name that differs from an existing
+  cloud's only in capitals is refused too (both would be Finder locations on a case-insensitive disk),
+  here and in New Encrypted Folder, and the name is checked against rclone again just before Create.
+- **Show in Finder:** a section of switches, each labelled with a name and showing whether it has a
+  Finder location now (`FinderIntegration.isShown`): first the combine itself (highlighted with its
+  icon and "This combine"; create: starts as "Show new clouds in Finder"; edit: its current state),
+  then under an "Also shown separately" subheading each picked cloud, with its logo. Changes apply on
+  Create/Save. Turning a cloud off shows: "*gdrive* then appears only inside *Clouds*. Its downloaded
+  files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the
+  combine. Nothing changes in the cloud." and, for a cloud picked only at a subfolder, "The rest of
+  *gdrive* leaves Finder too." A cloud's switch can't be turned off while it has failed uploads, or
+  while the combine's switch is off (it would leave Finder entirely), with a note saying why; turning
+  the combine's switch off turns back on any cloud switched off in this sheet. Turning the combine's
+  switch off in edit mode warns that its downloaded files and changes not yet uploaded are removed
+  from this Mac. Turning a switch on shows that location again.
 - **Create** / **Save**, enabled when there's at least one member, every row is valid and (create) the
-  name is valid; in edit mode when the members differ from the saved ones or the checkbox is ticked.
+  name is valid; in edit mode when the members or a Finder switch differ from the saved state.
   Targets are compared without a trailing `/`. Failures as in the encrypted-folder sheet, keeping
   what was typed.
 - **Before writing**, the setup re-reads the cloud list and refuses if a picked cloud has gone (rclone
@@ -116,14 +130,17 @@ Checked against rclone 1.76 (source, and a scratch config reloaded from disk) an
   combine's fixed top level before Finder sees it, #189); probing every cloud's status carries on in
   the background, so one slow cloud doesn't hold the sheet. On save this also makes the combine's
   Finder location re-list, so member folders and pins show at once.
-- **On create:** write, reload, the Finder step of Add Cloud for the combine (`NewRemoteIntegration`),
-  then, only if the combine's location was added, hide the ticked members. **On save:** write; update
-  pins and drop discarded upload-failure markers (below; after the write, so a failed write leaves
-  them as they were); reload; hide ticked members. When only the checkbox changed, nothing is
-  written and only the hide step runs.
-- **Finder failures:** adds and hides are tracked separately and shown with `FinderIntegrationWarning`.
-  Its Retry adds the combine's location first if that failed, then hides; the combine is already saved
-  and in the sidebar either way.
+- **On create:** write, reload, the Finder step of Add Cloud for the combine (`NewRemoteIntegration`,
+  following the combine's switch),
+  then apply the Finder switches: clouds turned on are shown; clouds turned off are hidden, but only
+  if the combine's location was added. **On save:** write; update pins and drop discarded
+  upload-failure markers (below; after the write, so a failed write leaves them as they were);
+  reload; apply the Finder switches. When only a switch changed, nothing is written and only that
+  step runs. The sheet stays busy ("Updating Finder…", Cancel disabled) until these steps finish.
+- **Finder failures:** adding or showing the combine, showing clouds and hiding clouds are tracked
+  separately and shown with `FinderIntegrationWarning`. Its Retry first brings the combine's location
+  back if that failed, then shows, then hides (hides wait until the combine is in Finder); the combine
+  is already saved and in the sidebar either way.
 - **"Edit Raw Settings…"** in edit mode closes this sheet and opens `EditRemoteSheet` through a
   callback to the presenter, not a sheet on top of it.
 - **No eligible clouds:** the entry points are hidden (chip) or disabled (menu item), e.g. during
@@ -247,12 +264,13 @@ confirmation text in `RemotesSidebarSection` and `VolumeSettingsTab`, which swit
   folder names; the one-save rule (re-point in place, swap, chain, and a case-variant name with a
   new target refused; rename to a new name, a case-only rename and remove allowed).
 - `CombineCloudsSetup` with a fake client: create writes the formatted `upstreams`; save sends only
-  `upstreams`, writes unchanged members back as read, and is enabled by changed members or the
-  checkbox; at least one member; a missing-cloud row blocks Save; a cloud gone, a name taken, or a
-  subfolder that's a file is refused before writing, and a missing one is created; renaming or
-  removing a folder with failed uploads asks to discard them first; hides only root members, and
-  skips hides when the combine's Finder add failed and for clouds with failed uploads; errors keep
-  the form.
+  `upstreams`, writes unchanged members back as read, and is enabled by changed members or a
+  changed Finder switch; a re-picked saved row becomes a new member; at least one member; a
+  missing-cloud row blocks Save; a cloud gone, a name taken, or a subfolder that's a file is refused
+  before writing, and a missing one is created; renaming or removing a folder with failed uploads
+  asks to discard them first; Finder switches can't turn off a cloud with failed uploads or when the
+  combine won't be in Finder, and hides are skipped when the combine's Finder add failed (tested in a
+  type outside the view); errors keep the form.
 - Pins for renamed and removed member folders.
 - Opt-in live test (real rclone, like `EncryptedFolderLiveTests`): create a combine over scratch local
   folders, including names with spaces and a backtick, reload the config, list it.

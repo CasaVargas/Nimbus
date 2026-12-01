@@ -83,6 +83,8 @@ struct EncryptedFolderSetupTests {
             for: .cloud(remote: "b2", path: "Vault"),
             taken: ["Vault Encrypted", "Vault Encrypted 2"]) == "Vault Encrypted 3")
         #expect(EncryptedFolderSetup.defaultName(for: .local(path: "/x/(())"), taken: []) == "Encrypted")
+        #expect(EncryptedFolderSetup.defaultName(
+            for: .cloud(remote: "b2", path: "Vault"), taken: ["vault encrypted"]) == "Vault Encrypted 2")
     }
 
     @Test(arguments: [
@@ -97,6 +99,9 @@ struct EncryptedFolderSetupTests {
         let setup = filled(FakeEncryptedFolderClient(), existing: ["gdrive", "Taken"])
         #expect(setup.nameProblem == nil)
         setup.name = "Taken"
+        #expect(setup.nameProblem != nil)
+        #expect(!setup.canCreate)
+        setup.name = "TAKEN"
         #expect(setup.nameProblem != nil)
         #expect(!setup.canCreate)
         setup.name = "Bad (name)"
