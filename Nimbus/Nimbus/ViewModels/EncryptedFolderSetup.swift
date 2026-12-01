@@ -64,26 +64,13 @@ final class EncryptedFolderSetup {
     var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
     var nameProblem: String? {
-        let trimmed = trimmedName
-        if trimmed.isEmpty { return folder == nil ? nil : String(localized: "Enter a name.") }
-        if existingNames.contains(trimmed) { return String(localized: "You already have a cloud with that name.") }
-        if !Self.isValidRemoteName(trimmed) {
-            return String(localized: "Use letters, numbers, spaces and _ . + @ - only.")
-        }
-        return nil
+        RemoteNameRules.problem(for: trimmedName, existingNames: existingNames, allowEmpty: folder == nil)
     }
 
     /// rclone's remote-name rule (fspath): letters, digits, `_ . + @ -` and
     /// spaces; no leading `-` or space, no trailing space.
     static func isValidRemoteName(_ name: String) -> Bool {
-        guard let first = name.unicodeScalars.first, let last = name.unicodeScalars.last,
-              first != "-", first != " ", last != " " else { return false }
-        return name.unicodeScalars.allSatisfy(isAllowed)
-    }
-
-    private static func isAllowed(_ scalar: Unicode.Scalar) -> Bool {
-        CharacterSet.letters.contains(scalar) || CharacterSet.decimalDigits.contains(scalar)
-            || "_.+@- ".unicodeScalars.contains(scalar)
+        RemoteNameRules.isValidRemoteName(name)
     }
 
     /// `"<folder> Encrypted"`, cleaned up to rclone's rules and numbered
@@ -91,15 +78,12 @@ final class EncryptedFolderSetup {
     static func defaultName(for folder: TransferEndpoint?, taken: Set<String>) -> String {
         guard let folder else { return "" }
         let cleaned = String(String.UnicodeScalarView(
-            folder.displayName.unicodeScalars.map { isAllowed($0) ? $0 : " " }
+            folder.displayName.unicodeScalars.map { RemoteNameRules.isAllowed($0) ? $0 : " " }
         ))
         let words = cleaned.split(separator: " ").joined(separator: " ")
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
         let base = words.isEmpty ? "Encrypted" : "\(words) Encrypted"
-        guard taken.contains(base) else { return base }
-        var number = 2
-        while taken.contains("\(base) \(number)") { number += 1 }
-        return "\(base) \(number)"
+        return RemoteNameRules.uniqueName(base: base, taken: taken)
     }
 
     // MARK: - Password
