@@ -250,7 +250,7 @@ struct CombineCloudsSheet: View {
                 .buttonStyle(.link)
             }
         }
-        .disabled(model.isBusy)
+        .disabled(model.isBusy || isSubmitting)
     }
 
     @ViewBuilder
