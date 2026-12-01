@@ -83,8 +83,20 @@ enum ExternalStorage {
         let reason: String
         /// What was wrong with the drive, by type, so nothing has to read `reason`.
         var problems: [Problem] = []
+        /// The drive isn't plugged in: its own whole sentence.
+        var isNotConnected = false
+
+        static func notConnected(volumeName: String) -> Unavailable {
+            Unavailable(volumeName: volumeName, reason: "", isNotConnected: true)
+        }
+
         var errorDescription: String? {
-            String(localized: "Can't put this cloud on \(volumeName): \(reason)")
+            if isNotConnected {
+                return String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
+                              comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
+            }
+            return String(localized: "Can't put this cloud on \(volumeName): \(reason)",
+                          comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")
         }
     }
 
@@ -118,7 +130,7 @@ enum ExternalStorage {
                 volumeURL: volume
             )
         case .notConnected:
-            throw Unavailable(volumeName: name, reason: String(localized: "the drive isn't connected."))
+            throw Unavailable.notConnected(volumeName: name)
         case .unsupported(let problems):
             throw Unavailable(volumeName: name, reason: problems.map(\.explanation).joined(separator: " "), problems: problems)
         case .checkFailed(let message):

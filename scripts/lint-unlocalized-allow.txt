@@ -24,6 +24,7 @@ Nimbus/Nimbus/Services/DiagnosticsService.swift:Not running  # support report an
 Nimbus/Nimbus/Services/DiagnosticsService.swift:macOS Version: \(info.macOSVersion)  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion))  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:subsystem == \"app.casavargas.nimbus\"  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)  # developer-facing log text, kept in English
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone v  # version-line prefix parsed from rclone output
 Nimbus/Nimbus/Services/RemoteStatusService.swift:connection refused  # matched against rclone/network error text, never shown
 Nimbus/Nimbus/Services/RemoteStatusService.swift:connection timed out  # matched against rclone/network error text, never shown
@@ -64,5 +65,6 @@ Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Budget 2026.xlsx  # preview sample
 Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Home NAS  # preview sample data inside #if DEBUG
 Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Photo Archive  # preview sample data inside #if DEBUG
 Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Yosemite 2026.heic  # preview sample data inside #if DEBUG
+Nimbus/Shared/ShareInbox.swift:Shared Item  # becomes a file name in the share inbox on disk, kept in English
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp) \(number))  # name written to storage, must not vary by language
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp))  # name written to storage, must not vary by language

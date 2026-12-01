@@ -318,7 +318,7 @@ struct HomeCloudCard: View {
             return String(localized: "\(used) of \(total)", comment: "A cloud's usage. First: space used, such as 400 GB. Second: total space, such as 1 TB.")
         }
         if row.storageNote != nil {
-            return String(localized: "\(used) used", comment: "Storage on the card of a combined cloud. The text is the space used, such as 400 GB.")
+            return String(localized: "\(used) used", comment: "How much space is used. The text is the amount, such as 400 GB.")
         }
         return String(localized: "\(used), billed by use", comment: "Storage that has no limit and is paid for by what it holds")
     }

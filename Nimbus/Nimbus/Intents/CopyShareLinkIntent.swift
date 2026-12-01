@@ -51,7 +51,8 @@ struct CopyShareLinkIntent: AppIntent {
             link = try await services.daemon.client.publicLink(
                 fs: location.fs, remote: location.remote, expire: expiry?.duration)
         } catch {
-            throw ShortcutError.service("Couldn't make a link: \(UserFacingError.firstLine(error))")
+            throw ShortcutError.service(String(localized: "Couldn't make a link: \(UserFacingError.firstLine(error))",
+                                               comment: "Why making a share link failed. The text is the reason."))
         }
         guard let link else { throw ShortcutError.noLink }
 

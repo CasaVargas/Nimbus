@@ -376,7 +376,7 @@ private struct SavedSignInsSection: View {
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Button("Copy", action: copyExportLine)
+                        Button(action: copyExportLine) { Text("Copy", comment: "Button that puts text on the clipboard") }
                             .controlSize(.small)
                             .accessibilityLabel("Copy the rclone command line setting")
                     }
@@ -472,7 +472,7 @@ private struct DiagnosticsSettingsSection: View {
             }
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(label: "System information", help: nil) {
-                    Button("Copy", action: copySystemInformation)
+                    Button(action: copySystemInformation) { Text("Copy", comment: "Button that puts text on the clipboard") }
                         .controlSize(.small)
                         .accessibilityLabel("Copy system information")
                 }

@@ -226,6 +226,15 @@ class LintUnlocalizedTests(unittest.TestCase):
                 self.assertEqual(r.returncode, 1)
                 self.assertIn("reason", r.stdout)
 
+    def test_app_shortcut_phrases_in_a_string_set_count_as_keys(self):
+        path = self.root / "Nimbus/Nimbus/Resources/AppShortcuts.xcstrings"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"sourceLanguage": "en", "version": "1.0", "strings": {
+            "Run ${backup} in ${applicationName}": {"localizations": {"en": {"stringSet": {
+                "state": "new",
+                "values": ["Run ${backup} in ${applicationName}", "Run a ${applicationName} backup"]}}}}}}))
+        self.assertClean('let a = ["Run a \\(.applicationName) backup", "Run \\(\\.$backup) in \\(.applicationName)"]\n')
+
     def test_baselined_literal_passes(self):
         self.write_swift('let a = "Hello big world"\n')
         self.write_list("lint-unlocalized-baseline.txt", [f"{VIEW}:Hello big world"])

@@ -1,26 +1,3 @@
-Nimbus/Nimbus/Intents/CopyShareLinkIntent.swift:Couldn't make a link: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:1 item
-Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:Couldn't change “\((target.path as NSString).lastPathComponent)”: \(UserFacingError.text(error))
-Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:Keeping \(items) downloaded.
-Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:\(count) items
-Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:macOS may now remove the download of \(items).
-Nimbus/Nimbus/Intents/NimbusShortcuts.swift:Back up \(\.$backup) with \(.applicationName)
-Nimbus/Nimbus/Intents/NimbusShortcuts.swift:Run a \(.applicationName) backup
-Nimbus/Nimbus/Intents/RunBackupIntent.swift:Started “\(name)”.
-Nimbus/Nimbus/Intents/RunBackupIntent.swift:“\(name)” starts after the backup that's running.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Choose a file or folder in one of your clouds in Finder.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Choose a file or folder inside the cloud, not the cloud itself.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Nimbus isn't ready yet. Open Nimbus and try again.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Preview this backup once in Nimbus before it can run.
-Nimbus/Nimbus/Intents/ShortcutError.swift:That backup no longer exists.
-Nimbus/Nimbus/Intents/ShortcutError.swift:This backup is already running.
-Nimbus/Nimbus/Intents/ShortcutError.swift:Your backups were saved by a newer Nimbus, so this one can't run them.
-Nimbus/Nimbus/Intents/ShortcutError.swift:\(cloud)'s service doesn't make share links.
-Nimbus/Nimbus/Intents/ShortcutError.swift:“\(name)” isn't in a Nimbus cloud in Finder.
-Nimbus/Nimbus/Interaction/ShareHost.swift:Couldn't get the files ready to share
-Nimbus/Nimbus/Interaction/ShareHost.swift:Couldn't get “\(files[0].name)” ready to share
 Nimbus/Nimbus/Services/BackupRunner.swift:Backing up \(job.name)
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Could not generate a password.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Couldn't find rclone.conf.
@@ -30,7 +7,6 @@ Nimbus/Nimbus/Services/ConfigEncryption.swift:Timed out
 Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone couldn't change rclone.conf.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf didn't change. Nothing was lost; it's back as it was.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf is locked with a password Nimbus doesn't have.
-Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)
 Nimbus/Nimbus/Services/LaunchAtLoginService.swift:Move Nimbus to your Applications folder, then try again.
 Nimbus/Nimbus/Services/MountManager.swift:Invalid mount point: \(msg)
 Nimbus/Nimbus/Services/MountManager.swift:Invalid remote format: \(remote)
@@ -57,23 +33,11 @@ Nimbus/Nimbus/Services/RcloneInstaller.swift:The downloaded rclone didn't run.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone.org returned an unexpected version.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:the download couldn't be unpacked.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:the download has no rclone in it.
-Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Anyone with the link can open it.
-Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Anyone with the link can open “\($0)”.
-Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Share link copied
-Nimbus/Nimbus/Services/ShareLinkSupport.swift:1 day
-Nimbus/Nimbus/Services/ShareLinkSupport.swift:Link copied.
-Nimbus/Nimbus/Services/ShareLinkSupport.swift:Link copied. It stops working after \(expiry.title).
 Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Complete
 Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Failed
 Nimbus/Nimbus/Services/TransferNotificationService.swift:\(operation) transfer \(isFailure ? "failed" : "completed").
 Nimbus/Nimbus/State/BackupJob.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
-Nimbus/Nimbus/State/SendRequest.swift:1 item
-Nimbus/Nimbus/State/SendRequest.swift:\(items.count) items
-Nimbus/Nimbus/State/SendRequest.swift:\(shown) and \(rest) more
 Nimbus/Nimbus/State/TransferVerification.swift:Dropbox content hash
-Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:New folders can't be created at the top level of this cloud. Open one of its folders first.
-Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them.
-Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it.
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Disconnect your network drives first.
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Wait for transfers and backups to finish.
 Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Access control
@@ -128,20 +92,6 @@ Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(running) \(running == 1 ? "is" 
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(upToDate) of \(total) backups \(upToDate == 1 ? "is" : "are") up to date
 Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Run Backups When Nimbus Is Closed
 Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Scheduled backups run while Nimbus is open, including from the menu bar.
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Couldn't Complete Action
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Couldn't Create Folder
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Couldn't Delete
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Couldn't Rename
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix.
-Nimbus/Nimbus/Views/Browser/BrowserView.swift:Still loading…
-Nimbus/Nimbus/Views/Browser/CloudStatusColumn.swift:Copying \(Int((progress * 100).rounded()))%
-Nimbus/Nimbus/Views/Browser/CloudStatusColumn.swift:In cloud
-Nimbus/Nimbus/Views/Browser/ConfirmCopySheet.swift:\(req.items.count) items · \(formatTotal(req.items))
-Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:A cloud, or a folder on this Mac
-Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:Choose a place
-Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:The whole cloud
-Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:This Mac
-Nimbus/Nimbus/Views/CopySync/FolderBrowserSheet.swift:This folder has no subfolders. You can still select it below.
 Nimbus/Nimbus/Views/Mounts/AddMountSheet.swift:Not selected
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Finder (CloudStorage)
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Last Mounted
@@ -214,29 +164,3 @@ Nimbus/Nimbus/Views/Transfers/TransferRow.swift:Size checked
 Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Drops Between Clouds
 Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Manual Copies
 Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Sync Jobs
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Anyone with the link can open it.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Couldn't change this: \(UserFacingError.text(error))
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Couldn't make a link: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Couldn't stop sharing: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Downloads when you open it. macOS can remove the download to free space.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Everything in this folder stays downloaded and up to date.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Kept because a folder it's in is kept on this Mac.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Sharing stopped. The old link no longer works.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Show this cloud in Finder to keep files on this Mac.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Size of files
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Stays downloaded and up to date.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:This service doesn't make share links.
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:Total size
-Nimbus/Nimbus/Views/Volume/FileInspector.swift:\(ext.uppercased()) file
-Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't download: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't list versions: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't restore: \(UserFacingError.firstLine(error))
-Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Downloading “\(name)”. Follow it in Transfers.
-Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Restoring. Follow it in Transfers.
-Nimbus/Nimbus/Views/Volume/TransferDrawer.swift:· \(active.count) active
-Nimbus/Nimbus/Views/Volume/TransferPillView.swift:1 item to \(dest)
-Nimbus/Nimbus/Views/Volume/TransferPillView.swift:\(active.count) items to \(dest)
-Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Not in Finder
-Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Shown in Finder
-Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:\(used) used across \(note)
-Nimbus/Shared/ShareInbox.swift:Shared Item

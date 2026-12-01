@@ -11,6 +11,15 @@ enum SortField: String, CaseIterable {
     case name = "Name"
     case size = "Size"
     case modified = "Modified"
+
+    /// The words on the sort menu. The raw value is what's stored.
+    var title: String {
+        switch self {
+        case .name: String(localized: "Name")
+        case .size: String(localized: "Size")
+        case .modified: String(localized: "Modified")
+        }
+    }
 }
 
 typealias BrowserError = NimbusError
@@ -23,11 +32,11 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .fixedTopLevelDelete:
-            "Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it."
+            String(localized: "Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it.")
         case .fixedTopLevelRename:
-            "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them."
+            String(localized: "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them.")
         case .fixedTopLevelCreate:
-            "New folders can't be created at the top level of this cloud. Open one of its folders first."
+            String(localized: "New folders can't be created at the top level of this cloud. Open one of its folders first.")
         }
     }
 }

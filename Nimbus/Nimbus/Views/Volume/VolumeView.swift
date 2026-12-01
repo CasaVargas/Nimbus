@@ -64,7 +64,7 @@ struct VolumeView: View {
                 badgeType: resolvedType,
                 providerName: CloudNaming.providerName(forType: resolvedType, directory: providers),
                 quota: quota,
-                storageNote: combined?.cloudsText,
+                storageNote: combined?.note,
                 status: status,
                 isInFinder: isInFinder,
                 onPrimary: { Task { await primaryAction() } },
