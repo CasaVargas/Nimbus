@@ -16,51 +16,68 @@ struct PrimaryPillButtonStyle: ButtonStyle {
     var size: Size = .large
 
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration, size: size)
+        FilledPillBody(configuration: configuration, size: size, role: .primary)
     }
+}
 
-    private struct PillBody: View {
-        let configuration: ButtonStyleConfiguration
-        let size: Size
-        @Environment(\.stratosphere) private var palette
-        @Environment(\.isEnabled) private var isEnabled
+/// The filled, glowing destructive control on a confirmation sheet, replacing
+/// the primary pill there. Same geometry as `PrimaryPillButtonStyle`.
+struct DestructivePillButtonStyle: ButtonStyle {
+    var size: PrimaryPillButtonStyle.Size = .small
 
-        var body: some View {
-            configuration.label
-                .font(size.font)
-                .foregroundStyle(palette.onAction.color)
-                .lineLimit(1)
-                // A button's label is never worth truncating.
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, size.padding)
-                .frame(height: size.height)
-                .background {
-                    Capsule()
-                        .fill(LinearGradient(
-                            colors: [palette.actionTop.color, palette.actionBottom.color],
-                            startPoint: .top, endPoint: .bottom
-                        ))
-                        .shadow(
-                            color: palette.actionGlow.color.opacity(isEnabled ? 1 : 0),
-                            radius: size == .large ? 14 : 8, y: size == .large ? 8 : 5
-                        )
-                }
-                .overlay {
-                    // Top highlight: the edge a lit capsule would catch.
-                    Capsule().strokeBorder(
-                        LinearGradient(
-                            colors: [.white.opacity(0.5), .white.opacity(0)],
-                            startPoint: .top, endPoint: .center
-                        ),
-                        lineWidth: 1
+    func makeBody(configuration: Configuration) -> some View {
+        FilledPillBody(configuration: configuration, size: size, role: .destructive)
+    }
+}
+
+private struct FilledPillBody: View {
+    enum Role { case primary, destructive }
+
+    let configuration: ButtonStyleConfiguration
+    let size: PrimaryPillButtonStyle.Size
+    let role: Role
+    @Environment(\.stratosphere) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let top = role == .primary ? palette.actionTop : palette.destructiveTop
+        let bottom = role == .primary ? palette.actionBottom : palette.destructiveBottom
+        let glow = role == .primary ? palette.actionGlow : palette.destructiveGlow
+
+        configuration.label
+            .font(size.font)
+            .foregroundStyle(palette.onAction.color)
+            .lineLimit(1)
+            // A button's label is never worth truncating.
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, size.padding)
+            .frame(height: size.height)
+            .background {
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [top.color, bottom.color],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                    .shadow(
+                        color: glow.color.opacity(isEnabled ? 1 : 0),
+                        radius: size == .large ? 14 : 8, y: size == .large ? 8 : 5
                     )
-                }
-                .brightness(configuration.isPressed ? -0.06 : 0)
-                .scaleEffect(configuration.isPressed ? 0.98 : 1)
-                .opacity(isEnabled ? 1 : 0.5)
-                .animation(DesignSystem.Motion.snappy, value: configuration.isPressed)
-                .contentShape(Capsule())
-        }
+            }
+            .overlay {
+                // Top highlight: the edge a lit capsule would catch.
+                Capsule().strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.5), .white.opacity(0)],
+                        startPoint: .top, endPoint: .center
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(isEnabled ? 1 : 0.5)
+            .animation(DesignSystem.Motion.snappy, value: configuration.isPressed)
+            .contentShape(Capsule())
     }
 }
 
@@ -95,6 +112,11 @@ struct GlassCapsuleButtonStyle: ButtonStyle {
 extension ButtonStyle where Self == PrimaryPillButtonStyle {
     static var primaryPill: PrimaryPillButtonStyle { .init() }
     static func primaryPill(_ size: PrimaryPillButtonStyle.Size) -> PrimaryPillButtonStyle { .init(size: size) }
+}
+
+extension ButtonStyle where Self == DestructivePillButtonStyle {
+    static var destructivePill: DestructivePillButtonStyle { .init() }
+    static func destructivePill(_ size: PrimaryPillButtonStyle.Size) -> DestructivePillButtonStyle { .init(size: size) }
 }
 
 extension ButtonStyle where Self == GlassCapsuleButtonStyle {

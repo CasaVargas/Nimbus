@@ -81,14 +81,17 @@ struct WaitingCloud: Equatable, Sendable {
     var lossSentence: String {
         if let driveName {
             return String(localized: "\(name) waits for \(driveName). Changes on the drive that weren't uploaded may never be uploaded.",
-                          comment: "Alert text when removing a cloud from Nimbus, after another sentence. First: the name of the cloud. Second: the name of the external drive its files are kept on.")
+                          comment: "Warning when removing a cloud from Nimbus, shown after the reassurance in an alert or alone in a warning box in the Remove Cloud sheet. First: the name of the cloud (or a combine — a cloud made of other clouds — removed with it). Second: the name of the external drive its files are kept on.")
         }
         return String(localized: "If \(name) is kept on a drive, changes on the drive that weren't uploaded may never be uploaded.",
-                      comment: "Alert text when removing a cloud from Nimbus, after another sentence. The text is the name of the cloud. The drive is an external disk.")
+                      comment: "Warning when removing a cloud from Nimbus, shown after the reassurance in an alert or alone in a warning box in the Remove Cloud sheet. The text is the name of the cloud (or a combine — a cloud made of other clouds — removed with it). The drive is an external disk.")
     }
 
     static func removalMessage(_ waiting: WaitingCloud?) -> String {
-        let message = String(localized: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
+        let message = String(
+            localized: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.",
+            comment: "Reassurance shown before Nimbus forgets a cloud, in the confirmation dialog, Remove Cloud sheet, and cloud settings. No files in the cloud are deleted."
+        )
         guard let waiting else { return message }
         return String(localized: "\(message) \(waiting.lossSentence)", comment: "Two sentences, one after the other.")
     }

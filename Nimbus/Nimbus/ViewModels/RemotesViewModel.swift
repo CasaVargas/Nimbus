@@ -47,19 +47,6 @@ final class RemotesViewModel {
         }
     }
 
-    /// Whether rclone deleted it; `error` says why not.
-    @discardableResult
-    func deleteRemote(name: String) async -> Bool {
-        do {
-            try await client.deleteRemote(name: name)
-            remotes.removeAll { $0.name == name }
-            return true
-        } catch {
-            self.error = NimbusError.classify(error)
-            return false
-        }
-    }
-
     func createRemote(name: String, type: String, parameters: [String: String]) async throws {
         try await client.createRemote(name: name, type: type, parameters: parameters)
         await loadRemotes()

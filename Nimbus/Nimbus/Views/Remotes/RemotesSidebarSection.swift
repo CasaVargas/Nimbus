@@ -10,8 +10,6 @@ struct RemotesSidebarSection: View {
     @Environment(CloudMonitor.self) private var monitor
     @Environment(AppRouter.self) private var router
     @Environment(AppSettings.self) private var settings
-    /// Optional: previews and tests show the sidebar without one.
-    @Environment(FileProviderBridge.self) private var fileProviderBridge: FileProviderBridge?
 
     @State private var showAddRemote = false
     @State private var showImportConfig = false
@@ -20,9 +18,7 @@ struct RemotesSidebarSection: View {
     @State private var editingRemote: Remote?
     @State private var editingCombine: (remote: Remote, members: [CombineClouds.Member])?
     @State private var pendingRawEdit: Remote?
-    @State private var deletingRemote: Remote?
-    /// The cloud being removed, if it waits for a drive.
-    @State private var deletingWaiting: WaitingCloud?
+    @State private var removalRequest: CloudRemovalRequest?
 
     var body: some View {
         Section {
@@ -34,6 +30,7 @@ struct RemotesSidebarSection: View {
                         status: status,
                         quota: CloudTopology.displayQuota(of: remote, in: monitor.remotes, quotas: statusService.quotas, status: status),
                         iconType: CloudNaming.resolvedType(of: remote, in: monitor.remotes),
+                        isRemoving: monitor.isRemoving,
                         onEdit: {
                             if let members = CombineClouds.editableMembers(of: remote, in: monitor.remotes) {
                                 editingCombine = (remote, members)
@@ -42,10 +39,8 @@ struct RemotesSidebarSection: View {
                             }
                         },
                         onDelete: {
-                            Task {
-                                deletingWaiting = await fileProviderBridge?.waitingCloud(remote.name)
-                                deletingRemote = remote
-                            }
+                            guard !monitor.isRemoving else { return }
+                            removalRequest = CloudRemovalRequest(remote: remote)
                         },
                         onReconnect: { Task { await statusService.probe(remote.name) } }
                     )
@@ -117,26 +112,7 @@ struct RemotesSidebarSection: View {
                                         onDismiss: { Task { await monitor.refresh() } })
                     }
                 }
-                .confirmationDialog(
-                    String(localized: "Remove \(deletingRemote?.name ?? "") from Nimbus?", comment: "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files in the cloud are deleted."),
-                    isPresented: Binding(
-                        get: { deletingRemote != nil },
-                        set: { if !$0 { deletingRemote = nil } }
-                    ),
-                    titleVisibility: .visible
-                ) {
-                    Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) {
-                        if let remote = deletingRemote {
-                            let name = remote.name
-                            Task {
-                                await monitor.remove(name, client: daemon.client)
-                            }
-                        }
-                    }
-                    Button("Cancel", role: .cancel) { deletingRemote = nil }
-                } message: {
-                    Text(verbatim: WaitingCloud.removalMessage(deletingWaiting))
-                }
+                .cloudRemovalConfirmation(request: $removalRequest)
         } header: {
             Text("Clouds")
         }

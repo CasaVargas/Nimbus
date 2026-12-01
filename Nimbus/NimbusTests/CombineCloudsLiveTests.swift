@@ -94,4 +94,92 @@ struct CombineCloudsLiveTests {
         let createdFiles = try await reloadedClient.listFiles(fs: "Clouds:", remote: "Created Folder")
         #expect(createdFiles.isEmpty)
     }
+
+    /// Builds `Remote`s from the live daemon the way `RemotesViewModel.loadRemotes` does.
+    private func loadRemotes(_ client: RcloneClient) async throws -> [Remote] {
+        let names = try await client.listRemotes()
+        let configs = try await client.configDump()
+        return names.map { name in
+            let config = configs[name] ?? [:]
+            return Remote(name: name, type: config["type"] ?? "unknown", config: config)
+        }
+    }
+
+    @Test func removingACloudUpdatesAndRemovesItsCombinesAndReloadsFromDisk() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("CombineRemovalLive-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+
+        let alphaDir = root.appendingPathComponent("alpha")
+        let betaDir = root.appendingPathComponent("beta")
+        try fm.createDirectory(at: alphaDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: betaDir, withIntermediateDirectories: true)
+        try Data("hello alpha".utf8).write(to: alphaDir.appendingPathComponent("alpha.txt"))
+        try Data("hello beta".utf8).write(to: betaDir.appendingPathComponent("beta.txt"))
+
+        let config = root.appendingPathComponent("rclone.conf")
+        let initialConfig = """
+        [alpha]
+        type = alias
+        remote = \(alphaDir.path)
+
+        [beta]
+        type = alias
+        remote = \(betaDir.path)
+
+        [both]
+        type = combine
+        upstreams = a=alpha: b=beta:
+
+        [solo]
+        type = combine
+        upstreams = a=alpha:
+
+        """
+        try Data(initialConfig.utf8).write(to: config)
+        let port = Self.port + 1
+
+        // 1. Remove alpha through CloudMonitor against a first daemon.
+        do {
+            let (firstDaemon, firstClient) = try await startDaemon(configPath: config.path, port: port)
+            defer {
+                firstDaemon.terminate()
+                firstDaemon.waitUntilExit()
+            }
+            let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CombineRemovalLive"))
+            let monitor = CloudMonitor(loadRemotes: { try? await self.loadRemotes(firstClient) }, status: status)
+            await monitor.refresh()
+            #expect(monitor.remotes.map(\.name).sorted() == ["alpha", "beta", "both", "solo"])
+
+            let plan = CombineClouds.removalPlan(removing: "alpha", in: monitor.remotes)
+            #expect(plan.steps == [
+                .update(combine: "both", upstreams: "b=beta:", droppedFolders: ["a"]),
+                .remove(combine: "solo", droppedFolders: ["a"]),
+            ])
+            try await monitor.remove(confirmed: plan, client: firstClient, pinStore: nil,
+                                     uploadFailureStore: nil, reportedStateBase: nil)
+
+            #expect(monitor.remotes.map(\.name).sorted() == ["beta", "both"])
+            let dump = try await firstClient.configDump()
+            #expect(dump["alpha"] == nil)
+            #expect(dump["solo"] == nil)
+            #expect(dump["both"]?["upstreams"] == "b=beta:")
+            let listed = try await firstClient.listFiles(fs: "both:", remote: "")
+            #expect(listed.map(\.name) == ["b"])
+        }
+
+        // 2. A fresh rclone process on the same config reads the same from disk.
+        let (reloadedDaemon, reloadedClient) = try await startDaemon(configPath: config.path, port: port)
+        defer {
+            reloadedDaemon.terminate()
+            reloadedDaemon.waitUntilExit()
+        }
+        #expect(try await reloadedClient.listRemotes().sorted() == ["beta", "both"])
+        let dump = try await reloadedClient.configDump()
+        #expect(dump["both"]?["upstreams"] == "b=beta:")
+        let listed = try await reloadedClient.listFiles(fs: "both:", remote: "")
+        #expect(listed.map(\.name) == ["b"])
+        let betaFiles = try await reloadedClient.listFiles(fs: "both:", remote: "b")
+        #expect(betaFiles.map(\.name) == ["beta.txt"])
+    }
 }

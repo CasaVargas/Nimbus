@@ -213,12 +213,27 @@ Otherwise nil, and Edit opens `EditRemoteSheet` as today.
 Today deleting `files` while `clouds` still lists `files=files:` leaves `clouds` broken ("didn't find
 section in config file") once rclone's cache drops it.
 
-- The confirmation for removing a cloud lists the editable combines that use it: "It's also in
-  *combine*. Nimbus removes it from there too." If it's a combine's only member: "*combine* has no
-  other clouds, so it's removed too." Combines that aren't editable are only named: "Edit *combine*
-  to remove it there."
-- If the cloud's folder in a combine has failed uploads, the confirmation also says they're
-  discarded (they can't land once the cloud is gone).
+- When no combine uses the cloud, the confirmation stays the short system dialog, titled "Remove
+  *cloud* from Nimbus?" in both places (the sidebar and the cloud's Settings tab).
+- When combines use it, a small sheet replaces the dialog: the same reassurance under the title, then
+  one row per combine with its icon, a badge and one line, most serious first:
+  - **Removed:** "It has no other clouds, so it's removed too, with its Finder location."
+  - **Updated:** "Its “*folder*” folder, with any downloaded files, is removed. Its other clouds
+    stay." (several folders are listed together)
+  - **Needs editing** (a combine the sheet can't edit): "Nimbus can't edit this combine, so it's
+    left as is and stops working until you edit it."
+  If a combine is removed too, the title says so: "Remove *cloud* and 1 combine?".
+- Changes not yet uploaded that removing discards (in the cloud's own Finder location, or in its
+  folder in a combine) are counted: a warning at the top of the sheet, or a line in the dialog, and
+  a count on each affected combine's row. The Remove button then reads "Discard & Remove".
+- Before presenting, Nimbus checks whether the cloud or any combine being removed waits for an
+  external drive (`FileProviderBridge.waitingCloud`; updated combines keep their Finder location).
+  In the dialog, the cloud's drive warning joins the reassurance (`WaitingCloud.removalMessage`),
+  followed by any failed-uploads line. In the sheet, each waiting cloud gets a callout above the
+  combine list, after any failed-uploads summary (the cloud first, then removed combines in row
+  order). A drive warning alone leaves the button reading "Remove".
+- While a removal runs, Remove is unavailable in both places; the sheet stays open with "Removing…"
+  and closes when it's done, or shows the error.
 - On Remove: each editable combine that uses it is updated without it (pins and upload-failure
   markers removed as above), a combine left empty is removed like any cloud, then the cloud itself.
   If a combine update or removal fails, Nimbus stops before deleting the cloud and shows the error.
@@ -247,8 +262,8 @@ PR 1, the sheet (#204):
   nil. The raw combine provider stays in the picker.
 
 PR 2, removal cleanup: `CombineClouds.removalPlan`; `CloudMonitor.remove` applies it and throws;
-confirmation text in `RemotesSidebarSection` and `VolumeSettingsTab`, which switches to
-`CloudMonitor.remove`.
+one confirmation (dialog or sheet) shared by `RemotesSidebarSection` and `VolumeSettingsTab`, which
+switches to `CloudMonitor.remove`.
 
 ## Tests
 
@@ -274,7 +289,8 @@ confirmation text in `RemotesSidebarSection` and `VolumeSettingsTab`, which swit
 - Pins for renamed and removed member folders.
 - Opt-in live test (real rclone, like `EncryptedFolderLiveTests`): create a combine over scratch local
   folders, including names with spaces and a backtick, reload the config, list it.
-- PR 2: `removalPlan` and `CloudMonitor.remove` stopping on a failed combine update.
+- PR 2: `removalPlan`, the confirmation's rows, order, counts, title and button, and
+  `CloudMonitor.remove` stopping on a failed combine update; snapshots of the sheet.
 - Snapshot of the sheet (empty, two members, a missing member in edit mode), as
   `GuidedAddRemoteSnapshotTests`.
 

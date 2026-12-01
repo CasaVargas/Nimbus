@@ -70,6 +70,8 @@ struct StratosphereTokensTests {
         let palette = name == "dark" ? S.Palette.dark : S.Palette.light
         #expect(S.RGBA.contrast(palette.onAction, palette.actionTop) >= 4.5)
         #expect(S.RGBA.contrast(palette.onAction, palette.actionBottom) >= 4.5)
+        #expect(S.RGBA.contrast(palette.onAction, palette.destructiveTop) >= 4.5)
+        #expect(S.RGBA.contrast(palette.onAction, palette.destructiveBottom) >= 4.5)
         #expect(S.RGBA.contrast(palette.onAction, palette.rowSelection) >= 4.5)
     }
 
