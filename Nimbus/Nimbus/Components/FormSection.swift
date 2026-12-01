@@ -72,14 +72,28 @@ extension FormSection {
 /// 200–280pt for most form inputs). Don't add `.frame(maxWidth: .infinity)` —
 /// the trailing area is bounded by row width, not infinite.
 struct FormRow<Trailing: View>: View {
-    let label: LocalizedStringKey
+    let label: Text
     let help: LocalizedStringKey?
     @ViewBuilder let trailing: () -> Trailing
+
+    init(label: LocalizedStringKey, help: LocalizedStringKey?, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.label = Text(label)
+        self.help = help
+        self.trailing = trailing
+    }
+
+    /// For a label that is already text, such as one built by
+    /// `String(localized:)`: it is shown as it is, not looked up again.
+    init(labelText: String, help: LocalizedStringKey?, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.label = Text(verbatim: labelText)
+        self.help = help
+        self.trailing = trailing
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.m) {
-                Text(label)
+                label
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(.themeText(.primary))
                 Spacer()

@@ -868,3 +868,20 @@ struct RemoteSetupFlowTests {
         #expect(client.deletedRemotes.contains("gdrive"))
     }
 }
+
+@Suite("StuckWalkError text")
+struct StuckWalkErrorTextTests {
+    @Test(arguments: [
+        (0, "The remote setup walk did not finish after 0 steps."),
+        (1, "The remote setup walk did not finish after 1 step."),
+        (2, "The remote setup walk did not finish after 2 steps."),
+        (200, "The remote setup walk did not finish after 200 steps."),
+    ])
+    func sentenceCountsTheSteps(count: Int, expected: String) {
+        #expect(StuckWalkError.message(steps: count) == expected)
+    }
+
+    @Test func theErrorSaysItForTheRealLimit() {
+        #expect(StuckWalkError().errorDescription == "The remote setup walk did not finish after 200 steps.")
+    }
+}

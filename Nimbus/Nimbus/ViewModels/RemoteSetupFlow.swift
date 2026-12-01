@@ -45,8 +45,13 @@ private let maxWalkSteps = 200
 /// returning the same state) — thrown once a walk exceeds `maxWalkSteps`
 /// rather than hammering rclone forever.
 struct StuckWalkError: LocalizedError {
-    var errorDescription: String? {
-        "The remote setup walk did not finish after \(maxWalkSteps) steps."
+    var errorDescription: String? { Self.message(steps: maxWalkSteps) }
+
+    /// The sentence for a walk that gave up after `steps` round trips. A
+    /// plural so the number is always printed; the real limit is 200.
+    static func message(steps: Int) -> String {
+        String(localized: "The remote setup walk did not finish after \(steps) steps.",
+               comment: "Shown when setting up a cloud kept asking questions and never finished, so Nimbus gave up. The number is how many round trips with rclone it made before stopping.")
     }
 }
 

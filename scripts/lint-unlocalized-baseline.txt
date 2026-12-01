@@ -40,50 +40,6 @@ Nimbus/Nimbus/State/BackupJob.swift:\(source.displayName) to \(destination.cloud
 Nimbus/Nimbus/State/TransferVerification.swift:Dropbox content hash
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Disconnect your network drives first.
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Wait for transfers and backups to finish.
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Access control
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Access key ID
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Access level
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Account ID
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Application key
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Bearer token
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Bucket access control
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Cloud and folder
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Delete files permanently
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Encrypt folder names
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:File name encryption
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Known hosts file
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Location constraint
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Private key
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Private key file
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Private key passphrase
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Root folder ID
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Salt password
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Secret access key
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Server URL
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Server address
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Server type
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Server-side encryption
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Service account file
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Shared drive ID
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Sign-in URL
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Storage class
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Token URL
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Use TLS
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Use credentials from this Mac
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Use explicit TLS
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:Use the SSH agent
-Nimbus/Nimbus/ViewModels/ConfigFieldLabel.swift:User name
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:A shared drive
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:A team space your organization owns. You pick which one next.
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:Enter the verification code sent by text message
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:Enter the verification code shown on your Apple device
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:My Drive
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:One more question
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:Password accepted
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:The files in your own Google account.
-Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:Which drive is this?
-Nimbus/Nimbus/ViewModels/ReconnectFlow.swift:Sign-in didn't finish. Try again, or edit the cloud's settings.
-Nimbus/Nimbus/ViewModels/RemoteSetupFlow.swift:The remote setup walk did not finish after \(maxWalkSteps) steps.
 Nimbus/Nimbus/Views/Backups/BackupEditorSheet.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:All \(total) backups are up to date
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:Your backup is up to date
@@ -100,36 +56,6 @@ Nimbus/Nimbus/Views/Mounts/MountInspector.swift:VFS Mode
 Nimbus/Nimbus/Views/Mounts/MountRow.swift:File Provider
 Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Available in Finder
 Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Network volume
-Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Choose a service
-Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue.
-Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Name it
-Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Set up
-Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Sign in
-Nimbus/Nimbus/Views/Remotes/EditRemoteSheet.swift:The provider type '\(remote.type)' isn't recognised by this rclone build.
-Nimbus/Nimbus/Views/Remotes/ImportConfigSheet.swift:Select an rclone configuration file (usually rclone.conf)
-Nimbus/Nimbus/Views/Remotes/ImportConfigSheet.swift:Select rclone Config File
-Nimbus/Nimbus/Views/Remotes/OAuthStep.swift:Sign in to \(PickerCatalog.title(forPrefix: provider.prefix) ?? provider.description)
-Nimbus/Nimbus/Views/Remotes/OAuthStep.swift:Sign in to \(provider.description)
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:All services
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Amazon S3 and compatible
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Email and password
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:End-to-end encrypted
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:NAS or server (SFTP)
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Personal or work account
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Search \(providers.count) services
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Search services
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Sign in with Box
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Sign in with Dropbox
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Sign in with Google
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Sign in with pCloud
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Storage you run or rent
-Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Uses your Apple Account
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Can't connect
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Can't connect: \(reason)
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Can't reach this server right now
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Needs sign-in
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Sign in required
-Nimbus/Nimbus/Views/Remotes/RemoteStatus.swift:Status checking
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:A scanner for iPhone and iPad that reads what it scans.
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:Bought once, yours to keep.
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:Free to try, Pro bought once.

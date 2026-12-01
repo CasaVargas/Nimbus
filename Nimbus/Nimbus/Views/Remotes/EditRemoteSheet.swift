@@ -41,7 +41,8 @@ struct EditRemoteSheet: View {
                     EmptyState(
                         icon: "exclamationmark.triangle",
                         title: "Provider Not Found",
-                        messageVerbatim: "The provider type '\(remote.type)' isn't recognised by this rclone build.",
+                        messageVerbatim: String(localized: "The provider type '\(remote.type)' isn't recognised by this rclone build.",
+                                                comment: "Shown when a saved cloud is of a type this version of rclone doesn't know. The text in quotes is rclone's own name for the type, such as drive or s3."),
                         action: nil
                     )
                 }

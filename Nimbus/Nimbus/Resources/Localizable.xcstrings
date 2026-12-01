@@ -974,6 +974,12 @@
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
 
     },
+    "A shared drive" : {
+      "comment" : "Answer to which Google Drive this is: a shared (team) drive that an organization owns."
+    },
+    "A team space your organization owns. You pick which one next." : {
+      "comment" : "Explains the answer \"A shared drive\". The person chooses which shared drive on the next step."
+    },
     "About" : {
 
     },
@@ -986,8 +992,32 @@
     "Access" : {
 
     },
+    "Access control" : {
+      "comment" : "Label of the rclone option `acl` on a setup or edit page."
+    },
     "Access for new network drives" : {
 
+    },
+    "Access key ID" : {
+      "comment" : "Label of the rclone option `access_key_id` on a setup or edit page. It is the public half of an S3-style key pair (the ID, not the secret)."
+    },
+    "Access level" : {
+      "comment" : "Label of the rclone option `scope` on a setup or edit page."
+    },
+    "Account ID" : {
+      "comment" : "Label of the rclone option `account` on a setup or edit page. It is the account or key ID of a Backblaze B2 style key pair."
+    },
+    "Account password option" : {
+      "comment" : "Label of the rclone option `pass` on a setup or edit page. It holds a secret: the password for the account on the server.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Password"
+          }
+        }
+      }
     },
     "Across %lld clouds." : {
       "comment" : "Home headline sentence. The number is how many clouds the storage is spread over.",
@@ -1087,6 +1117,9 @@
     "All drives" : {
 
     },
+    "All services" : {
+      "comment" : "Heading above the full list of every service rclone supports when adding a cloud."
+    },
     "All your clouds" : {
 
     },
@@ -1099,6 +1132,9 @@
     "Allow removing download of ${files}" : {
 
     },
+    "Amazon S3 and compatible" : {
+      "comment" : "A chip when adding a cloud: Amazon S3 and the many services that work the same way (Wasabi, MinIO and others). Amazon S3 is a product name."
+    },
     "Anyone with the link can open it." : {
 
     },
@@ -1107,6 +1143,9 @@
     },
     "Appearance" : {
 
+    },
+    "Application key" : {
+      "comment" : "Label of the rclone option `key` on a setup or edit page. It holds a secret: the application key of a Backblaze B2 style key pair."
     },
     "Applies to network drives you add later. Most people use Show in Finder instead." : {
 
@@ -1193,6 +1232,9 @@
     "Backups…" : {
 
     },
+    "Bearer token" : {
+      "comment" : "Label of the rclone option `bearer_token` on a setup or edit page. It holds a secret: an access token sent as a bearer token."
+    },
     "Bookmarks" : {
 
     },
@@ -1211,11 +1253,20 @@
     "Browse, copy and back up across Google Drive, OneDrive, Dropbox and dozens more." : {
 
     },
+    "Bucket access control" : {
+      "comment" : "Label of the rclone option `bucket_acl` on a setup or edit page."
+    },
     "Built on rclone" : {
 
     },
     "Can't Reach Cloud" : {
 
+    },
+    "Can't connect" : {
+      "comment" : "Status of a cloud that Nimbus could not connect to, for a reason other than the network or an expired sign-in. Short, shown on a row."
+    },
+    "Can't connect: %@" : {
+      "comment" : "VoiceOver label for a cloud Nimbus could not connect to. The text after the colon is the reason, as the service or rclone gave it."
     },
     "Can't put this cloud on %@: %@" : {
       "comment" : "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.",
@@ -1230,6 +1281,9 @@
     },
     "Can't put this cloud on %@: the drive isn't connected." : {
       "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive."
+    },
+    "Can't reach this server right now" : {
+      "comment" : "Status of a cloud whose server could not be reached at all (no network, wrong address). The person should check the network, not a setting."
     },
     "Cancel" : {
 
@@ -1309,6 +1363,9 @@
     "Choose a place" : {
 
     },
+    "Choose a service" : {
+      "comment" : "First step of adding a cloud, in the progress strip at the top: pick which service. Kept short."
+    },
     "Choose an empty or new folder, or one you encrypted before with Nimbus or rclone." : {
 
     },
@@ -1351,6 +1408,9 @@
     "Cloud Location" : {
 
     },
+    "Cloud and folder" : {
+      "comment" : "Label of the rclone option `remote` on a setup or edit page."
+    },
     "Cloud badge" : {
       "comment" : "Small badge on a file that exists only in the cloud. Not the Cloud heading or picker.",
       "extractionState" : "extracted_with_value",
@@ -1363,11 +1423,35 @@
         }
       }
     },
+    "Cloud checking" : {
+      "comment" : "Status of a cloud whose connection Nimbus is still checking. Short, shown on a row.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
+          }
+        }
+      }
+    },
     "Cloud files appear in Finder and download only when you open them." : {
 
     },
     "Cloud only" : {
       "comment" : "VoiceOver label of a file that exists only in the cloud"
+    },
+    "Cloud ready" : {
+      "comment" : "Status of a cloud that is connected and working. Short, shown on a row.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready"
+          }
+        }
+      }
     },
     "Cloud sections" : {
 
@@ -1673,6 +1757,9 @@
         }
       }
     },
+    "Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue." : {
+      "comment" : "Warning when Nimbus couldn't read the cloud names already in use, so it can't warn about a duplicate name early. Adding a cloud still works."
+    },
     "Couldn't check this backup" : {
 
     },
@@ -1786,11 +1873,26 @@
     "Debug" : {
 
     },
+    "Default choice" : {
+      "comment" : "The choice in a pop-up menu that leaves an rclone option at its default. Shown when rclone gives no description for it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default"
+          }
+        }
+      }
+    },
     "Delete" : {
 
     },
     "Delete Backup" : {
 
+    },
+    "Delete files permanently" : {
+      "comment" : "Label of the rclone option `hard_delete` on a setup or edit page."
     },
     "Delete the backup “%@”?" : {
 
@@ -1940,6 +2042,9 @@
     "Edit…" : {
 
     },
+    "Email and password" : {
+      "comment" : "Hint under the MEGA tile when adding a cloud: you sign in with an email address and a password."
+    },
     "Empty" : {
 
     },
@@ -1949,8 +2054,44 @@
     "Enable the Google Drive API for it." : {
 
     },
+    "Encrypt folder names" : {
+      "comment" : "Label of the rclone option `directory_name_encryption` on a setup or edit page."
+    },
+    "Encryption password option" : {
+      "comment" : "Label of the rclone option `password` on a setup or edit page. It holds a secret: the password that locks an encrypted folder.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "End-to-end encrypted" : {
+      "comment" : "Hint under the Proton Drive tile when adding a cloud: Proton encrypts files so only the person can read them."
+    },
+    "Endpoint option" : {
+      "comment" : "Label of the rclone option `endpoint` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Endpoint"
+          }
+        }
+      }
+    },
     "Enter a name." : {
 
+    },
+    "Enter the verification code sent by text message" : {
+      "comment" : "Title of a sign-in step for iCloud Drive: the person types the code Apple sent them in a text message."
+    },
+    "Enter the verification code shown on your Apple device" : {
+      "comment" : "Title of a sign-in step for iCloud Drive: the person types the six-digit code Apple shows on one of their devices."
     },
     "Error" : {
       "comment" : "Badge: something went wrong with this file"
@@ -2028,6 +2169,9 @@
     },
     "File" : {
 
+    },
+    "File name encryption" : {
+      "comment" : "Label of the rclone option `filename_encryption` on a setup or edit page."
     },
     "Files" : {
 
@@ -2297,6 +2441,9 @@
     "Kind" : {
       "comment" : "Inspector row: what sort of file this is, such as PDF document"
     },
+    "Known hosts file" : {
+      "comment" : "Label of the rclone option `known_hosts_file` on a setup or edit page."
+    },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
     },
@@ -2335,6 +2482,9 @@
     },
     "Location" : {
 
+    },
+    "Location constraint" : {
+      "comment" : "Label of the rclone option `location_constraint` on a setup or edit page."
     },
     "Lock saved sign-ins with Keychain" : {
 
@@ -2434,11 +2584,23 @@
         }
       }
     },
+    "My Drive" : {
+      "comment" : "Answer to which Google Drive this is: the person's own Drive. Google's own name for it."
+    },
+    "NAS or server (SFTP)" : {
+      "comment" : "A chip when adding a cloud: a NAS or other server reached over SFTP, a file-transfer protocol. NAS is a network-attached storage box. SFTP stays as written."
+    },
     "Name" : {
 
     },
     "Name conflict" : {
 
+    },
+    "Name it" : {
+      "comment" : "Second step of adding a cloud, in the progress strip: give the cloud a name. Kept short."
+    },
+    "Needs sign-in" : {
+      "comment" : "Status of a cloud whose sign-in has expired, so the person has to sign in again. Short, shown on a row."
     },
     "Network Drive (NFS)" : {
 
@@ -2554,6 +2716,18 @@
     "No Transfers Yet" : {
 
     },
+    "No answer" : {
+      "comment" : "The \"no\" answer to a yes/no question in setup.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No"
+          }
+        }
+      }
+    },
     "No changes." : {
 
     },
@@ -2605,6 +2779,30 @@
     "Notify me" : {
 
     },
+    "OAuth client ID option" : {
+      "comment" : "Label of the rclone option `client_id` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Client ID"
+          }
+        }
+      }
+    },
+    "OAuth client secret option" : {
+      "comment" : "Label of the rclone option `client_secret` on a setup or edit page. It holds a secret: the OAuth client secret the person pastes in from the service's developer console.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Client secret"
+          }
+        }
+      }
+    },
     "OK" : {
 
     },
@@ -2622,6 +2820,9 @@
     },
     "One client ID works for all your Google Drive clouds. Also use it for:" : {
 
+    },
+    "One more question" : {
+      "comment" : "Title of a sign-in question when the service gave no text for it. The question's answers or a field follow."
     },
     "Only in A" : {
 
@@ -2695,6 +2896,9 @@
     "Password" : {
 
     },
+    "Password accepted" : {
+      "comment" : "Status line above a sign-in question: the account password was accepted and one more step (a verification code) is needed."
+    },
     "Paste the client ID." : {
 
     },
@@ -2709,6 +2913,24 @@
     },
     "Pending" : {
       "comment" : "VoiceOver hint of a setup step that hasn't started"
+    },
+    "Personal or work account" : {
+      "comment" : "Hint under the OneDrive tile when adding a cloud: either a personal Microsoft account or a work or school one works."
+    },
+    "Popular" : {
+      "comment" : "Heading above the tiles of the most-used services when adding a cloud."
+    },
+    "Port option" : {
+      "comment" : "Label of the rclone option `port` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port"
+          }
+        }
+      }
     },
     "Preview" : {
 
@@ -2725,6 +2947,15 @@
     "Private by design · Powered by macOS File Provider" : {
 
     },
+    "Private key" : {
+      "comment" : "Label of the rclone option `key_pem` on a setup or edit page. It holds a secret: the private key itself, pasted as text."
+    },
+    "Private key file" : {
+      "comment" : "Label of the rclone option `key_file` on a setup or edit page."
+    },
+    "Private key passphrase" : {
+      "comment" : "Label of the rclone option `key_file_pass` on a setup or edit page. It holds a secret: the passphrase that unlocks a private key file."
+    },
     "Problem" : {
       "comment" : "A file in the On this Mac column that has a problem"
     },
@@ -2733,6 +2964,18 @@
     },
     "Provider Not Found" : {
 
+    },
+    "Provider option" : {
+      "comment" : "Label of the rclone option `provider` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Provider"
+          }
+        }
+      }
     },
     "Quick Look" : {
 
@@ -2769,6 +3012,18 @@
     },
     "Refresh" : {
 
+    },
+    "Region option" : {
+      "comment" : "Label of the rclone option `region` on a setup or edit page.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Region"
+          }
+        }
+      }
     },
     "Remote" : {
 
@@ -2895,6 +3150,9 @@
     "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it." : {
 
     },
+    "Root folder ID" : {
+      "comment" : "Label of the rclone option `root_folder_id` on a setup or edit page."
+    },
     "Run" : {
 
     },
@@ -2906,6 +3164,9 @@
     },
     "Safety" : {
 
+    },
+    "Salt password" : {
+      "comment" : "Label of the rclone option `password2` on a setup or edit page. It holds a secret: a second password (a salt) that strengthens an encrypted folder's password."
     },
     "Same" : {
 
@@ -2943,6 +3204,29 @@
     "Search" : {
 
     },
+    "Search %lld services" : {
+      "comment" : "Placeholder of the search field when adding a cloud. The number is how many services can be searched.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Search %lld service"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Search %lld services"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Search all clouds" : {
 
     },
@@ -2952,8 +3236,14 @@
     "Search failed" : {
 
     },
+    "Search services" : {
+      "comment" : "Placeholder of the search field when adding a cloud, before the list of services has loaded."
+    },
     "Searching…" : {
 
+    },
+    "Secret access key" : {
+      "comment" : "Label of the rclone option `secret_access_key` on a setup or edit page. It holds a secret: the second half of an S3-style key pair, which is a password."
     },
     "See what went wrong and run it again." : {
 
@@ -2967,14 +3257,38 @@
     "Select a file to see its details." : {
 
     },
+    "Select an rclone configuration file (usually rclone.conf)" : {
+      "comment" : "Message in the open panel for choosing an rclone configuration file. rclone.conf is the file's usual name and stays as is."
+    },
+    "Select rclone Config File" : {
+      "comment" : "Title of the open panel for choosing an rclone configuration file (rclone.conf)."
+    },
     "Send" : {
 
     },
     "Send to Nimbus" : {
 
     },
+    "Server URL" : {
+      "comment" : "Label of the rclone option `url` on a setup or edit page."
+    },
+    "Server address" : {
+      "comment" : "Label of the rclone option `host` on a setup or edit page."
+    },
+    "Server type" : {
+      "comment" : "Label of the rclone option `vendor` on a setup or edit page."
+    },
+    "Server-side encryption" : {
+      "comment" : "Label of the rclone option `server_side_encryption` on a setup or edit page."
+    },
+    "Service account file" : {
+      "comment" : "Label of the rclone option `service_account_file` on a setup or edit page."
+    },
     "Set Up…" : {
 
+    },
+    "Set up" : {
+      "comment" : "Third step of adding a cloud (a service that needs a short form), in the progress strip. A noun phrase, not a button. Kept short."
     },
     "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
 
@@ -2996,6 +3310,9 @@
     },
     "Share link copied" : {
 
+    },
+    "Shared drive ID" : {
+      "comment" : "Label of the rclone option `team_drive` on a setup or edit page."
     },
     "Share…" : {
 
@@ -3123,8 +3440,35 @@
     "Sign In to %@…" : {
 
     },
+    "Sign in" : {
+      "comment" : "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A noun phrase, not a button. Kept short."
+    },
+    "Sign in required" : {
+      "comment" : "VoiceOver label for a cloud whose sign-in has expired."
+    },
+    "Sign in to %@" : {
+      "comment" : "Heading of the step where a cloud is signed in through the browser. The text is the name of the service, such as Google Drive."
+    },
     "Sign in to %@ again" : {
       "comment" : "Title of the sign-in-again sheet. The text is the name of the service, such as Google Drive."
+    },
+    "Sign in with Box" : {
+      "comment" : "Hint under the Box tile when adding a cloud: you sign in with your Box account."
+    },
+    "Sign in with Dropbox" : {
+      "comment" : "Hint under the Dropbox tile when adding a cloud: you sign in with your Dropbox account."
+    },
+    "Sign in with Google" : {
+      "comment" : "Hint under the Google Drive tile when adding a cloud: you sign in with your Google account."
+    },
+    "Sign in with pCloud" : {
+      "comment" : "Hint under the pCloud tile when adding a cloud: you sign in with your pCloud account."
+    },
+    "Sign-in URL" : {
+      "comment" : "Label of the rclone option `auth_url` on a setup or edit page."
+    },
+    "Sign-in didn't finish. Try again, or edit the cloud's settings." : {
+      "comment" : "Shown when signing in to a cloud again stopped without finishing. The person can try again or open the cloud's settings."
     },
     "Signed in" : {
 
@@ -3198,6 +3542,9 @@
     "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
 
     },
+    "Status checking" : {
+      "comment" : "VoiceOver label for a cloud whose connection Nimbus is still checking."
+    },
     "Stays downloaded and up to date." : {
 
     },
@@ -3246,8 +3593,14 @@
     "Stops waiting and discards the partial remote." : {
 
     },
+    "Storage class" : {
+      "comment" : "Label of the rclone option `storage_class` on a setup or edit page."
+    },
     "Storage used" : {
 
+    },
+    "Storage you run or rent" : {
+      "comment" : "Heading above the chips for servers and storage the person runs or rents themselves (S3, SFTP, WebDAV) when adding a cloud."
     },
     "Storage: %@ used of %@" : {
       "localizations" : {
@@ -3324,6 +3677,9 @@
     "The drive isn't formatted as APFS." : {
 
     },
+    "The files in your own Google account." : {
+      "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account."
+    },
     "The name you'll see in Nimbus and in Finder." : {
 
     },
@@ -3332,6 +3688,32 @@
     },
     "The passwords don't match." : {
 
+    },
+    "The provider type '%@' isn't recognised by this rclone build." : {
+      "comment" : "Shown when a saved cloud is of a type this version of rclone doesn't know. The text in quotes is rclone's own name for the type, such as drive or s3."
+    },
+    "The remote setup walk did not finish after %lld steps." : {
+      "comment" : "Shown when setting up a cloud kept asking questions and never finished, so Nimbus gave up. The number is how many round trips with rclone it made before stopping.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote setup walk did not finish after %lld step."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote setup walk did not finish after %lld steps."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "The service didn't return a link." : {
 
@@ -3425,6 +3807,9 @@
     "To" : {
 
     },
+    "Token URL" : {
+      "comment" : "Label of the rclone option `token_url` on a setup or edit page."
+    },
     "Tokens, passwords, and keys are never shown here." : {
 
     },
@@ -3507,6 +3892,18 @@
     "Unmounting, please wait" : {
 
     },
+    "Unnamed setting" : {
+      "comment" : "Label of a setup option that has no name at all. A last resort, almost never shown.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Setting"
+          }
+        }
+      }
+    },
     "Until Nimbus quits" : {
 
     },
@@ -3536,14 +3933,32 @@
         }
       }
     },
+    "Use TLS" : {
+      "comment" : "Label of the rclone option `tls` on a setup or edit page."
+    },
     "Use at least %lld characters." : {
 
+    },
+    "Use credentials from this Mac" : {
+      "comment" : "Label of the rclone option `env_auth` on a setup or edit page."
+    },
+    "Use explicit TLS" : {
+      "comment" : "Label of the rclone option `explicit_tls` on a setup or edit page."
     },
     "Use letters, numbers, spaces and _ . + @ - only." : {
 
     },
+    "Use the SSH agent" : {
+      "comment" : "Label of the rclone option `key_use_agent` on a setup or edit page."
+    },
     "Use your own Google sign-in for %@" : {
 
+    },
+    "User name" : {
+      "comment" : "Label of the rclone option `user` on a setup or edit page."
+    },
+    "Uses your Apple Account" : {
+      "comment" : "Hint under the iCloud Drive tile when adding a cloud: it uses the person's Apple Account. \"Apple Account\" is Apple's current name for an Apple ID."
     },
     "Version" : {
 
@@ -3603,6 +4018,9 @@
     "Whether Nimbus can change files here or only read them." : {
 
     },
+    "Which drive is this?" : {
+      "comment" : "Question after signing in to Google Drive: whether this cloud is the person's own Drive or a shared (team) drive. The two answers follow."
+    },
     "While Nimbus is disconnected, opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected." : {
 
     },
@@ -3617,6 +4035,18 @@
     },
     "Worth a look" : {
 
+    },
+    "Yes answer" : {
+      "comment" : "The \"yes\" answer to a yes/no question in setup.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Yes"
+          }
+        }
+      }
     },
     "You already have a cloud with that name." : {
 
@@ -3780,6 +4210,9 @@
     },
     "rclone" : {
 
+    },
+    "rclone backend: %@" : {
+      "comment" : "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name."
     },
     "rclone compared %@ checksums on both sides. A file the service stores without a checksum is checked by size only." : {
 
