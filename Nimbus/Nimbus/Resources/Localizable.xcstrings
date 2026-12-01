@@ -3088,6 +3088,9 @@
     "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes." : {
 
     },
+    "Help improve this translation" : {
+      "comment" : "Link in About, shown only when Nimbus runs in a language other than English. Opens a form on GitHub to report a translation that reads wrong."
+    },
     "Hide" : {
 
     },

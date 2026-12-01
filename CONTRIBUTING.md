@@ -96,6 +96,27 @@ Merge conflict in a catalog: take either side's version, add back the other
 side's translations (keep both sides' translated values), then build and run
 `scripts/sync-catalogs.sh` again so the source keys settle.
 
+## Translations
+
+Nimbus is translated with String Catalogs (`Localizable.xcstrings`). Many
+translations begin as machine drafts, so a person who speaks the language is
+the most useful reviewer there is.
+
+- To report a wrong or awkward text without touching code, use the
+  **Report a translation** issue form. Settings > About links to it when
+  Nimbus runs in a language other than English.
+- To fix it yourself, edit the catalog in Xcode, or export and import XLIFF:
+  `xcodebuild -exportLocalizations` and `xcodebuild -importLocalizations`.
+- One language per pull request.
+- To add a language, open an issue first.
+- A correction you make is never overwritten by a later draft. Drafts are
+  made by `scripts/localize/` (see its README); it only writes entries that
+  have no value yet or whose value is still its own draft.
+- When a high-risk string changes (one about deleting, overwriting, freeing
+  space or an encryption password), the maintainer runs
+  `python3 -m localize.verify --locale <code>` from `scripts/` to check that
+  its meaning survived. You do not need to.
+
 ## How work gets planned
 
 Significant work starts with a short design spec, not with code. Specs live
