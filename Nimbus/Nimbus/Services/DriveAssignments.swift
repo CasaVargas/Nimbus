@@ -40,6 +40,10 @@ enum DriveAssignments {
         all(defaults: defaults)[remote]
     }
 
+    // Read, changed and written back, so only ever on the main actor: two
+    // calls at once would lose one's change.
+
+    @MainActor
     static func assign(_ remote: String, to drive: Drive, defaults: UserDefaults = .standard) {
         var current = all(defaults: defaults)
         guard current[remote] != drive else { return }
@@ -48,12 +52,14 @@ enum DriveAssignments {
     }
 
     /// The cloud no longer has a domain on a drive: removed, or hidden.
+    @MainActor
     static func forget(_ remote: String, defaults: UserDefaults = .standard) {
         var current = all(defaults: defaults)
         guard current.removeValue(forKey: remote) != nil else { return }
         save(current, defaults: defaults)
     }
 
+    @MainActor
     private static func save(_ assignments: [String: Drive], defaults: UserDefaults) {
         if assignments.isEmpty {
             defaults.removeObject(forKey: settingKey)
@@ -62,15 +68,19 @@ enum DriveAssignments {
         }
     }
 
-    /// Whether `drive` is mounted now, at its path and with its UUID.
-    typealias MountCheck = (Drive) -> Bool
+    /// The drive as it is mounted now, or nil while it is away. Its path and
+    /// name can differ from what was recorded.
+    typealias MountLookup = (Drive) -> Drive?
 
-    static func systemIsMounted(_ drive: Drive) -> Bool {
+    /// By UUID when it is known, wherever the volume is mounted: a drive can
+    /// be renamed, or get "Photos SSD 1" because another has its name.
+    static func systemMounted(_ drive: Drive) -> Drive? {
+        if let uuid = drive.volumeUUID { return mountedDrive(uuid: uuid) }
         let url = URL(fileURLWithPath: drive.path, isDirectory: true)
-        guard let values = try? url.resourceValues(forKeys: [.volumeURLKey, .volumeUUIDStringKey]),
-              values.volume?.standardizedFileURL.path == url.standardizedFileURL.path else { return false }
-        guard let expected = drive.volumeUUID else { return true }
-        return values.volumeUUIDString == expected
+        // A folder left behind in /Volumes is not a mount point.
+        guard let values = try? url.resourceValues(forKeys: [.volumeURLKey]),
+              values.volume?.standardizedFileURL.path == url.standardizedFileURL.path else { return nil }
+        return drive
     }
 
     /// The drive a volume is, for recording an assignment.
@@ -79,15 +89,14 @@ enum DriveAssignments {
         return Drive(path: volume.path, volumeUUID: uuid)
     }
 
-    /// The mounted volume with `uuid`, for a domain made before Nimbus kept
-    /// assignments.
-    static func mountedDrive(uuid: UUID) -> Drive? {
+    /// The mounted volume with `uuid`.
+    static func mountedDrive(uuid: String) -> Drive? {
         let keys: [URLResourceKey] = [.volumeUUIDStringKey]
         let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys,
                                                             options: [.skipHiddenVolumes]) ?? []
         for volume in volumes {
             let found = (try? volume.resourceValues(forKeys: Set(keys)))?.volumeUUIDString
-            if found?.caseInsensitiveCompare(uuid.uuidString) == .orderedSame {
+            if found?.caseInsensitiveCompare(uuid) == .orderedSame {
                 return Drive(path: volume.path, volumeUUID: found)
             }
         }
@@ -99,11 +108,11 @@ enum DriveAssignments {
     /// away, otherwise for macOS to find the domain on it again.
     static func blockingReason(
         for remote: String, listed: Bool, defaults: UserDefaults = .standard,
-        isMounted: MountCheck = systemIsMounted
+        mounted: MountLookup = systemMounted
     ) -> ExternalStorage.Unavailable? {
         guard !listed, let drive = drive(for: remote, defaults: defaults) else { return nil }
-        if isMounted(drive) {
-            return .notFoundOnDrive(volumeName: drive.name)
+        if let current = mounted(drive) {
+            return .notFoundOnDrive(volumeName: current.name)
         }
         return .waitingForDrive(volumeName: drive.name)
     }
@@ -124,13 +133,14 @@ enum DriveAssignments {
     /// - Parameters:
     ///   - domain: the listed domain's facts, or nil if macOS doesn't list it.
     static func location(
-        domain: (isExternal: Bool, userEnabled: Bool)?, drive: Drive?, isMounted: MountCheck = systemIsMounted
+        domain: (isExternal: Bool, userEnabled: Bool)?, drive: Drive?, mounted: MountLookup = systemMounted
     ) -> Location {
         guard let domain else {
             guard let drive else { return .thisMac }
-            return isMounted(drive) ? .onDrive(drive.name) : .waiting(drive.name)
+            return mounted(drive).map { .onDrive($0.name) } ?? .waiting(drive.name)
         }
         guard domain.isExternal else { return .thisMac }
-        return domain.userEnabled ? .onDrive(drive?.name) : .turnedOff(drive?.name)
+        let name = drive.map { mounted($0)?.name ?? $0.name }
+        return domain.userEnabled ? .onDrive(name) : .turnedOff(name)
     }
 }

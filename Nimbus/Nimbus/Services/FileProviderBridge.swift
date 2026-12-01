@@ -431,12 +431,11 @@ final class FileProviderBridge {
 
     /// Records the drive of each listed domain on one, so it is known when
     /// the drive is away (`DriveAssignments`). Covers domains made before
-    /// Nimbus kept assignments.
+    /// Nimbus kept assignments, and a drive that was renamed.
     private func recordAssignments(of domains: [NSFileProviderDomain]) {
         for domain in domains where DomainRemote(domain).isExternal {
-            guard DriveAssignments.drive(for: domain.remoteName) == nil,
-                  let uuid = domain.volumeUUID,
-                  let drive = DriveAssignments.mountedDrive(uuid: uuid) else { continue }
+            guard let uuid = domain.volumeUUID,
+                  let drive = DriveAssignments.mountedDrive(uuid: uuid.uuidString) else { continue }
             DriveAssignments.assign(domain.remoteName, to: drive)
         }
     }
@@ -449,7 +448,8 @@ final class FileProviderBridge {
         var result: [String: DriveAssignments.Location] = [:]
         for domain in listed {
             let name = domain.remoteName
-            let drive = assignments[name] ?? domain.volumeUUID.flatMap(DriveAssignments.mountedDrive(uuid:))
+            let drive = domain.volumeUUID.flatMap { DriveAssignments.mountedDrive(uuid: $0.uuidString) }
+                ?? assignments[name]
             result[name] = DriveAssignments.location(
                 domain: (DomainRemote(domain).isExternal, domain.userEnabled), drive: drive
             )

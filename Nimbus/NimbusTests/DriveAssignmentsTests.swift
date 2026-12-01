@@ -9,6 +9,7 @@ import Testing
 /// #206 part 2: which drive a cloud lives on, the Location section's
 /// sentences, and where an add that failed is shown.
 @Suite("Drive assignments")
+@MainActor
 struct DriveAssignmentsTests {
     private func scratchDefaults() -> UserDefaults {
         UserDefaults(suiteName: "nimbus-drive-assignments-tests-\(UUID().uuidString)")!
@@ -32,7 +33,7 @@ struct DriveAssignmentsTests {
         // This Mac is chosen: no `ExternalStorage.settingKey`.
         DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
         let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
-                                                      isMounted: { _ in false })
+                                                      mounted: { _ in nil })
         #expect(blocked?.volumeName == "Photos SSD")
         #expect(blocked?.cause == .waitingForDrive)
         #expect(blocked?.errorDescription
@@ -43,7 +44,7 @@ struct DriveAssignmentsTests {
         let defaults = scratchDefaults()
         DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
         let blocked = DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
-                                                      isMounted: { _ in true })
+                                                      mounted: { $0 })
         #expect(blocked?.cause == .notFoundOnDrive)
         #expect(blocked?.errorDescription
             == "Can't put this cloud on Photos SSD: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.")
@@ -53,39 +54,56 @@ struct DriveAssignmentsTests {
         let defaults = scratchDefaults()
         DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
         #expect(DriveAssignments.blockingReason(for: "gdrive", listed: true, defaults: defaults,
-                                                isMounted: { _ in false }) == nil)
+                                                mounted: { _ in nil }) == nil)
         #expect(DriveAssignments.blockingReason(for: "dropbox", listed: false, defaults: defaults,
-                                                isMounted: { _ in false }) == nil)
+                                                mounted: { _ in nil }) == nil)
     }
 
     @Test func aMountedDriveMustMatchItsUUID() {
         // The startup disk is mounted at "/", under some UUID other than this one.
         let other = DriveAssignments.Drive(path: "/", volumeUUID: "not-this-volume")
-        #expect(!DriveAssignments.systemIsMounted(other))
-        #expect(DriveAssignments.systemIsMounted(DriveAssignments.Drive(path: "/", volumeUUID: nil)))
+        #expect(DriveAssignments.systemMounted(other) == nil)
+        #expect(DriveAssignments.systemMounted(DriveAssignments.Drive(path: "/", volumeUUID: nil)) != nil)
         // A folder is not a mount point.
-        #expect(!DriveAssignments.systemIsMounted(DriveAssignments.Drive(path: NSTemporaryDirectory(), volumeUUID: nil)))
+        #expect(DriveAssignments.systemMounted(DriveAssignments.Drive(path: NSTemporaryDirectory(), volumeUUID: nil)) == nil)
+    }
+
+    @Test func aRenamedDriveIsFoundByItsUUID() throws {
+        let startup = DriveAssignments.drive(at: URL(fileURLWithPath: "/", isDirectory: true))
+        let uuid = try #require(startup.volumeUUID)
+        let recorded = DriveAssignments.Drive(path: "/Volumes/nimbus-old-name", volumeUUID: uuid.lowercased())
+        #expect(DriveAssignments.systemMounted(recorded)?.path == "/")
+        // Rows and messages say its name now.
+        let renamed = DriveAssignments.Drive(path: "/Volumes/New name", volumeUUID: drive.volumeUUID)
+        #expect(DriveAssignments.location(domain: nil, drive: drive, mounted: { _ in renamed }) == .onDrive("New name"))
+        #expect(DriveAssignments.location(domain: (true, false), drive: drive, mounted: { _ in renamed }) == .turnedOff("New name"))
+        let defaults = scratchDefaults()
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        #expect(DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
+                                                mounted: { _ in renamed })?.volumeName == "New name")
     }
 
     @Test func locationOfEachDrive() {
-        let mounted: DriveAssignments.MountCheck = { _ in true }
-        let away: DriveAssignments.MountCheck = { _ in false }
-        #expect(DriveAssignments.location(domain: (false, true), drive: nil, isMounted: mounted) == .thisMac)
-        #expect(DriveAssignments.location(domain: (true, true), drive: drive, isMounted: mounted) == .onDrive("Photos SSD"))
-        #expect(DriveAssignments.location(domain: (true, false), drive: drive, isMounted: mounted) == .turnedOff("Photos SSD"))
-        #expect(DriveAssignments.location(domain: (true, true), drive: nil, isMounted: mounted) == .onDrive(nil))
+        let mounted: DriveAssignments.MountLookup = { $0 }
+        let away: DriveAssignments.MountLookup = { _ in nil }
+        #expect(DriveAssignments.location(domain: (false, true), drive: nil, mounted: mounted) == .thisMac)
+        #expect(DriveAssignments.location(domain: (true, true), drive: drive, mounted: mounted) == .onDrive("Photos SSD"))
+        #expect(DriveAssignments.location(domain: (true, false), drive: drive, mounted: mounted) == .turnedOff("Photos SSD"))
+        #expect(DriveAssignments.location(domain: (true, true), drive: nil, mounted: mounted) == .onDrive(nil))
         // macOS doesn't list a domain whose drive is away.
-        #expect(DriveAssignments.location(domain: nil, drive: drive, isMounted: away) == .waiting("Photos SSD"))
-        #expect(DriveAssignments.location(domain: nil, drive: nil, isMounted: away) == .thisMac)
+        #expect(DriveAssignments.location(domain: nil, drive: drive, mounted: away) == .waiting("Photos SSD"))
+        #expect(DriveAssignments.location(domain: nil, drive: nil, mounted: away) == .thisMac)
     }
 }
 
 /// A deleted cloud no longer waits for its drive, on the reconciler's evidence.
 @Suite("Forgetting a deleted cloud's drive")
+@MainActor
 struct ForgetDeletedCloudTests {
     private let drive = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
     private let start = Date(timeIntervalSinceReferenceDate: 1_000_000)
 
+    @MainActor
     private final class Install {
         private let suite = "nimbus-forget-drive-tests-\(UUID().uuidString)"
         lazy var defaults = UserDefaults(suiteName: suite)!
@@ -114,7 +132,7 @@ struct ForgetDeletedCloudTests {
 
         func waits(_ name: String) -> Bool {
             DriveAssignments.blockingReason(for: name, listed: false, defaults: defaults,
-                                            isMounted: { _ in false }) != nil
+                                            mounted: { _ in nil }) != nil
         }
     }
 
