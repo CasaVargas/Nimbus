@@ -28,8 +28,3 @@ struct ErrorSignalsTests {
         #expect(!ErrorSignals.isSignIn(POSIXError(.ECONNREFUSED)))
     }
 }
-
-private struct SpanishError: LocalizedError {
-    let text: String
-    var errorDescription: String? { text }
-}

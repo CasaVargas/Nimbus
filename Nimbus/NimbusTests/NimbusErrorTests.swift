@@ -138,8 +138,3 @@ struct NimbusErrorTests {
         #expect(a != b)
     }
 }
-
-private struct SpanishError: LocalizedError {
-    let text: String
-    var errorDescription: String? { text }
-}

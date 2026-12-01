@@ -158,6 +158,36 @@ struct RemoteStatusServiceTests {
         }
     }
 
+    /// Codes decide, whatever language the description is in.
+    @Test(arguments: [URLError.Code.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
+                      .notConnectedToInternet, .networkConnectionLost])
+    func spanishURLErrorStaysUnreachable(code: URLError.Code) {
+        let err = URLError(code, userInfo: [NSLocalizedDescriptionKey: "No se pudo conectar con el servidor."])
+        if case .unreachable = RemoteStatusService.classify(err) {} else {
+            Issue.record("expected .unreachable, got \(RemoteStatusService.classify(err))")
+        }
+    }
+
+    @Test func spanishTimeoutStaysUnknown() {
+        let err = URLError(.timedOut, userInfo: [NSLocalizedDescriptionKey: "Se agotó el tiempo de espera."])
+        #expect(RemoteStatusService.classify(err) == .unknown)
+    }
+
+    @Test(arguments: [POSIXErrorCode.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN])
+    func spanishPOSIXErrorStaysUnreachable(code: POSIXErrorCode) {
+        let err = NSError(domain: NSPOSIXErrorDomain, code: Int(code.rawValue),
+                          userInfo: [NSLocalizedDescriptionKey: "Conexión rechazada."])
+        if case .unreachable = RemoteStatusService.classify(err) {} else {
+            Issue.record("expected .unreachable, got \(RemoteStatusService.classify(err))")
+        }
+    }
+
+    @Test(arguments: [401, 403])
+    func spanishRcloneStatusStaysAuthNeeded(status: Int) {
+        let err = RcloneError.requestFailed(status: status, message: "Falta la autorización.")
+        #expect(RemoteStatusService.classify(err) == .authNeeded)
+    }
+
     @Test func classifyKeepsOtherPOSIXAsError() {
         if case .error = RemoteStatusService.classify(POSIXError(.EACCES)) {} else {
             Issue.record("expected .error")
