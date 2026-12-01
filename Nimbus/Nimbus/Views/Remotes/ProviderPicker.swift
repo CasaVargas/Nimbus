@@ -69,7 +69,7 @@ struct ProviderPicker: View {
                     rowStack(everythingElse)
                 }
             } else if filtered.isEmpty {
-                Text("No services match “\(search)”.")
+                Text("No services match “\(search)”.", comment: "Shown when searching for a service while adding a cloud. The text is what the person typed.")
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(palette.textSecondary.color)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -241,7 +241,7 @@ private struct ProviderTile: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityLabel(Text(verbatim: [entry.title, entry.hint].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: entry.hint.map { CloudSummaryBuilder.joined(entry.title, $0) } ?? entry.title))
     }
 }
 

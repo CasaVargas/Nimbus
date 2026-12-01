@@ -550,7 +550,7 @@ final class CombineCloudsSetup {
                 if !combineInFinder {
                     refusalReason = String(localized: "Turn on \(combineName) first, or \(cloud) would leave Finder entirely.", comment: "Why a switch that shows a cloud in Finder can't be turned off. First: the name of the combine, whose own switch is above. Second: the name of the cloud.")
                 } else {
-                    refusalReason = String(localized: "\(cloud) has uploads that haven't finished. Resolve them before turning this off.", comment: "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads, which failed or are still to be sent.")
+                    refusalReason = String(localized: "\(cloud) has uploads that haven't finished. Resolve them before turning this off.", comment: "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads that failed and haven't gone through since.")
                 }
             } else {
                 refusalReason = nil

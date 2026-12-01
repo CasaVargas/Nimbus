@@ -11,6 +11,14 @@
               "Allow removing download with ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Permitir eliminar la descarga con ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -22,6 +30,14 @@
             "state" : "new",
             "values" : [
               "Copy a ${applicationName} share link"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Copiar un enlace compartido de ${applicationName}"
             ]
           }
         }
@@ -37,6 +53,14 @@
               "Keep downloaded with ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Conservar en dispositivo con ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -50,6 +74,16 @@
               "Run ${backup} in ${applicationName}",
               "Back up ${backup} with ${applicationName}",
               "Run a ${applicationName} backup"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Ejecutar ${backup} en ${applicationName}",
+              "Realizar copia de seguridad de ${backup} con ${applicationName}",
+              "Ejecutar una copia de seguridad de ${applicationName}"
             ]
           }
         }

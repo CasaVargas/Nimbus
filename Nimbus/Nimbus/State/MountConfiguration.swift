@@ -30,12 +30,23 @@ final class MountConfigStore {
     private(set) var configs: [MountConfig] = []
     private let fileURL: URL
 
-    init() {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let nimbus = appSupport.appendingPathComponent("Nimbus", isDirectory: true)
-        try? FileManager.default.createDirectory(at: nimbus, withIntermediateDirectories: true)
-        fileURL = nimbus.appendingPathComponent("mount-configs.json")
+    init(fileURL: URL = MountConfigStore.defaultURL()) {
+        self.fileURL = fileURL
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         load()
+    }
+
+    /// The user's own file, or a fresh temporary one in a process that only
+    /// hosts tests or previews: those share the Mac with the installed app.
+    static func defaultURL(context: LaunchContext = .current) -> URL {
+        guard context.managesSystemProcesses else {
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("Nimbus-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+                .appendingPathComponent("mount-configs-\(UUID().uuidString).json")
+        }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Nimbus", isDirectory: true)
+            .appendingPathComponent("mount-configs.json")
     }
 
     func addConfig(_ config: MountConfig) {

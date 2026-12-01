@@ -89,12 +89,56 @@ scripts/sync-catalogs.sh DerivedData
 ```
 
 `scripts/sync-catalogs.sh --check DerivedData` reports differences without
-writing. Translations are kept; a removed key that has one is marked `stale`
+writing. `scripts/lint-unlocalized.py` (also run in CI) fails on visible text
+that bypasses the catalogs; text that is meant to stay English goes in
+`scripts/lint-unlocalized-allow.txt`, one line with a reason. Text that exists
+only under `#if DEBUG` is written `Text(verbatim:)`. Translations are kept; a removed key that has one is marked `stale`
 rather than deleted.
 
 Merge conflict in a catalog: take either side's version, add back the other
 side's translations (keep both sides' translated values), then build and run
 `scripts/sync-catalogs.sh` again so the source keys settle.
+
+## Translations
+
+Nimbus is translated with String Catalogs (`Localizable.xcstrings`). Many
+translations begin as machine drafts, so a person who speaks the language is
+the most useful reviewer there is.
+
+- To report a wrong or awkward text without touching code, use the
+  **Report a translation** issue form. Settings > About links to it when
+  Nimbus runs in a language other than English.
+- To fix it yourself, edit the catalog: in Xcode's String Catalog editor, or
+  directly as JSON. There are six catalogs: `Nimbus/Nimbus/Resources/Localizable.xcstrings`
+  (the app), `Nimbus/FileProviderExtension/Localizable.xcstrings`,
+  `Nimbus/ShareExtension/Localizable.xcstrings`,
+  `Nimbus/Nimbus/Resources/AppShortcuts.xcstrings` (Shortcuts),
+  `Nimbus/Nimbus/Resources/ServicesMenu.xcstrings` (Services) and
+  `Nimbus/Nimbus/Resources/InfoPlist.xcstrings`. Change only the values of your
+  language, set their state to `translated`, and copy only the values you edited.
+  A catalog edited by hand must keep Xcode's layout: CI compares the bytes, and
+  the script test (`python3 -m unittest discover -s scripts/tests`) names the
+  file that differs.
+- If you work with a translation tool, XLIFF can carry the text. Export in a
+  separate clone, because exporting rewrites the catalogs in place:
+
+  ```bash
+  xcodebuild -exportLocalizations -project Nimbus/Nimbus.xcodeproj \
+    -localizationPath /tmp/xcloc -exportLanguage es
+  ```
+
+  Then copy the changed values from the XLIFF into the catalog of your working
+  clone by hand. Don't use `-importLocalizations`: it adds placeholder entries,
+  removes strings used only in Debug builds and edits the project file.
+- One language per pull request.
+- To add a language, open an issue first.
+- A correction you make is never overwritten by a later draft. Drafts are
+  made by `scripts/localize/` (see its README); it only writes entries that
+  have no value yet or whose value is still its own draft.
+- When a high-risk string changes (one about deleting, overwriting, freeing
+  space or an encryption password), the maintainer runs
+  `python3 -m localize.verify --locale <code>` from `scripts/` to check that
+  its meaning survived. You do not need to.
 
 ## How work gets planned
 

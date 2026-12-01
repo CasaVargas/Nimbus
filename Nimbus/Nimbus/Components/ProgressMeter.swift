@@ -45,7 +45,8 @@ struct ProgressMeter: View {
             pieces.append(String(localized: "\(Int(eta)) seconds remaining",
                                  comment: "VoiceOver value of a progress bar: time left. The number is the seconds."))
         }
-        return pieces.joined(separator: ", ")
+        guard let first = pieces.first else { return "" }
+        return pieces.dropFirst().reduce(first, CloudSummaryBuilder.joined)
     }
 
     private func formatBytes(_ bytes: Int64) -> String {

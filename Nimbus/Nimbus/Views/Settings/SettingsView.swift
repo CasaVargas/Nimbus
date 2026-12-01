@@ -68,7 +68,7 @@ struct SettingsView: View {
                 selection: $selectedTab
             )
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Settings sections")
+            .accessibilityLabel(String(localized: "Settings sections", comment: "VoiceOver label of the tabs of the Settings window."))
             .padding(.top, DesignSystem.Spacing.s)
             .padding(.bottom, DesignSystem.Spacing.m)
 

@@ -66,7 +66,7 @@ struct FileTableHeader: View {
                 .frame(width: FileRowView.sizeColumnWidth, alignment: .trailing)
             // Not sortable: a file's state is looked up per row, after the
             // listing is already sorted.
-            Text("On this Mac")
+            Text("On this Mac", comment: "Column heading: whether each file is downloaded to this Mac.")
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .lineLimit(1)
@@ -98,6 +98,7 @@ struct FileTableHeader: View {
                                      ? DesignSystem.Color.semantic.textPrimary
                                      : DesignSystem.Color.semantic.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if alignment == .leading, isActive { chevron }
             }
             .contentShape(Rectangle())

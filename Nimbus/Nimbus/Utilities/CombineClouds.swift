@@ -245,6 +245,7 @@ enum CombineClouds {
     }
 
     private static func uniqueFolderName(base: String, taken: Set<String>) -> String {
+        // Stays English: the name is written to rclone's config.
         let safeBase = base.isEmpty ? "Folder" : base
         let takenLower = Set(taken.map { $0.lowercased() })
         if !takenLower.contains(safeBase.lowercased()) { return safeBase }

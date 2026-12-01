@@ -9,7 +9,7 @@ struct BackupScheduleDraft: Equatable {
 
         var label: String {
             switch self {
-            case .manual: String(localized: "Manual only")
+            case .manual: String(localized: "Manual only", comment: "Choice in a backup's schedule menu: it runs only when the person starts it.")
             case .hourly: String(localized: "Every hour")
             case .daily: String(localized: "Every day")
             case .weekly: String(localized: "Every week")

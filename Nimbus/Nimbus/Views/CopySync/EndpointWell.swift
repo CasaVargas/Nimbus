@@ -38,8 +38,10 @@ struct EndpointWell: View {
                     Text(verbatim: place.detail)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(1)
+                        // A path stays on one line; the sentence wraps.
+                        .lineLimit(endpoint == nil ? 2 : 1)
                         .truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             LocationPicker(
@@ -68,7 +70,7 @@ struct EndpointWell: View {
             case .cloud(let remote, let path):
                 title = remote
                 let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                detail = trimmed.isEmpty ? String(localized: "The whole cloud") : trimmed
+                detail = trimmed.isEmpty ? String(localized: "The whole cloud", comment: "Shown in place of a folder's path: the top of the cloud, with everything in it.") : trimmed
                 provider = remotes.first { $0.name == remote }.map { CloudNaming.resolvedType(of: $0, in: remotes) }
                 symbol = "cloud.fill"
                 cloud = remote
@@ -79,7 +81,7 @@ struct EndpointWell: View {
                 symbol = "desktopcomputer"
                 cloud = nil
             case nil:
-                title = String(localized: "Choose a place")
+                title = String(localized: "Choose a place", comment: "Shown where a cloud or a folder on this Mac is still to be chosen.")
                 detail = String(localized: "A cloud, or a folder on this Mac")
                 provider = nil
                 symbol = "questionmark"

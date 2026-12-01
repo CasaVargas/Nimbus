@@ -42,7 +42,7 @@ enum UserFacingError {
     /// RcloneKit's two stand-in messages are words of ours, not rclone's.
     private static func payload(_ message: String) -> String {
         switch message {
-        case RcloneError.jobFailedMessage: String(localized: "Job failed")
+        case RcloneError.jobFailedMessage: String(localized: "Job failed", comment: "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason.")
         case RcloneError.searchFailedMessage: String(localized: "Search failed")
         default: message
         }

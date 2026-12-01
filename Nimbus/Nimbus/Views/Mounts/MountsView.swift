@@ -62,23 +62,23 @@ struct MountsView: View {
                 }
             }
             .confirmationDialog(
-                "Delete this mount?",
+                String(localized: "Delete this mount?", comment: "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files in the cloud are deleted."),
                 isPresented: Binding(
                     get: { deletingConfig != nil },
                     set: { if !$0 { deletingConfig = nil } }
                 ),
                 presenting: deletingConfig
             ) { config in
-                Button("Delete", role: .destructive) {
+                Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files in the cloud are deleted."), role: .destructive) {
                     Task { await deleteConfig(config) }
                 }
                 Button("Cancel", role: .cancel) { deletingConfig = nil }
             } message: { _ in
-                Text("Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected.")
+                Text("Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected.", comment: "Under the question Delete this mount? It is the Finder location or network drive.")
             }
             .lettingGoAlert($lettingGo)
             .alert(
-                "Mount error",
+                String(localized: "Mount error", comment: "Title of an alert: showing a cloud in Finder or connecting a network drive failed."),
                 isPresented: Binding(
                     get: { error != nil },
                     set: { if !$0 { error = nil } }
@@ -102,16 +102,16 @@ struct MountsView: View {
                 if remoteFilter == nil {
                     EmptyState(
                         icon: "macwindow.badge.plus",
-                        title: "Bring a Cloud into Finder",
+                        title: LocalizedStringResource("Bring a Cloud into Finder", comment: "Title of an empty screen: the person can show one of their clouds in Finder."),
                         message: "Show a cloud as a Finder location. Files download when you open them, and macOS manages the space.",
                         action: .init(label: "Add to Finder", perform: { showingAddSheet = true })
                     )
                 } else {
                     EmptyState(
                         icon: "macwindow.badge.plus",
-                        title: "Not in Finder Yet",
+                        title: LocalizedStringResource("Not in Finder Yet", comment: "Title of an empty screen: this cloud isn't shown in Finder yet."),
                         message: "Show this cloud beside iCloud Drive, or connect it as a network drive with the + button.",
-                        action: .init(label: "Show in Finder", perform: { Task { await showInFinder() } })
+                        action: .init(label: LocalizedStringResource("Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder."), perform: { Task { await showInFinder() } })
                     )
                 }
             } else {
@@ -151,7 +151,7 @@ struct MountsView: View {
             }
             Spacer()
             if !configs.configs.isEmpty {
-                Text("\(configs.configs.count) configured")
+                Text("\(configs.configs.count) configured", comment: "Beside the heading Finder Locations. The number is how many of them are set up.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }

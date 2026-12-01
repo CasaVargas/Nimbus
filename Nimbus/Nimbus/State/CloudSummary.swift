@@ -638,16 +638,16 @@ enum CompanionGlyph {
 enum CompanionHeadline {
     static func title(for overall: CloudSummary.Overall) -> String {
         switch overall {
-        case .starting: String(localized: "Starting…")
+        case .starting: String(localized: "Starting…", comment: "Status: the connection engine, a copy or a sync is starting.")
         case .engineDown: String(localized: "Nimbus's connection engine stopped")
         case .noClouds: String(localized: "No clouds yet")
         case .allReady: String(localized: "Everything is ready")
         case .busy(let busy): busy.sentence
         case .needsAttention(let row):
             switch row.health {
-            case .needsSignIn: String(localized: "\(row.name) needs you to sign in")
-            case .failing: String(localized: "Nimbus can't connect to \(row.name)")
-            default: String(localized: "\(row.name) can't be reached")
+            case .needsSignIn: String(localized: "\(row.name) needs you to sign in", comment: "Menu bar status. The text is the name of a cloud.")
+            case .failing: String(localized: "Nimbus can't connect to \(row.name)", comment: "Home and menu bar status. The text is the name of a cloud.")
+            default: String(localized: "\(row.name) can't be reached", comment: "Home and menu bar status. The text is the name of a cloud.")
             }
         }
     }

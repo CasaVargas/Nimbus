@@ -13,7 +13,7 @@ struct VolumeTabBar: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Cloud sections")
+        .accessibilityLabel(String(localized: "Cloud sections", comment: "VoiceOver label of the tabs of a cloud's page: Files, Transfers, Finder, Settings."))
     }
 }
 

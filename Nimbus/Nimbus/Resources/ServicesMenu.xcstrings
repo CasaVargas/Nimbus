@@ -3,7 +3,15 @@
   "strings" : {
     "Send to Nimbus…" : {
       "comment" : "Finder's Services menu (NSServices > NSMenuItem in Config/Nimbus-Info.plist). macOS reads it from ServicesMenu.strings.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enviar a Nimbus…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

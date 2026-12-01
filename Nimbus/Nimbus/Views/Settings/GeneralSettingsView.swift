@@ -30,17 +30,17 @@ private struct ApplicationSettingsSection: View {
 
         FormSection(title: "Nimbus", footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-                FormRow(label: "Open at Login", help: nil) {
+                FormRow(labelText: String(localized: "Open at Login", comment: "Setting: Nimbus opens when the person logs in to the Mac."), help: nil) {
                     Toggle("", isOn: launchAtLoginBinding)
                         .settingsSwitch()
                         .labelsHidden()
-                        .accessibilityLabel("Open at Login")
+                        .accessibilityLabel(String(localized: "Open at Login", comment: "Setting: Nimbus opens when the person logs in to the Mac."))
                 }
                 if let error = launchAtLogin.lastError {
                     Text(verbatim: error)
                         .font(DesignSystem.Stratosphere.Typography.detail)
                         .foregroundStyle(DesignSystem.Color.semantic.statusError)
-                        .accessibilityLabel("Open at Login error: \(error)")
+                        .accessibilityLabel(String(localized: "Open at Login error: \(error)", comment: "VoiceOver label of the error under the Open at Login setting. The text is the error."))
                 }
             }
             RunBackupsWhenClosedRow()
@@ -53,16 +53,16 @@ private struct ApplicationSettingsSection: View {
             .onChange(of: settings.showsDockIcon) { _, shows in
                 DockPolicy.settingChanged(to: shows)
             }
-            FormRow(label: "Appearance", help: nil) {
-                Picker("Appearance", selection: $settings.appearance) {
-                    Text("System").tag(Appearance.system)
-                    Text("Light").tag(Appearance.light)
-                    Text("Dark").tag(Appearance.dark)
+            FormRow(labelText: String(localized: "Appearance", comment: "Setting: light, dark, or the same as macOS."), help: nil) {
+                Picker(String(localized: "Appearance", comment: "Setting: light, dark, or the same as macOS."), selection: $settings.appearance) {
+                    Text("System", comment: "Choice in the Appearance menu: the same appearance as macOS.").tag(Appearance.system)
+                    Text("Light", comment: "Choice in the Appearance menu: the light appearance, not weight.").tag(Appearance.light)
+                    Text("Dark", comment: "Choice in the Appearance menu: the dark appearance.").tag(Appearance.dark)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .frame(width: 120, alignment: .trailing)
-                .accessibilityLabel("Appearance")
+                .accessibilityLabel(String(localized: "Appearance", comment: "Setting: light, dark, or the same as macOS."))
             }
         }
     }
@@ -126,8 +126,8 @@ private struct ConnectionSection: View {
             title: "Connection",
             footer: "While Nimbus is disconnected, opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected."
         ) {
-            FormRow(label: "Disconnect when idle", help: nil) {
-                Picker("Disconnect when idle", selection: $settings.idleDisconnect) {
+            FormRow(labelText: String(localized: "Disconnect when idle", comment: "Label of a menu: after how long without use Nimbus stops its connection engine. Followed by a choice such as After 5 minutes."), help: nil) {
+                Picker(String(localized: "Disconnect when idle", comment: "Label of a menu: after how long without use Nimbus stops its connection engine. Followed by a choice such as After 5 minutes."), selection: $settings.idleDisconnect) {
                     Text(verbatim: String(localized: "Never disconnect", defaultValue: "Never",
                                           comment: "Choice in the Disconnect when idle menu: Nimbus stays connected."))
                         .tag(IdleDisconnect.never)
@@ -139,7 +139,7 @@ private struct ConnectionSection: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .frame(width: 160, alignment: .trailing)
-                .accessibilityLabel("Disconnect when idle")
+                .accessibilityLabel(String(localized: "Disconnect when idle", comment: "Label of a menu: after how long without use Nimbus stops its connection engine. Followed by a choice such as After 5 minutes."))
             }
             FormRow(label: "Open Nimbus when a drive is used in Finder",
                     help: "If Nimbus isn't running, it opens in the menu bar so your Finder drives work.") {
@@ -163,7 +163,7 @@ private struct NewCloudsSection: View {
         @Bindable var settings = settings
 
         FormSection(
-            title: "New clouds",
+            title: LocalizedStringResource("New clouds", comment: "Heading in Settings above what happens with clouds added from now on."),
             footer: "Clouds you already have keep their own setting. Change one from its page in Nimbus."
         ) {
             FormRow(label: "Show new clouds in Finder", help: nil) {
@@ -184,7 +184,7 @@ private struct UpdatesSection: View {
     var body: some View {
         if let updater {
             FormSection(
-                title: "Updates",
+                title: LocalizedStringResource("Updates", comment: "Heading or label above what checks for new versions, of Nimbus or of rclone. A noun."),
                 footer: updater.isAvailable
                     ? "Nimbus looks for a new version on GitHub only when this is on or when you check."
                     : "This build of Nimbus does not update itself."
@@ -200,7 +200,7 @@ private struct UpdatesSection: View {
                     .accessibilityLabel("Check for updates automatically")
                 }
                 FormRow(label: "Check for a new version", help: nil) {
-                    Button("Check Now") { updater.checkForUpdates() }
+                    Button(String(localized: "Check Now", comment: "Button that checks for a new version of Nimbus.")) { updater.checkForUpdates() }
                         .disabled(!updater.canCheck)
                 }
             }

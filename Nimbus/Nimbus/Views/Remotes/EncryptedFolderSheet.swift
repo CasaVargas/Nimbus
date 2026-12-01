@@ -79,7 +79,7 @@ struct EncryptedFolderSheet: View {
             }
 
             FormSection(title: "Name", footer: nil) {
-                TextField("Name", text: $setup.name, prompt: Text("Shown in the sidebar and Finder"))
+                TextField("Name", text: $setup.name, prompt: Text("Shown in the sidebar and Finder", comment: "Placeholder of the Name field: the name is shown there."))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Name")
                 problemText(setup.nameProblem)
@@ -90,7 +90,7 @@ struct EncryptedFolderSheet: View {
                             prompt: Text("At least \(EncryptedFolderSetup.minimumPasswordLength) characters"))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Password")
-                SecureField("Confirm Password", text: $setup.confirmation, prompt: Text("Type it again"))
+                SecureField("Confirm Password", text: $setup.confirmation, prompt: Text("Type it again", comment: "Placeholder of a field: the person types the password a second time."))
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Confirm Password")
                 problemText(setup.passwordProblem)

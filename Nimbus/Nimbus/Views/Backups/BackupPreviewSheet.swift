@@ -7,7 +7,7 @@ struct BackupPreviewSheet: View {
         /// A saved backup: Approve / Approve and Back Up Now.
         case backup(BackupJob)
         /// Copy Between Clouds: Done / Start.
-        case transfer(SyncRequest, startLabel: LocalizedStringKey)
+        case transfer(SyncRequest, startLabel: String)
     }
 
     let subject: Subject
@@ -88,7 +88,7 @@ struct BackupPreviewContent: View {
         let destinationDescription: String
         let destinationIsLocal: Bool
         let removalLimit: Int?
-        let startLabel: LocalizedStringKey?
+        let startLabel: String?
     }
 
     struct Actions {
@@ -109,7 +109,7 @@ struct BackupPreviewContent: View {
     @State private var pendingConfirmation: (preview: BackupPreview, runNow: Bool)?
 
     var body: some View {
-        SheetChrome(title: "Preview", subtitle: nil) {
+        SheetChrome(title: LocalizedStringResource("Preview", comment: "Title of the sheet that shows what a backup, copy or sync would change. A noun."), subtitle: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
                 switch state {
                 case .idle, .checking:
@@ -135,7 +135,7 @@ struct BackupPreviewContent: View {
             isPresented: Binding(get: { pendingConfirmation != nil }, set: { if !$0 { pendingConfirmation = nil } })
         ) {
             Button("Cancel", role: .cancel) { pendingConfirmation = nil }
-            Button("Approve", role: .destructive) {
+            Button(String(localized: "Approve", comment: "Button that accepts what a backup's preview showed, so the backup may run. It may remove or replace files."), role: .destructive) {
                 if let pending = pendingConfirmation { actions.approve(pending.preview, pending.runNow) }
                 pendingConfirmation = nil
             }
@@ -178,7 +178,7 @@ struct BackupPreviewContent: View {
                 .font(DesignSystem.Typography.headline)
                 .fixedSize(horizontal: false, vertical: true)
             if !preview.isEmpty, context.isMirror, let versions = context.versionsDescription {
-                Text("Replaced and removed files are kept in \(versions).")
+                Text("Replaced and removed files are kept in \(versions).", comment: "In a backup's preview. The text is the versions folder.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
@@ -209,15 +209,15 @@ struct BackupPreviewContent: View {
         }
         if !preview.isEmpty {
             Picker("", selection: $tab) {
-                Text("Copy (\(preview.willCopy.count))").tag(Tab.copy)
-                Text("Replace (\(preview.willReplace.count))").tag(Tab.replace)
+                Text("Copy (\(preview.willCopy.count))", comment: "Tab in the preview of a backup, copy or sync, beside Replace and Remove: the files it would copy. The number is how many.").tag(Tab.copy)
+                Text("Replace (\(preview.willReplace.count))", comment: "Tab in the preview of a backup, copy or sync, beside Copy and Remove: the files in the destination it would replace. The number is how many.").tag(Tab.replace)
                 if context.isMirror {
-                    Text("Remove (\(preview.willRemove.count))").tag(Tab.remove)
+                    Text("Remove (\(preview.willRemove.count))", comment: "Tab in the preview of a mirror backup or a sync, beside Copy and Replace: the files it would remove from the destination. A sync deletes them; a backup deletes them or moves them to versions. The number is how many.").tag(Tab.remove)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .accessibilityLabel("Changes")
+            .accessibilityLabel(String(localized: "Changes", comment: "VoiceOver label of the tabs in the preview of a backup, copy or sync: what it would copy, replace and remove. A noun."))
             pathList(paths(for: tab, in: preview))
         }
     }
@@ -236,7 +236,7 @@ struct BackupPreviewContent: View {
         .frame(minHeight: 220)
         .overlay {
             if paths.isEmpty {
-                Text("Nothing")
+                Text("Nothing", comment: "Shown in place of a list of files in the preview of a backup, copy or sync: no files would be copied, replaced or removed, whichever tab is open.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
             }
@@ -254,7 +254,7 @@ struct BackupPreviewContent: View {
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
             } else {
-                Button("Approve") { approve(preview, runNow: false) }
+                Button(String(localized: "Approve", comment: "Button that accepts what a backup's preview showed, so the backup may run. It may remove or replace files.")) { approve(preview, runNow: false) }
                     .disabled(!(preview?.canApprove ?? false))
                 Button("Approve and Back Up Now") { approve(preview, runNow: true) }
                     .keyboardShortcut(.defaultAction)
@@ -262,9 +262,9 @@ struct BackupPreviewContent: View {
                     .disabled(!(preview?.canApprove ?? false))
             }
         } else {
-            Button("Done", action: actions.cancel)
+            Button(String(localized: "Done", comment: "Button that closes a sheet once the person is finished with it."), action: actions.cancel)
                 .keyboardShortcut(.cancelAction)
-            Button(context.startLabel ?? "Start", action: actions.start)
+            Button(context.startLabel ?? String(localized: "Start", comment: "Button: starts the connection engine, or the copy or sync being previewed."), action: actions.start)
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.primaryPill(.small))
                 .disabled(preview == nil)
@@ -299,7 +299,7 @@ struct BackupPreviewContent: View {
 
     static func checkedText(_ listed: Int) -> String {
         String(localized: "\(listed) items checked",
-               comment: "Progress while a backup is previewed. The number is how many items have been checked so far.")
+               comment: "Progress while a backup, copy or sync is previewed. The number is how many items have been checked so far.")
     }
 
     static func limitWarning(_ limit: Int) -> String {
@@ -323,17 +323,17 @@ struct BackupPreviewContent: View {
         let replace = preview.willReplace.count
         if context.isMirror {
             return String(localized: "\(copy) files will be copied, \(replace) replaced and \(preview.willRemove.count) removed.",
-                          comment: "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.")
+                          comment: "Summary of what a mirror backup or a sync would do. First: files to copy. Second: files to replace. Third: files to remove from the destination. A sync deletes them; a backup deletes them or moves them to versions.")
         }
         return String(localized: "\(copy) files will be copied and \(replace) replaced.",
-                      comment: "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.")
+                      comment: "Summary of what a copy, or a backup that never removes anything, would do. First: files to copy. Second: files to replace.")
     }
 
     private func sizeLine(_ bytes: Int64) -> String {
         let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         return context.destinationIsLocal
-            ? String(localized: "About \(size) to copy")
-            : String(localized: "About \(size) to upload")
+            ? String(localized: "About \(size) to copy", comment: "In the preview of a backup, copy or sync: roughly how much it would copy. The text is a size.")
+            : String(localized: "About \(size) to upload", comment: "In the preview of a backup, copy or sync: roughly how much it would upload. The text is a size.")
     }
 }
 

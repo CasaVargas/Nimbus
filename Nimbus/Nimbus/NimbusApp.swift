@@ -162,7 +162,7 @@ struct NimbusApp: App {
         .commands {
             AppCommands(updater: updater)
             #if DEBUG
-            CommandMenu("Debug") {
+            CommandMenu(Text(verbatim: "Debug")) {
                 OpenBenchCommand()
             }
             #endif
@@ -484,7 +484,7 @@ private struct OpenBenchCommand: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Open Bench") { openWindow(id: "bench") }
+        Button { openWindow(id: "bench") } label: { Text(verbatim: "Open Bench") }
             .keyboardShortcut("b", modifiers: [.option, .command])
     }
 }

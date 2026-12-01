@@ -802,7 +802,9 @@ struct TurnedOffNoticeTests {
 
     @Test func text() {
         #expect(TurnedOffNotice.title(["Photos"]) == "Turn on Photos in System Settings")
-        #expect(TurnedOffNotice.title(["Photos", "Box"]) == "Turn on 2 clouds in System Settings")
+        #expect(TurnedOffNotice.title(["Photos", "Box"]) == "Turn on Photos, Box in System Settings")
+        // Too many to name in a title; Settings lists them.
+        #expect(TurnedOffNotice.title(["A", "B", "C", "D"]) == "Turn on 4 clouds in System Settings")
         #expect(TurnedOffNotice.message(count: 1).contains("Turn it on under General"))
         #expect(TurnedOffNotice.message(count: 2).contains("Turn them on under General"))
     }

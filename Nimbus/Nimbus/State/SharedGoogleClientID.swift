@@ -60,9 +60,9 @@ extension SharedGoogleClientID {
         var message: String {
             switch self {
             case .unreadable:
-                String(localized: "That isn't the file Google's Download JSON button gives you for an OAuth client.")
+                String(localized: "That isn't the file Google's Download JSON button gives you for an OAuth client.", comment: "Error for a file that isn't Google's. Download JSON is the name of a button in the Google Cloud console.")
             case .webClient:
-                String(localized: "That file is for a Web application client. Create one with application type Desktop app.")
+                String(localized: "That file is for a Web application client. Create one with application type Desktop app.", comment: "Error for a file from the Google Cloud console. Web application and Desktop app are names there.")
             }
         }
     }

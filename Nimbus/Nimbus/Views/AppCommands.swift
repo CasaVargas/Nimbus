@@ -40,13 +40,13 @@ struct AppCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            Button("as List") { browser?.setViewMode(.list) }
+            Button(String(localized: "as List", comment: "Item in the View menu, like the Finder's: shows the files as a list.")) { browser?.setViewMode(.list) }
                 .keyboardShortcut("1")
                 .disabled(browser == nil)
-            Button("as Grid") { browser?.setViewMode(.grid) }
+            Button(String(localized: "as Grid", comment: "Item in the View menu, like the Finder's: shows the files as a grid.")) { browser?.setViewMode(.grid) }
                 .keyboardShortcut("2")
                 .disabled(browser == nil)
-            Button("as Gallery") { browser?.setViewMode(.gallery) }
+            Button(String(localized: "as Gallery", comment: "Item in the View menu, like the Finder's: shows the files as a gallery.")) { browser?.setViewMode(.gallery) }
                 .keyboardShortcut("3")
                 .disabled(browser == nil)
             Divider()
@@ -55,17 +55,17 @@ struct AppCommands: Commands {
                 .disabled(browser == nil)
         }
 
-        CommandMenu("Go") {
-            Button("Back") { browser?.goBack() }
+        CommandMenu(String(localized: "Go", comment: "Title of the menu bar menu that moves between places in Nimbus, like the Finder's Go menu.")) {
+            Button(String(localized: "Back", comment: "Button or menu item: goes back to the previous step or folder.")) { browser?.goBack() }
                 .keyboardShortcut("[")
                 .disabled(!(browser?.canGoBack ?? false))
-            Button("Forward") { browser?.goForward() }
+            Button(String(localized: "Forward", comment: "Toolbar button and menu item: goes forward to the folder the person came back from, the opposite of Back.")) { browser?.goForward() }
                 .keyboardShortcut("]")
                 .disabled(!(browser?.canGoForward ?? false))
             Divider()
-            Button("Home") { sidebarSelection?.wrappedValue = .home }
+            Button(String(localized: "Home", comment: "The name of Nimbus's first screen.")) { sidebarSelection?.wrappedValue = .home }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
-            Button("Copy Between Clouds") { sidebarSelection?.wrappedValue = .copySync }
+            Button(String(localized: "Copy Between Clouds", comment: "Name of the screen that copies files from one cloud or folder to another. Copy is a verb.")) { sidebarSelection?.wrappedValue = .copySync }
                 .keyboardShortcut("4", modifiers: [.command, .shift])
             Button("Compare Folders") { sidebarSelection?.wrappedValue = .compare }
                 .keyboardShortcut("d", modifiers: [.command, .shift])

@@ -2,19 +2,55 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Nimbus couldn't prepare these items: %@" : {
-
+      "comment" : "Error in the share sheet. The text is the reason, from macOS.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no pudo preparar estos ítems: %@"
+          }
+        }
+      }
     },
     "Nimbus couldn't reach its shared folder." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no pudo acceder a su carpeta compartida."
+          }
+        }
+      }
     },
     "Opening Nimbus…" : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abriendo Nimbus…"
+          }
+        }
+      }
     },
     "That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hay más de 2 GB para copiar. Usa Servicios > Enviar a Nimbus… en el Finder."
+          }
+        }
+      }
     },
     "There was nothing here Nimbus can send." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No había nada aquí que Nimbus pueda enviar."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

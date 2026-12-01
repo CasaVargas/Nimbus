@@ -40,6 +40,10 @@ enum TurnedOffNotice {
             return String(localized: "Turn on \(name) in System Settings",
                           comment: "Alert title. The text is the name of a cloud just shown in Finder.")
         }
+        if names.count <= 3 {
+            return String(localized: "Turn on several clouds", defaultValue: "Turn on \(NameList.complete(names)) in System Settings",
+                          comment: "Alert title. The text is the names of two or three clouds just shown in Finder, such as Photos, Box.")
+        }
         return String(localized: "Turn on \(names.count) clouds in System Settings",
                       comment: "Alert title. The number is how many clouds were just shown in Finder; Settings shows which.")
     }

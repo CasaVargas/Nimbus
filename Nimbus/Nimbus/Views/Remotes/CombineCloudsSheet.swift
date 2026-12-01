@@ -87,7 +87,9 @@ struct CombineCloudsSheet: View {
 
     var body: some View {
         SheetChrome(
-            title: setup.mode.isEdit ? "Edit \(setup.name)" : "Combine Clouds",
+            title: setup.mode.isEdit
+                ? LocalizedStringResource("Edit combine title", defaultValue: "Edit \(setup.name)", comment: "Title of the sheet that edits a combine. The text is the combine's name. Edit is a verb.")
+                : LocalizedStringResource("Combine Clouds", comment: "Title of the sheet that shows several clouds as folders of one place. Combine is a verb."),
             subtitle: nil
         ) {
             content(setup)
@@ -155,7 +157,9 @@ struct CombineCloudsSheet: View {
         } else if case .failed(let message) = model.phase {
             EmptyState(
                 icon: "exclamationmark.triangle",
-                title: model.mode.isEdit ? "Couldn't Save Changes" : "Couldn't Combine Clouds",
+                title: model.mode.isEdit
+                    ? LocalizedStringResource("Couldn't Save Changes", comment: "Title when changes to a combine couldn't be saved. The reason is below.")
+                    : LocalizedStringResource("Couldn't Combine Clouds", comment: "Title when a combine couldn't be created. The reason is below."),
                 messageVerbatim: message,
                 action: .init(label: "Try Again", perform: { model.editAgain() })
             )
@@ -457,8 +461,8 @@ struct CombineCloudsSheet: View {
 
     static func discardMessage(for discards: [CombineCloudsSetup.PendingDiscard]) -> String {
         let lines = discards.map { item -> String in
-            let listed = item.files.prefix(5).joined(separator: ", ")
             let more = item.files.count - 5
+            let listed = more > 0 ? NameList.cutShort(item.files.prefix(5)) : NameList.complete(item.files)
             return more > 0
                 ? String(localized: "\(item.folder): \(listed) (+\(more) more)",
                          comment: "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its first five files, separated by commas. Third: how many more files there are.")

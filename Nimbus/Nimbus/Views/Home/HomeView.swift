@@ -59,7 +59,7 @@ struct HomeView: View {
                 restartEngine: restartEngine
             )
         )
-        .navigationTitle("Home")
+        .navigationTitle(String(localized: "Home", comment: "The name of Nimbus's first screen."))
         .onChange(of: pendingSignIn, initial: true) { _, name in
             guard let name else { return }
             pendingSignIn = nil

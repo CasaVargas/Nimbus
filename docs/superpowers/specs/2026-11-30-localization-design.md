@@ -65,7 +65,7 @@ later on").
   `scripts/localize/drafts.json` holds, per catalog, key and locale, a hash of
   the English value and a hash of the drafted value. A translation is a draft
   only while its value still matches that hash. Anything else is a person's
-  work, however it was edited (Xcode, XLIFF or JSON on GitHub), and the script
+  work, however it was edited (Xcode or the JSON on GitHub), and the script
   never changes it. The catalog state follows Xcode's convention
   (`needs_review` for drafts) but decides nothing. Both states ship.
 - **Product and provider names stay as they are:** Nimbus, rclone, Finder
@@ -80,7 +80,7 @@ later on").
   the same way on CI.
 - **C. Weblate or Crowdin.** The best reviewer interface, but a service and a
   sync bot before there are reviewers. It can be added on top of A, since
-  both read the same catalogs or exported XLIFF.
+  both read the same catalogs.
 
 ## Phase 1: keep the catalogs in sync
 
@@ -269,6 +269,11 @@ that edits a high-risk string.
 
 The PR says the translation is an AI draft and asks for readers.
 
+The Spanish drafts came from agents instead of API calls: a throwaway
+file-backed engine fed the script, with separate agents translating,
+back-translating (without seeing the English) and judging. Validation,
+`drafts.json` and the high-risk check were the script's own, unchanged.
+
 **Release step**, added to CLAUDE.md's Releasing section: before the version
 PR, run `localize` for each shipped language the script writes, then
 `coverage --require` for each. It fails on a missing string that isn't held.
@@ -278,10 +283,11 @@ This is what keeps a shipped language from going half-English; CI never does.
 
 - An issue form, "Report a translation": language, the text as shown, the
   better text, and where it appears.
-- A CONTRIBUTING section, "Translations": edit the catalog in Xcode, or
-  export and import XLIFF (`xcodebuild -exportLocalizations` and
-  `-importLocalizations`), one language per PR; adding a language starts with
-  an issue.
+- A CONTRIBUTING section, "Translations": edit the catalog in Xcode or as
+  JSON, one language per PR; adding a language starts with an issue. XLIFF is
+  export only, in a separate clone, for people who use a translation tool; the
+  changed values are copied into the catalog by hand. Importing XLIFF adds
+  placeholder entries, deletes Debug-only keys and edits the project file.
 - In Settings › About, shown only when the app runs in a language other than
   English: "Help improve this translation", linking to that issue form.
 

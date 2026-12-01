@@ -165,6 +165,19 @@ class LintUnlocalizedTests(unittest.TestCase):
         self.assertClean('let a = String(localized: "Done", comment: "Button that closes the sheet")\n'
                          'let b = String(localized: "Done", comment:\n    "Spread over two lines")\n')
 
+    def test_a_default_value_is_clean_only_as_a_value_of_the_catalog(self):
+        self.write_catalog([])
+        path = self.root / "Nimbus/Nimbus/Resources/Localizable.xcstrings"
+        path.write_text(json.dumps({"strings": {"Edit title": {
+            "extractionState": "extracted_with_value",
+            "localizations": {"en": {"stringUnit": {"state": "new", "value": "Edit %1$@ in %2$@"}}},
+        }}}))
+        self.assertClean('let a = String(localized: "Edit title", defaultValue: "Edit \\(x) in \\(y)")\n')
+        for text in ('let a = String(localized: "Edit title", defaultValue: "Change \\(x) in \\(y)")\n',
+                     'let a = "Edit \\(x) in \\(y)"\n'):
+            self.write_swift(text)
+            self.assertEqual(self.run_lint().returncode, 1, text)
+
     def test_a_percent_sign_beside_an_interpolation_matches_its_escaped_key(self):
         self.write_catalog(["%lld%% done"])
         self.assertClean('let a = "\\(n)% done"\n')

@@ -4,12 +4,12 @@ import Foundation
 /// **Run Backup**: the same as Back Up Now. Queues the run and returns; the
 /// backup reports its result the usual way (Backups screen, notification).
 struct RunBackupIntent: AppIntent {
-    static let title: LocalizedStringResource = "Run Backup"
+    static let title: LocalizedStringResource = LocalizedStringResource("Run Backup", comment: "Name of an action that runs a saved backup. Run is a verb.")
     static let description = IntentDescription(
         "Starts a saved Nimbus backup now. If another backup is running, it starts after that one.",
         categoryName: "Backups")
 
-    @Parameter(title: "Backup")
+    @Parameter(title: LocalizedStringResource("Backup", comment: "What Shortcuts calls one saved backup, also the label of the action's parameter. A noun."))
     var backup: BackupEntity
 
     static var parameterSummary: some ParameterSummary {

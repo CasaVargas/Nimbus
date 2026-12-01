@@ -27,15 +27,13 @@ struct LocationPicker: View {
         Group {
             switch layout {
             case .row:
-                FormRow(labelText: String(localized: label), help: nil) {
-                    HStack(spacing: DesignSystem.Spacing.s) {
-                        menu.frame(width: 140)
-                        // One width for every kind of place, so the menus of
-                        // stacked rows line up whatever each row holds.
-                        HStack(spacing: DesignSystem.Spacing.s) {
-                            pathControls(fieldWidth: .infinity)
-                        }
-                        .frame(width: Self.rowPathWidth, alignment: .leading)
+                // A label too long for the space beside the controls goes
+                // above them, where the menus still line up.
+                ViewThatFits(in: .horizontal) {
+                    FormRow(labelText: String(localized: label), help: nil) { rowControls }
+                    VStack(spacing: 0) {
+                        FormRow(labelText: String(localized: label), help: nil) { EmptyView() }
+                        FormRow(labelText: "", help: nil) { rowControls }
                     }
                 }
             case .stacked:
@@ -53,6 +51,18 @@ struct LocationPicker: View {
                     endpoint = .cloud(remote: remote, path: chosen)
                 }
             }
+        }
+    }
+
+    private var rowControls: some View {
+        HStack(spacing: DesignSystem.Spacing.s) {
+            menu.frame(width: 140)
+            // One width for every kind of place, so the menus of
+            // stacked rows line up whatever each row holds.
+            HStack(spacing: DesignSystem.Spacing.s) {
+                pathControls(fieldWidth: .infinity)
+            }
+            .frame(width: Self.rowPathWidth, alignment: .leading)
         }
     }
 
@@ -88,7 +98,7 @@ struct LocationPicker: View {
                 Image(systemName: "folder")
             }
             .help("Browse folders")
-            .accessibilityLabel("Browse folders in \(remote)")
+            .accessibilityLabel(String(localized: "Browse folders in \(remote)", comment: "VoiceOver label of the button that lists a cloud's folders. The text is the cloud's name."))
         case nil:
             // No dead text field before a place is chosen.
             Text("No folder chosen yet")
@@ -109,7 +119,7 @@ struct LocationPicker: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .help(path)
-            Button("Change…") { chooseMacFolder() }
+            Button(String(localized: "Change…", comment: "Button that chooses another folder in place of the one shown. A verb.")) { chooseMacFolder() }
         }
     }
 
@@ -184,7 +194,7 @@ struct LocationPicker: View {
             endpoint: .constant(.cloud(remote: "b2", path: "mac-backup/Documents"))
         )
         LocationPicker(
-            label: "Empty",
+            label: "Folder",
             remoteNames: ["gdrive", "b2"],
             client: RcloneClient(),
             endpoint: .constant(nil)

@@ -31,7 +31,7 @@ struct OpenAtLoginNoteView: View {
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Toggle("Open at Login", isOn: $isOn)
+            Toggle(String(localized: "Open at Login", comment: "Setting: Nimbus opens when the person logs in to the Mac."), isOn: $isOn)
                 .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
             if let runsWhenClosed {
                 Toggle(isOn: runsWhenClosed) { Text(verbatim: OpenAtLoginNote.runsWhenClosedLabel) }

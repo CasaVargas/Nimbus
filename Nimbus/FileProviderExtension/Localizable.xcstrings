@@ -3,26 +3,73 @@
   "strings" : {
     "Allow Removing Download" : {
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permitir eliminar descarga"
+          }
+        }
+      }
     },
     "Copy Share Link" : {
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar enlace compartido"
+          }
+        }
+      }
     },
     "Keep Downloaded" : {
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml). macOS looks the action name up in this catalog.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conservar en dispositivo"
+          }
+        }
+      }
     },
     "Kept Downloaded" : {
       "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se conservará en el dispositivo"
+          }
+        }
+      }
     },
     "Not Uploaded" : {
       "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No cargado"
+          }
+        }
+      }
     },
     "The service didn't return a link." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El servicio no devolvió un enlace."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

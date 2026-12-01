@@ -14,6 +14,14 @@ Run from `scripts/`:
 | `python3 -m localize.coverage [--require es]` | Counts missing, held, `needs_review` and `translated` per language. With `--require`, exits 1 when a string that isn't held is missing. A draft of older English is missing. |
 | `python3 -m unittest discover -s tests` | The tests. No network. |
 
+The API path has not been run against the live API yet. On the first run with
+`ANTHROPIC_API_KEY` set, read the output: `REJECTED` lines are drafts that
+failed a check below, `UNCHECKED` lines are high-risk strings the back-translation
+could not judge (they are retried), and `python3 -m localize.verify` exits 1 on
+`FAILED` or `UNCHECKED`. Check a few drafts by eye before committing. The Spanish
+drafts in the repo were made by agents through the same engine protocol,
+validation and risk gate; no script for that is in the repo.
+
 It runs on a maintainer's Mac, never in CI. Only catalog strings, their
 comments and the glossary are sent. German is maintained by hand (#210), and
 the script refuses it.

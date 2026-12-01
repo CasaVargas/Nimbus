@@ -913,6 +913,7 @@ struct CombineCloudsTextTests {
     @Test(arguments: [
         (1, "Work: f1"),
         (2, "Work: f1, f2"),
+        (3, "Work: f1, f2, f3"),
         (5, "Work: f1, f2, f3, f4, f5"),
         (6, "Work: f1, f2, f3, f4, f5 (+1 more)"),
         (7, "Work: f1, f2, f3, f4, f5 (+2 more)"),
@@ -928,9 +929,17 @@ struct CombineCloudsTextTests {
             """)
     }
 
-    /// Names written to rclone's config are English whatever the app's language.
-    @Test func defaultNamesAreWrittenInEnglish() {
+    /// The names offered when nothing better is known. They go into rclone's
+    /// config and aren't catalog keys; this runs in English, so it checks the
+    /// words only.
+    @Test func fallbackNames() {
         #expect(CombineClouds.defaultFolderName(cloud: "::", subfolder: "", taken: []) == "Folder")
+        #expect(CombineClouds.defaultFolderName(cloud: "::", subfolder: "", taken: ["folder"]) == "Folder 2")
+        let setup = CombineCloudsSetup(
+            client: FakeCombineCloudsClient(), remotes: [], combineInitiallyInFinder: true, isInFinder: { _ in true },
+            pinStore: nil, uploadFailureStore: nil
+        )
+        #expect(setup.name == "Clouds")
     }
 }
 

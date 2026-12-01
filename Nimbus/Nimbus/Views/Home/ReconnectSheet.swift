@@ -37,7 +37,7 @@ struct ReconnectSheet: View {
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Open \(row.providerName) Sign-In") { start() }
+                Button(String(localized: "Open \(row.providerName) Sign-In", comment: "Button that opens a service's sign-in page in the browser. The text is the name of the service, such as Google Drive.")) { start() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
             }
@@ -45,18 +45,18 @@ struct ReconnectSheet: View {
             ProgressView().controlSize(.small)
             message(flow?.phase == .waitingForBrowser
                     ? String(localized: "Finish signing in in your browser…")
-                    : String(localized: "Getting ready…"))
+                    : String(localized: "Getting ready…", comment: "Status while Nimbus prepares to sign in to a cloud again."))
             actions {
                 Button("Cancel") { flow?.cancel(); dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
         case .finished:
-            Label("Signed in", systemImage: "checkmark.circle.fill")
+            Label(String(localized: "Signed in", comment: "Status: the person has signed in to the cloud."), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(DesignSystem.Color.semantic.statusOK)
                 .font(DesignSystem.Typography.headline)
             message(String(localized: "\(row.name) is ready again.", comment: "Shown after signing in again. The text is the name of a cloud."))
             actions {
-                Button("Done") { onFinished(); dismiss() }
+                Button(String(localized: "Done", comment: "Button that closes a sheet once the person is finished with it.")) { onFinished(); dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
             }
