@@ -2714,7 +2714,7 @@
 
     },
     "Destination" : {
-
+      "comment" : "The side files are copied to, in Copy Between Clouds. A Sync deletes from this side. Also the heading above the folder on this Mac where a network drive appears."
     },
     "Developer folders" : {
 
@@ -3157,7 +3157,7 @@
       "comment" : "How OneScribe is sold: free to try, and one purchase unlocks Pro, no subscription."
     },
     "From" : {
-
+      "comment" : "Copy Between Clouds: heading of the side files are copied from. A Sync leaves this side alone and deletes from the other, To."
     },
     "Getting ready to share…" : {
 
@@ -4234,6 +4234,18 @@
     "Rename" : {
 
     },
+    "Rename conflict choice" : {
+      "comment" : "Choice for when a file already exists at the destination: both files are kept, one of them under a new name. Next to Skip and Overwrite.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
     "Rename to:" : {
 
     },
@@ -4790,7 +4802,7 @@
 
     },
     "Source" : {
-
+      "comment" : "The side files are copied from, in Copy Between Clouds and in the question before a copy. A Sync leaves this side alone and deletes from the destination."
     },
     "Source Code" : {
 
@@ -5200,7 +5212,7 @@
       "comment" : "Error when rclone did not finish changing rclone.conf in time."
     },
     "To" : {
-
+      "comment" : "The side files are copied to, in Copy Between Clouds, a backup or a send. A Sync or a mirror backup deletes from this side."
     },
     "Token URL" : {
       "comment" : "Label of the rclone option `token_url` on a setup or edit page."

@@ -62,7 +62,8 @@ struct ConfirmCopySheet: View {
                 }
 
                 Picker("If a file exists:", selection: bindingPolicy()) {
-                    Text("Rename").tag(ConflictPolicy.rename)
+                    Text(verbatim: String(localized: "Rename conflict choice", defaultValue: "Rename",
+                                          comment: "Choice for when a file already exists at the destination: both files are kept, one of them under a new name. Next to Skip and Overwrite.")).tag(ConflictPolicy.rename)
                     Text("Skip").tag(ConflictPolicy.skip)
                     Text("Overwrite").tag(ConflictPolicy.overwrite)
                 }
