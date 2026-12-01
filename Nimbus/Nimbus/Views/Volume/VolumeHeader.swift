@@ -29,37 +29,18 @@ struct VolumeHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                LogoTile(provider: provider, size: .large)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(remote.name)
-                        .font(S.Typography.pageTitle)
-                        .foregroundStyle(palette.textPrimary.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(verbatim: subtitle)
-                        .font(S.Typography.detail)
-                        .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(1)
+            // Longer words put the buttons under the name, instead of
+            // cutting the name and the subtitle short.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 14) {
+                    identity(subtitleLines: 1)
+                    Spacer(minLength: DesignSystem.Spacing.l)
+                    buttons
                 }
-
-                Spacer(minLength: DesignSystem.Spacing.l)
-
-                HStack(spacing: DesignSystem.Spacing.s) {
-                    Button(isInFinder ? String(localized: "Open in Finder") : String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder."),
-                           action: onPrimary)
-                        .buttonStyle(.primaryPill(.small))
-                    Button(String(localized: "Copy To…", comment: "Button that opens Copy Between Clouds with this cloud as the source. A verb."), action: onSync)
-                        .buttonStyle(.glassCapsule)
-                    Button("Edit", action: onEdit)
-                        .buttonStyle(.glassCapsule)
+                VStack(alignment: .leading, spacing: 14) {
+                    identity(subtitleLines: 2)
+                    buttons
                 }
-                // Longer words in another language shorten the name and the
-                // subtitle, never the buttons.
-                .fixedSize(horizontal: true, vertical: false)
             }
             if let quota, let fraction = quota.fraction {
                 usage(quota, fraction: fraction)
@@ -68,6 +49,39 @@ struct VolumeHeader: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .glassSurface(radius: S.Radius.header, tint: color)
+    }
+
+    private func identity(subtitleLines: Int) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            LogoTile(provider: provider, size: .large)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(remote.name)
+                    .font(S.Typography.pageTitle)
+                    .foregroundStyle(palette.textPrimary.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: subtitle)
+                    .font(S.Typography.detail)
+                    .foregroundStyle(palette.textSecondary.color)
+                    .lineLimit(subtitleLines)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: DesignSystem.Spacing.s) {
+            Button(isInFinder ? String(localized: "Open in Finder") : String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder."),
+                   action: onPrimary)
+                .buttonStyle(.primaryPill(.small))
+            Button(String(localized: "Copy To…", comment: "Button that opens Copy Between Clouds with this cloud as the source. A verb."), action: onSync)
+                .buttonStyle(.glassCapsule)
+            Button("Edit", action: onEdit)
+                .buttonStyle(.glassCapsule)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// How full the cloud is: a bar in its colour, then the numbers. Only

@@ -38,8 +38,10 @@ struct EndpointWell: View {
                     Text(verbatim: place.detail)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(1)
+                        // A path stays on one line; the sentence wraps.
+                        .lineLimit(endpoint == nil ? 2 : 1)
                         .truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             LocationPicker(

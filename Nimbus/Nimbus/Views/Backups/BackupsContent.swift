@@ -106,34 +106,23 @@ struct BackupsContent: View {
         case .neutral: palette.actionTop.color
         }
         let shape = RoundedRectangle(cornerRadius: S.Radius.header, style: .continuous)
-        return HStack(spacing: DesignSystem.Spacing.l) {
-            Circle()
-                .fill(tone)
-                .frame(width: 60, height: 60)
-                .overlay {
-                    Image(systemName: headline.tone == .warning ? "exclamationmark.shield.fill" : "checkmark.shield.fill")
-                        .font(DesignSystem.Typography.largeTitle)
-                        .foregroundStyle(.black.opacity(0.7))
-                }
-                .shadow(color: tone.opacity(0.45), radius: 14, y: 6)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: headline.title)
-                    .font(S.Typography.pageTitle)
-                    .foregroundStyle(palette.textPrimary.color)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                if let sentence = headline.sentence {
-                    Text(verbatim: sentence)
-                        .font(S.Typography.lead)
-                        .foregroundStyle(palette.textSecondary.color)
-                }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: DesignSystem.Spacing.l) {
+                heroIcon(headline, tone: tone)
+                // The least width the title reads well in. With less, the
+                // button goes below.
+                heroText(headline)
+                    .frame(minWidth: 0, idealWidth: 190, maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: DesignSystem.Spacing.m)
+                newBackupButton
             }
-            Spacer(minLength: DesignSystem.Spacing.m)
-            if isWritable {
-                Button(action: actions.newBackup) { Label("New Backup", systemImage: "plus") }
-                    .buttonStyle(.primaryPill)
+            HStack(alignment: .top, spacing: DesignSystem.Spacing.l) {
+                heroIcon(headline, tone: tone)
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
+                    heroText(headline)
+                    newBackupButton
+                }
+                Spacer(minLength: 0)
             }
         }
         .padding(.horizontal, 22)
@@ -143,6 +132,43 @@ struct BackupsContent: View {
                                       startPoint: .leading, endPoint: .trailing))
         }
         .glassSurface(radius: S.Radius.header)
+    }
+
+    private func heroIcon(_ headline: BackupsHeadline, tone: Color) -> some View {
+        Circle()
+            .fill(tone)
+            .frame(width: 60, height: 60)
+            .overlay {
+                Image(systemName: headline.tone == .warning ? "exclamationmark.shield.fill" : "checkmark.shield.fill")
+                    .font(DesignSystem.Typography.largeTitle)
+                    .foregroundStyle(.black.opacity(0.7))
+            }
+            .shadow(color: tone.opacity(0.45), radius: 14, y: 6)
+            .accessibilityHidden(true)
+    }
+
+    private func heroText(_ headline: BackupsHeadline) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: headline.title)
+                .font(S.Typography.pageTitle)
+                .foregroundStyle(palette.textPrimary.color)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            if let sentence = headline.sentence {
+                Text(verbatim: sentence)
+                    .font(S.Typography.lead)
+                    .foregroundStyle(palette.textSecondary.color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var newBackupButton: some View {
+        if isWritable {
+            Button(action: actions.newBackup) { Label("New Backup", systemImage: "plus") }
+                .buttonStyle(.primaryPill)
+        }
     }
 
     private var isWritable: Bool {
@@ -218,7 +244,7 @@ struct BackupRow: View {
                     Text(verbatim: row.status.sentence)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textPrimary.color)
-                        .lineLimit(2)
+                        .lineLimit(5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let progress = row.status.progress {
@@ -257,6 +283,9 @@ struct BackupRow: View {
                     .accessibilityLabel(String(localized: "More actions for \(row.job.name)", comment: "VoiceOver label of a backup's More button. The text is the backup's name."))
                 }
             }
+            // A long button label narrows the status beside it, not the gap
+            // before the More button.
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, DesignSystem.Spacing.l)
         .padding(.vertical, 14)

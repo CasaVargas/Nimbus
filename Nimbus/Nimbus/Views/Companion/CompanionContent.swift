@@ -175,8 +175,9 @@ struct CompanionContent: View {
                         .font(S.Typography.detail)
                         .monospacedDigit()
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(2)
+                        .lineLimit(3)
                         .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: DesignSystem.Spacing.s)
                     // A longer translation gives way in the line beside it, not here.
                     Button("Show Transfers") { actions.showTransfers(busy.focusCloud) }
@@ -357,7 +358,8 @@ struct CompanionCloudRow: View {
                             .monospacedDigit()
                             .foregroundStyle(row.health == .needsSignIn ? palette.warning.color
                                                                         : palette.textSecondary.color)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }

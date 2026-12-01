@@ -201,4 +201,14 @@ struct BrowserTextTests {
         #expect(ExternalStorage.Unavailable(volumeName: "Backup", reason: "The drive is read-only.").errorDescription
             == "Can't put this cloud on Backup: The drive is read-only.")
     }
+
+    /// The list's date column: the month in full in English, as before, and
+    /// short where the long form outgrows the column.
+    @Test func fileDates() throws {
+        let date = try #require(DateComponents(calendar: .current, year: 2026, month: 9, day: 30).date)
+        func text(_ locale: String) -> String { date.formatted(FileDateText.format(for: Locale(identifier: locale))) }
+        #expect(text("en_US") == "September 30, 2026")
+        #expect(text("en_GB") == "30 September 2026")
+        #expect(text("es_ES") == "30 sept 2026")
+    }
 }

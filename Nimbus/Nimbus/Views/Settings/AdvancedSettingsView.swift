@@ -495,7 +495,7 @@ private struct NetworkDriveDefaultsSection: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .frame(width: 140, alignment: .trailing)
+                .fixedSize()
                 .accessibilityLabel("Access for new network drives")
             }
             FormRow(label: "Connect new network drives at login", help: nil) {

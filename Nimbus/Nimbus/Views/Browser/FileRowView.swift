@@ -44,7 +44,8 @@ struct FileRowView: View {
 
             Group {
                 if let date = file.modTime {
-                    Text(date, style: .date)
+                    FileDateText(date: date)
+                        .lineLimit(1)
                         .foregroundStyle(invertsText
                                          ? Color.white.opacity(0.85)
                                          : DesignSystem.Color.semantic.textSecondary)
@@ -93,6 +94,23 @@ struct FileRowView: View {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         return formatter.string(fromByteCount: bytes)
+    }
+}
+
+/// A file's date. English spells the month out; other languages abbreviate
+/// it, since their long form ("30 de septiembre de 2026") outgrows the column.
+struct FileDateText: View {
+    let date: Date
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        Text(date, format: Self.format(for: locale))
+    }
+
+    static func format(for locale: Locale) -> Date.FormatStyle {
+        let isEnglish = locale.language.languageCode == .english
+        return Date.FormatStyle(date: isEnglish ? .long : .abbreviated, time: .omitted, locale: locale)
     }
 }
 

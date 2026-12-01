@@ -364,7 +364,7 @@ struct HomeCloudCard: View {
                     Text(verbatim: statusLine)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(3)
+                        .lineLimit(5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

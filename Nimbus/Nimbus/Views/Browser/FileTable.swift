@@ -98,6 +98,7 @@ struct FileTableHeader: View {
                                      ? DesignSystem.Color.semantic.textPrimary
                                      : DesignSystem.Color.semantic.textSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 if alignment == .leading, isActive { chevron }
             }
             .contentShape(Rectangle())

@@ -89,12 +89,8 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 460)
-            HStack(spacing: DesignSystem.Spacing.s) {
-                Chip(text: Text("Shows up in Finder", comment: "Short feature in the welcome window: your clouds appear in Finder."), systemImage: "folder")
-                Chip(text: Text("Copies cloud to cloud", comment: "Short feature in the welcome window: Nimbus copies files from one cloud to another. A verb."), systemImage: "arrow.left.arrow.right")
-                Chip(text: Text("Backs up your folders", comment: "Short feature in the welcome window: Nimbus backs up your folders. A verb."), systemImage: "checkmark.shield")
-            }
-            .padding(.top, DesignSystem.Spacing.xs)
+            OnboardingFeatureChips()
+                .padding(.top, DesignSystem.Spacing.xs)
             Label("Private by design · Powered by macOS File Provider", systemImage: "checkmark.shield")
                 .font(DesignSystem.Stratosphere.Typography.detail)
                 .foregroundStyle(palette.textTertiary.color)
@@ -355,6 +351,38 @@ struct OnboardingView: View {
                 await fileProviderBridge.refreshDomains()
             }
         }
+    }
+}
+
+/// What Nimbus does, in three chips: one row, or two when the words are long.
+struct OnboardingFeatureChips: View {
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DesignSystem.Spacing.s) {
+                finder
+                copies
+                backups
+            }
+            VStack(spacing: DesignSystem.Spacing.s) {
+                HStack(spacing: DesignSystem.Spacing.s) {
+                    finder
+                    copies
+                }
+                backups
+            }
+        }
+    }
+
+    private var finder: some View {
+        Chip(text: Text("Shows up in Finder", comment: "Short feature in the welcome window: your clouds appear in Finder."), systemImage: "folder")
+    }
+
+    private var copies: some View {
+        Chip(text: Text("Copies cloud to cloud", comment: "Short feature in the welcome window: Nimbus copies files from one cloud to another. A verb."), systemImage: "arrow.left.arrow.right")
+    }
+
+    private var backups: some View {
+        Chip(text: Text("Backs up your folders", comment: "Short feature in the welcome window: Nimbus backs up your folders. A verb."), systemImage: "checkmark.shield")
     }
 }
 

@@ -400,7 +400,7 @@ private struct TransferBehaviorSection: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .frame(width: 140, alignment: .trailing)
+                .fixedSize()
                 .accessibilityLabel("If a file already exists")
             }
         }
