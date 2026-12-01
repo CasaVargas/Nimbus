@@ -403,6 +403,17 @@ class GateTests(RepoCase):
         self.assertIsNone(self.es("Delete", FINDER))
         self.assertEqual(caught.exception.report.outdated, [(FINDER, "es", "Delete")])
 
+    def test_english_that_changes_during_the_run_takes_its_draft_out_too(self):
+        self.put(FINDER, {"Delete": {}})
+        self.classify(high={MAIN: ["Delete"], FINDER: ["Delete"]}, reviewed={MAIN: ["Sync"]})
+        self.run_es(Judge())
+        self.put(MAIN, {**self.strings(), "New": {}})
+        fake = Judge({"Delete": unit("%@")})  # rejected
+        fake.before = lambda: self.edit("Delete", lambda e: e["localizations"].update(en=stated("Keep", "new")), FINDER)
+        report = self.run_es(fake)
+        self.assertIsNone(self.es("Delete", FINDER))
+        self.assertEqual([r[2] for r in report.rejected], ["Delete"])
+
     def test_an_outdated_high_risk_draft_with_unwritable_english_goes_too(self):
         self.run_es(Judge())
         odd = {"variations": {"device": {"mac": stated("Keep", "new")}}}
