@@ -35,9 +35,9 @@ final class FileProviderBridge {
     /// Why clouds couldn't be added to Finder, until they are.
     private(set) var addFailures = FinderAddFailures()
 
-    /// A cloud just added to an external drive. macOS starts such a domain
-    /// turned off; this asks the user once to turn it on.
-    var turnedOffNotice: String?
+    /// Clouds just added to an external drive that macOS left turned off;
+    /// the main window asks the user once to turn them on (`TurnedOffNotice`).
+    var turnedOffNotice: [String] = []
 
     /// Bump whenever the extension's item-identifier scheme changes.
     /// v2: identifiers are "<remote>:<fullPathFromRemoteRoot>" (previously
@@ -70,6 +70,21 @@ final class FileProviderBridge {
     }
 
     func addDomain(identifier: String, displayName: String) async throws {
+        if try await registerDomain(identifier: identifier, displayName: displayName) {
+            await noteTurnedOff(added: [identifier])
+        }
+    }
+
+    /// Asks macOS which of the clouds just added to a drive are turned off.
+    private func noteTurnedOff(added: [String]) async {
+        guard !added.isEmpty, let domains = try? await FinderDomains.own() else { return }
+        turnedOffNotice = TurnedOffNotice.names(shown: turnedOffNotice, added: added, domains: domains.map {
+            .init(remote: $0.remoteName, isExternal: DomainRemote($0).isExternal, userEnabled: $0.userEnabled)
+        })
+    }
+
+    /// Whether the cloud was added to an external drive just now.
+    private func registerDomain(identifier: String, displayName: String) async throws -> Bool {
         // Record the remote as known before any await so a concurrent
         // reconcile can't treat an explicit "Show in Finder" as a new remote
         // and hide it when "Show new clouds in Finder" is off.
@@ -89,12 +104,13 @@ final class FileProviderBridge {
                 try await NSFileProviderManager(for: current)?.reconnect()
             }
             addFailures.clear(identifier)
-            return
+            return false
         }
 
         // The drive it would go on, read before any await: the setting can
         // change while macOS adds the domain.
         var drive = ExternalStorage.configuredVolume().map(DriveAssignments.drive(at:))
+        var addedToDrive = false
         do {
             // A cloud kept on a drive waits for that drive (`DriveAssignments`).
             if let blocked = DriveAssignments.blockingReason(for: identifier, listed: false) {
@@ -112,7 +128,7 @@ final class FileProviderBridge {
             try await NSFileProviderManager.add(domain)
             if DomainRemote(domain).isExternal, let drive {
                 DriveAssignments.assign(identifier, to: drive)
-                turnedOffNotice = identifier
+                addedToDrive = true
             }
         } catch {
             addFailures.record(.init(error, drive: drive), for: identifier)
@@ -120,6 +136,7 @@ final class FileProviderBridge {
         }
         addFailures.clear(identifier)
         logger.info("Added File Provider domain: \(identifier)")
+        return addedToDrive
     }
 
     private func turnOnSearchIfNeeded(_ domain: NSFileProviderDomain) async throws {
@@ -347,10 +364,11 @@ final class FileProviderBridge {
 
         await updateConnections(of: allDomains, shown: remoteSet.subtracting(settings.disabledFileProviderDomains))
 
+        var addedToDrive: [String] = []
         for name in plan.toAdd {
             if settings.disabledFileProviderDomains.contains(name) { continue }
             do {
-                try await addDomain(identifier: name, displayName: name)
+                if try await registerDomain(identifier: name, displayName: name) { addedToDrive.append(name) }
             } catch {
                 logger.warning("Failed to add File Provider domain \(name): \(FileProviderErrorText.describe(error), privacy: .public)")
                 continue
@@ -365,6 +383,9 @@ final class FileProviderBridge {
                 }
             }
         }
+
+        // All of one pass in one note.
+        await noteTurnedOff(added: addedToDrive)
 
         let domainsByID = Dictionary(
             domains.map { ($0.remoteName, $0) },

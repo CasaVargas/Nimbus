@@ -2222,6 +2222,9 @@
     "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
       "comment" : "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus."
     },
+    "Clouds on a drive start turned off. Turn them on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
+      "comment" : "Alert text about several clouds. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus."
+    },
     "Clouds you already have keep their own setting. Change one from its page in Nimbus." : {
 
     },
@@ -5430,6 +5433,29 @@
     },
     "Turn on %@ in System Settings" : {
       "comment" : "Alert title. The text is the name of a cloud just shown in Finder."
+    },
+    "Turn on %lld clouds in System Settings" : {
+      "comment" : "Alert title. The number is how many clouds were just shown in Finder; Settings shows which.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turn on %lld cloud in System Settings"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turn on %lld clouds in System Settings"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Turned off for Finder. Turn it on in System Settings." : {
       "comment" : "Under a cloud in Settings > Storage. What is turned off is the cloud."

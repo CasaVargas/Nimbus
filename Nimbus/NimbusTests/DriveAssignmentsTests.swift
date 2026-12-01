@@ -388,6 +388,33 @@ struct FinderAddFailureTests {
     }
 }
 
+@Suite("Turned-off note")
+struct TurnedOffNoticeTests {
+    private func external(_ remote: String, on: Bool) -> TurnedOffNotice.Domain {
+        .init(remote: remote, isExternal: true, userEnabled: on)
+    }
+
+    @Test func everyAddedCloudThatIsOffIsNamed() {
+        let domains = [external("Photos", on: false), external("Box", on: false), external("Archive", on: false)]
+        #expect(TurnedOffNotice.names(shown: [], added: ["Photos", "Box"], domains: domains) == ["Photos", "Box"])
+        // One still waiting to be shown is kept, and none is named twice.
+        #expect(TurnedOffNotice.names(shown: ["Photos"], added: ["Photos", "Box"], domains: domains) == ["Photos", "Box"])
+    }
+
+    @Test func aCloudThatIsOnOrOnThisMacOrGoneIsNot() {
+        let domains = [external("Photos", on: true), .init(remote: "Box", isExternal: false, userEnabled: false)]
+        #expect(TurnedOffNotice.names(shown: [], added: ["Photos", "Box", "Gone"], domains: domains).isEmpty)
+        #expect(TurnedOffNotice.names(shown: [], added: [], domains: [external("Photos", on: false)]).isEmpty)
+    }
+
+    @Test func text() {
+        #expect(TurnedOffNotice.title(["Photos"]) == "Turn on Photos in System Settings")
+        #expect(TurnedOffNotice.title(["Photos", "Box"]) == "Turn on 2 clouds in System Settings")
+        #expect(TurnedOffNotice.message(count: 1).contains("Turn it on under General"))
+        #expect(TurnedOffNotice.message(count: 2).contains("Turn them on under General"))
+    }
+}
+
 @Suite("Downloaded files with drives")
 @MainActor
 struct DownloadedStorageLocationTests {
