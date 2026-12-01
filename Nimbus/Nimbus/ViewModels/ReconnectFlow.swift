@@ -106,7 +106,7 @@ final class ReconnectFlow {
             phase = .ready
         } catch {
             if Task.isCancelled { phase = .ready; return }
-            phase = .failed(error.localizedDescription)
+            phase = .failed(UserFacingError.text(error))
         }
     }
 }

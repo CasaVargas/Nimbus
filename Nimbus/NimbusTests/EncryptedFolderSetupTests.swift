@@ -19,6 +19,8 @@ final class FakeEncryptedFolderClient: EncryptedFolderClient, @unchecked Sendabl
     /// Entries the new crypt remote shows (what decrypts with the password).
     var decrypted: [String] = []
     var createError: Error?
+    /// What listing a folder that is not a created crypt remote throws, instead of the lookup.
+    var listError: Error?
     private(set) var made: [String] = []
     private(set) var created: [Created] = []
     private(set) var deleted: [String] = []
@@ -26,6 +28,7 @@ final class FakeEncryptedFolderClient: EncryptedFolderClient, @unchecked Sendabl
     func entryNames(fs: String) async throws -> [String] {
         try lock.withLock {
             if created.contains(where: { "\($0.name):" == fs }) { return decrypted }
+            if let listError { throw listError }
             guard let entries = folders[fs] else {
                 throw RcloneError.requestFailed(status: 404, message: "directory not found")
             }
@@ -137,6 +140,18 @@ struct EncryptedFolderSetupTests {
     }
 
     // MARK: Create
+
+    /// Only rclone's own text means "folder not there yet"; a description
+    /// that merely says so (in any language) is a real failure.
+    @Test func displayTextAloneIsNotAMissingFolder() async {
+        let client = FakeEncryptedFolderClient()
+        client.listError = SpanishError(text: "directory not found")
+        let setup = filled(client)
+        await setup.create()
+        guard case .failed = setup.phase else { Issue.record("expected .failed, got \(setup.phase)"); return }
+        #expect(client.made.isEmpty)
+        #expect(client.created.isEmpty)
+    }
 
     @Test func createsCryptOverNewFolder() async {
         let client = FakeEncryptedFolderClient()

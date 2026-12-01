@@ -128,6 +128,83 @@ struct RemoteStatusServiceTests {
         }
     }
 
+    @Test(arguments: [POSIXErrorCode.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN])
+    func classifyMapsHostLevelPOSIXToUnreachable(code: POSIXErrorCode) {
+        for err in [POSIXError(code) as Error, NSError(domain: NSPOSIXErrorDomain, code: Int(code.rawValue))] {
+            if case .unreachable = RemoteStatusService.classify(err) {} else {
+                Issue.record("expected .unreachable for \(code), got \(RemoteStatusService.classify(err))")
+            }
+        }
+    }
+
+    /// Old behavior, from the English text of every code: only these four POSIX
+    /// codes and the five URL codes below were unreachable; timedOut was unknown.
+    @Test func everyPOSIXAndURLCodeKeepsItsStatus() {
+        for raw in Int32(1) ... 106 {
+            guard let code = POSIXErrorCode(rawValue: raw) else { continue }
+            let status = RemoteStatusService.classify(POSIXError(code))
+            let unreachable = [61, 64, 65, 51].contains(raw)
+            if case .unreachable = status { #expect(unreachable, "POSIX \(raw)") }
+            else if case .error = status { #expect(!unreachable, "POSIX \(raw)") }
+            else { Issue.record("POSIX \(raw): \(status)") }
+        }
+        for raw in -3010 ... -990 {
+            let status = RemoteStatusService.classify(URLError(URLError.Code(rawValue: raw)))
+            if [-1004, -1003, -1006, -1009, -1005].contains(raw) {
+                if case .unreachable = status {} else { Issue.record("URL \(raw): \(status)") }
+            } else if raw == -1001 {
+                #expect(status == .unknown)
+            } else if case .error = status {} else { Issue.record("URL \(raw): \(status)") }
+        }
+    }
+
+    /// Codes decide, whatever language the description is in.
+    @Test(arguments: [URLError.Code.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
+                      .notConnectedToInternet, .networkConnectionLost])
+    func spanishURLErrorStaysUnreachable(code: URLError.Code) {
+        let err = URLError(code, userInfo: [NSLocalizedDescriptionKey: "No se pudo conectar con el servidor."])
+        if case .unreachable = RemoteStatusService.classify(err) {} else {
+            Issue.record("expected .unreachable, got \(RemoteStatusService.classify(err))")
+        }
+    }
+
+    @Test func spanishTimeoutStaysUnknown() {
+        let err = URLError(.timedOut, userInfo: [NSLocalizedDescriptionKey: "Se agotó el tiempo de espera."])
+        #expect(RemoteStatusService.classify(err) == .unknown)
+    }
+
+    @Test(arguments: [POSIXErrorCode.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN])
+    func spanishPOSIXErrorStaysUnreachable(code: POSIXErrorCode) {
+        let err = NSError(domain: NSPOSIXErrorDomain, code: Int(code.rawValue),
+                          userInfo: [NSLocalizedDescriptionKey: "Conexión rechazada."])
+        if case .unreachable = RemoteStatusService.classify(err) {} else {
+            Issue.record("expected .unreachable, got \(RemoteStatusService.classify(err))")
+        }
+    }
+
+    @Test(arguments: [401, 403])
+    func spanishRcloneStatusStaysAuthNeeded(status: Int) {
+        let err = RcloneError.requestFailed(status: status, message: "Falta la autorización.")
+        #expect(RemoteStatusService.classify(err) == .authNeeded)
+    }
+
+    @Test func classifyKeepsOtherPOSIXAsError() {
+        if case .error = RemoteStatusService.classify(POSIXError(.EACCES)) {} else {
+            Issue.record("expected .error")
+        }
+    }
+
+    @Test func classifyReadsRcloneTextNotDisplayText() {
+        struct Localized: LocalizedError { var errorDescription: String? { "connection refused, token, 401" } }
+        if case .error = RemoteStatusService.classify(Localized()) {} else {
+            Issue.record("display text decided")
+        }
+        let mount = MountError.mountFailed("Network is unreachable")
+        if case .unreachable = RemoteStatusService.classify(mount) {} else {
+            Issue.record("expected .unreachable for mount text")
+        }
+    }
+
     @Test func successfulProbeRecordsAndPersistsLastConnected() async throws {
         let defaults = ScratchDefaults.make("RemoteStatus")
         let stamp = Date(timeIntervalSince1970: 1_800_000_000)

@@ -163,7 +163,7 @@ struct CombineCloudsFinderSteps {
             do {
                 try await action(name)
             } catch {
-                failures.append(RemoteIntegrationFailure(remoteName: name, message: error.localizedDescription))
+                failures.append(RemoteIntegrationFailure(remoteName: name, message: UserFacingError.text(error)))
             }
         }
         return failures

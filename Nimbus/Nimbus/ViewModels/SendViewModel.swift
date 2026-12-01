@@ -21,7 +21,7 @@ struct RcloneSendClient: SendClient {
             return Set(try await client.listFiles(fs: "\(remote):", remote: path).map(\.name))
         } catch {
             // rclone copies into a folder that isn't there by creating it.
-            if error.localizedDescription.lowercased().contains("directory not found") { return [] }
+            if ErrorSignals.isDirectoryNotFound(error) { return [] }
             throw error
         }
     }

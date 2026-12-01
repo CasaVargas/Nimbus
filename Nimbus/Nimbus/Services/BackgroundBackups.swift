@@ -137,7 +137,7 @@ final class BackgroundBackupsService {
             lastError = nil
             logger.info("Registered the backups agent")
         } catch {
-            lastError = error.localizedDescription
+            lastError = UserFacingError.text(error)
             logger.error("Couldn't register the backups agent: \(error.localizedDescription)")
         }
         apply(agent.status)
@@ -149,7 +149,7 @@ final class BackgroundBackupsService {
             lastError = nil
             logger.info("Unregistered the backups agent")
         } catch {
-            lastError = error.localizedDescription
+            lastError = UserFacingError.text(error)
             logger.error("Couldn't unregister the backups agent: \(error.localizedDescription)")
         }
         apply(agent.status)

@@ -158,7 +158,7 @@ struct FileVersionsSheet: View {
         do {
             phase = .loaded(try await daemon.client.fileVersions(fs: fs, remote: file.path))
         } catch {
-            phase = .failed("Couldn't list versions: \(Self.firstLine(of: error))")
+            phase = .failed("Couldn't list versions: \(UserFacingError.firstLine(error))")
         }
     }
 
@@ -171,7 +171,7 @@ struct FileVersionsSheet: View {
                                       srcFs: "\(fs)\(version.path)", dstFs: "\(fs)\(file.path)")
                 status = .started("Restoring. Follow it in Transfers.")
             } catch {
-                status = .failed("Couldn't restore: \(Self.firstLine(of: error))")
+                status = .failed("Couldn't restore: \(UserFacingError.firstLine(error))")
             }
         }
     }
@@ -196,7 +196,7 @@ struct FileVersionsSheet: View {
                                       srcFs: "\(fs)\(version.path)", dstFs: "\(folder)/\(name)")
                 status = .started("Downloading “\(name)”. Follow it in Transfers.")
             } catch {
-                status = .failed("Couldn't download: \(Self.firstLine(of: error))")
+                status = .failed("Couldn't download: \(UserFacingError.firstLine(error))")
             }
         }
     }
@@ -220,10 +220,6 @@ struct FileVersionsSheet: View {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 
-    private static func firstLine(of error: Error) -> String {
-        let text = error.localizedDescription
-        return text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-    }
 }
 
 #if DEBUG

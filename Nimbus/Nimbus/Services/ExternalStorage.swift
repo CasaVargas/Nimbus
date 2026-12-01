@@ -66,7 +66,7 @@ enum ExternalStorage {
             @unknown default: return .unsupported([.unknown])
             }
         } catch {
-            return .checkFailed(error.localizedDescription)
+            return .checkFailed(UserFacingError.text(error))
         }
     }
 
@@ -81,6 +81,8 @@ enum ExternalStorage {
     struct Unavailable: LocalizedError {
         let volumeName: String
         let reason: String
+        /// What was wrong with the drive, by type, so nothing has to read `reason`.
+        var problems: [Problem] = []
         var errorDescription: String? {
             String(localized: "Can't put this cloud on \(volumeName): \(reason)")
         }
@@ -118,7 +120,7 @@ enum ExternalStorage {
         case .notConnected:
             throw Unavailable(volumeName: name, reason: String(localized: "the drive isn't connected."))
         case .unsupported(let problems):
-            throw Unavailable(volumeName: name, reason: problems.map(\.explanation).joined(separator: " "))
+            throw Unavailable(volumeName: name, reason: problems.map(\.explanation).joined(separator: " "), problems: problems)
         case .checkFailed(let message):
             throw Unavailable(volumeName: name, reason: message)
         }

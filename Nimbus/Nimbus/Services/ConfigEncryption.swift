@@ -40,7 +40,7 @@ enum Command {
         do {
             try process.run()
         } catch {
-            return CommandResult(status: -1, output: "", error: error.localizedDescription)
+            return CommandResult(status: -1, output: "", error: UserFacingError.text(error))
         }
         if let inPipe, let input {
             inPipe.fileHandleForWriting.write(Data(input.utf8))

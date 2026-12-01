@@ -30,7 +30,7 @@ struct NewRemoteIntegration {
                 try await domainAdder.addDomain(identifier: name, displayName: name)
             } catch {
                 failures.append(
-                    RemoteIntegrationFailure(remoteName: name, message: error.localizedDescription)
+                    RemoteIntegrationFailure(remoteName: name, message: UserFacingError.text(error))
                 )
             }
         }

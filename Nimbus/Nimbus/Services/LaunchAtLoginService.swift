@@ -59,7 +59,7 @@ final class LaunchAtLoginService {
         if !isInApplicationsFolder() {
             return "Move Nimbus to your Applications folder, then try again."
         }
-        return error.localizedDescription
+        return UserFacingError.text(error)
     }
 
     private static func isInApplicationsFolder() -> Bool {

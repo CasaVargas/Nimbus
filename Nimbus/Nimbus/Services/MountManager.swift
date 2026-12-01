@@ -260,7 +260,7 @@ final class MountManager {
             lastMounted[config.id] = Date()
             persistLastActiveIDs()
         } catch {
-            errors[config.id] = error.localizedDescription
+            errors[config.id] = UserFacingError.text(error)
             inFlight.remove(config.id)
             throw error
         }
@@ -277,7 +277,7 @@ final class MountManager {
             mountedIDs.remove(config.id)
             persistLastActiveIDs()
         } catch {
-            errors[config.id] = error.localizedDescription
+            errors[config.id] = UserFacingError.text(error)
             inFlight.remove(config.id)
             throw error
         }

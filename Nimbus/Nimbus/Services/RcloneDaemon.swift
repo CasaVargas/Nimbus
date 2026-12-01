@@ -142,7 +142,7 @@ final class RcloneDaemon {
             logger.info("Started rclone on port \(availablePort), pid \(proc.processIdentifier)")
         } catch {
             guard isCurrent(lifecycleID) else { return }
-            status = .error("Failed to start rclone: \(error.localizedDescription)")
+            status = .error("Failed to start rclone: \(UserFacingError.text(error))")
             return
         }
 

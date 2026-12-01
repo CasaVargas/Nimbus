@@ -90,7 +90,7 @@ final class ConfigEncryptionModel {
                 if locked { try encryptor.enable() } else { try encryptor.disable() }
                 return nil
             } catch {
-                return error.localizedDescription
+                return UserFacingError.text(error)
             }
         }.value
 

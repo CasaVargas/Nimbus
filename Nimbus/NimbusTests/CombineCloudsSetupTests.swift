@@ -288,6 +288,24 @@ struct CombineCloudsSetupTests {
         #expect(fileClient.created.isEmpty)
     }
 
+    /// The check of each target reads rclone's own text, not the words Nimbus
+    /// or macOS shows, which follow the app's language.
+    @Test(arguments: ["directory not found", "es un archivo: is a file not a directory"])
+    func targetCheckIgnoresDisplayText(text: String) async {
+        let client = FakeCombineCloudsClient()
+        client.remotes = ["gdrive"]
+        client.listOutcomes["gdrive:x"] = .failure(SpanishError(text: text))
+        let setup = CombineCloudsSetup(
+            client: client, remotes: [remote("gdrive")], combineInitiallyInFinder: true, isInFinder: { _ in true },
+            pinStore: nil, uploadFailureStore: nil
+        )
+        setup.setEndpoint(.cloud(remote: "gdrive", path: "x"), for: setup.rows[0].id)
+        await setup.submit()
+        #expect(setup.phase == .failed(text))
+        #expect(client.madeTargets.isEmpty)
+        #expect(client.created.isEmpty)
+    }
+
     @Test func createRequiresAtLeastOneMemberAndValidName() async {
         let client = FakeCombineCloudsClient()
         let setup = CombineCloudsSetup(
@@ -1013,6 +1031,28 @@ struct CombineCloudsFinderStepsTests {
         #expect(state.events == ["retryAdd:Clouds", "hide:gdrive", "hide:b2"])
         #expect(!third.hasFailures)
         #expect(third.pendingHides.isEmpty)
+    }
+
+    @Test func failuresAreWordedByUserFacingError() async {
+        let error = RcloneError.requestFailed(status: 500, message: "boom")
+        let steps = CombineCloudsFinderSteps(
+            markHidden: { _ in true },
+            unmarkHidden: { _ in },
+            reloadAfterWrite: {},
+            integrateNewCombine: { _, _ in [] },
+            retryAddCombine: { _ in [] },
+            showCloud: { _ in throw error },
+            hideCloud: { _ in throw error }
+        )
+        let outcome = await steps.run(
+            combineName: "Clouds",
+            wroteConfig: false,
+            combineAction: .hide,
+            cloudsToShow: ["s3"],
+            cloudsToHide: []
+        )
+        #expect(outcome.allFailures.map(\.message) == [UserFacingError.text(error), UserFacingError.text(error)])
+        #expect(UserFacingError.text(error) == "Request failed (500): boom")
     }
 
     @Test func createWithCombineSwitchOffPassesAddToFinderFalseAndSkipsHides() async {

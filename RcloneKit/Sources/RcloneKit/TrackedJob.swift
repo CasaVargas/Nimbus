@@ -62,7 +62,7 @@ extension RcloneClient {
         if status.success == false || !message.isEmpty {
             throw RcloneError.requestFailed(
                 status: TrackedJob.status(forJobError: message),
-                message: message.isEmpty ? "Job failed" : message
+                message: message.isEmpty ? RcloneError.jobFailedMessage : message
             )
         }
     }

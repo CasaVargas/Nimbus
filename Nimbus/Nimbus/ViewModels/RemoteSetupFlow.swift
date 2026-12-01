@@ -44,7 +44,7 @@ private let maxWalkSteps = 200
 /// Safety valve against a daemon that never advances the walk (e.g. keeps
 /// returning the same state) — thrown once a walk exceeds `maxWalkSteps`
 /// rather than hammering rclone forever.
-private struct StuckWalkError: LocalizedError {
+struct StuckWalkError: LocalizedError {
     var errorDescription: String? {
         "The remote setup walk did not finish after \(maxWalkSteps) steps."
     }
