@@ -1,3 +1,4 @@
+import FileProvider
 import Foundation
 import RcloneKit
 import SwiftUI
@@ -180,6 +181,30 @@ struct FinderAddFailureSummaryTests {
             == "Nimbus tries again when a drive is connected and every 10 minutes.")
         #expect(SuggestionView.retryText(minutes: 1)
             == "Nimbus tries again when a drive is connected and every 1 minute.")
+    }
+}
+
+@Suite("Finder add failure")
+struct FinderAddFailureTests {
+    /// Spanish text, as Foundation's own is on a Mac set to Spanish.
+    private func error(_ domain: String, _ code: Int) -> NSError {
+        NSError(domain: domain, code: code, userInfo: [NSLocalizedDescriptionKey: "No tienes permiso."])
+    }
+
+    @Test func theMessageIsForPeople() {
+        let failure = FileProviderBridge.AddFailure(error(NSFileProviderErrorDomain, -2001))
+        #expect(failure.message == "No tienes permiso.")
+        #expect(!failure.message.contains("NSFileProviderErrorDomain"))
+        #expect(FileProviderBridge.AddFailure(RcloneError.serverNotRunning).message == "Rclone daemon is not running")
+        #expect(FileProviderBridge.AddFailure(ExternalStorage.Unavailable.notConnected(volumeName: "Photos SSD")).message
+            == "Can't put this cloud on Photos SSD: the drive isn't connected.")
+    }
+
+    @Test func noAccessIsReadFromDomainAndCode() {
+        #expect(FileProviderBridge.AddFailure(error(NSCocoaErrorDomain, NSFileWriteNoPermissionError)).noAccess)
+        #expect(!FileProviderBridge.AddFailure(error(NSFileProviderErrorDomain, NSFileWriteNoPermissionError)).noAccess)
+        #expect(!FileProviderBridge.AddFailure(error(NSCocoaErrorDomain, NSFileNoSuchFileError)).noAccess)
+        #expect(!FileProviderBridge.AddFailure(ExternalStorage.Unavailable.notConnected(volumeName: "X")).noAccess)
     }
 }
 

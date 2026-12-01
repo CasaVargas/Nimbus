@@ -55,7 +55,8 @@ final class FileProviderBridge {
         init(_ error: Error) {
             let ns = error as NSError
             noAccess = ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteNoPermissionError
-            message = (error as? LocalizedError)?.errorDescription ?? FileProviderErrorText.describe(error)
+            // `FileProviderErrorText` is for logs: it names domains and codes.
+            message = UserFacingError.text(error)
         }
     }
 
