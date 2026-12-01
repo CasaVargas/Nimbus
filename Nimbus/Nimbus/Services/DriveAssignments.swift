@@ -50,10 +50,14 @@ enum DriveAssignments {
         defaults.array(forKey: unreadableKey) ?? []
     }
 
+    static func hasUnreadable(defaults: UserDefaults = .standard) -> Bool {
+        stored(defaults) == nil || !keptUnreadable(defaults: defaults).isEmpty
+    }
+
     /// Some cloud may be on a drive without Nimbus knowing, so no cloud that
     /// macOS doesn't list is added, until the user turns it off and on.
     private static func mayBeOnAnUnknownDrive(_ remote: String, defaults: UserDefaults) -> Bool {
-        guard stored(defaults) == nil || !keptUnreadable(defaults: defaults).isEmpty else { return false }
+        guard hasUnreadable(defaults: defaults) else { return false }
         return !(defaults.stringArray(forKey: letGoKey) ?? []).contains(remote)
     }
 

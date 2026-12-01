@@ -576,6 +576,58 @@ struct FinderAddFailureTests {
     }
 }
 
+@Suite("Which mounted volume matters")
+struct MountedVolumeTests {
+    private let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+    private let dmg = DriveAssignments.Drive(path: "/Volumes/Installer", volumeUUID: "0D0D-01")
+
+    private func matters(
+        _ path: String, _ drive: DriveAssignments.Drive, local: [String]? = nil,
+        assigned: [DriveAssignments.Drive] = [], failed: FinderAddFailures = .init(), chosen: String? = nil,
+        unreadable: Bool = false
+    ) -> Bool {
+        MountedVolume.matters(
+            path: path, localPaths: local ?? [path], drive: { drive }, assigned: assigned, failures: failed,
+            chosenPath: chosen, hasUnreadableRecords: unreadable
+        )
+    }
+
+    @Test func onlyADriveACloudWaitsFor() {
+        #expect(matters(ssd.path, ssd, assigned: [ssd]))
+        #expect(!matters(dmg.path, dmg, assigned: [ssd]))
+        #expect(!matters(ssd.path, ssd))
+        // Renamed, or mounted elsewhere.
+        #expect(matters("/Volumes/New", .init(path: "/Volumes/New", volumeUUID: "e9a0-c4"), assigned: [ssd]))
+    }
+
+    @Test func aDriveAnAddFailedOn() {
+        var failed = FinderAddFailures()
+        // It was away, so its UUID wasn't known.
+        failed.record(.init(message: "No.", drive: .init(path: ssd.path, volumeUUID: nil)), for: "box")
+        #expect(matters(ssd.path, ssd, failed: failed))
+        #expect(!matters(dmg.path, dmg, failed: failed))
+        failed = FinderAddFailures()
+        failed.record(.init(message: "No."), for: "box")
+        #expect(!matters(ssd.path, ssd, failed: failed))
+        #expect(matters(ssd.path, ssd, failed: failed, chosen: ssd.path))
+        #expect(!matters(ssd.path, ssd, chosen: ssd.path))
+    }
+
+    /// Nimbus's own drives among them: nothing is read from one, since it
+    /// may not answer.
+    @Test func neverANetworkDrive() {
+        var read = false
+        #expect(!MountedVolume.matters(
+            path: "/Volumes/nas", localPaths: ["/", "/Volumes/Photos SSD"], drive: { read = true; return ssd },
+            assigned: [ssd], failures: .init(), chosenPath: "/Volumes/nas", hasUnreadableRecords: true))
+        #expect(!read)
+    }
+
+    @Test func anyDiskWhileRecordsCannotBeRead() {
+        #expect(matters(dmg.path, dmg, unreadable: true))
+    }
+}
+
 @Suite("Turned-off note")
 struct TurnedOffNoticeTests {
     private func external(_ remote: String, on: Bool) -> TurnedOffNotice.Domain {

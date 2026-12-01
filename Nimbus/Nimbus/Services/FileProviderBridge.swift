@@ -198,6 +198,17 @@ final class FileProviderBridge {
         addFailures.clear(name)
     }
 
+    /// Whether the volume just mounted there can bring a cloud back.
+    func waitsFor(volumeAt url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        return MountedVolume.matters(
+            path: path, localPaths: LocalVolumes.paths(), drive: { DriveAssignments.drive(at: url) },
+            assigned: Array(DriveAssignments.all().values), failures: addFailures,
+            chosenPath: ExternalStorage.configuredVolume()?.standardizedFileURL.path,
+            hasUnreadableRecords: DriveAssignments.hasUnreadable()
+        )
+    }
+
     /// A drive (or this Mac) was chosen in Settings › Storage.
     func driveWasChosen() {
         addFailures.driveWasChosen()

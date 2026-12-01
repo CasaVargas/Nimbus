@@ -10,9 +10,8 @@ import RcloneKit
 /// Refreshing = reload the list from rclone, signal the File Provider
 /// working sets (server-side changes reach Finder), then probe every cloud. It runs
 /// on daemon connect, every `periodicInterval`, when anything posts
-/// `.nimbusRemotesChanged`, when a drive is mounted (a cloud kept on it may
-/// be waiting to be added to Finder), and when the companion opens with
-/// stale data.
+/// `.nimbusRemotesChanged`, when a drive is mounted that a cloud waits for,
+/// and when the companion opens with stale data.
 /// Concurrent callers share one run instead of stacking probes.
 @Observable
 @MainActor
@@ -49,6 +48,7 @@ final class CloudMonitor {
     @ObservationIgnored var skipsPeriodicRefresh: @MainActor () -> Bool = { false }
     private var observer: NSObjectProtocol?
     private var mountObserver: NSObjectProtocol?
+    private(set) var mountRetry: Task<Void, Never>?
     /// Runs after each successful list load, before probing. Production
     /// uses it to record what each cloud supports (share links, fixed top
     /// level) for the File Provider extension.
@@ -73,7 +73,8 @@ final class CloudMonitor {
         client: RcloneClient,
         status: RemoteStatusService,
         onRemotesLoaded: @escaping @MainActor ([Remote]) async -> Void = { _ in },
-        onRemoved: @escaping @MainActor (String) -> Void = { _ in }
+        onRemoved: @escaping @MainActor (String) -> Void = { _ in },
+        waitsForVolume: @escaping @MainActor (URL) -> Bool = { _ in false }
     ) -> CloudMonitor {
         let monitor = CloudMonitor(loadRemotes: {
             let model = RemotesViewModel(client: client)
@@ -94,8 +95,12 @@ final class CloudMonitor {
         }
         monitor.mountObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didMountNotification, object: nil, queue: .main
-        ) { [weak monitor] _ in
-            Task { @MainActor in await monitor?.refresh() }
+        ) { [weak monitor] note in
+            guard let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+            Task { @MainActor in
+                guard waitsForVolume(volume) else { return }
+                await monitor?.driveWasMounted()
+            }
         }
         return monitor
     }
@@ -227,6 +232,24 @@ final class CloudMonitor {
     private func nextLoadGeneration() -> Int {
         loadGeneration += 1
         return loadGeneration
+    }
+
+    /// A drive a cloud waits for is here. A refresh already running asked
+    /// macOS before the mount, so this isn't joined to it. macOS can list
+    /// the drive's domains late: one more look after `retryAfter`.
+    ///
+    /// An idle-stopped engine stays stopped; its next wake looks anyway.
+    func driveWasMounted(retryAfter: Duration = .seconds(20)) async {
+        mountRetry?.cancel()
+        mountRetry = nil
+        guard !skipsPeriodicRefresh() else { return }
+        await reloadAfterWrite()
+        mountRetry?.cancel()
+        mountRetry = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: retryAfter)
+            guard !Task.isCancelled, let self, !self.skipsPeriodicRefresh() else { return }
+            await self.reloadAfterWrite()
+        }
     }
 
     func refreshIfStale(maxAge: TimeInterval = CloudMonitor.staleAfter) async {

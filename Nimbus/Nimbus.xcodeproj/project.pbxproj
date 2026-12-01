@@ -111,6 +111,7 @@
 		3973706314811B03C69EBA98 /* Thumbnails.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81C8BD837D04443C1FC3FF3 /* Thumbnails.swift */; };
 		39953DEAD513CA4FA1A33DBF /* NewRemoteIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7226131B0502A42A3EE25653 /* NewRemoteIntegrationTests.swift */; };
 		3A2213D7E076AD922C03DA9C /* FileRowHostingCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 025E9AE6BB70AE2224D48C6F /* FileRowHostingCell.swift */; };
+		3A3F4A92A760252268482C97 /* MountedVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = A18CEBC3E8A9D5F928E2440F /* MountedVolume.swift */; };
 		3B570AF7E92B487AA5A10BCE /* KeyboardCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE6352CE9D017F8C0445AE17 /* KeyboardCoordinatorTests.swift */; };
 		3C0544B73E6C23531712C8FB /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B976E2E8DB7B0336787C11F /* AppGroupTests.swift */; };
 		3C060FF052C454049745004C /* SnapshotHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C4E572632B0FC138085082 /* SnapshotHelpers.swift */; };
@@ -753,6 +754,7 @@
 		9E7499F0DC6808A7F36DF542 /* HomeContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeContent.swift; sourceTree = "<group>"; };
 		9E786A3EC72630B79374EE38 /* FileProviderErrorTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderErrorTextTests.swift; sourceTree = "<group>"; };
 		9F0F6BF46BE31CBA8DE2313C /* SearchViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModelTests.swift; sourceTree = "<group>"; };
+		A18CEBC3E8A9D5F928E2440F /* MountedVolume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountedVolume.swift; sourceTree = "<group>"; };
 		A18E02E9A43A821C8D77BCEE /* HotFolderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotFolderStore.swift; sourceTree = "<group>"; };
 		A21C381CEE03583B4CADE2DA /* ImportPreviewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPreviewList.swift; sourceTree = "<group>"; };
 		A21CD08F98A42ACB20E40A27 /* Lints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lints.swift; sourceTree = "<group>"; };
@@ -1055,6 +1057,7 @@
 				A59C2F1C642178D0E5224A7D /* LaunchAtLoginService.swift */,
 				24205989EBEADCB4C7957BE9 /* LaunchContext.swift */,
 				BC5E8080CC6419BCE51D1505 /* LocalVolumes.swift */,
+				A18CEBC3E8A9D5F928E2440F /* MountedVolume.swift */,
 				C59D2ED20596903528EE7EB1 /* MountManager.swift */,
 				1C1C9540E39ED23E36F3CD3A /* NewRemoteIntegration.swift */,
 				A81E5CA96D68D6C467A8FC96 /* NimbusServicesProvider.swift */,
@@ -2024,6 +2027,7 @@
 				45B72B6D6C2526CF65320FD3 /* MountInspector.swift in Sources */,
 				374E003E00317D2F7CE9D15F /* MountManager.swift in Sources */,
 				D717CF81D7DB9C05536E61BB /* MountRow.swift in Sources */,
+				3A3F4A92A760252268482C97 /* MountedVolume.swift in Sources */,
 				644721DAEC63D8209964147C /* MountsView.swift in Sources */,
 				61DC667EF5CFBE0C7BA170C2 /* MountsViewModel.swift in Sources */,
 				868A767D68F2BE6D9372BA77 /* NewRemoteIntegration.swift in Sources */,

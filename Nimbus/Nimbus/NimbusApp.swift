@@ -53,7 +53,7 @@ struct NimbusApp: App {
             guard LaunchContext.current.managesSystemProcesses, d.status == .connected else { return }
             await bridge.reconcileDomains(remotes: remotes.map(\.name), port: d.port,
                                           credentials: d.client.credentials, settings: settings)
-        }, onRemoved: { bridge.forgetDrive(of: $0) })
+        }, onRemoved: { bridge.forgetDrive(of: $0) }, waitsForVolume: { bridge.waitsFor(volumeAt: $0) })
         _cloudMonitor = State(initialValue: monitor)
         _fileProviderBridge = State(initialValue: bridge)
         _storageModel = State(initialValue: DownloadedStorageModel(source: .live(settings: settings, bridge: bridge)))
