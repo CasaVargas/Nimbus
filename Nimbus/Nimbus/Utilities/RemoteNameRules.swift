@@ -1,0 +1,54 @@
+import Foundation
+
+/// rclone's remote-name rules (`fspath.CheckConfigName`), shared by
+/// New Encrypted Folder and Combine Clouds.
+enum RemoteNameRules {
+    /// Letters, digits, `_ . + @ -` and spaces; no leading `-` or space,
+    /// no trailing space.
+    static func isValidRemoteName(_ name: String) -> Bool {
+        guard let first = name.unicodeScalars.first, let last = name.unicodeScalars.last,
+              first != "-", first != " ", last != " " else { return false }
+        return name.unicodeScalars.allSatisfy(isAllowed)
+    }
+
+    static func isAllowed(_ scalar: Unicode.Scalar) -> Bool {
+        CharacterSet.letters.contains(scalar) || CharacterSet.decimalDigits.contains(scalar)
+            || "_.+@- ".unicodeScalars.contains(scalar)
+    }
+
+    /// The validation message for a candidate remote name, or nil when valid.
+    static func problem(for raw: String, existingNames: Set<String>, allowEmpty: Bool = false) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return allowEmpty ? nil : String(localized: "Enter a name.") }
+        if let clash = existingName(matching: trimmed, in: existingNames) {
+            return clash == trimmed
+                ? String(localized: "You already have a cloud with that name.")
+                : String(localized: "You already have a cloud called “\(clash)”. Names that differ only in capitals clash in Finder.")
+        }
+        if !isValidRemoteName(trimmed) {
+            return String(localized: "Use letters, numbers, spaces and _ . + @ - only.")
+        }
+        return nil
+    }
+
+    /// The existing name that `name` would clash with, ignoring case: Finder
+    /// locations live on a case-insensitive disk, so "Clouds" and "clouds"
+    /// can't both be shown. An exact match wins over a case-only one.
+    static func existingName(matching name: String, in existingNames: Set<String>) -> String? {
+        if existingNames.contains(name) { return name }
+        return existingNames.sorted().first { $0.compare(name, options: .caseInsensitive) == .orderedSame }
+    }
+
+    static func isTaken(_ name: String, in existingNames: Set<String>) -> Bool {
+        existingName(matching: name, in: existingNames) != nil
+    }
+
+    /// `"<base>"`, or `"<base> 2"`, `"<base> 3"`, … past names already in
+    /// `taken` (compared ignoring case).
+    static func uniqueName(base: String, taken: Set<String>) -> String {
+        guard isTaken(base, in: taken) else { return base }
+        var number = 2
+        while isTaken("\(base) \(number)", in: taken) { number += 1 }
+        return "\(base) \(number)"
+    }
+}

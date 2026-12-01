@@ -11,6 +11,12 @@ struct ErrorSignalsTests {
         #expect(!ErrorSignals.isDirectoryNotFound(SpanishError(text: "directory not found")))
     }
 
+    @Test func fileReadsRcloneTextOnly() {
+        #expect(ErrorSignals.isFile(RcloneError.requestFailed(status: 500, message: "Is a file not a directory")))
+        #expect(!ErrorSignals.isFile(RcloneError.requestFailed(status: 404, message: "directory not found")))
+        #expect(!ErrorSignals.isFile(SpanishError(text: "is a file not a directory")))
+    }
+
     @Test func rcloneTextAndStatusOnlyFromRcloneErrors() {
         #expect(ErrorSignals.rcloneText(RcloneError.requestFailed(status: 1, message: "m")) == "m")
         #expect(ErrorSignals.rcloneText(MountError.mountFailed("m")) == "m")
