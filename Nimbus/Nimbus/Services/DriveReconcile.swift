@@ -55,13 +55,20 @@ struct DriveReconcile {
         for item in listed where seen.insert(item.domain.remoteName).inserted {
             guard item.domain.isExternal, shown.contains(item.domain.remoteName), let uuid = item.volumeUUID,
                   let drive = mounted(.init(path: "", volumeUUID: uuid)) else { continue }
-            DriveAssignments.assign(item.domain.remoteName, to: drive, defaults: defaults)
+            let name = item.domain.remoteName
+            // A domain of it on another drive doesn't end the wait for its
+            // own, with edits there perhaps.
+            if let current = DriveAssignments.drive(for: name, defaults: defaults),
+               !current.isSame(as: drive), mounted(current) == nil { continue }
+            DriveAssignments.assign(name, to: drive, defaults: defaults)
         }
     }
 
     /// A confirmed deletion ends the wait for a drive.
     func forget(after pass: Pass, failedRemovals: Set<String>, failures: inout FinderAddFailures) {
         for id in FileProviderDomainReconciler.forgotten(plan: pass.plan, failedRemovals: failedRemovals) {
+            // Added again meanwhile, on a drive: that add stands.
+            guard DriveAssignments.drive(for: id, defaults: defaults) == pass.assignments[id] else { continue }
             DriveAssignments.forget(id, defaults: defaults)
             failures.clear(id)
         }

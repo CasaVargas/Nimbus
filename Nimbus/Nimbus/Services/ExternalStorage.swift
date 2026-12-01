@@ -93,6 +93,8 @@ enum ExternalStorage {
             case waitingForDrive
             /// That drive is plugged in, but macOS doesn't list the cloud on it.
             case notFoundOnDrive
+            /// Nimbus can't read which clouds live on a drive, so this one may.
+            case unreadableRecords
         }
 
         static func notConnected(volumeName: String) -> Unavailable {
@@ -101,6 +103,10 @@ enum ExternalStorage {
 
         static func waitingForDrive(volumeName: String) -> Unavailable {
             Unavailable(volumeName: volumeName, reason: "", cause: .waitingForDrive)
+        }
+
+        static func unreadableRecords() -> Unavailable {
+            Unavailable(volumeName: "", reason: "", cause: .unreadableRecords)
         }
 
         static func notFoundOnDrive(volumeName: String) -> Unavailable {
@@ -118,6 +124,9 @@ enum ExternalStorage {
             case .notFoundOnDrive:
                 String(localized: "Can't put this cloud on \(volumeName): macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.",
                        comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. What may have been erased is the drive.")
+            case .unreadableRecords:
+                String(localized: "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.",
+                       comment: "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all.")
             case nil:
                 String(localized: "Can't put this cloud on \(volumeName): \(reason)",
                        comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")

@@ -83,6 +83,87 @@ struct DriveAssignmentsTests {
                                                 mounted: { _ in renamed })?.volumeName == "New name")
     }
 
+    private struct Refused: Error {}
+
+    @Test func theDriveIsOnRecordBeforeMacOSAddsTheDomain() async throws {
+        let defaults = scratchDefaults()
+        var during: DriveAssignments.Drive?
+        try await DriveAssignments.recording("gdrive", on: drive, defaults: defaults) {
+            during = DriveAssignments.drive(for: "gdrive", defaults: defaults)
+        }
+        #expect(during == drive)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: defaults) == drive)
+        try await DriveAssignments.recording("box", on: nil, defaults: defaults) {}
+        #expect(DriveAssignments.drive(for: "box", defaults: defaults) == nil)
+    }
+
+    @Test func aFailedAddTakesBackOnlyItsOwnRecord() async {
+        let defaults = scratchDefaults()
+        await #expect(throws: Refused.self) {
+            try await DriveAssignments.recording("gdrive", on: drive, defaults: defaults) { throw Refused() }
+        }
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: defaults) == nil)
+        // On record already.
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        await #expect(throws: Refused.self) {
+            try await DriveAssignments.recording("gdrive", on: drive, defaults: defaults) { throw Refused() }
+        }
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: defaults) == drive)
+        // Recorded anew, elsewhere, meanwhile.
+        let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
+        await #expect(throws: Refused.self) {
+            try await DriveAssignments.recording("box", on: drive, defaults: defaults) {
+                await DriveAssignments.assign("box", to: other, defaults: defaults)
+                throw Refused()
+            }
+        }
+        #expect(DriveAssignments.drive(for: "box", defaults: defaults) == other)
+    }
+
+    @Test(arguments: [Data("garbage".utf8), Data()])
+    func unreadableRecordsBlockInsteadOfReadingAsNone(raw: Data) {
+        let defaults = scratchDefaults()
+        defaults.set(raw, forKey: DriveAssignments.settingKey)
+        func blocked(_ name: String) -> ExternalStorage.Unavailable? {
+            DriveAssignments.blockingReason(for: name, listed: false, defaults: defaults, mounted: { _ in nil })
+        }
+        #expect(blocked("gdrive")?.cause == .unreadableRecords)
+        #expect(blocked("gdrive")?.errorDescription
+            == "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.")
+        #expect(DriveAssignments.blockingReason(for: "gdrive", listed: true, defaults: defaults,
+                                                mounted: { _ in nil }) == nil)
+        // New records don't lose the old data, and don't unblock the others.
+        DriveAssignments.assign("box", to: drive, defaults: defaults)
+        #expect(DriveAssignments.keptUnreadable(defaults: defaults).contains { $0 as? Data == raw })
+        #expect(DriveAssignments.drive(for: "box", defaults: defaults) == drive)
+        #expect(blocked("box")?.cause == .waitingForDrive)
+        #expect(blocked("gdrive")?.cause == .unreadableRecords)
+        // The user lets go of one: off in Finder and on again.
+        DriveAssignments.forget("gdrive", defaults: defaults)
+        #expect(blocked("gdrive") == nil)
+        #expect(blocked("dropbox")?.cause == .unreadableRecords)
+        DriveAssignments.forget("box", defaults: defaults)
+        #expect(blocked("box") == nil)
+        #expect(DriveAssignments.keptUnreadable(defaults: defaults).count == 1)
+    }
+
+    @Test func recordsOfAnotherTypeAreUnreadableToo() {
+        let defaults = scratchDefaults()
+        defaults.set("text", forKey: DriveAssignments.settingKey)
+        #expect(DriveAssignments.blockingReason(for: "gdrive", listed: false, defaults: defaults,
+                                                mounted: { _ in nil })?.cause == .unreadableRecords)
+    }
+
+    @Test func onlyLocalVolumesAreLookedAt() {
+        let paths = LocalVolumes.paths()
+        #expect(paths.contains("/"))
+        #expect(!paths.contains("/dev"))
+        #expect(LocalVolumes.paths(flagsByPath: [
+            "/": UInt32(MNT_LOCAL), "/Volumes/SSD": UInt32(MNT_LOCAL),
+            "/Volumes/nas": 0, "/System/Volumes/VM": UInt32(MNT_LOCAL | MNT_DONTBROWSE),
+        ]) == ["/", "/Volumes/SSD"])
+    }
+
     @Test func locationOfEachDrive() {
         let mounted: DriveAssignments.MountLookup = { $0 }
         let away: DriveAssignments.MountLookup = { _ in nil }
@@ -250,6 +331,34 @@ struct ForgetDeletedCloudTests {
         _ = other.sync(["box", "gdrive"], listed: [listed("gdrive")], disabled: ["gdrive"], at: start)
         _ = other.sync(["box"], listed: [listed("gdrive")], at: start)
         #expect(!other.waits("gdrive"))
+    }
+
+    @Test func aDriveAssignedDuringTheReconcileIsKept() {
+        let install = install()
+        _ = install.sync(["box"], at: start)
+        // Added again, on another drive, while macOS was asked.
+        let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
+        install.whileWaiting = { DriveAssignments.assign("gdrive", to: other, defaults: install.defaults) }
+        let plan = install.sync(["box"], at: start.addingTimeInterval(61))
+        #expect(plan.confirmedGone == ["gdrive"])
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: install.defaults) == other)
+    }
+
+    @Test func aRecordIsRefreshedButNotReplacedWhileItsDriveIsAway() {
+        let install = install()
+        let renamed = DriveAssignments.Drive(path: "/Volumes/New name", volumeUUID: "e9a0-c4")
+        install.mounted = [renamed]
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive")], at: start)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: install.defaults) == renamed)
+        // A second domain of it turns up on another drive; its own is away.
+        let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
+        install.mounted = [other]
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive", uuid: "77B1-02")], at: start)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: install.defaults) == renamed)
+        // Both are here: macOS lists the one in use.
+        install.mounted = [other, renamed]
+        _ = install.sync(["box", "gdrive"], listed: [listed("gdrive", uuid: "77B1-02")], at: start)
+        #expect(DriveAssignments.drive(for: "gdrive", defaults: install.defaults) == other)
     }
 
     /// With "Show new clouds in Finder" off, a cloud kept on a drive isn't new.

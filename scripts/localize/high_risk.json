@@ -89,6 +89,7 @@
     "Makes a link anyone can open for a file or folder in one of your clouds, and copies it.",
     "Mirror",
     "New and changed files are copied. Nothing is ever removed from the destination.",
+    "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.",
     "Nimbus couldn't read your saved backups, so it set the file aside and started a new list.",
     "Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected.",
     "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.",

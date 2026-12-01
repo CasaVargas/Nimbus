@@ -3735,6 +3735,9 @@
     "Nimbus can't connect to %@" : {
 
     },
+    "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost." : {
+      "comment" : "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all."
+    },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
 
     },

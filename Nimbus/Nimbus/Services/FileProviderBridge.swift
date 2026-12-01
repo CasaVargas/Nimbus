@@ -60,6 +60,8 @@ final class FileProviderBridge {
     /// monitor refreshes never interleave their awaits.
     private var reconcileTask: Task<Void, Never>?
 
+    private var runningAdds: [String: Task<Bool, Error>] = [:]
+
     func refreshDomains() async {
         do {
             activeDomains = FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) })
@@ -85,6 +87,19 @@ final class FileProviderBridge {
 
     /// Whether the cloud was added to an external drive just now.
     private func registerDomain(identifier: String, displayName: String) async throws -> Bool {
+        // One add per cloud at a time: a second one would find the drive on
+        // record and no domain yet, and take the cloud for a waiting one.
+        if let running = runningAdds[identifier] {
+            _ = try await running.value
+            return false
+        }
+        let task = Task { try await performRegister(identifier: identifier, displayName: displayName) }
+        runningAdds[identifier] = task
+        defer { runningAdds[identifier] = nil }
+        return try await task.value
+    }
+
+    private func performRegister(identifier: String, displayName: String) async throws -> Bool {
         // Record the remote as known before any await so a concurrent
         // reconcile can't treat an explicit "Show in Finder" as a new remote
         // and hide it when "Show new clouds in Finder" is off.
@@ -125,10 +140,9 @@ final class FileProviderBridge {
                 // the extension's `CloudSearchEnumerator`.
                 domain.supportsStringSearchRequest = true
             }
-            try await NSFileProviderManager.add(domain)
-            if DomainRemote(domain).isExternal, let drive {
-                DriveAssignments.assign(identifier, to: drive)
-                addedToDrive = true
+            addedToDrive = DomainRemote(domain).isExternal
+            try await DriveAssignments.recording(identifier, on: addedToDrive ? drive : nil) {
+                try await NSFileProviderManager.add(domain)
             }
         } catch {
             addFailures.record(.init(error, drive: drive), for: identifier)
@@ -454,6 +468,13 @@ final class FileProviderBridge {
         let changes = FinderDomains.connectionChanges(
             domains.map { DomainRemote($0) }, shown: remotes.subtracting(hidden), hidden: hidden
         )
+        // Read again around every change: the user can hide or show a cloud
+        // while macOS makes an earlier one.
+        func isHidden(_ domain: NSFileProviderDomain) -> Bool {
+            settings.disabledFileProviderDomains.contains(domain.remoteName)
+        }
+        let hiddenReason = String(localized: "This cloud is hidden from Finder. Show it again in Nimbus.",
+                                  comment: "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive.")
         for domain in domains {
             let id = domain.identifier.rawValue
             guard let manager = NSFileProviderManager(for: domain) else { continue }
@@ -463,15 +484,13 @@ final class FileProviderBridge {
                         reason: String(localized: "This cloud is already in Finder."), options: []
                     )
                 } else if changes.hide.contains(id) {
-                    // Shown again while an earlier change was made.
-                    guard settings.disabledFileProviderDomains.contains(domain.remoteName) else { continue }
-                    try await manager.disconnect(
-                        reason: String(localized: "This cloud is hidden from Finder. Show it again in Nimbus.",
-                                       comment: "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive."),
-                        options: []
-                    )
+                    guard isHidden(domain) else { continue }
+                    try await manager.disconnect(reason: hiddenReason, options: [])
+                    if !isHidden(domain) { try await manager.reconnect() }
                 } else if changes.reconnect.contains(id) {
+                    guard !isHidden(domain) else { continue }
                     try await manager.reconnect()
+                    if isHidden(domain) { try await manager.disconnect(reason: hiddenReason, options: []) }
                 }
             } catch {
                 logger.warning("Failed to change the connection of \(domain.remoteName): \(FileProviderErrorText.describe(error), privacy: .public)")

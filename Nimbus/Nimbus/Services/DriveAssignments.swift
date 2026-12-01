@@ -31,9 +31,30 @@ enum DriveAssignments {
     }
 
     static func all(defaults: UserDefaults = .standard) -> [String: Drive] {
-        guard let data = defaults.data(forKey: settingKey),
-              let decoded = try? JSONDecoder().decode([String: Drive].self, from: data) else { return [:] }
-        return decoded
+        stored(defaults) ?? [:]
+    }
+
+    /// nil when something is stored that can't be read.
+    private static func stored(_ defaults: UserDefaults) -> [String: Drive]? {
+        guard defaults.object(forKey: settingKey) != nil else { return [:] }
+        return defaults.data(forKey: settingKey).flatMap { try? JSONDecoder().decode([String: Drive].self, from: $0) }
+    }
+
+    // MARK: Records that can't be read
+
+    private static let unreadableKey = "fpDriveAssignmentsUnreadable"
+    private static let letGoKey = "fpDriveAssignmentsLetGo"
+
+    /// Records that couldn't be read when new ones were written, as they were.
+    static func keptUnreadable(defaults: UserDefaults = .standard) -> [Any] {
+        defaults.array(forKey: unreadableKey) ?? []
+    }
+
+    /// Some cloud may be on a drive without Nimbus knowing, so no cloud that
+    /// macOS doesn't list is added, until the user turns it off and on.
+    private static func mayBeOnAnUnknownDrive(_ remote: String, defaults: UserDefaults) -> Bool {
+        guard stored(defaults) == nil || !keptUnreadable(defaults: defaults).isEmpty else { return false }
+        return !(defaults.stringArray(forKey: letGoKey) ?? []).contains(remote)
     }
 
     static func drive(for remote: String, defaults: UserDefaults = .standard) -> Drive? {
@@ -44,16 +65,39 @@ enum DriveAssignments {
     // calls at once would lose one's change.
 
     @MainActor
-    static func assign(_ remote: String, to drive: Drive, defaults: UserDefaults = .standard) {
+    @discardableResult
+    static func assign(_ remote: String, to drive: Drive, defaults: UserDefaults = .standard) -> Bool {
         var current = all(defaults: defaults)
-        guard current[remote] != drive else { return }
+        guard current[remote] != drive else { return false }
         current[remote] = drive
         save(current, defaults: defaults)
+        return true
+    }
+
+    /// Runs `add`, with the drive on record before macOS has the domain: one
+    /// without a record is added elsewhere once its drive is away. A failed
+    /// add takes back its own record, not one written by anything else.
+    @MainActor
+    static func recording(
+        _ remote: String, on drive: Drive?, defaults: UserDefaults = .standard, add: () async throws -> Void
+    ) async throws {
+        let wrote = drive.map { assign(remote, to: $0, defaults: defaults) } ?? false
+        do {
+            try await add()
+        } catch {
+            if wrote, self.drive(for: remote, defaults: defaults) == drive {
+                forget(remote, defaults: defaults)
+            }
+            throw error
+        }
     }
 
     /// The cloud no longer has a domain on a drive: removed, or hidden.
     @MainActor
     static func forget(_ remote: String, defaults: UserDefaults = .standard) {
+        if mayBeOnAnUnknownDrive(remote, defaults: defaults) {
+            defaults.set((defaults.stringArray(forKey: letGoKey) ?? []) + [remote], forKey: letGoKey)
+        }
         var current = all(defaults: defaults)
         guard current.removeValue(forKey: remote) != nil else { return }
         save(current, defaults: defaults)
@@ -61,6 +105,9 @@ enum DriveAssignments {
 
     @MainActor
     private static func save(_ assignments: [String: Drive], defaults: UserDefaults) {
+        if stored(defaults) == nil, let raw = defaults.object(forKey: settingKey) {
+            defaults.set(keptUnreadable(defaults: defaults) + [raw], forKey: unreadableKey)
+        }
         if assignments.isEmpty {
             defaults.removeObject(forKey: settingKey)
         } else if let data = try? JSONEncoder().encode(assignments) {
@@ -89,18 +136,11 @@ enum DriveAssignments {
         return Drive(path: volume.path, volumeUUID: uuid)
     }
 
-    /// The mounted volume with `uuid`.
+    /// The mounted disk with `uuid`.
     static func mountedDrive(uuid: String) -> Drive? {
-        let keys: [URLResourceKey] = [.volumeUUIDStringKey]
-        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys,
-                                                            options: [.skipHiddenVolumes]) ?? []
-        for volume in volumes {
-            let found = (try? volume.resourceValues(forKeys: Set(keys)))?.volumeUUIDString
-            if found?.caseInsensitiveCompare(uuid) == .orderedSame {
-                return Drive(path: volume.path, volumeUUID: found)
-            }
-        }
-        return nil
+        LocalVolumes.paths().lazy
+            .map { drive(at: URL(fileURLWithPath: $0, isDirectory: true)) }
+            .first { $0.volumeUUID?.caseInsensitiveCompare(uuid) == .orderedSame }
     }
 
     /// Why `remote` can't be added now, or nil if it can. A cloud with an
@@ -110,7 +150,10 @@ enum DriveAssignments {
         for remote: String, listed: Bool, defaults: UserDefaults = .standard,
         mounted: MountLookup = systemMounted
     ) -> ExternalStorage.Unavailable? {
-        guard !listed, let drive = drive(for: remote, defaults: defaults) else { return nil }
+        guard !listed else { return nil }
+        guard let drive = drive(for: remote, defaults: defaults) else {
+            return mayBeOnAnUnknownDrive(remote, defaults: defaults) ? .unreadableRecords() : nil
+        }
         if let current = mounted(drive) {
             return .notFoundOnDrive(volumeName: current.name)
         }
