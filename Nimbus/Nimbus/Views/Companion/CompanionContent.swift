@@ -92,11 +92,11 @@ struct CompanionContent: View {
             }
             if !summary.rows.isEmpty {
                 Divider()
-                section("Clouds") { cloudList }
+                section(String(localized: "Clouds")) { cloudList }
             }
             if !activity.isEmpty {
                 Divider()
-                section("Recent activity") {
+                section(String(localized: "Recent activity")) {
                     ForEach(activity.prefix(3)) { line in
                         Button { actions.openActivity(line.route) } label: {
                             HStack(alignment: .top, spacing: DesignSystem.Spacing.s) {
@@ -175,9 +175,14 @@ struct CompanionContent: View {
                         .font(S.Typography.detail)
                         .monospacedDigit()
                         .foregroundStyle(palette.textSecondary.color)
-                    Spacer()
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: DesignSystem.Spacing.s)
+                    // A longer translation gives way in the line beside it, not here.
                     Button("Show Transfers") { actions.showTransfers(busy.focusCloud) }
                         .buttonStyle(.glassCapsule)
+                        .lineLimit(1)
+                        .layoutPriority(1)
                 }
             case .allReady:
                 Text(verbatim: readyLine)
@@ -222,7 +227,7 @@ struct CompanionContent: View {
             Button("Sign In") { actions.signIn(row) }
                 .buttonStyle(.primaryPill(.small))
         case .needsAttention(let row):
-            Button(row.health == .failing ? "Show Details" : "Try Again") { actions.fix(row) }
+            Button(row.health == .failing ? String(localized: "Show Details") : String(localized: "Try Again")) { actions.fix(row) }
                 .buttonStyle(.primaryPill(.small))
         case .busy:
             EmptyView()
@@ -237,21 +242,30 @@ struct CompanionContent: View {
         return row.color(in: cloudColors)
     }
 
-    private var readyLine: String {
-        summary.rows.count == 1 ? "1 cloud, nothing waiting on you." : "\(summary.rows.count) clouds, nothing waiting on you."
+    private var readyLine: String { Self.readyLine(cloudCount: summary.rows.count) }
+
+    static func readyLine(cloudCount: Int) -> String {
+        String(localized: "\(cloudCount) clouds, nothing waiting on you.")
     }
 
     private func progressLine(_ busy: CloudSummary.Busy) -> String {
-        let percent = "\(Int((busy.progress * 100).rounded()))% done"
-        guard let eta = busy.eta else { return percent }
-        return "\(percent), about \(CloudSummaryBuilder.etaText(eta)) left"
+        Self.progressLine(progress: busy.progress, eta: busy.eta)
     }
 
-    private func attentionLine(_ row: CloudSummary.Row) -> String {
+    static func progressLine(progress: Double, eta: TimeInterval?) -> String {
+        let percent = Int((progress * 100).rounded())
+        guard let eta else { return String(localized: "\(percent)% done") }
+        // %lld: percent done; %@: time left, such as "2 min"
+        return String(localized: "\(percent)% done, about \(CloudSummaryBuilder.etaText(eta)) left")
+    }
+
+    private func attentionLine(_ row: CloudSummary.Row) -> String { Self.attentionLine(row) }
+
+    static func attentionLine(_ row: CloudSummary.Row) -> String {
         switch row.health {
-        case .needsSignIn: "\(row.providerName) ended the session. New changes wait until you sign in."
-        case .failing: row.errorDetail.map { $0.split(whereSeparator: \.isNewline).first.map(String.init) ?? $0 } ?? "Open it to see what went wrong."
-        default: "If it's on your home network, it reconnects when you're back."
+        case .needsSignIn: String(localized: "\(row.providerName) ended the session. New changes wait until you sign in.")
+        case .failing: row.errorDetail.map { $0.split(whereSeparator: \.isNewline).first.map(String.init) ?? $0 } ?? String(localized: "Open it to see what went wrong.")
+        default: String(localized: "If it's on your home network, it reconnects when you're back.")
         }
     }
 
@@ -275,15 +289,21 @@ struct CompanionContent: View {
         HStack(spacing: DesignSystem.Spacing.s) {
             Button("Add Cloud…", action: actions.addCloud)
                 .buttonStyle(.glassCapsule)
-            Spacer()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Spacer(minLength: 0)
             if headerHasPrimaryAction {
                 Button("Open Nimbus", action: actions.openNimbus)
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.glassCapsule)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             } else {
                 Button("Open Nimbus", action: actions.openNimbus)
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Menu {
                 Button("Backups…", action: actions.showBackups)
@@ -314,10 +334,10 @@ struct CompanionCloudRow: View {
 
     @Environment(\.stratosphere) private var palette
 
-    private var detail: String {
+    var detail: String {
         if row.health == .ready, let quota = row.quota, let used = quota.usedText {
-            if let total = quota.totalText { return "\(used) of \(total)" }
-            return "\(used) stored"
+            if let total = quota.totalText { return String(localized: "\(used) of \(total)") }
+            return String(localized: "\(used) stored")
         }
         return row.sentence
     }
@@ -350,7 +370,14 @@ struct CompanionCloudRow: View {
         .padding(.vertical, 5)
         .opacity(row.health == .unreachable ? 0.6 : 1)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "\(row.name), \(row.health == .ready ? "Ready, " : "")\(detail)"))
+        .accessibilityLabel(Text(verbatim: accessibilityText))
+    }
+
+    var accessibilityText: String {
+        // %@: the cloud's name, then its status line
+        row.health == .ready
+            ? String(localized: "\(row.name), Ready, \(detail)")
+            : String(localized: "\(row.name), \(detail)")
     }
 
     @ViewBuilder

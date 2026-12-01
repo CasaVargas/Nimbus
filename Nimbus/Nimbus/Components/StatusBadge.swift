@@ -23,11 +23,11 @@ struct StatusBadge: View {
 
     var accessibilityLabelString: String {
         switch state {
-        case .local:                      return "Local"
-        case .cloud:                      return "Cloud only"
-        case .downloading(let p):         return "Downloading \(Int((p * 100).rounded())) percent"
-        case .evicted:                    return "Evicted from local cache"
-        case .error(let reason):          return "Error: \(reason)"
+        case .local:                      return String(localized: "Local", comment: "The file is on this Mac")
+        case .cloud:                      return String(localized: "Cloud only", comment: "VoiceOver label: the file is only in the cloud")
+        case .downloading(let p):         return String(localized: "Downloading \(Int((p * 100).rounded())) percent")
+        case .evicted:                    return String(localized: "Evicted from local cache")
+        case .error(let reason):          return String(localized: "Error: \(reason)")
         }
     }
 
@@ -46,14 +46,14 @@ struct StatusBadge: View {
     private var pillBody: some View {
         Group {
             switch state {
-            case .local:              pill(text: "Local",   systemImage: "checkmark.circle.fill",
+            case .local:              pill(text: String(localized: "Local", comment: "The file is on this Mac"), systemImage: "checkmark.circle.fill",
                                            tint: DesignSystem.Color.semantic.statusOK,       muted: false)
-            case .cloud:              pill(text: "Cloud",   systemImage: "cloud",
+            case .cloud:              pill(text: String(localized: "Cloud", comment: "Badge: the file is only in the cloud"), systemImage: "cloud",
                                            tint: DesignSystem.Color.semantic.textSecondary,  muted: true)
             case .downloading(let p): ring(progress: p)
-            case .evicted:            pill(text: "Evicted", systemImage: "icloud.slash",
+            case .evicted:            pill(text: String(localized: "Evicted", comment: "Badge: the local copy was removed to save space"), systemImage: "icloud.slash",
                                            tint: DesignSystem.Color.semantic.textTertiary,   muted: true)
-            case .error:              pill(text: "Error",   systemImage: "exclamationmark.triangle.fill",
+            case .error:              pill(text: String(localized: "Error", comment: "Badge: something went wrong with this file"), systemImage: "exclamationmark.triangle.fill",
                                            tint: DesignSystem.Color.semantic.statusError,    muted: false)
             }
         }

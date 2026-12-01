@@ -25,7 +25,12 @@ struct SetupSteps: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Step \(current + 1) of \(titles.count), \(titles[min(current, titles.count - 1)])"))
+        .accessibilityLabel(Text(verbatim: Self.accessibilityText(titles: titles, current: current)))
+    }
+
+    static func accessibilityText(titles: [String], current: Int) -> String {
+        // %lld: this step's number; %lld: how many steps; %@: this step's title
+        String(localized: "Step \(current + 1) of \(titles.count), \(titles[min(current, titles.count - 1)])")
     }
 
     private func foreground(_ index: Int) -> Color {

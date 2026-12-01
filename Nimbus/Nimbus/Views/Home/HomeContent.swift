@@ -88,7 +88,7 @@ struct HomeContent: View {
 
     private var cloudGrid: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            HomeSectionTitle(text: "Your clouds")
+            HomeSectionTitle(text: String(localized: "Your clouds"))
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 158, maximum: 260), spacing: DesignSystem.Spacing.m)],
                 alignment: .leading, spacing: DesignSystem.Spacing.m
@@ -119,7 +119,7 @@ struct HomeContent: View {
 
     private var suggestionColumn: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            HomeSectionTitle(text: "Worth a look")
+            HomeSectionTitle(text: String(localized: "Worth a look"))
             HomeGroup {
                 ForEach(Array(summary.suggestions.enumerated()), id: \.element.id) { index, suggestion in
                     if index > 0 { Divider() }
@@ -135,7 +135,7 @@ struct HomeContent: View {
 
     private var activityColumn: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            HomeSectionTitle(text: "Recent activity")
+            HomeSectionTitle(text: String(localized: "Recent activity"))
             HomeGroup {
                 if activity.isEmpty {
                     Text("Copies and moves between clouds show up here.")
@@ -163,7 +163,7 @@ struct HomeContent: View {
             Text("Add your first cloud")
                 .font(DesignSystem.Stratosphere.Typography.pageTitle)
                 .foregroundStyle(palette.textPrimary.color)
-            Text(verbatim: noCloudsMessage)
+            Text(verbatim: Self.noCloudsMessage(providerCount: providerCount))
                 .font(DesignSystem.Stratosphere.Typography.lead)
                 .foregroundStyle(palette.textSecondary.color)
                 .multilineTextAlignment(.center)
@@ -175,9 +175,13 @@ struct HomeContent: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var noCloudsMessage: String {
-        let more = providerCount > 4 ? " and \(providerCount - 4) more services" : ""
-        return "Google Drive, Dropbox, OneDrive, your own server\(more). You sign in on each service's own page."
+    static func noCloudsMessage(providerCount: Int) -> String {
+        // Two whole sentences: the list never gets a clause tacked on.
+        if providerCount > 4 {
+            // %lld: how many more services there are
+            return String(localized: "Google Drive, Dropbox, OneDrive, your own server and \(providerCount - 4) more services. You sign in on each service's own page.")
+        }
+        return String(localized: "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page.")
     }
 }
 

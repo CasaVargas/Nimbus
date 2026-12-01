@@ -153,9 +153,19 @@ enum CloudTopology {
         /// appends " + other storage" when `hasOtherStorage` is true (local
         /// folders, on-the-fly backends, missing remotes, or cycles left out).
         var cloudsText: String {
-            let unit = members == 1 ? "cloud" : "clouds"
-            let base = reporting == members ? "\(members) \(unit)" : "\(reporting) of \(members) \(unit)"
-            return hasOtherStorage ? "\(base) + other storage" : base
+            // Four whole strings, so "other storage" is never tacked onto a
+            // phrase. Where two counts print, the unit agrees with `members`.
+            switch (reporting == members, hasOtherStorage) {
+            case (true, false):
+                String(localized: "\(members) clouds")
+            case (true, true):
+                String(localized: "\(members) clouds + other storage")
+            case (false, false):
+                // %lld: how many clouds report their size; %lld: how many there are
+                String(localized: "\(reporting) of \(members) clouds")
+            case (false, true):
+                String(localized: "\(reporting) of \(members) clouds + other storage")
+            }
         }
     }
 

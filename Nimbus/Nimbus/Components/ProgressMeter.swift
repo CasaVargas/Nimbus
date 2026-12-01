@@ -20,7 +20,7 @@ struct ProgressMeter: View {
             if speed != nil || eta != nil {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     if let speed {
-                        Text(verbatim: "\(formatBytes(speed))/s")
+                        Text(verbatim: String(localized: "\(formatBytes(speed))/s", comment: "Transfer speed: a size such as 1.5 MB, then per second"))
                     }
                     if let eta {
                         Text(verbatim: formatETA(eta))
@@ -35,10 +35,11 @@ struct ProgressMeter: View {
         .accessibilityValue(accessibilityValue)
     }
 
-    private var accessibilityValue: String {
+    var accessibilityValue: String {
         var pieces: [String] = []
-        if let speed { pieces.append("\(formatBytes(speed)) per second") }
-        if let eta { pieces.append("\(Int(eta)) seconds remaining") }
+        // %@: a size such as "1.5 MB"
+        if let speed { pieces.append(String(localized: "\(formatBytes(speed)) per second")) }
+        if let eta { pieces.append(String(localized: "\(Int(eta)) seconds remaining")) }
         return pieces.joined(separator: ", ")
     }
 
@@ -49,9 +50,12 @@ struct ProgressMeter: View {
     }
 
     private func formatETA(_ seconds: TimeInterval) -> String {
-        if seconds < 60 { return "\(Int(seconds))s" }
-        if seconds < 3600 { return "\(Int(seconds / 60))m \(Int(seconds.truncatingRemainder(dividingBy: 60)))s" }
-        return "\(Int(seconds / 3600))h \(Int((seconds.truncatingRemainder(dividingBy: 3600)) / 60))m"
+        // Time left, short: s, m and h stand for seconds, minutes and hours.
+        if seconds < 60 { return String(localized: "\(Int(seconds))s") }
+        if seconds < 3600 {
+            return String(localized: "\(Int(seconds / 60))m \(Int(seconds.truncatingRemainder(dividingBy: 60)))s")
+        }
+        return String(localized: "\(Int(seconds / 3600))h \(Int((seconds.truncatingRemainder(dividingBy: 3600)) / 60))m")
     }
 }
 

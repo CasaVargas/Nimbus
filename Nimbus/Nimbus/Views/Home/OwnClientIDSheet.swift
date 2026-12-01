@@ -46,19 +46,24 @@ struct OwnClientIDSheet: View {
         }
     }
 
-    static let steps = [
-        Step("Create a project in Google Cloud Console. Any name will do.",
-             "Create project", "https://console.cloud.google.com/projectcreate"),
-        Step("Enable the Google Drive API for it.",
-             "Open Drive API", "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
-        Step("Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week.",
-             "Open consent screen", "https://console.cloud.google.com/apis/credentials/consent"),
-        Step("Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON.",
-             "Open credentials", "https://console.cloud.google.com/apis/credentials"),
-        Step("Drop the downloaded file here, or paste the client ID and secret below."),
-    ]
+    /// Computed, so each read uses the language the app is running in.
+    static var steps: [Step] {
+        [
+            Step(String(localized: "Create a project in Google Cloud Console. Any name will do."),
+                 String(localized: "Create project"), "https://console.cloud.google.com/projectcreate"),
+            Step(String(localized: "Enable the Google Drive API for it."),
+                 String(localized: "Open Drive API"), "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
+            Step(String(localized: "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week."),
+                 String(localized: "Open consent screen"), "https://console.cloud.google.com/apis/credentials/consent"),
+            Step(String(localized: "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON."),
+                 String(localized: "Open credentials"), "https://console.cloud.google.com/apis/credentials"),
+            Step(String(localized: "Drop the downloaded file here, or paste the client ID and secret below.")),
+        ]
+    }
     static let guideURL = URL(string: "https://rclone.org/drive/#making-your-own-client-id")!
-    static let accessBlockedHint = "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users."
+    static var accessBlockedHint: String {
+        String(localized: "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.")
+    }
 
     private var targets: [String] {
         [cloudName] + otherClouds.filter { !skipped.contains($0) }
@@ -181,6 +186,8 @@ struct OwnClientIDSheet: View {
             Text(Self.signInNote(count: targets.count))
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if isSaving { ProgressView().controlSize(.small) }
             Button("Cancel") { close() }
@@ -193,8 +200,16 @@ struct OwnClientIDSheet: View {
         }
     }
 
+    static func saveFailureText(cloud: String, error: any Error) -> String {
+        // %@: the cloud's name, then why saving failed
+        String(localized: "Couldn't save it for \(cloud): \(NimbusError.classify(error).message)")
+    }
+
     static func signInNote(count: Int) -> String {
-        count == 1 ? "You'll sign in to Google again next." : "You'll sign in to Google again next, once for each cloud."
+        // No number is printed, so this is two keys and a branch, not a plural.
+        count == 1
+            ? String(localized: "You'll sign in to Google again next.")
+            : String(localized: "You'll sign in to Google again next, once for each cloud.")
     }
 
     /// Fills the fields from Google's downloaded file.
@@ -228,7 +243,7 @@ struct OwnClientIDSheet: View {
                 let outcome = await Self.save(pair.id, pair.secret, on: pending, with: client)
                 saved += outcome.saved
                 if let failure = outcome.failure {
-                    problem = "Couldn't save it for \(failure.cloud): \(NimbusError.classify(failure.error).message)"
+                    problem = Self.saveFailureText(cloud: failure.cloud, error: failure.error)
                 } else {
                     close()
                 }

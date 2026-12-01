@@ -16,7 +16,7 @@ struct ReconnectSheet: View {
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.l) {
             ProviderBadge(provider: row.providerType, size: 48)
-            Text(verbatim: "Sign in to \(row.providerName) again")
+            Text("Sign in to \(row.providerName) again")
                 .font(DesignSystem.Typography.titleEmphasized)
                 .multilineTextAlignment(.center)
             content
@@ -32,7 +32,8 @@ struct ReconnectSheet: View {
     private var content: some View {
         switch flow?.phase ?? .ready {
         case .ready:
-            message("\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password.")
+            // %@: the cloud's name, then its service (twice)
+            message(String(localized: "\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password."))
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -43,8 +44,8 @@ struct ReconnectSheet: View {
         case .preparing, .waitingForBrowser:
             ProgressView().controlSize(.small)
             message(flow?.phase == .waitingForBrowser
-                    ? "Finish signing in in your browser…"
-                    : "Getting ready…")
+                    ? String(localized: "Finish signing in in your browser…")
+                    : String(localized: "Getting ready…"))
             actions {
                 Button("Cancel") { flow?.cancel(); dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -53,14 +54,14 @@ struct ReconnectSheet: View {
             Label("Signed in", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(DesignSystem.Color.semantic.statusOK)
                 .font(DesignSystem.Typography.headline)
-            message("\(row.name) is ready again.")
+            message(String(localized: "\(row.name) is ready again."))
             actions {
                 Button("Done") { onFinished(); dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
             }
         case .needsSettings:
-            message("\(row.name) needs more than a sign-in to reconnect. Open it and choose Edit to update its settings.")
+            message(String(localized: "\(row.name) needs more than a sign-in to reconnect. Open it and choose Edit to update its settings."))
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -69,7 +70,7 @@ struct ReconnectSheet: View {
                     .buttonStyle(.primaryPill(.small))
             }
         case .failed(let reason):
-            message("Signing in didn't finish.")
+            message(String(localized: "Signing in didn't finish."))
             Text(verbatim: reason)
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
@@ -100,6 +101,8 @@ struct ReconnectSheet: View {
 
     private func actions<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: DesignSystem.Spacing.s) { content() }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .buttonStyle(.glassCapsule)
             .padding(.top, DesignSystem.Spacing.s)
     }

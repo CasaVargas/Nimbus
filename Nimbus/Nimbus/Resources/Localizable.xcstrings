@@ -17,7 +17,16 @@
         }
       }
     },
+    "%@ can't be reached" : {
+
+    },
     "%@ copy" : {
+
+    },
+    "%@ ended the session. Files already on this Mac are safe; new changes wait until you sign in." : {
+
+    },
+    "%@ ended the session. New changes wait until you sign in." : {
 
     },
     "%@ error: %@" : {
@@ -30,20 +39,162 @@
         }
       }
     },
+    "%@ failed %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ failed %2$@"
+          }
+        }
+      }
+    },
     "%@ files" : {
+
+    },
+    "%@ free" : {
 
     },
     "%@ full" : {
 
     },
+    "%@ has been unreachable since %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has been unreachable since %2$@"
+          }
+        }
+      }
+    },
+    "%@ hasn't run in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ hasn't run in %2$@"
+          }
+        }
+      }
+    },
+    "%@ is almost full" : {
+
+    },
+    "%@ is ready again." : {
+
+    },
+    "%@ isn't in Finder yet" : {
+
+    },
     "%@ left" : {
 
+    },
+    "%@ left of %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ left of %2$@."
+          }
+        }
+      }
     },
     "%@ needs a preview before it runs again." : {
 
     },
+    "%@ needs more than a sign-in to reconnect. Open it and choose Edit to update its settings." : {
+
+    },
+    "%@ needs you to sign in" : {
+
+    },
+    "%@ needs you to sign in again" : {
+
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ used" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ used"
+          }
+        }
+      }
+    },
+    "%@ per second" : {
+
+    },
+    "%@ stopped %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ stopped %2$@"
+          }
+        }
+      }
+    },
+    "%@ stored" : {
+
+    },
     "%@ used" : {
 
+    },
+    "%@ used across %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ used across %2$@"
+          }
+        }
+      }
+    },
+    "%@ used across %lld clouds." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld cloud."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld clouds."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ uses a shared Google sign-in" : {
+
+    },
+    "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ was signed out by %2$@. Your browser opens %3$@'s sign-in page; come back here when you're done. Nimbus never sees your password."
+          }
+        }
+      }
     },
     "%@ will be copied and %@ replaced." : {
       "localizations" : {
@@ -75,6 +226,26 @@
         }
       }
     },
+    "%@, %@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@, %4$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@, in Finder, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@, in Finder, %4$@"
+          }
+        }
+      }
+    },
     "%@, %lld files" : {
       "localizations" : {
         "en" : {
@@ -85,8 +256,34 @@
         }
       }
     },
+    "%@, Ready, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, Ready, %2$@"
+          }
+        }
+      }
+    },
     "%@, always skipped: versions are kept here" : {
 
+    },
+    "%@, billed by use" : {
+      "comment" : "Storage that has no limit and is paid for by what it holds"
+    },
+    "%@. Last connected %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Last connected %2$@."
+          }
+        }
+      }
+    },
+    "%@/s" : {
+      "comment" : "Transfer speed: a size such as 1.5 MB, then per second"
     },
     "%@:%@" : {
       "localizations" : {
@@ -101,8 +298,120 @@
     "%lld" : {
 
     },
+    "%lld clouds" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cloud"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clouds"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld clouds + other storage" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cloud + other storage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clouds + other storage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld clouds, nothing waiting on you." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cloud, nothing waiting on you."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clouds, nothing waiting on you."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld configured" : {
 
+    },
+    "%lld days" : {
+      "comment" : "A span of whole days",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days ago" : {
+      "comment" : "When a backup ran",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days ago"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld files" : {
 
@@ -113,17 +422,127 @@
     "%lld files backed up" : {
 
     },
+    "%lld hours" : {
+      "comment" : "A span of whole hours",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items checked" : {
 
     },
     "%lld items selected" : {
 
     },
+    "%lld min" : {
+      "comment" : "Minutes left: the number, then the short unit",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld min"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld min"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more…" : {
 
     },
     "%lld moved to versions" : {
 
+    },
+    "%lld of %lld clouds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@clouds@"
+          },
+          "substitutions" : {
+            "clouds" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cloud"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg clouds"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld clouds + other storage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %#@clouds@ + other storage"
+          },
+          "substitutions" : {
+            "clouds" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cloud"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg clouds"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of these are already in that folder." : {
 
@@ -134,7 +553,65 @@
     "%lld results" : {
 
     },
+    "%lld seconds remaining" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds remaining"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds remaining"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%% done" : {
+
+    },
+    "%lld%% done, about %@ left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld%% done, about %2$@ left"
+          }
+        }
+      }
+    },
     "%lld." : {
+
+    },
+    "%lldh %lldm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lldh %2$lldm"
+          }
+        }
+      }
+    },
+    "%lldm %llds" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lldm %2$llds"
+          }
+        }
+      }
+    },
+    "%llds" : {
 
     },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
@@ -200,6 +677,31 @@
     "Access for new network drives" : {
 
     },
+    "Across %lld clouds." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Across %lld cloud."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Across %lld clouds."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Action required" : {
+      "comment" : "VoiceOver hint of a setup step that needs the user"
+    },
     "Add Cloud" : {
 
     },
@@ -264,6 +766,9 @@
 
     },
     "After every copy" : {
+
+    },
+    "All clouds: %@" : {
 
     },
     "All drives" : {
@@ -439,6 +944,9 @@
     "Check for updates automatically" : {
 
     },
+    "Check its schedule or back up now." : {
+
+    },
     "Check these files" : {
 
     },
@@ -490,6 +998,12 @@
     "Clear Completed" : {
 
     },
+    "Click to mount" : {
+
+    },
+    "Click to unmount" : {
+
+    },
     "Client ID" : {
 
     },
@@ -500,13 +1014,16 @@
 
     },
     "Cloud" : {
-
+      "comment" : "Badge: the file is only in the cloud"
     },
     "Cloud Location" : {
 
     },
     "Cloud files appear in Finder and download only when you open them." : {
 
+    },
+    "Cloud only" : {
+      "comment" : "VoiceOver label: the file is only in the cloud"
     },
     "Cloud sections" : {
 
@@ -547,6 +1064,9 @@
     "Comparing… %lld files checked" : {
 
     },
+    "Complete" : {
+      "comment" : "VoiceOver hint of a finished setup step"
+    },
     "Configuration" : {
 
     },
@@ -568,6 +1088,9 @@
     "Connected to Personal." : {
 
     },
+    "Connected to your provider." : {
+
+    },
     "Connection" : {
 
     },
@@ -579,6 +1102,16 @@
     },
     "Continue" : {
 
+    },
+    "Copied %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copied %1$@ to %2$@"
+          }
+        }
+      }
     },
     "Copies and moves between clouds show up here." : {
 
@@ -650,6 +1183,50 @@
     "Copying" : {
 
     },
+    "Copying %lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copying %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copying %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Copying %lld items to %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copying %1$lld item to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copying %1$lld items to %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Couldn't Create the Folder" : {
 
     },
@@ -668,19 +1245,68 @@
     "Couldn't compare" : {
 
     },
+    "Couldn't copy %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't copy %1$@ to %2$@"
+          }
+        }
+      }
+    },
     "Couldn't list folder" : {
 
+    },
+    "Couldn't move %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't move %1$@ to %2$@"
+          }
+        }
+      }
     },
     "Couldn't save changes" : {
 
     },
+    "Couldn't save it for %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't save it for %1$@: %2$@"
+          }
+        }
+      }
+    },
     "Couldn't start" : {
 
+    },
+    "Couldn't sync %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't sync %1$@ to %2$@"
+          }
+        }
+      }
     },
     "Couldn't update Finder" : {
 
     },
     "Create" : {
+
+    },
+    "Create a project in Google Cloud Console. Any name will do." : {
+
+    },
+    "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON." : {
+
+    },
+    "Create project" : {
 
     },
     "Creating…" : {
@@ -746,6 +1372,75 @@
     "Downloaded files" : {
 
     },
+    "Downloading %lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Downloading %lld items to this Mac" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld item to this Mac"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld items to this Mac"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Downloading %lld items, %@ left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %1$lld item, %2$@ left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %1$lld items, %2$@ left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Downloading %lld percent" : {
+
+    },
     "Downloading rclone %@…" : {
 
     },
@@ -753,6 +1448,9 @@
 
     },
     "Drop files here or use ⌘N to create a folder." : {
+
+    },
+    "Drop the downloaded file here, or paste the client ID and secret below." : {
 
     },
     "Duplicate" : {
@@ -797,7 +1495,16 @@
     "Empty Folder" : {
 
     },
+    "Enable the Google Drive API for it." : {
+
+    },
     "Enter a name." : {
+
+    },
+    "Error" : {
+      "comment" : "Badge: something went wrong with this file"
+    },
+    "Error: %@" : {
 
     },
     "Every %@ at %@" : {
@@ -832,6 +1539,15 @@
 
     },
     "Everything is already backed up." : {
+
+    },
+    "Everything is ready" : {
+
+    },
+    "Evicted" : {
+      "comment" : "Badge: the local copy was removed to save space"
+    },
+    "Evicted from local cache" : {
 
     },
     "Existing destination files are preserved unless they share a name." : {
@@ -895,6 +1611,9 @@
     "Finder checks every folder again the next time you open it. Files in your clouds and on this Mac aren't touched." : {
 
     },
+    "Finish signing in in your browser…" : {
+
+    },
     "Folder" : {
 
     },
@@ -919,13 +1638,47 @@
     "Forward (⌘])" : {
 
     },
+    "Free" : {
+      "comment" : "Legend of the storage ring: the part not used"
+    },
     "From" : {
 
     },
     "Getting ready to share…" : {
 
     },
+    "Getting ready…" : {
+
+    },
     "Go" : {
+
+    },
+    "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page." : {
+
+    },
+    "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes." : {
 
     },
     "Hide" : {
@@ -943,6 +1696,9 @@
     "I've saved this password somewhere safe" : {
 
     },
+    "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users." : {
+
+    },
     "If Nimbus isn't running, it opens in the menu bar so your Finder drives work." : {
 
     },
@@ -950,6 +1706,9 @@
 
     },
     "If a file exists:" : {
+
+    },
+    "If it's on your home network, it reconnects when you're back." : {
 
     },
     "If you forget this password, nobody can recover these files. Not even Nimbus." : {
@@ -979,6 +1738,9 @@
     "In both places" : {
 
     },
+    "In progress" : {
+      "comment" : "VoiceOver hint of a setup step under way"
+    },
     "Inside the destination" : {
 
     },
@@ -995,6 +1757,9 @@
 
     },
     "Invalid response from rclone" : {
+
+    },
+    "It would have removed more files than its limit allows. Review it, then approve it to continue." : {
 
     },
     "It would have removed more files than the limit allows. Open Nimbus to preview it." : {
@@ -1056,6 +1821,9 @@
     },
     "Loading..." : {
 
+    },
+    "Local" : {
+      "comment" : "The file is on this Mac"
     },
     "Local folder where the remote appears in Finder." : {
 
@@ -1123,8 +1891,27 @@
     "Mount error" : {
 
     },
+    "Mount error: %@" : {
+
+    },
     "Mount it for Finder →" : {
 
+    },
+    "Mounting" : {
+      "comment" : "VoiceOver label of a mount switch that is switching on"
+    },
+    "Mounting, please wait" : {
+
+    },
+    "Moved %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ to %2$@"
+          }
+        }
+      }
     },
     "Name" : {
 
@@ -1169,6 +1956,9 @@
 
     },
     "Nimbus" : {
+
+    },
+    "Nimbus can't connect to %@" : {
 
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
@@ -1219,6 +2009,9 @@
     "Nimbus's connection engine stopped" : {
 
     },
+    "Nimbus: %@" : {
+      "comment" : "VoiceOver label of the menu bar icon: the app's name, then how things stand"
+    },
     "No File Selected" : {
 
     },
@@ -1235,6 +2028,9 @@
 
     },
     "No clouds to search" : {
+
+    },
+    "No clouds yet" : {
 
     },
     "No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them." : {
@@ -1276,11 +2072,14 @@
     "OK" : {
 
     },
+    "Off" : {
+      "comment" : "VoiceOver label of a mount switch"
+    },
     "Offline" : {
 
     },
     "On" : {
-
+      "comment" : "VoiceOver label of a mount switch"
     },
     "On this Mac" : {
 
@@ -1303,7 +2102,13 @@
     "Open %@ Sign-In" : {
 
     },
+    "Open Backups" : {
+
+    },
     "Open Bench" : {
+
+    },
+    "Open Drive API" : {
 
     },
     "Open Login Items" : {
@@ -1324,10 +2129,19 @@
     "Open at Login error: %@" : {
 
     },
+    "Open consent screen" : {
+
+    },
+    "Open credentials" : {
+
+    },
     "Open in Console" : {
 
     },
     "Open in Finder" : {
+
+    },
+    "Open it to see what went wrong." : {
 
     },
     "Open logs in Console" : {
@@ -1345,11 +2159,20 @@
     "Password" : {
 
     },
+    "Paste the client ID." : {
+
+    },
+    "Paste the client secret." : {
+
+    },
     "Pattern" : {
 
     },
     "Paused" : {
 
+    },
+    "Pending" : {
+      "comment" : "VoiceOver hint of a setup step that hasn't started"
     },
     "Preview" : {
 
@@ -1394,6 +2217,9 @@
 
     },
     "Ready to connect to your clouds." : {
+
+    },
+    "Recent activity" : {
 
     },
     "Recommended. macOS manages downloads, local storage, and Finder status." : {
@@ -1583,6 +2409,9 @@
     "Searching…" : {
 
     },
+    "See what went wrong and run it again." : {
+
+    },
     "See what's the same, what's different, and what's only on one side. Nothing is copied or changed." : {
 
     },
@@ -1596,6 +2425,12 @@
 
     },
     "Send to Nimbus" : {
+
+    },
+    "Set Up…" : {
+
+    },
+    "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
 
     },
     "Settings" : {
@@ -1618,6 +2453,9 @@
     },
     "Sharing" : {
 
+    },
+    "Shortcut to a folder" : {
+      "comment" : "What a cloud is called when it only points at a folder of another cloud"
     },
     "Show" : {
 
@@ -1653,6 +2491,9 @@
 
     },
     "Show it in Finder" : {
+
+    },
+    "Show it under Locations so you can open its files from any app." : {
 
     },
     "Show new clouds in Finder" : {
@@ -1695,10 +2536,19 @@
     "Sign In Required" : {
 
     },
+    "Sign In to %@" : {
+
+    },
     "Sign In to %@…" : {
 
     },
+    "Sign in to %@ again" : {
+
+    },
     "Signed in" : {
+
+    },
+    "Signing in didn't finish." : {
 
     },
     "Size" : {
@@ -1761,6 +2611,16 @@
     "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
 
     },
+    "Step %lld of %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld, %3$@"
+          }
+        }
+      }
+    },
     "Step-by-step guide with pictures" : {
 
     },
@@ -1805,6 +2665,16 @@
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
 
     },
+    "Synced %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Synced %1$@ to %2$@"
+          }
+        }
+      }
+    },
     "System" : {
 
     },
@@ -1815,6 +2685,15 @@
 
     },
     "Temporary files" : {
+
+    },
+    "That doesn't look like a Google client ID. It ends in %@." : {
+
+    },
+    "That file is for a Web application client. Create one with application type Desktop app." : {
+
+    },
+    "That isn't the file Google's Download JSON button gives you for an OAuth client." : {
 
     },
     "The destination becomes an exact mirror of the source." : {
@@ -1860,6 +2739,9 @@
 
     },
     "The versions folder is inside the destination. Choose a folder outside it." : {
+
+    },
+    "There's very little space left." : {
 
     },
     "These backups were saved by a newer version of Nimbus. Update Nimbus to change them." : {
@@ -1966,11 +2848,61 @@
     "Under Locations in the Finder sidebar. Files download when you open them." : {
 
     },
+    "Unmounting" : {
+      "comment" : "VoiceOver label of a mount switch that is switching off"
+    },
+    "Unmounting, please wait" : {
+
+    },
     "Until Nimbus quits" : {
 
     },
     "Updates" : {
 
+    },
+    "Uploading %lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Uploading %lld items, %@ left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %1$lld item, %2$@ left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %1$lld items, %2$@ left"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Use at least %lld characters." : {
 
@@ -2048,6 +2980,9 @@
     "Working in the background" : {
 
     },
+    "Worth a look" : {
+
+    },
     "You already have a cloud with that name." : {
 
     },
@@ -2055,6 +2990,12 @@
 
     },
     "You can still choose differently for each copy." : {
+
+    },
+    "You'll sign in to Google again next, once for each cloud." : {
+
+    },
+    "You'll sign in to Google again next." : {
 
     },
     "You're All Set" : {
@@ -2072,6 +3013,9 @@
     "Your cloud is connected and ready in Finder." : {
 
     },
+    "Your clouds" : {
+
+    },
     "^[%lld file](inflect: true) downloaded" : {
 
     },
@@ -2085,6 +3029,29 @@
         }
       }
     },
+    "about %lld hours" : {
+      "comment" : "Hours left, rounded",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "about %lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "about %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "as Gallery" : {
 
     },
@@ -2094,6 +3061,9 @@
     "as List" : {
 
     },
+    "checking…" : {
+      "comment" : "Legend of the storage ring, beside a cloud being checked"
+    },
     "e.g. 2M" : {
 
     },
@@ -2101,6 +3071,12 @@
 
     },
     "files" : {
+
+    },
+    "last night" : {
+      "comment" : "When a backup ran: between 6 PM yesterday and 6 AM today"
+    },
+    "less than a minute" : {
 
     },
     "less than a minute left" : {
@@ -2118,6 +3094,12 @@
     "no changes" : {
 
     },
+    "not reachable" : {
+      "comment" : "Legend of the storage ring, beside a cloud that can't be reached"
+    },
+    "of %@" : {
+
+    },
     "rclone" : {
 
     },
@@ -2133,17 +3115,26 @@
     "rclone version %@" : {
 
     },
+    "size not reported" : {
+      "comment" : "Legend of the storage ring, beside a cloud that doesn't say how much it holds"
+    },
     "the destination" : {
 
     },
     "the drive isn't connected." : {
 
     },
+    "today" : {
+      "comment" : "When a backup ran"
+    },
     "today at %@" : {
 
     },
     "tomorrow at %@" : {
 
+    },
+    "yesterday" : {
+      "comment" : "When a backup ran"
     },
     "© 2026 CasaVargas LLC" : {
 

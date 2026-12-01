@@ -133,7 +133,7 @@ struct HomeHero: View {
                 // Short on purpose: the full sentence doesn't fit inside the
                 // ring at its smaller size. The headline already says what's
                 // used; this adds what it's out of.
-                Text(verbatim: "of \(ByteText.format(totals.capacityBytes))")
+                Text("of \(ByteText.format(totals.capacityBytes))")
                     .font(S.Typography.detail)
                     .monospacedDigit()
                     .foregroundStyle(palette.textSecondary.color)
@@ -143,8 +143,8 @@ struct HomeHero: View {
         }
     }
 
-    private var ringSummary: String {
-        "\(ByteText.format(totals.usedBytes)) of \(ByteText.format(totals.capacityBytes)) used"
+    var ringSummary: String {
+        String(localized: "\(ByteText.format(totals.usedBytes)) of \(ByteText.format(totals.capacityBytes)) used")
     }
 
     private var legend: some View {
@@ -157,7 +157,8 @@ struct HomeHero: View {
                 )
             }
             if let free = totals.freeBytes {
-                legendRow(swatch: palette.track.color, name: "Free", detail: ByteText.format(free))
+                legendRow(swatch: palette.track.color, name: String(localized: "Free", comment: "Legend of the storage ring: the part not used"),
+                          detail: ByteText.format(free))
             }
         }
     }
@@ -185,9 +186,9 @@ struct HomeHero: View {
     static func legendDetail(_ row: CloudSummary.Row) -> String {
         if let used = row.quota?.usedText { return used }
         switch row.health {
-        case .unreachable, .failing, .needsSignIn: return "not reachable"
-        case .checking: return "checking…"
-        case .ready, .busy: return "size not reported"
+        case .unreachable, .failing, .needsSignIn: return String(localized: "not reachable", comment: "Legend of the storage ring, beside a cloud that can't be reached")
+        case .checking: return String(localized: "checking…", comment: "Legend of the storage ring, beside a cloud being checked")
+        case .ready, .busy: return String(localized: "size not reported", comment: "Legend of the storage ring, beside a cloud that doesn't say how much it holds")
         }
     }
 }
@@ -204,35 +205,37 @@ struct AttentionBanner: View {
 
     private var tint: Color { isFailure ? palette.error.color : palette.warning.color }
 
-    private var title: String {
+    var title: String {
         switch row.health {
-        case .needsSignIn: "\(row.name) needs you to sign in again"
-        case .failing: "Nimbus can't connect to \(row.name)"
+        case .needsSignIn: String(localized: "\(row.name) needs you to sign in again")
+        case .failing: String(localized: "Nimbus can't connect to \(row.name)")
         default:
             if let last = row.lastConnected {
-                "\(row.name) has been unreachable since \(last.formatted(.dateTime.weekday(.wide).month().day()))"
+                // %@: the cloud's name, then a date such as "Friday, November 28"
+                String(localized: "\(row.name) has been unreachable since \(last.formatted(.dateTime.weekday(.wide).month().day()))")
             } else {
-                "\(row.name) can't be reached"
+                String(localized: "\(row.name) can't be reached")
             }
         }
     }
 
-    private var message: String {
+    var message: String {
         switch row.health {
         case .needsSignIn:
-            "\(row.providerName) ended the session. Files already on this Mac are safe; new changes wait until you sign in."
+            // %@: the service, such as Google Drive
+            String(localized: "\(row.providerName) ended the session. Files already on this Mac are safe; new changes wait until you sign in.")
         case .failing:
-            row.errorDetail.map { firstLine($0) } ?? "Open it to see what went wrong."
+            row.errorDetail.map { firstLine($0) } ?? String(localized: "Open it to see what went wrong.")
         default:
-            "If it's on your home network, it reconnects when you're back."
+            String(localized: "If it's on your home network, it reconnects when you're back.")
         }
     }
 
-    private var buttonTitle: String {
+    var buttonTitle: String {
         switch row.health {
-        case .needsSignIn: "Sign In to \(row.providerName)"
-        case .failing: "Show Details"
-        default: "Try Again"
+        case .needsSignIn: String(localized: "Sign In to \(row.providerName)")
+        case .failing: String(localized: "Show Details")
+        default: String(localized: "Try Again")
         }
     }
 
@@ -290,10 +293,12 @@ struct HomeCloudCard: View {
     @Environment(\.stratosphere) private var palette
     @Environment(\.cloudColors) private var cloudColors
 
-    private var statusLine: String {
+    var statusLine: String {
         if row.health == .unreachable, let last = row.lastConnected {
+            // %@: the cloud's status sentence, then when it last connected ("2 days ago")
             return Self.keepingNumbersWithUnits(
-                "\(row.sentence). Last connected \(last.formatted(.relative(presentation: .named))).")
+                String(localized: "\(row.sentence). Last connected \(last.formatted(.relative(presentation: .named))).")
+            )
         }
         return Self.keepingNumbersWithUnits(row.sentence)
     }
@@ -305,19 +310,28 @@ struct HomeCloudCard: View {
         text.replacing(/(\d) (\p{L})/) { match in "\(match.1)\u{00A0}\(match.2)" }
     }
 
-    private var usageText: String? {
+    var usageText: String? {
         guard let quota = row.quota, let used = quota.usedText else { return nil }
-        if let total = quota.totalText { return "\(used) of \(total)" }
-        if row.storageNote != nil { return "\(used) used" }
-        return "\(used), billed by use"
+        if let total = quota.totalText { return String(localized: "\(used) of \(total)") }
+        if row.storageNote != nil { return String(localized: "\(used) used") }
+        return String(localized: "\(used), billed by use", comment: "Storage that has no limit and is paid for by what it holds")
     }
 
     /// Full usage sentence for hover tooltips and VoiceOver when a combine or
     /// union without a total uses the short form on the card to fit one line.
-    private var usageFullText: String? {
+    var usageFullText: String? {
         guard let quota = row.quota, quota.totalText == nil,
               let used = quota.usedText, let note = row.storageNote else { return nil }
-        return "\(used) used across \(note)"
+        // %@: a size, then the clouds it adds up, such as "3 of 4 clouds"
+        return String(localized: "\(used) used across \(note)")
+    }
+
+    var accessibilityText: String {
+        let usage = usageFullText ?? usageText ?? ""
+        // %@: the cloud's name, its service, its status, then its usage
+        return row.isInFinder
+            ? String(localized: "\(row.name), \(row.providerName), \(statusLine), in Finder, \(usage)")
+            : String(localized: "\(row.name), \(row.providerName), \(statusLine), \(usage)")
     }
 
     var body: some View {
@@ -378,7 +392,7 @@ struct HomeCloudCard: View {
         .contentShape(RoundedRectangle(cornerRadius: S.Radius.card, style: .continuous))
         .opacity(row.health == .unreachable ? 0.75 : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(row.name), \(row.providerName), \(statusLine)\(row.isInFinder ? ", in Finder" : ""), \(usageFullText ?? usageText ?? "")"))
+        .accessibilityLabel(Text(verbatim: accessibilityText))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -418,42 +432,43 @@ struct SuggestionView: View {
         .padding(DesignSystem.Spacing.m)
     }
 
-    private var title: String {
+    var title: String {
         switch suggestion {
-        case .nearlyFull(let row): "\(row.name) is almost full"
-        case .notInFinder(let row): "\(row.name) isn't in Finder yet"
+        case .nearlyFull(let row): String(localized: "\(row.name) is almost full")
+        case .notInFinder(let row): String(localized: "\(row.name) isn't in Finder yet")
         case .backup(let note): note.sentence
-        case .sharedGoogleID(let row): "\(row.name) uses a shared Google sign-in"
+        case .sharedGoogleID(let row): String(localized: "\(row.name) uses a shared Google sign-in")
         }
     }
 
-    private var message: String {
+    var message: String {
         switch suggestion {
         case .nearlyFull(let row):
             if let free = row.quota?.freeText, let total = row.quota?.totalText {
-                "\(free) left of \(total)."
+                // %@: free space, then total space, such as "50 GB left of 1 TB."
+                String(localized: "\(free) left of \(total).")
             } else {
-                "There's very little space left."
+                String(localized: "There's very little space left.")
             }
         case .notInFinder:
-            "Show it under Locations so you can open its files from any app."
+            String(localized: "Show it under Locations so you can open its files from any app.")
         case .backup(let note):
             switch note.kind {
-            case .stopped: "It would have removed more files than its limit allows. Review it, then approve it to continue."
-            case .failed: "See what went wrong and run it again."
-            case .hasntRun: "Check its schedule or back up now."
+            case .stopped: String(localized: "It would have removed more files than its limit allows. Review it, then approve it to continue.")
+            case .failed: String(localized: "See what went wrong and run it again.")
+            case .hasntRun: String(localized: "Check its schedule or back up now.")
             }
         case .sharedGoogleID:
-            "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes."
+            String(localized: "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.")
         }
     }
 
-    private var buttonTitle: String {
+    var buttonTitle: String {
         switch suggestion {
-        case .nearlyFull(let row): "Open \(row.name)"
-        case .notInFinder: "Show in Finder"
-        case .backup: "Open Backups"
-        case .sharedGoogleID: "Set Up…"
+        case .nearlyFull(let row): String(localized: "Open \(row.name)")
+        case .notInFinder: String(localized: "Show in Finder")
+        case .backup: String(localized: "Open Backups")
+        case .sharedGoogleID: String(localized: "Set Up…")
         }
     }
 }

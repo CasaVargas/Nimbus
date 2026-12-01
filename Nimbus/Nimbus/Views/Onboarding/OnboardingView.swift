@@ -252,7 +252,8 @@ struct OnboardingView: View {
             icon: "cloud",
             title: "Add a Cloud",
             message: hasRemotes
-                ? LocalizedStringKey("Connected to \(remotes.first ?? "your provider").")
+                ? remotes.first.map { LocalizedStringKey("Connected to \($0).") }
+                    ?? LocalizedStringKey("Connected to your provider.")
                 : LocalizedStringKey("Choose from Google Drive, OneDrive, S3, Dropbox, and more."),
             primaryAction: hasRemotes ? nil : .init(label: "Add Cloud", perform: { showAddRemote = true }),
             secondaryAction: hasRemotes ? .init(label: "Show it in Finder", perform: { showAddMount = true }) : nil

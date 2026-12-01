@@ -111,12 +111,12 @@ struct OnboardingCard: View {
         }
     }
 
-    private var accessibilityHint: String {
+    var accessibilityHint: String {
         switch state {
-        case .pending: return "Pending"
-        case .inProgress: return "In progress"
-        case .complete: return "Complete"
-        case .actionRequired: return "Action required"
+        case .pending: return String(localized: "Pending", comment: "VoiceOver hint of a setup step that hasn't started")
+        case .inProgress: return String(localized: "In progress", comment: "VoiceOver hint of a setup step under way")
+        case .complete: return String(localized: "Complete", comment: "VoiceOver hint of a finished setup step")
+        case .actionRequired: return String(localized: "Action required", comment: "VoiceOver hint of a setup step that needs the user")
         }
     }
 }
