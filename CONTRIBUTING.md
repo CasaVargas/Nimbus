@@ -105,8 +105,21 @@ the most useful reviewer there is.
 - To report a wrong or awkward text without touching code, use the
   **Report a translation** issue form. Settings > About links to it when
   Nimbus runs in a language other than English.
-- To fix it yourself, edit the catalog in Xcode, or export and import XLIFF:
-  `xcodebuild -exportLocalizations` and `xcodebuild -importLocalizations`.
+- To fix it yourself, edit the catalog in Xcode, or round-trip XLIFF:
+
+  ```bash
+  # Export one language to <dir>/es.xcloc
+  xcodebuild -exportLocalizations -project Nimbus/Nimbus.xcodeproj \
+    -localizationPath /tmp/xcloc -exportLanguage es
+
+  # Edit the XLIFF inside it, then import the edited .xcloc
+  xcodebuild -importLocalizations -project Nimbus/Nimbus.xcodeproj \
+    -localizationPath /tmp/xcloc/es.xcloc
+  ```
+
+  Exporting rewrites the catalogs in `Nimbus/Nimbus/Resources/` (formatting
+  and an extra `CFBundleName` entry); run `git checkout -- Nimbus/Nimbus/Resources`
+  afterwards, and let the import be the only change you commit.
 - One language per pull request.
 - To add a language, open an issue first.
 - A correction you make is never overwritten by a later draft. Drafts are

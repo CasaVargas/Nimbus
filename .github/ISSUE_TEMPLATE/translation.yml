@@ -8,9 +8,9 @@ body:
         Thanks for helping. Many translations start as drafts that nobody who
         speaks the language has read yet, so a report like this is the review.
 
-        A correction you make is kept: later drafts never overwrite it.
-        You can also fix the text yourself in a pull request; see
-        **Translations** in CONTRIBUTING.md.
+        A maintainer adds your correction to the catalog; from then on, later
+        drafts never overwrite it. You can also fix the text yourself in a
+        pull request; see **Translations** in CONTRIBUTING.md.
   - type: input
     id: language
     attributes:
