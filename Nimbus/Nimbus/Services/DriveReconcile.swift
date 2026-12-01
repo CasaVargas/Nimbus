@@ -49,7 +49,7 @@ struct DriveReconcile {
     /// is known when the drive is away. Covers domains made before Nimbus
     /// kept assignments, and a drive that was renamed. Not a deleted cloud's:
     /// it would wait for its drive again if added anew under the same name.
-    /// Nor a hidden one's, which no longer waits.
+    /// Nor a hidden one's, which the user may have let go of.
     private func record(_ listed: [Listed], shown: Set<String>) {
         var seen: Set<String> = []
         for item in listed where seen.insert(item.domain.remoteName).inserted {

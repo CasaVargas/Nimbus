@@ -12,6 +12,7 @@ struct VolumeSettingsTab: View {
     /// Optional: previews and tests show the tab without one.
     @Environment(FileProviderBridge.self) private var fileProviderBridge: FileProviderBridge?
     @State private var confirmRemove = false
+    @State private var waiting: WaitingCloud?
     @State private var isRemoving = false
 
     /// Config keys that are safe to show. Anything that smells like a
@@ -53,7 +54,12 @@ struct VolumeSettingsTab: View {
                 FormSection(title: "Remove", footer: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.") {
                     HStack {
                         Spacer()
-                        Button("Remove Cloud…", role: .destructive) { confirmRemove = true }
+                        Button("Remove Cloud…", role: .destructive) {
+                            Task {
+                                waiting = await fileProviderBridge?.waitingCloud(remote.name)
+                                confirmRemove = true
+                            }
+                        }
                             .disabled(isRemoving)
                     }
                 }
@@ -70,7 +76,7 @@ struct VolumeSettingsTab: View {
             Button("Remove", role: .destructive) { Task { await remove() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
+            Text(verbatim: WaitingCloud.removalMessage(waiting))
         }
     }
 

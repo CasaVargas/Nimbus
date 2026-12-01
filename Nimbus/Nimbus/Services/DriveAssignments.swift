@@ -56,7 +56,7 @@ enum DriveAssignments {
 
     /// Some cloud may be on a drive without Nimbus knowing, so no cloud that
     /// macOS doesn't list is added, until the user turns it off and on.
-    private static func mayBeOnAnUnknownDrive(_ remote: String, defaults: UserDefaults) -> Bool {
+    static func mayBeOnAnUnknownDrive(_ remote: String, defaults: UserDefaults) -> Bool {
         guard hasUnreadable(defaults: defaults) else { return false }
         return !(defaults.stringArray(forKey: letGoKey) ?? []).contains(remote)
     }
@@ -162,6 +162,17 @@ enum DriveAssignments {
             return .notFoundOnDrive(volumeName: current.name)
         }
         return .waitingForDrive(volumeName: drive.name)
+    }
+
+    /// Whether taking a cloud out of Finder ends its wait for `drive`: the
+    /// user let go of it, or its domain was removed with the drive here. A
+    /// hide that isn't the user's decision never does.
+    static func endsWait(
+        lettingGo: Bool, removedDomain: Bool, drive: Drive?, mounted: MountLookup = systemMounted
+    ) -> Bool {
+        if lettingGo { return true }
+        guard removedDomain else { return false }
+        return drive.map { mounted($0) != nil } ?? true
     }
 
     /// Where a Finder drive is, for its row in Settings › Storage.

@@ -70,6 +70,17 @@ struct CombineCloudsFinderSteps {
         }
     }
 
+    /// The clouds `run` takes out of Finder if nothing fails, known before
+    /// anything is written.
+    static func hides(combineName: String, combineAction: CombineAction, cloudsToHide: [String]) -> [String] {
+        switch combineAction {
+        case .hide: [combineName]
+        case .show: cloudsToHide
+        case .integrateNew(let addToFinder): addToFinder ? cloudsToHide : []
+        case .unchanged(let inFinder): inFinder ? cloudsToHide : []
+        }
+    }
+
     func run(
         combineName: String,
         wroteConfig: Bool,

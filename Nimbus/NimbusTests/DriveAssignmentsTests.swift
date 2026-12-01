@@ -600,6 +600,82 @@ struct FinderAddFailureTests {
     }
 }
 
+@Suite("Letting go of a waiting cloud")
+@MainActor
+struct WaitingCloudTests {
+    private let drive = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+    private let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
+
+    @Test func onlyAWaitingCloudNeedsConfirmation() {
+        let defaults = ScratchDefaults.make("WaitingCloud")
+        DriveAssignments.assign("gdrive", to: drive, defaults: defaults)
+        #expect(WaitingCloud.needsConfirmation(remote: "gdrive", listed: false, defaults: defaults))
+        #expect(WaitingCloud(remote: "gdrive", listed: false, defaults: defaults)
+            == WaitingCloud(name: "gdrive", driveName: "Photos SSD"))
+        // Connected, or never on a drive.
+        #expect(!WaitingCloud.needsConfirmation(remote: "gdrive", listed: true, defaults: defaults))
+        #expect(!WaitingCloud.needsConfirmation(remote: "box", listed: false, defaults: defaults))
+        // Let go of.
+        DriveAssignments.forget("gdrive", defaults: defaults)
+        #expect(!WaitingCloud.needsConfirmation(remote: "gdrive", listed: false, defaults: defaults))
+    }
+
+    @Test func aCloudThatMayBeOnAnUnknownDriveNeedsItToo() {
+        let defaults = ScratchDefaults.make("WaitingCloud")
+        defaults.set(Data("garbage".utf8), forKey: DriveAssignments.settingKey)
+        #expect(WaitingCloud(remote: "gdrive", listed: false, defaults: defaults)
+            == WaitingCloud(name: "gdrive", driveName: nil))
+        #expect(!WaitingCloud.needsConfirmation(remote: "gdrive", listed: true, defaults: defaults))
+    }
+
+    /// Only the user lets go. A hide by the reconciler, a rollback, or one
+    /// whose drive went away before macOS answered keeps the record.
+    @Test func aWaitEndsOnlyWhenLetGoOrItsDomainWasRemoved() {
+        let here: DriveAssignments.MountLookup = { $0 }
+        let away: DriveAssignments.MountLookup = { _ in nil }
+        func ends(_ lettingGo: Bool, removed: Bool, _ drive: DriveAssignments.Drive?, _ mounted: DriveAssignments.MountLookup) -> Bool {
+            DriveAssignments.endsWait(lettingGo: lettingGo, removedDomain: removed, drive: drive, mounted: mounted)
+        }
+        #expect(ends(true, removed: false, drive, away))
+        #expect(!ends(false, removed: false, drive, away))
+        #expect(!ends(false, removed: false, drive, here))
+        #expect(ends(false, removed: true, drive, here))
+        // Another domain of it was removed; its own drive is away.
+        #expect(!ends(false, removed: true, drive, away))
+        #expect(ends(false, removed: true, nil, away))
+    }
+
+    @Test func texts() {
+        let one = [WaitingCloud(name: "Photos", driveName: "Photos SSD")]
+        #expect(WaitingCloud.title(one) == "Stop waiting for Photos SSD?")
+        #expect(WaitingCloud.message(one)
+            == "Photos is kept on Photos SSD and waits for it. Nimbus stops waiting for the drive, and changes on it that weren't uploaded may never be uploaded. If you show Photos again, it's added where new Finder drives go.")
+        let unknown = [WaitingCloud(name: "Photos", driveName: nil)]
+        #expect(WaitingCloud.title(unknown) == "Turn off Photos in Finder?")
+        #expect(WaitingCloud.message(unknown).hasPrefix("Nimbus can't read whether Photos is kept on a drive."))
+        let two = one + [WaitingCloud(name: "Box", driveName: "Archive"), WaitingCloud(name: "S3", driveName: nil)]
+        #expect(WaitingCloud.title(two) == "Stop waiting for the drives of 3 clouds?")
+        #expect(WaitingCloud.message(two).contains("Photos: Photos SSD\nBox: Archive\nS3\n"))
+        #expect(one[0].lossSentence
+            == "Photos waits for Photos SSD. Changes on the drive that weren't uploaded may never be uploaded.")
+        #expect(WaitingCloud.removalMessage(nil)
+            == "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
+        #expect(WaitingCloud.removalMessage(one[0]).hasSuffix("aren't affected. \(one[0].lossSentence)"))
+    }
+
+    @Test func combineHidesWhatItAsksAbout() {
+        func hides(_ action: CombineCloudsFinderSteps.CombineAction) -> [String] {
+            CombineCloudsFinderSteps.hides(combineName: "Clouds", combineAction: action, cloudsToHide: ["gdrive"])
+        }
+        #expect(hides(.hide) == ["Clouds"])
+        #expect(hides(.show) == ["gdrive"])
+        #expect(hides(.integrateNew(addToFinder: true)) == ["gdrive"])
+        #expect(hides(.unchanged(inFinder: true)) == ["gdrive"])
+        #expect(hides(.integrateNew(addToFinder: false)).isEmpty)
+        #expect(hides(.unchanged(inFinder: false)).isEmpty)
+    }
+}
+
 @Suite("Which mounted volume matters")
 struct MountedVolumeTests {
     private let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")

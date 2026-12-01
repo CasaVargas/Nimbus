@@ -10,6 +10,8 @@ struct RemotesSidebarSection: View {
     @Environment(CloudMonitor.self) private var monitor
     @Environment(AppRouter.self) private var router
     @Environment(AppSettings.self) private var settings
+    /// Optional: previews and tests show the sidebar without one.
+    @Environment(FileProviderBridge.self) private var fileProviderBridge: FileProviderBridge?
 
     @State private var showAddRemote = false
     @State private var showImportConfig = false
@@ -19,6 +21,8 @@ struct RemotesSidebarSection: View {
     @State private var editingCombine: (remote: Remote, members: [CombineClouds.Member])?
     @State private var pendingRawEdit: Remote?
     @State private var deletingRemote: Remote?
+    /// The cloud being removed, if it waits for a drive.
+    @State private var deletingWaiting: WaitingCloud?
 
     var body: some View {
         Section {
@@ -37,7 +41,12 @@ struct RemotesSidebarSection: View {
                                 editingRemote = remote
                             }
                         },
-                        onDelete: { deletingRemote = remote },
+                        onDelete: {
+                            Task {
+                                deletingWaiting = await fileProviderBridge?.waitingCloud(remote.name)
+                                deletingRemote = remote
+                            }
+                        },
                         onReconnect: { Task { await statusService.probe(remote.name) } }
                     )
                     .tag(SidebarSelection.remote(remote.name))
@@ -126,7 +135,7 @@ struct RemotesSidebarSection: View {
                     }
                     Button("Cancel", role: .cancel) { deletingRemote = nil }
                 } message: {
-                    Text("Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
+                    Text(verbatim: WaitingCloud.removalMessage(deletingWaiting))
                 }
         } header: {
             Text("Clouds")

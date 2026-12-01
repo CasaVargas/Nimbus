@@ -184,6 +184,17 @@
     "%@ is almost full" : {
       "comment" : "Home suggestion title. The text is the name of a cloud."
     },
+    "%@ is kept on %@ and waits for it. Nimbus stops waiting for the drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go." : {
+      "comment" : "Alert text when turning off a cloud in Finder. First and third: the name of the cloud. Second: the name of the external drive its files are kept on. Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is kept on %2$@ and waits for it. Nimbus stops waiting for the drive, and changes on it that weren't uploaded may never be uploaded. If you show %3$@ again, it's added where new Finder drives go."
+          }
+        }
+      }
+    },
     "%@ is ready again." : {
       "comment" : "Shown after signing in again. The text is the name of a cloud."
     },
@@ -444,6 +455,17 @@
     },
     "%@ uses a shared Google sign-in" : {
       "comment" : "Home suggestion title. The text is the name of a cloud."
+    },
+    "%@ waits for %@. Changes on the drive that weren't uploaded may never be uploaded." : {
+      "comment" : "Alert text when removing a cloud from Nimbus, after another sentence. First: the name of the cloud. Second: the name of the external drive its files are kept on.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ waits for %2$@. Changes on the drive that weren't uploaded may never be uploaded."
+          }
+        }
+      }
     },
     "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password." : {
       "comment" : "Explanation in the sign-in-again sheet. First: the name of the cloud. Second and third: the name of its service, such as Google Drive.",
@@ -3259,6 +3281,9 @@
     "I've saved this password somewhere safe" : {
 
     },
+    "If %@ is kept on a drive, changes on the drive that weren't uploaded may never be uploaded." : {
+      "comment" : "Alert text when removing a cloud from Nimbus, after another sentence. The text is the name of the cloud. The drive is an external disk."
+    },
     "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users." : {
 
     },
@@ -3734,6 +3759,17 @@
     },
     "Nimbus can't connect to %@" : {
 
+    },
+    "Nimbus can't read whether %@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go." : {
+      "comment" : "Alert text when turning off a cloud in Finder. Both texts are the name of the cloud. The drive is an external disk; Finder drives are clouds shown in Finder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nimbus can't read whether %1$@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %2$@ again, it's added where new Finder drives go."
+          }
+        }
+      }
     },
     "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost." : {
       "comment" : "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all."
@@ -4969,8 +5005,37 @@
     "Stop Sharing" : {
 
     },
+    "Stop Waiting" : {
+      "comment" : "Button in an alert: Nimbus stops waiting for an external drive and lets go of the cloud kept on it."
+    },
     "Stop a run that would remove more than" : {
 
+    },
+    "Stop waiting for %@?" : {
+      "comment" : "Alert title when turning off a cloud in Finder. The text is the name of the external drive it is kept on, which isn't available."
+    },
+    "Stop waiting for the drives of %lld clouds?" : {
+      "comment" : "Alert title when turning off clouds in Finder that are kept on external drives. The number is how many clouds.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stop waiting for the drives of %lld cloud?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stop waiting for the drives of %lld clouds?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Stopped" : {
       "comment" : "Status of the connection engine: it is not running."
@@ -5190,6 +5255,9 @@
     },
     "These backups were saved by a newer version of Nimbus. Update Nimbus to change them." : {
 
+    },
+    "These clouds are kept on a drive and wait for it:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go." : {
+      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive. The drives are external disks; Finder drives are clouds shown in Finder."
     },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
       "comment" : "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away."
@@ -5423,6 +5491,9 @@
     "Turn On…" : {
 
     },
+    "Turn off %@ in Finder?" : {
+      "comment" : "Alert title. The text is the name of a cloud."
+    },
     "Turn off this item's share link" : {
 
     },
@@ -5637,6 +5708,18 @@
     },
     "Wait for transfers and backups to finish." : {
 
+    },
+    "Waiting cloud and its drive" : {
+      "comment" : "A line in an alert about clouds kept on external drives. First: the name of a cloud. Second: the name of its drive.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
     },
     "Waiting for another backup to finish" : {
 

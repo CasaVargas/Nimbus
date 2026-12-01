@@ -166,19 +166,32 @@ final class FileProviderBridge {
         }
     }
 
-    func removeDomain(identifier: String) async throws {
+    /// The cloud, if hiding it would let go of a drive it waits for. When
+    /// macOS can't say what it lists, that counts as not listed.
+    func waitingCloud(_ name: String) async -> WaitingCloud? {
+        let listed = (try? await FinderDomains.allOwn())?.contains { $0.remoteName == name } ?? false
+        return WaitingCloud(remote: name, listed: listed)
+    }
+
+    /// - Parameter lettingGo: the user agreed to let go of the drive the
+    ///   cloud waits for (`waitingCloud`).
+    func removeDomain(identifier: String, lettingGo: Bool = false) async throws {
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
         for domain in domains {
             try await NSFileProviderManager.remove(domain)
         }
-        // Hidden while its drive is away, a cloud no longer waits for it:
+        // Let go of while its drive is away, a cloud no longer waits for it:
         // shown again, it is added where Finder drives go now. This is the
-        // way out for a drive that won't come back. Not before macOS has
-        // answered: hiding that fails leaves the cloud shown, and it must
-        // still wait.
-        forgetDrive(of: identifier)
+        // way out for a drive that won't come back, and the user's alone:
+        // any other hide keeps the record. Not before macOS has answered:
+        // hiding that fails leaves the cloud shown, and it must still wait.
+        addFailures.clear(identifier)
+        if DriveAssignments.endsWait(lettingGo: lettingGo, removedDomain: !domains.isEmpty,
+                                     drive: DriveAssignments.drive(for: identifier)) {
+            DriveAssignments.forget(identifier)
+        }
         if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
             return
@@ -189,7 +202,7 @@ final class FileProviderBridge {
         logger.info("Removed File Provider domain: \(identifier)")
     }
 
-    /// The cloud was hidden or is gone for good, so it no longer waits for a
+    /// The cloud is gone for good, so it no longer waits for a
     /// drive and no add of it can fail. Called when Nimbus itself deleted it;
     /// one deleted elsewhere is confirmed first
     /// (`FileProviderDomainReconciler`). Its domain is left alone.

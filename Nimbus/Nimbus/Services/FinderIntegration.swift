@@ -29,10 +29,14 @@ enum FinderIntegration {
         !wasHidden || (error as? ExternalStorage.Unavailable)?.cause != nil
     }
 
-    static func hide(remote name: String, settings: AppSettings, bridge: FileProviderBridge) async throws {
+    /// A hide on the user's behalf asks first when `bridge.waitingCloud`
+    /// says so, and passes the answer as `lettingGo`.
+    static func hide(
+        remote name: String, settings: AppSettings, bridge: FileProviderBridge, lettingGo: Bool = false
+    ) async throws {
         settings.disabledFileProviderDomains.insert(name)
         do {
-            try await bridge.removeDomain(identifier: name)
+            try await bridge.removeDomain(identifier: name, lettingGo: lettingGo)
         } catch {
             settings.disabledFileProviderDomains.remove(name)
             throw error
