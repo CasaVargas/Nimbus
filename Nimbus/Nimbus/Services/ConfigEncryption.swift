@@ -11,6 +11,9 @@ struct CommandResult: Sendable {
     let status: Int32
     let output: String
     let error: String
+    /// The command was killed for running too long. Not text from the
+    /// command: Nimbus says so itself, in its own words.
+    var timedOut = false
     var succeeded: Bool { status == 0 }
 }
 
@@ -51,7 +54,7 @@ enum Command {
         if done.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
             done.wait()
-            return CommandResult(status: -1, output: "", error: "Timed out")
+            return CommandResult(status: -1, output: "", error: "", timedOut: true)
         }
         let output = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let error = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
@@ -97,6 +100,7 @@ struct KeychainConfigPassword: Sendable, Equatable {
         let line = "add-generic-password -s \(service) -a \(account) -l \"Nimbus rclone config\" -w \"\(password)\"\n"
         let result = Command.run(Self.security, ["-i"], input: line)
         guard exists() else {
+            if result.timedOut { throw ConfigEncryptionError.keychainTimedOut }
             throw ConfigEncryptionError.keychain(result.error.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         return true
@@ -106,6 +110,7 @@ struct KeychainConfigPassword: Sendable, Equatable {
         guard exists() else { return }
         let result = Command.run(Self.security, ["delete-generic-password", "-s", service, "-a", account])
         guard result.succeeded else {
+            if result.timedOut { throw ConfigEncryptionError.keychainTimedOut }
             throw ConfigEncryptionError.keychain(result.error.trimmingCharacters(in: .whitespacesAndNewlines))
         }
     }
@@ -115,28 +120,47 @@ struct KeychainConfigPassword: Sendable, Equatable {
     private static func randomPassword() throws -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
-            throw ConfigEncryptionError.keychain("Could not generate a password.")
+            throw ConfigEncryptionError.passwordNotGenerated
         }
         return Data(bytes).base64EncodedString()
     }
 }
 
 enum ConfigEncryptionError: LocalizedError, Equatable {
+    /// What `security` said: system text, shown after "Keychain:".
     case keychain(String)
+    /// Nimbus's own words, never rclone's: they stay out of `rclone`, whose
+    /// text `ErrorSignals` reads for network and sign-in words.
+    case passwordNotGenerated
+    case keychainTimedOut
+    case timedOut
     case configNotFound
+    /// What rclone said, as it said it.
     case rclone(String)
     case notApplied
 
     var errorDescription: String? {
         switch self {
         case .keychain(let detail):
-            detail.isEmpty ? "Keychain refused to save the password." : "Keychain: \(detail)"
+            detail.isEmpty
+                ? String(localized: "Keychain refused to save the password.")
+                : String(localized: "Keychain: \(detail)",
+                         comment: "Error when the Keychain step of locking rclone.conf failed. The text after the colon is what the macOS security tool said.")
+        case .passwordNotGenerated:
+            String(localized: "Keychain: Could not generate a password.",
+                   comment: "Error when Nimbus could not make a random password to lock rclone.conf with.")
+        case .keychainTimedOut:
+            String(localized: "Keychain: Timed out",
+                   comment: "Error when the macOS Keychain did not answer in time while locking rclone.conf.")
+        case .timedOut:
+            String(localized: "Timed out",
+                   comment: "Error when rclone did not finish changing rclone.conf in time.")
         case .configNotFound:
-            "Couldn't find rclone.conf."
+            String(localized: "Couldn't find rclone.conf.")
         case .rclone(let detail):
-            detail.isEmpty ? "rclone couldn't change rclone.conf." : detail
+            detail.isEmpty ? String(localized: "rclone couldn't change rclone.conf.") : detail
         case .notApplied:
-            "rclone.conf didn't change. Nothing was lost; it's back as it was."
+            String(localized: "rclone.conf didn't change. Nothing was lost; it's back as it was.")
         }
     }
 }
@@ -193,8 +217,9 @@ enum ConfigEncryptionState: Equatable, Sendable {
         )
     }
 
-    static let lockedWithoutKeyMessage =
-        "rclone.conf is locked with a password Nimbus doesn't have."
+    static var lockedWithoutKeyMessage: String {
+        String(localized: "rclone.conf is locked with a password Nimbus doesn't have.")
+    }
 }
 
 /// The environment every rclone child gets. rclone only runs the password
@@ -239,6 +264,8 @@ struct ConfigEncryptor: Sendable {
     let binaryPath: String
     let configURL: URL
     var password: KeychainConfigPassword = .standard
+    /// How long rclone gets to change the file.
+    var commandTimeout: TimeInterval = 30
 
     private let logger = Logger(subsystem: "app.casavargas.nimbus", category: "config-encryption")
 
@@ -291,11 +318,13 @@ struct ConfigEncryptor: Sendable {
             ["config", "encryption", subcommand,
              "--config", configURL.path,
              "--password-command", password.passwordCommand],
-            environment: Self.migrationEnvironment()
+            environment: Self.migrationEnvironment(),
+            timeout: commandTimeout
         )
 
         guard result.succeeded, RcloneConfigFile.isEncrypted(at: configURL) == expectEncrypted else {
             restoreBackup()
+            if result.timedOut { throw ConfigEncryptionError.timedOut }
             if !result.succeeded {
                 throw ConfigEncryptionError.rclone(Self.lastLine(result.error))
             }

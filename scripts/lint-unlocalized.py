@@ -8,17 +8,16 @@ contains/hasPrefix/hasSuffix/range (matching machine text), the `comment:`
 argument of String(localized:) (a note to translators), date-format
 patterns, JSON fixtures, #Preview bodies, Views/Debug and Perf are not scanned.
 
-  scripts/lint-unlocalized.py [--root DIR] [--write-baseline]
+  scripts/lint-unlocalized.py [--root DIR]
 
-Two files next to this script hold the known findings, one `path:literal` per
-line (the literal as written in source, a multi-line one joined by `\\n`; no
-line numbers, so unrelated edits don't move them):
+One file next to this script holds the text that is intentionally not
+localized, one `path:literal  # reason` per line (the literal as written in
+source, a multi-line one joined by `\\n`; no line numbers, so unrelated edits
+don't move them):
 
-  lint-unlocalized-allow.txt     intentionally not localized; every line ends
-                                 with `  # reason`
-  lint-unlocalized-baseline.txt  text still to be localized (shrinks over time)
+  lint-unlocalized-allow.txt
 
-Exit 1 on a finding in neither file, or on an entry matching nothing.
+Exit 1 on a finding that is not in it, or on an entry matching nothing.
 """
 import argparse
 import bisect
@@ -35,7 +34,6 @@ SCAN_DIRS = [
 ]
 SKIP_PATH_PARTS = ("/Views/Debug/", "/Perf/")
 ALLOW_FILE = "scripts/lint-unlocalized-allow.txt"
-BASELINE_FILE = "scripts/lint-unlocalized-baseline.txt"
 
 # Callees whose arguments are developer-facing.
 SKIP_CALLEE = re.compile(
@@ -350,39 +348,26 @@ def read_entries(path, need_reason):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
-    ap.add_argument("--write-baseline", action="store_true",
-                    help="rewrite the baseline from the current tree (minus the allowlist)")
     args = ap.parse_args(argv)
     root = Path(args.root)
-    allow_path, base_path = root / ALLOW_FILE, root / BASELINE_FILE
+    allow_path = root / ALLOW_FILE
 
     findings = scan_findings(root)
     keys = {f"{rel}:{lit}" for rel, _, lit in findings}
     allow, problems = read_entries(allow_path, need_reason=True)
     allow_keys = {a.rsplit("  # ", 1)[0] for a in allow}
 
-    if args.write_baseline:
-        base_path.parent.mkdir(parents=True, exist_ok=True)
-        lines = sorted(keys - allow_keys)
-        base_path.write_text("".join(l + "\n" for l in lines))
-        for p in problems:
-            print(p)
-        print(f"Wrote {len(lines)} entries to {BASELINE_FILE}")
-        return 1 if problems else 0
-
-    base, _ = read_entries(base_path, need_reason=False)
     out = list(problems)
     for rel, line, lit in findings:
-        if f"{rel}:{lit}" not in base and f"{rel}:{lit}" not in allow_keys:
+        if f"{rel}:{lit}" not in allow_keys:
             out.append(f"{rel}:{line}: {lit}")
-    for name, entries in ((ALLOW_FILE, allow_keys), (BASELINE_FILE, base)):
-        for e in sorted(entries - keys):
-            out.append(f"{name}: stale entry (matches nothing): {e}")
+    for e in sorted(allow_keys - keys):
+        out.append(f"{ALLOW_FILE}: stale entry (matches nothing): {e}")
     if out:
         print("\n".join(out))
         print("\nText that reaches the UI belongs in a String Catalog (use LocalizedStringKey /"
               " String(localized:)).\nIf it is intentionally not localized, add `path:literal  # reason`"
-              f" to {ALLOW_FILE}.\nStale entries: delete them (or --write-baseline for the baseline).")
+              f" to {ALLOW_FILE}.\nStale entries: delete them.")
         return 1
     return 0
 

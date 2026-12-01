@@ -1,7 +1,7 @@
 # Text that is deliberately not localized. One `path:literal  # reason` per line,
 # sorted; the literal is as written in source (a multi-line one joined by \n).
 # Stale lines fail scripts/lint-unlocalized.py. Anything user-visible belongs in
-# a String Catalog, or in lint-unlocalized-baseline.txt until it is moved.
+# a String Catalog.
 Nimbus/FileProviderExtension/ContentTransfer.swift:immutable file modified  # internal RcloneError message, never shown
 Nimbus/FileProviderExtension/Extension.swift:no free conflict-copy name  # internal RcloneError message, never shown
 Nimbus/FileProviderExtension/RetrySupport.swift:Application Support  # file-location label in a developer-only log line

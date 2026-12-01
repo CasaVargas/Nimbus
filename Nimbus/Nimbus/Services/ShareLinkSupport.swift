@@ -18,7 +18,7 @@ struct ShareLinkSupport: Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .never: String(localized: "Never")
+            case .never: String(localized: "Never", comment: "Choice for when a share link stops working: it never does.")
             case .day: String(localized: "1 day")
             case .week: String(localized: "7 days")
             case .month: String(localized: "30 days")

@@ -152,6 +152,47 @@ struct ConfigEncryptionWiringTests {
         #expect(RcloneConfigFile.parseLocation("garbage") == nil)
     }
 
+    /// "Timed out" is Nimbus's own word, not rclone's: it must not land in the
+    /// text `ErrorSignals` reads for network and sign-in words.
+    @Test func aTimedOutCommandIsNotRcloneText() throws {
+        let result = Command.run("/bin/sleep", ["5"], timeout: 0.2)
+        #expect(result.timedOut)
+        #expect(!result.succeeded)
+        #expect(result.error.isEmpty)
+
+        for error in [ConfigEncryptionError.timedOut, .keychainTimedOut, .passwordNotGenerated] {
+            #expect(ErrorSignals.rcloneText(error) == nil, "\(error)")
+            #expect(!ErrorSignals.isNetwork(error))
+            #expect(!ErrorSignals.isSignIn(error))
+        }
+        #expect(ConfigEncryptionError.timedOut.errorDescription == "Timed out")
+        #expect(ConfigEncryptionError.keychainTimedOut.errorDescription == "Keychain: Timed out")
+        #expect(ConfigEncryptionError.passwordNotGenerated.errorDescription == "Keychain: Could not generate a password.")
+        // What rclone says is still read as rclone's.
+        #expect(ErrorSignals.rcloneText(ConfigEncryptionError.rclone("connection refused")) == "connection refused")
+    }
+
+    @Test func aMigrationThatTimesOutFailsAsTimedOutAndRestoresTheFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nimbus-timeout-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fake = dir.appendingPathComponent("rclone")
+        try "#!/bin/sh\nsleep 5\n".write(to: fake, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
+        let config = dir.appendingPathComponent("rclone.conf")
+        try "[demo]\ntype = s3\n".write(to: config, atomically: true, encoding: .utf8)
+        // A password item that already exists, so locking reaches rclone.
+        let password = scratchPassword()
+        defer { try? password.delete() }
+        try password.createIfMissing()
+        var encryptor = ConfigEncryptor(binaryPath: fake.path, configURL: config, password: password)
+        encryptor.commandTimeout = 0.3
+
+        #expect(throws: ConfigEncryptionError.timedOut) { try encryptor.enable() }
+        #expect(try String(contentsOf: config, encoding: .utf8) == "[demo]\ntype = s3\n")
+        #expect(!FileManager.default.fileExists(atPath: encryptor.backupURL.path))
+    }
+
     @Test func switchIsBlockedWhileRcloneChildrenHoldTheConfig() {
         #expect(ConfigEncryptionModel.blockReason(state: .plain, connectedNetworkDrives: 0,
                                                   transfersRunning: false, backupsRunning: false) == nil)

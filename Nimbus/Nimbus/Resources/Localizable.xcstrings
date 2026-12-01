@@ -183,6 +183,9 @@
     "%@ is ready again." : {
       "comment" : "Shown after signing in again. The text is the name of a cloud."
     },
+    "%@ is the latest." : {
+      "comment" : "Status when the rclone Nimbus downloaded is already the newest. The text is the version number, such as 1.76.0."
+    },
     "%@ isn't in Finder yet" : {
       "comment" : "Home suggestion title. The text is the name of a cloud."
     },
@@ -520,9 +523,6 @@
         }
       }
     },
-    "%lld" : {
-
-    },
     "%lld are running now." : {
       "comment" : "Part of the Backups screen's headline. The number is how many backups are running right now.",
       "localizations" : {
@@ -789,6 +789,75 @@
         }
       }
     },
+    "%lld files downloaded" : {
+      "comment" : "Under a drive in Settings > Storage. The number is how many files are downloaded to this Mac.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file downloaded"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files downloaded"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files downloaded." : {
+      "comment" : "First sentence under a drive in Settings > Storage. The number is how many files are downloaded to this Mac.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file downloaded."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files downloaded."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files not removed: kept downloaded, open, or not yet uploaded." : {
+      "comment" : "Second sentence under a drive in Settings > Storage. The number is how many of those files removing downloads left alone, because they are kept downloaded, open in an app, or not uploaded yet.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file not removed: kept downloaded, open, or not yet uploaded."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files not removed: kept downloaded, open, or not yet uploaded."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files will be copied and %lld replaced." : {
       "comment" : "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.",
       "localizations" : {
@@ -871,26 +940,6 @@
                 }
               }
             },
-            "replaced" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg replaced"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg replaced"
-                    }
-                  }
-                }
-              }
-            },
             "removed" : {
               "argNum" : 3,
               "formatSpecifier" : "lld",
@@ -906,6 +955,26 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg removed"
+                    }
+                  }
+                }
+              }
+            },
+            "replaced" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
                     }
                   }
                 }
@@ -1206,7 +1275,7 @@
             "value" : "%#@upToDate@ of %#@total@ %#@state@"
           },
           "substitutions" : {
-            "upToDate" : {
+            "state" : {
               "argNum" : 1,
               "formatSpecifier" : "lld",
               "variations" : {
@@ -1214,13 +1283,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "is up to date"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg"
+                      "value" : "are up to date"
                     }
                   }
                 }
@@ -1246,7 +1315,7 @@
                 }
               }
             },
-            "state" : {
+            "upToDate" : {
               "argNum" : 1,
               "formatSpecifier" : "lld",
               "variations" : {
@@ -1254,13 +1323,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "is up to date"
+                      "value" : "%arg"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "are up to date"
+                      "value" : "%arg"
                     }
                   }
                 }
@@ -1337,6 +1406,7 @@
       }
     },
     "%lld of these are already in that folder." : {
+      "comment" : "Sheet for sending files to a folder. The number is how many of the files being sent are already there.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1467,14 +1537,29 @@
     "/" : {
 
     },
+    "1 MB/s" : {
+      "comment" : "Choice in the speed limit menu: one megabyte per second."
+    },
     "1 day" : {
 
     },
     "1 year" : {
 
     },
+    "10 MB/s" : {
+      "comment" : "Choice in the speed limit menu: ten megabytes per second."
+    },
+    "25 MB/s" : {
+      "comment" : "Choice in the speed limit menu: 25 megabytes per second."
+    },
     "30 days" : {
 
+    },
+    "5 MB/s" : {
+      "comment" : "Choice in the speed limit menu: five megabytes per second."
+    },
+    "50 MB/s" : {
+      "comment" : "Choice in the speed limit menu: 50 megabytes per second."
     },
     "7 days" : {
 
@@ -1484,6 +1569,12 @@
     },
     "A" : {
 
+    },
+    "A backup is running. If you quit, it stops and runs again the next time Nimbus opens." : {
+      "comment" : "Alert when quitting while a scheduled backup is running: it will run again at the next launch."
+    },
+    "A backup is running. If you quit, it stops." : {
+      "comment" : "Alert when quitting while a manual or paused backup is running: it will not run again by itself."
     },
     "A cloud's name can't be changed after it's added." : {
 
@@ -1502,6 +1593,9 @@
     },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
 
+    },
+    "A scanner for iPhone and iPad that reads what it scans." : {
+      "comment" : "One line about OneScribe, a scanner app made by the same studio, in About. OneScribe is the app's name and stays as it is."
     },
     "A shared drive" : {
       "comment" : "Answer to which Google Drive this is: a shared (team) drive that an organization owns."
@@ -1708,6 +1802,9 @@
     "Asking for permission to notify…" : {
 
     },
+    "Asleep" : {
+      "comment" : "Status of the connection engine: Nimbus stopped it because nothing was using it."
+    },
     "At" : {
 
     },
@@ -1803,6 +1900,9 @@
     "Bookmarks" : {
 
     },
+    "Bought once, yours to keep." : {
+      "comment" : "How Beltr is sold: one purchase, no subscription."
+    },
     "Bring a Cloud into Finder" : {
 
     },
@@ -1893,6 +1993,9 @@
 
     },
     "Checking rclone.org for the latest version…" : {
+
+    },
+    "Checking rclone.org…" : {
 
     },
     "Checking the download against rclone's published checksums…" : {
@@ -2133,6 +2236,9 @@
         }
       }
     },
+    "Copied system information." : {
+
+    },
     "Copies and moves between clouds show up here." : {
 
     },
@@ -2363,6 +2469,12 @@
     "Couldn't add cloud" : {
 
     },
+    "Couldn't apply the speed limit: %@" : {
+      "comment" : "Error under the speed limit setting. The text after the colon is the reason."
+    },
+    "Couldn't change copies at once: %@" : {
+      "comment" : "Error under the Copies at once setting. The text after the colon is the reason."
+    },
     "Couldn't change this: %@" : {
       "comment" : "Why keeping a file on this Mac failed. The text is the reason."
     },
@@ -2400,11 +2512,23 @@
     "Couldn't download: %@" : {
       "comment" : "Why saving an earlier copy of a file failed. The text is the reason."
     },
+    "Couldn't find rclone.conf." : {
+
+    },
     "Couldn't get the files ready to share" : {
 
     },
     "Couldn't get “%@” ready to share" : {
       "comment" : "Alert title when sharing one file failed. The text is the file's name."
+    },
+    "Couldn't install rclone: %@" : {
+      "comment" : "Shown when installing the downloaded rclone failed. The text after the colon is the reason the system gave."
+    },
+    "Couldn't install rclone: the download couldn't be unpacked." : {
+
+    },
+    "Couldn't install rclone: the download has no rclone in it." : {
+
     },
     "Couldn't list folder" : {
 
@@ -2425,6 +2549,9 @@
           }
         }
       }
+    },
+    "Couldn't reach rclone.org. Check your connection and try again." : {
+
     },
     "Couldn't restore: %@" : {
       "comment" : "Why restoring an earlier copy of a file failed. The text is the reason."
@@ -2483,6 +2610,9 @@
     },
     "Custom speed limit" : {
 
+    },
+    "Custom…" : {
+      "comment" : "Choice in the speed limit menu that lets the person type their own limit."
     },
     "Dark" : {
 
@@ -2558,6 +2688,9 @@
     "Disconnect when idle" : {
 
     },
+    "Disconnect your network drives first." : {
+
+    },
     "Dismiss" : {
 
     },
@@ -2581,6 +2714,21 @@
     },
     "Downloaded files" : {
 
+    },
+    "Downloaded size none" : {
+      "comment" : "Shown in Settings > Storage when a drive has no downloaded files on this Mac.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Downloading %@…" : {
+      "comment" : "Status while the rclone update downloads. The text is the version number, such as 1.76.0."
     },
     "Downloading %lld items" : {
       "comment" : "Status of a cloud: how many items are being fetched from it. The number is the count of items.",
@@ -2724,6 +2872,9 @@
     "Enter a name." : {
 
     },
+    "Enter a speed like 500k, 2M or 1.5G (bytes per second)." : {
+      "comment" : "Hint under the custom speed limit field. 500k, 2M and 1.5G are what the person types: k, M and G stand for kilo, mega and giga."
+    },
     "Enter the verification code sent by text message" : {
       "comment" : "Title of a sign-in step for iCloud Drive: the person types the code Apple sent them in a text message."
     },
@@ -2804,6 +2955,9 @@
     "Failed to decode response: %@" : {
       "comment" : "Error text. The text is the technical detail from the decoder, shown as it is."
     },
+    "Failed to start rclone: %@" : {
+      "comment" : "Why the connection engine did not start. The text after the colon is the reason the system gave."
+    },
     "File" : {
 
     },
@@ -2852,6 +3006,18 @@
     "Finder change records" : {
 
     },
+    "Finder change records empty" : {
+      "comment" : "Size shown beside Finder change records when there are none to reset.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Empty"
+          }
+        }
+      }
+    },
     "Finder change records unavailable: %@" : {
 
     },
@@ -2887,6 +3053,9 @@
     },
     "Free" : {
       "comment" : "Legend of the storage ring: the part not used"
+    },
+    "Free to try, Pro bought once." : {
+      "comment" : "How OneScribe is sold: free to try, and one purchase unlocks Pro, no subscription."
     },
     "From" : {
 
@@ -3004,6 +3173,9 @@
     "Installing rclone…" : {
 
     },
+    "Installing…" : {
+
+    },
     "Integration" : {
 
     },
@@ -3056,6 +3228,9 @@
     },
     "Job failed" : {
 
+    },
+    "Karaoke from the music you already own, on your TV." : {
+      "comment" : "One line about Beltr, a karaoke app made by the same studio, in About. Beltr is the app's name and stays as it is."
     },
     "Keep ${files} downloaded" : {
 
@@ -3116,6 +3291,18 @@
     "Kept on this Mac" : {
 
     },
+    "Keychain refused to save the password." : {
+
+    },
+    "Keychain: %@" : {
+      "comment" : "Error when the Keychain step of locking rclone.conf failed. The text after the colon is what the macOS security tool said."
+    },
+    "Keychain: Could not generate a password." : {
+      "comment" : "Error when Nimbus could not make a random password to lock rclone.conf with."
+    },
+    "Keychain: Timed out" : {
+      "comment" : "Error when the macOS Keychain did not answer in time while locking rclone.conf."
+    },
     "Kind" : {
       "comment" : "Inspector row: what sort of file this is, such as PDF document"
     },
@@ -3171,6 +3358,9 @@
 
     },
     "Lock with Keychain" : {
+
+    },
+    "Locking rclone.conf. The connection engine restarts…" : {
 
     },
     "Logs" : {
@@ -3266,6 +3456,9 @@
     "Mounting, please wait" : {
 
     },
+    "Move Nimbus to your Applications folder, then try again." : {
+
+    },
     "Move transfer completed." : {
       "comment" : "Notification text: files moved from one place to another"
     },
@@ -3317,7 +3510,31 @@
 
     },
     "Never" : {
-
+      "comment" : "Choice for when a share link stops working: it never does."
+    },
+    "Never disconnect" : {
+      "comment" : "Choice in the Disconnect when idle menu: Nimbus stays connected.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Never"
+          }
+        }
+      }
+    },
+    "Never notify" : {
+      "comment" : "Choice in the Notify me menu: no notifications about copies.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Never"
+          }
+        }
+      }
     },
     "New Backup" : {
 
@@ -3353,6 +3570,9 @@
 
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
+
+    },
+    "Nimbus couldn't read its Finder change records." : {
 
     },
     "Nimbus couldn't read these files. Fix them, then preview again:" : {
@@ -3403,6 +3623,9 @@
     "Nimbus uses rclone to talk to your clouds. It starts with Nimbus and restarts on its own after most problems." : {
 
     },
+    "Nimbus's Finder change records are in an unexpected format." : {
+
+    },
     "Nimbus's connection engine isn't running" : {
 
     },
@@ -3436,6 +3659,9 @@
     "No available NFS port" : {
 
     },
+    "No available port in range %@" : {
+      "comment" : "Why the connection engine did not start. The text after “range” is the first and last port number, such as 5572...5580."
+    },
     "No changes." : {
 
     },
@@ -3453,6 +3679,9 @@
     },
     "No folder chosen yet" : {
 
+    },
+    "No limit" : {
+      "comment" : "Choice in the speed limit menu: copy as fast as possible."
     },
     "No matches" : {
 
@@ -3758,6 +3987,32 @@
     "Rclone daemon is not running" : {
 
     },
+    "Rclone failed to respond after %lld health checks" : {
+      "comment" : "Why the connection engine is not usable: it started but did not answer. The number is how many times Nimbus asked it.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rclone failed to respond after %lld health checks"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rclone failed to respond after %lld health checks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Rclone process exited unexpectedly" : {
+      "comment" : "Why the connection engine is not running: it started and then quit by itself."
+    },
     "Read & write" : {
 
     },
@@ -3898,6 +4153,12 @@
     "Restart" : {
 
     },
+    "Restart Now" : {
+      "comment" : "Button that restarts the connection engine so it uses the rclone the person chose."
+    },
+    "Restart to use the rclone you chose." : {
+
+    },
     "Restore" : {
 
     },
@@ -3939,6 +4200,9 @@
     },
     "Run Backups When Nimbus Is Closed" : {
       "comment" : "A switch that lets scheduled backups run in the background while the Nimbus app is not open"
+    },
+    "Running" : {
+      "comment" : "Status of the connection engine: it is up."
     },
     "Safety" : {
 
@@ -4049,6 +4313,9 @@
     "Secret access key" : {
       "comment" : "Label of the rclone option `secret_access_key` on a setup or edit page. It holds a secret: the second half of an S3-style key pair, which is a password."
     },
+    "See Beltr" : {
+      "comment" : "Button that opens the Beltr web page. Beltr is the app's name."
+    },
     "See what went wrong and run it again." : {
 
     },
@@ -4115,8 +4382,68 @@
     "Settings (⌘,)" : {
 
     },
+    "Settings about tab" : {
+      "comment" : "Name of the Settings tab that says what Nimbus is and who made it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "Settings advanced tab" : {
+      "comment" : "Name of the Settings tab for the connection engine, saved sign-ins and troubleshooting.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "Settings general tab" : {
+      "comment" : "Name of the Settings tab for everyday preferences.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "General"
+          }
+        }
+      }
+    },
     "Settings sections" : {
 
+    },
+    "Settings storage tab" : {
+      "comment" : "Name of the Settings tab that shows how much space downloaded files take on this Mac.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Storage"
+          }
+        }
+      }
+    },
+    "Settings transfers tab" : {
+      "comment" : "Name of the Settings tab for copy speed, conflicts and notifications. Not the list of transfers.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Transfers"
+          }
+        }
+      }
     },
     "Settings…" : {
 
@@ -4286,6 +4613,15 @@
     "Sign-in didn't finish. Try again, or edit the cloud's settings." : {
       "comment" : "Shown when signing in to a cloud again stopped without finishing. The person can try again or open the cloud's settings."
     },
+    "Sign-ins are saved in rclone.conf as plain text, where the rclone command line can read them. Locking encrypts them with a key kept in your Keychain." : {
+
+    },
+    "Sign-ins in rclone.conf are encrypted with a key in your Keychain. To use the rclone command line, set:" : {
+      "comment" : "Explanation under the Lock with Keychain switch. A line of Terminal text follows it."
+    },
+    "Sign-ins in rclone.conf are encrypted, but not with a key in your Keychain. To unlock it, run rclone config encryption remove in Terminal with its password, then reopen Settings." : {
+      "comment" : "Explanation under the Lock with Keychain switch. “rclone config encryption remove” is a command the person types in Terminal and stays as it is."
+    },
     "Signed in" : {
 
     },
@@ -4352,6 +4688,9 @@
     "Start Sync" : {
 
     },
+    "Start it to reach your clouds." : {
+
+    },
     "Started “%@”." : {
       "comment" : "Shown by the Run Backup action. The text is the name of the backup."
     },
@@ -4396,6 +4735,9 @@
     "Stop a run that would remove more than" : {
 
     },
+    "Stopped" : {
+      "comment" : "Status of the connection engine: it is not running."
+    },
     "Stopped %@" : {
 
     },
@@ -4421,6 +4763,9 @@
           }
         }
       }
+    },
+    "Stopped while unused. It starts again when you use Nimbus or a drive in Finder." : {
+
     },
     "Stops waiting and discards the partial remote." : {
 
@@ -4509,6 +4854,12 @@
     "The destination matches the source. Files you delete here are removed there too." : {
 
     },
+    "The download didn't match rclone's published checksum, so it wasn't installed." : {
+
+    },
+    "The downloaded rclone didn't run." : {
+
+    },
     "The drive is read-only." : {
 
     },
@@ -4576,6 +4927,9 @@
     },
     "The whole cloud" : {
 
+    },
+    "There were no files to send." : {
+      "comment" : "Shown by macOS when Send to Nimbus is chosen from the Services menu with nothing to send."
     },
     "There's very little space left." : {
 
@@ -4691,6 +5045,9 @@
         }
       }
     },
+    "Timed out" : {
+      "comment" : "Error when rclone did not finish changing rclone.conf in time."
+    },
     "To" : {
 
     },
@@ -4794,6 +5151,9 @@
     "Try Again" : {
 
     },
+    "Try again, or choose a different rclone below." : {
+
+    },
     "Tuning options most people never need." : {
 
     },
@@ -4813,6 +5173,9 @@
 
     },
     "Under Locations in the Finder sidebar. Files download when you open them." : {
+
+    },
+    "Unlocking rclone.conf. The connection engine restarts…" : {
 
     },
     "Unmounting" : {
@@ -4835,6 +5198,9 @@
     },
     "Until Nimbus quits" : {
 
+    },
+    "Updated to %@." : {
+      "comment" : "Status after rclone was updated. The text is the new version number, such as 1.76.0."
     },
     "Updates" : {
 
@@ -4895,13 +5261,17 @@
     "Verified" : {
       "comment" : "Badge on a finished transfer: rclone compared checksums on both sides and they matched"
     },
+    "Verifying…" : {
+
+    },
     "Version" : {
 
     },
     "Version %@" : {
-
+      "comment" : "Line under the app name in About. The text is the version number, such as 1.6.0."
     },
     "Version %@ (%@)" : {
+      "comment" : "Line under the app name in About. First: the version number. Second: the build number.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4911,11 +5281,17 @@
         }
       }
     },
+    "Version %@ (Unknown)" : {
+      "comment" : "Line under the app name in About. First: the version number. The build number can't be read."
+    },
     "Version History" : {
 
     },
     "Version History…" : {
 
+    },
+    "Version Unknown" : {
+      "comment" : "Line under the app name in About when the app's version number can't be read."
     },
     "Versions" : {
 
@@ -4929,7 +5305,13 @@
     "View" : {
 
     },
+    "View in the App Store" : {
+      "comment" : "Button that opens OneScribe's page in the App Store."
+    },
     "Volumes" : {
+
+    },
+    "Wait for transfers and backups to finish." : {
 
     },
     "Waiting for another backup to finish" : {
@@ -5021,19 +5403,6 @@
     },
     "Your clouds" : {
 
-    },
-    "^[%lld file](inflect: true) downloaded" : {
-
-    },
-    "^[%lld file](inflect: true) downloaded. ^[%lld file](inflect: true) not removed: kept downloaded, open, or not yet uploaded." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "^[%1$lld file](inflect: true) downloaded. ^[%2$lld file](inflect: true) not removed: kept downloaded, open, or not yet uploaded."
-          }
-        }
-      }
     },
     "about %lld hours left" : {
       "comment" : "Approximate time left on a transfer, in hours. The number is the hours.",
@@ -5146,10 +5515,27 @@
     "rclone" : {
 
     },
+    "rclone %@" : {
+      "comment" : "Detail under the connection engine's status while it starts. The text is rclone's version."
+    },
+    "rclone %@ on port %@" : {
+      "comment" : "Detail under the connection engine's status. First: rclone's version. Second: the port number it listens on.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rclone %1$@ on port %2$@"
+          }
+        }
+      }
+    },
     "rclone backend: %@" : {
       "comment" : "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name."
     },
     "rclone compared %@ checksums on both sides. A file the service stores without a checksum is checked by size only." : {
+
+    },
+    "rclone couldn't change rclone.conf." : {
 
     },
     "rclone didn't return a comparison. Try again." : {
@@ -5159,6 +5545,15 @@
       "comment" : "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated."
     },
     "rclone version %@" : {
+
+    },
+    "rclone.conf didn't change. Nothing was lost; it's back as it was." : {
+
+    },
+    "rclone.conf is locked with a password Nimbus doesn't have." : {
+
+    },
+    "rclone.org returned an unexpected version." : {
 
     },
     "size not reported" : {
@@ -5220,7 +5615,7 @@
       }
     },
     "“%@” is already in that folder." : {
-
+      "comment" : "Sheet for sending files to a folder. The name is the one file that is already there."
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
 

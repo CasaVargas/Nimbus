@@ -17,19 +17,35 @@ struct AboutSettingsView: View {
 }
 
 struct AboutSettingsSection: View {
-    private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+    private var version: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
 
-    private var build: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown"
+    private var build: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
     }
 
     /// The build number tracks the version since #100, so it is shown only
-    /// when it says something more.
-    private var versionLine: String {
-        build == version ? String(localized: "Version \(version)") : String(localized: "Version \(version) (\(build))")
+    /// when it says something more. A bundle with no version at all says so
+    /// in a sentence of its own: "Unknown" is never put into one.
+    static func versionLine(version: String?, build: String?) -> String {
+        switch (version, build) {
+        case (nil, _):
+            return String(localized: "Version Unknown",
+                          comment: "Line under the app name in About when the app's version number can't be read.")
+        case (let version?, nil):
+            return String(localized: "Version \(version) (Unknown)",
+                          comment: "Line under the app name in About. First: the version number. The build number can't be read.")
+        case (let version?, let build?) where build == version:
+            return String(localized: "Version \(version)",
+                          comment: "Line under the app name in About. The text is the version number, such as 1.6.0.")
+        case (let version?, let build?):
+            return String(localized: "Version \(version) (\(build))",
+                          comment: "Line under the app name in About. First: the version number. Second: the build number.")
+        }
     }
+
+    private var versionLine: String { Self.versionLine(version: version, build: build) }
 
     var body: some View {
         FormSection(title: "About", footer: nil) {
@@ -78,22 +94,31 @@ struct StudioApp: Identifiable, Equatable {
     let imageName: String
     let url: URL
 
-    static let all: [StudioApp] = [
+    /// Computed, not stored, so the language is read each time it is shown.
+    static var all: [StudioApp] { [
         StudioApp(
             id: "beltr", name: "Beltr",
-            tagline: "Karaoke from the music you already own, on your TV.",
-            model: "Bought once, yours to keep.",
-            buttonTitle: "See Beltr", imageName: "BeltrIcon",
+            tagline: String(localized: "Karaoke from the music you already own, on your TV.",
+                            comment: "One line about Beltr, a karaoke app made by the same studio, in About. Beltr is the app's name and stays as it is."),
+            model: String(localized: "Bought once, yours to keep.",
+                          comment: "How Beltr is sold: one purchase, no subscription."),
+            buttonTitle: String(localized: "See Beltr",
+                                comment: "Button that opens the Beltr web page. Beltr is the app's name."),
+            imageName: "BeltrIcon",
             url: URL(string: "https://beltr.app/?utm_source=nimbus-app&utm_medium=about&utm_campaign=nimbus")!
         ),
         StudioApp(
             id: "onescribe", name: "OneScribe",
-            tagline: "A scanner for iPhone and iPad that reads what it scans.",
-            model: "Free to try, Pro bought once.",
-            buttonTitle: "View in the App Store", imageName: "OneScribeIcon",
+            tagline: String(localized: "A scanner for iPhone and iPad that reads what it scans.",
+                            comment: "One line about OneScribe, a scanner app made by the same studio, in About. OneScribe is the app's name and stays as it is."),
+            model: String(localized: "Free to try, Pro bought once.",
+                          comment: "How OneScribe is sold: free to try, and one purchase unlocks Pro, no subscription."),
+            buttonTitle: String(localized: "View in the App Store",
+                                comment: "Button that opens OneScribe's page in the App Store."),
+            imageName: "OneScribeIcon",
             url: URL(string: "https://apps.apple.com/us/app/onescribe-ai-note-scanner/id6756506734")!
         ),
-    ]
+    ] }
 }
 
 /// "Nimbus is free. These two pay for it.": a card per app, large enough

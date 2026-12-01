@@ -93,11 +93,13 @@ struct AdvancedSettingsView: View {
         case .starting:
             nil
         case .idle, .asleep:
-            "Start"
+            String(localized: "Start")
         case .connected:
-            daemon.restartRequired(for: settings.rcloneBinaryPath) ? "Restart Now" : "Restart"
+            daemon.restartRequired(for: settings.rcloneBinaryPath)
+                ? String(localized: "Restart Now", comment: "Button that restarts the connection engine so it uses the rclone the person chose.")
+                : String(localized: "Restart")
         case .error:
-            "Retry"
+            String(localized: "Retry")
         }
     }
 
@@ -166,7 +168,7 @@ struct AdvancedSettingsView: View {
         let text = diagnosticsService.systemInformation(daemon: daemon)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        diagnosticsMessage = "Copied system information."
+        diagnosticsMessage = String(localized: "Copied system information.")
     }
 }
 
@@ -240,15 +242,26 @@ struct RcloneUpdateRow: View {
         }
     }
 
-    private var status: String? {
-        switch model.phase {
+    private var status: String? { Self.statusText(for: model.phase) }
+
+    static func statusText(for phase: RcloneInstaller.Phase) -> String? {
+        switch phase {
         case .idle: nil
-        case .checking: "Checking rclone.org…"
-        case .downloading(let version): "Downloading \(version)…"
-        case .verifying: "Verifying…"
-        case .installing: "Installing…"
-        case .installed(let version): "Updated to \(version)."
-        case .upToDate(let version): "\(version) is the latest."
+        case .checking:
+            String(localized: "Checking rclone.org…")
+        case .downloading(let version):
+            String(localized: "Downloading \(version)…",
+                   comment: "Status while the rclone update downloads. The text is the version number, such as 1.76.0.")
+        case .verifying:
+            String(localized: "Verifying…")
+        case .installing:
+            String(localized: "Installing…")
+        case .installed(let version):
+            String(localized: "Updated to \(version).",
+                   comment: "Status after rclone was updated. The text is the new version number, such as 1.76.0.")
+        case .upToDate(let version):
+            String(localized: "\(version) is the latest.",
+                   comment: "Status when the rclone Nimbus downloaded is already the newest. The text is the version number, such as 1.76.0.")
         case .failed(let failure): failure.message
         }
     }
@@ -297,22 +310,27 @@ private struct DaemonSettingsSection: View {
 
     private var headline: String {
         switch status {
-        case .idle: "Stopped"
-        case .asleep: "Asleep"
-        case .starting: "Starting…"
-        case .connected: "Running"
+        case .idle: String(localized: "Stopped", comment: "Status of the connection engine: it is not running.")
+        case .asleep: String(localized: "Asleep", comment: "Status of the connection engine: Nimbus stopped it because nothing was using it.")
+        case .starting: String(localized: "Starting…")
+        case .connected: String(localized: "Running", comment: "Status of the connection engine: it is up.")
         case .error(let message): message
         }
     }
 
     private var detail: String {
-        if restartRequired { return "Restart to use the rclone you chose." }
+        if restartRequired { return String(localized: "Restart to use the rclone you chose.") }
         switch status {
-        case .connected: return "rclone \(version) on port \(port)"
-        case .starting: return "rclone \(version)"
-        case .idle: return "Start it to reach your clouds."
-        case .asleep: return "Stopped while unused. It starts again when you use Nimbus or a drive in Finder."
-        case .error: return "Try again, or choose a different rclone below."
+        case .connected:
+            // The port as text: a number in a sentence gets a thousands separator.
+            return String(localized: "rclone \(version) on port \(String(port))",
+                          comment: "Detail under the connection engine's status. First: rclone's version. Second: the port number it listens on.")
+        case .starting:
+            return String(localized: "rclone \(version)",
+                          comment: "Detail under the connection engine's status while it starts. The text is rclone's version.")
+        case .idle: return String(localized: "Start it to reach your clouds.")
+        case .asleep: return String(localized: "Stopped while unused. It starts again when you use Nimbus or a drive in Finder.")
+        case .error: return String(localized: "Try again, or choose a different rclone below.")
         }
     }
 
@@ -396,17 +414,19 @@ private struct SavedSignInsSection: View {
 
     private var explanation: String {
         switch model.activity {
-        case .locking: return "Locking rclone.conf. The connection engine restarts…"
-        case .unlocking: return "Unlocking rclone.conf. The connection engine restarts…"
+        case .locking: return String(localized: "Locking rclone.conf. The connection engine restarts…")
+        case .unlocking: return String(localized: "Unlocking rclone.conf. The connection engine restarts…")
         case .idle: break
         }
         if model.isLocked {
-            return "Sign-ins in rclone.conf are encrypted with a key in your Keychain. To use the rclone command line, set:"
+            return String(localized: "Sign-ins in rclone.conf are encrypted with a key in your Keychain. To use the rclone command line, set:",
+                          comment: "Explanation under the Lock with Keychain switch. A line of Terminal text follows it.")
         }
         if model.state == .lockedWithoutKey {
-            return "Sign-ins in rclone.conf are encrypted, but not with a key in your Keychain. To unlock it, run rclone config encryption remove in Terminal with its password, then reopen Settings."
+            return String(localized: "Sign-ins in rclone.conf are encrypted, but not with a key in your Keychain. To unlock it, run rclone config encryption remove in Terminal with its password, then reopen Settings.",
+                          comment: "Explanation under the Lock with Keychain switch. “rclone config encryption remove” is a command the person types in Terminal and stays as it is.")
         }
-        return "Sign-ins are saved in rclone.conf as plain text, where the rclone command line can read them. Locking encrypts them with a key kept in your Keychain."
+        return String(localized: "Sign-ins are saved in rclone.conf as plain text, where the rclone command line can read them. Locking encrypts them with a key kept in your Keychain.")
     }
 
     private var note: (text: String, isError: Bool)? {

@@ -127,7 +127,9 @@ private struct ConnectionSection: View {
         ) {
             FormRow(label: "Disconnect when idle", help: nil) {
                 Picker("Disconnect when idle", selection: $settings.idleDisconnect) {
-                    Text("Never").tag(IdleDisconnect.never)
+                    Text(verbatim: String(localized: "Never disconnect", defaultValue: "Never",
+                                          comment: "Choice in the Disconnect when idle menu: Nimbus stays connected."))
+                        .tag(IdleDisconnect.never)
                     Text("After 5 minutes").tag(IdleDisconnect.fiveMinutes)
                     Text("After 15 minutes").tag(IdleDisconnect.fifteenMinutes)
                     Text("After 30 minutes").tag(IdleDisconnect.thirtyMinutes)
