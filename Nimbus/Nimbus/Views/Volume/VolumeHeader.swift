@@ -9,7 +9,7 @@ struct VolumeHeader: View {
     var badgeType: String? = nil
     let providerName: String
     let quota: StorageQuota?
-    var storageNote: String? = nil
+    var storageNote: CloudTopology.CloudsNote? = nil
     let status: RemoteStatus
     let isInFinder: Bool
     let onPrimary: () -> Void
@@ -56,6 +56,9 @@ struct VolumeHeader: View {
                     Button("Edit", action: onEdit)
                         .buttonStyle(.glassCapsule)
                 }
+                // Longer words in another language shorten the name and the
+                // subtitle, never the buttons.
+                .fixedSize(horizontal: true, vertical: false)
             }
             if let quota, let fraction = quota.fraction {
                 usage(quota, fraction: fraction)
@@ -72,10 +75,12 @@ struct VolumeHeader: View {
         VStack(alignment: .leading, spacing: 7) {
             UsageBar(fraction: fraction, color: quota.isNearlyFull ? S.CloudColors.nearlyFull : color, height: 12)
             HStack(spacing: DesignSystem.Spacing.m) {
-                Text(verbatim: "\(quota.usedText ?? "--") used")
+                Text(verbatim: String(localized: "\(quota.usedText ?? "--") used",
+                                      comment: "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."))
                     .font(S.Typography.label)
                     .foregroundStyle(palette.textPrimary.color)
-                Text(verbatim: "\(quota.freeText ?? "--") free")
+                Text(verbatim: String(localized: "\(quota.freeText ?? "--") free",
+                                      comment: "How much space is left in a cloud. The text is the amount, such as 400 GB."))
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
                 Spacer()
@@ -86,23 +91,24 @@ struct VolumeHeader: View {
             .monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Storage: \(quota.usedText ?? "unknown") used of \(quota.totalText ?? "unknown")")
+        .accessibilityLabel("Storage: \(quota.usedText ?? "--") used of \(quota.totalText ?? "--")")
     }
 
-    private var subtitle: String {
+    var subtitle: String {
         var parts: [String] = [providerName]
         // With a limit, the bar below carries the numbers. Without one,
         // this line is the only place usage shows.
         if let quota, quota.fraction == nil, let used = quota.usedText {
             if let note = storageNote {
-                parts.append("\(used) used across \(note)")
+                parts.append(note.usedAcross(used))
             } else {
-                parts.append("\(used) used")
+                parts.append(String(localized: "\(used) used",
+                                    comment: "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."))
             }
         }
         switch status {
         case .authNeeded, .unreachable, .error: parts.append(status.shortText)
-        case .unknown, .connected: parts.append(isInFinder ? "Shown in Finder" : "Not in Finder")
+        case .unknown, .connected: parts.append(isInFinder ? String(localized: "Shown in Finder") : String(localized: "Not in Finder"))
         }
         return parts.joined(separator: " · ")
     }

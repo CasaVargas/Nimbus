@@ -38,10 +38,17 @@ final class ShareHost {
         } catch {
             logger.error("Share failed: \(String(describing: error), privacy: .public)")
             let alert = NSAlert()
-            alert.messageText = files.count == 1 ? "Couldn't get “\(files[0].name)” ready to share" : "Couldn't get the files ready to share"
+            alert.messageText = Self.failureTitle(files: files)
             alert.informativeText = NimbusError.classify(error).message
             alert.runModal()
         }
+    }
+
+    static func failureTitle(files: [FileItem]) -> String {
+        files.count == 1
+            ? String(localized: "Couldn't get “\(files[0].name)” ready to share",
+                     comment: "Alert title when sharing one file failed. The text is the file's name.")
+            : String(localized: "Couldn't get the files ready to share")
     }
 
     /// Downloads each file to its own temp folder, replacing the last

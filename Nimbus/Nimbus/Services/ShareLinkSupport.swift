@@ -18,10 +18,10 @@ struct ShareLinkSupport: Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .never: "Never"
-            case .day: "1 day"
-            case .week: "7 days"
-            case .month: "30 days"
+            case .never: String(localized: "Never")
+            case .day: String(localized: "1 day")
+            case .week: String(localized: "7 days")
+            case .month: String(localized: "30 days")
             }
         }
 
@@ -60,7 +60,15 @@ struct ShareLinkSupport: Equatable, Sendable {
     ]
 
     static func copiedCaption(expiry: Expiry?) -> String {
-        guard let expiry, expiry != .never else { return "Link copied." }
-        return "Link copied. It stops working after \(expiry.title)."
+        switch expiry {
+        case nil, .never?:
+            return String(localized: "Link copied.")
+        case .day?:
+            return String(localized: "Link copied. It stops working after 1 day.")
+        case .week?:
+            return String(localized: "Link copied. It stops working after 7 days.")
+        case .month?:
+            return String(localized: "Link copied. It stops working after 30 days.")
+        }
     }
 }

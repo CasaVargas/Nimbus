@@ -218,7 +218,7 @@ struct BrowserView: View {
                         do {
                             try await viewModel.createFolder(name: name)
                         } catch {
-                            actionError = ActionError(title: "Couldn't Create Folder", message: NimbusError.classify(error).message)
+                            actionError = ActionError(title: String(localized: "Couldn't Create Folder"), message: NimbusError.classify(error).message)
                         }
                     }
                 }
@@ -242,7 +242,7 @@ struct BrowserView: View {
                         do {
                             try await viewModel.renameItem(oldPath: file.path, newName: newName)
                         } catch {
-                            actionError = ActionError(title: "Couldn't Rename", message: NimbusError.classify(error).message)
+                            actionError = ActionError(title: String(localized: "Couldn't Rename"), message: NimbusError.classify(error).message)
                         }
                     }
                 }
@@ -253,7 +253,7 @@ struct BrowserView: View {
             }
         }
         .alert(
-            actionError?.title ?? "Couldn't Complete Action",
+            actionError?.title ?? String(localized: "Couldn't Complete Action"),
             isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } }),
             presenting: actionError
         ) { _ in
@@ -402,7 +402,7 @@ struct BrowserView: View {
                 do {
                     try await viewModel.deleteItems(paths: [file.path])
                 } catch {
-                    actionError = ActionError(title: "Couldn't Delete", message: NimbusError.classify(error).message)
+                    actionError = ActionError(title: String(localized: "Couldn't Delete"), message: NimbusError.classify(error).message)
                 }
             }
         case .bookmark:
@@ -437,8 +437,8 @@ struct BrowserView: View {
 
     static func slowText(usesSharedGoogleID: Bool) -> String {
         usesSharedGoogleID
-            ? "Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix."
-            : "Still loading…"
+            ? String(localized: "Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix.")
+            : String(localized: "Still loading…")
     }
 
     private var skeletonRows: some View {

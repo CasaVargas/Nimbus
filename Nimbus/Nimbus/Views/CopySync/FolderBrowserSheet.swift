@@ -80,7 +80,7 @@ struct FolderBrowserSheet: View {
             EmptyState(
                 icon: "folder",
                 title: "No subfolders",
-                messageVerbatim: "This folder has no subfolders. You can still select it below.",
+                messageVerbatim: String(localized: "This folder has no subfolders. You can still select it below."),
                 action: nil
             )
         } else {

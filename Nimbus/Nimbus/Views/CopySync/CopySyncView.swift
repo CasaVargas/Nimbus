@@ -96,8 +96,8 @@ struct CopySyncView: View {
             }
             Spacer(minLength: 0)
             GlassSegmented(
-                options: [.init(value: TransferOperation.copy, title: "Copy"),
-                          .init(value: TransferOperation.sync, title: "Sync")],
+                options: [.init(value: TransferOperation.copy, title: String(localized: "Copy")),
+                          .init(value: TransferOperation.sync, title: String(localized: "Sync", comment: "Mode of the Copy Between Clouds screen: make two places the same"))],
                 selection: $operation
             )
             .accessibilityLabel("Mode")

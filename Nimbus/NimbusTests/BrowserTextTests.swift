@@ -1,0 +1,189 @@
+import Foundation
+import RcloneKit
+import Testing
+@testable import Nimbus
+
+/// The exact English of the browser's and Finder's sentences, so moving them
+/// into the String Catalogs can't change what a user reads.
+@Suite("Browser and Finder text")
+struct BrowserTextTests {
+    // MARK: Shortcuts errors
+
+    @Test func shortcutErrorSentences() {
+        let cases: [(ShortcutError, String)] = [
+            (.notRunning, "Nimbus isn't ready yet. Open Nimbus and try again."),
+            (.engineNotReady, "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong."),
+            (.backupsNotLoaded, "Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong."),
+            (.backup(.notApproved), "Preview this backup once in Nimbus before it can run."),
+            (.backup(.alreadyQueuedOrRunning), "This backup is already running."),
+            (.backup(.storeReadOnly), "Your backups were saved by a newer Nimbus, so this one can't run them."),
+            (.backup(.daemonNotConnected), "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong."),
+            (.backup(.unknownJob), "That backup no longer exists."),
+            (.noFile, "Choose a file or folder in one of your clouds in Finder."),
+            (.notInCloud(name: "a.txt"), "“a.txt” isn't in a Nimbus cloud in Finder."),
+            (.topFolder, "Choose a file or folder inside the cloud, not the cloud itself."),
+            (.cannotShare(cloud: "Dropbox"), "Dropbox's service doesn't make share links."),
+            (.noLink, "The service didn't return a link."),
+            (.service("Couldn't make a link: boom"), "Couldn't make a link: boom"),
+        ]
+        for (error, english) in cases {
+            #expect(error.message == english)
+            #expect(String(localized: error.localizedStringResource) == english)
+        }
+    }
+
+    // MARK: Keep Downloaded
+
+    @Test(arguments: [
+        (0, "Keeping 0 items downloaded.", "macOS may now remove the download of 0 items."),
+        (1, "Keeping 1 item downloaded.", "macOS may now remove the download of 1 item."),
+        (2, "Keeping 2 items downloaded.", "macOS may now remove the download of 2 items."),
+    ])
+    func keepDownloadedDialog(count: Int, keeping: String, allowing: String) {
+        #expect(KeepDownloadedSupport.message(keep: true, count: count) == keeping)
+        #expect(KeepDownloadedSupport.message(keep: false, count: count) == allowing)
+    }
+
+    // MARK: Share links
+
+    @Test func expiryTitles() {
+        #expect(ShareLinkSupport.Expiry.never.title == "Never")
+        #expect(ShareLinkSupport.Expiry.day.title == "1 day")
+        #expect(ShareLinkSupport.Expiry.week.title == "7 days")
+        #expect(ShareLinkSupport.Expiry.month.title == "30 days")
+    }
+
+    @Test func copiedCaptionPerExpiry() {
+        #expect(ShareLinkSupport.copiedCaption(expiry: nil) == "Link copied.")
+        #expect(ShareLinkSupport.copiedCaption(expiry: .never) == "Link copied.")
+        #expect(ShareLinkSupport.copiedCaption(expiry: .day) == "Link copied. It stops working after 1 day.")
+        #expect(ShareLinkSupport.copiedCaption(expiry: .week) == "Link copied. It stops working after 7 days.")
+        #expect(ShareLinkSupport.copiedCaption(expiry: .month) == "Link copied. It stops working after 30 days.")
+    }
+
+    // MARK: Send to Nimbus
+
+    private func request(files: Int, folders: Int = 0) -> SendRequest {
+        var items: [SendRequest.Item] = []
+        for index in 0..<files {
+            items.append(.init(url: URL(fileURLWithPath: "/tmp/f\(index).txt"), isDirectory: false, size: 1_000))
+        }
+        for index in 0..<folders {
+            items.append(.init(url: URL(fileURLWithPath: "/tmp/d\(index)"), isDirectory: true, size: nil))
+        }
+        return SendRequest(items: items)
+    }
+
+    @Test func sendSummaryCounts() {
+        #expect(request(files: 1).summary == "1 item · 1 KB")
+        #expect(request(files: 2).summary == "2 items · 2 KB")
+        #expect(request(files: 0, folders: 1).summary == "1 item")
+        #expect(request(files: 1, folders: 1).summary == "2 items")
+    }
+
+    @Test func sendNameList() {
+        #expect(request(files: 1).nameList == "f0.txt")
+        #expect(request(files: 3).nameList == "f0.txt, f1.txt, f2.txt")
+        #expect(request(files: 4).nameList == "f0.txt, f1.txt, f2.txt and 1 more")
+        #expect(request(files: 5).nameList == "f0.txt, f1.txt, f2.txt and 2 more")
+    }
+
+    // MARK: Browser
+
+    @Test func fixedTopLevelErrors() {
+        #expect(BrowserActionError.fixedTopLevelDelete.errorDescription
+            == "Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it.")
+        #expect(BrowserActionError.fixedTopLevelRename.errorDescription
+            == "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them.")
+        #expect(BrowserActionError.fixedTopLevelCreate.errorDescription
+            == "New folders can't be created at the top level of this cloud. Open one of its folders first.")
+    }
+
+    @Test func slowListingNotice() {
+        #expect(BrowserView.slowText(usesSharedGoogleID: false) == "Still loading…")
+        #expect(BrowserView.slowText(usesSharedGoogleID: true)
+            == "Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix.")
+    }
+
+    private func item(_ name: String, isDir: Bool = false, size: Int64 = 3_100_000) -> FileItem {
+        FileItem(path: name, name: name, size: size, mimeType: "", modTime: nil, isDir: isDir,
+                 fileID: nil, qualifiedRemotePath: "r:\(name)")
+    }
+
+    @Test func inspectorKind() {
+        #expect(FileInspector.kind(of: item("Docs", isDir: true)) == "Folder")
+        #expect(FileInspector.kind(of: item("README")) == "Document")
+    }
+
+    @Test func galleryDetail() {
+        #expect(FileGallery.detail(for: item("Docs", isDir: true)) == "Folder")
+        #expect(FileGallery.detail(for: item("a.bin", size: -1)) == "")
+    }
+
+    // MARK: Sort menu
+
+    @Test func sortFieldTitlesAndStoredValues() {
+        #expect(SortField.allCases.map(\.title) == ["Name", "Size", "Modified"])
+        #expect(SortField.allCases.map(\.rawValue) == ["Name", "Size", "Modified"])
+        #expect(SortField(rawValue: "Modified") == .modified)
+    }
+
+    // MARK: Counts
+
+    @Test(arguments: [(0, "Copy 0 items?"), (1, "Copy 1 item?"), (2, "Copy 2 items?")])
+    func confirmCopyTitle(count: Int, english: String) {
+        #expect(ConfirmCopySheet.title(count: count) == english)
+    }
+
+    /// The row has always said "1 items"; the English stays as it is.
+    @Test(arguments: [(0, "0 items · 1 KB"), (1, "1 items · 1 KB"), (2, "2 items · 1 KB")])
+    func confirmCopyItemsRow(count: Int, english: String) {
+        #expect(ConfirmCopySheet.itemsText(count: count, total: "1 KB") == english)
+    }
+
+    @Test(arguments: [(0, "0 items to Drive"), (1, "1 item to Drive"), (2, "2 items to Drive")])
+    func transferPillLabel(count: Int, english: String) {
+        #expect(TransferPillView.label(count: count, destination: "Drive") == english)
+    }
+
+    @Test func transferDrawerSummary() {
+        #expect(TransferDrawer.summaryText(count: 1, bytesPerSecond: 0) == "· 1 active")
+        #expect(TransferDrawer.summaryText(count: 2, bytesPerSecond: 0) == "· 2 active")
+        #expect(TransferDrawer.summaryText(count: 2, bytesPerSecond: 4_000_000) == "· 2 active · 4 MB/s")
+    }
+
+    @Test(arguments: [(0, "0 results"), (1, "1 result"), (2, "2 results")])
+    func searchResultsCount(total: Int, english: String) {
+        #expect(SearchSectionHeader.resultsText(total: total) == english)
+    }
+
+    @Test(arguments: [(2, "2 items selected"), (3, "3 items selected")])
+    func inspectorSelectedCount(count: Int, english: String) {
+        #expect(FileInspector.selectedText(count: count) == english)
+    }
+
+    @Test @MainActor func shareFailureTitle() {
+        #expect(ShareHost.failureTitle(files: [item("a.txt")]) == "Couldn't get “a.txt” ready to share")
+        #expect(ShareHost.failureTitle(files: [item("a.txt"), item("b.txt")]) == "Couldn't get the files ready to share")
+    }
+
+    // MARK: Words on screen
+
+    @Test func volumeTabTitles() {
+        #expect(VolumeTab.allCases.map(\.title) == ["Files", "Transfers", "Finder", "Settings"])
+    }
+
+    @Test @MainActor func volumeHeaderSubtitle() {
+        func header(note: CloudTopology.CloudsNote?, inFinder: Bool) -> VolumeHeader {
+            VolumeHeader(remote: Remote(name: "Pool", type: "combine", config: [:]), providerName: "Combined",
+                         quota: StorageQuota(used: 5_000_000_000, total: nil), storageNote: note,
+                         status: .connected, isInFinder: inFinder, onPrimary: {}, onSync: {}, onEdit: {})
+        }
+        let used = StorageQuota(used: 5_000_000_000, total: nil).usedText ?? ""
+        #expect(header(note: nil, inFinder: false).subtitle == "Combined · \(used) used · Not in Finder")
+        #expect(header(note: nil, inFinder: true).subtitle == "Combined · \(used) used · Shown in Finder")
+        let note = CloudTopology.CloudsNote(reporting: 3, members: 4, hasOtherStorage: false)
+        #expect(header(note: note, inFinder: true).subtitle
+            == "Combined · \(used) used across 3 of 4 clouds · Shown in Finder")
+    }
+}

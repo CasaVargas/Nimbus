@@ -7,6 +7,29 @@
     "%@" : {
 
     },
+    "%@ and %lld more" : {
+      "comment" : "The names of the first three items being sent, then how many more there are. First: the names, separated by commas. Second: how many more.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ and %2$lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ and %2$lld more"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ at %@" : {
       "localizations" : {
         "en" : {
@@ -71,11 +94,14 @@
     "%@ failed yesterday" : {
       "comment" : "Home suggestion title: a backup's last run failed yesterday. The text is the backup's name."
     },
+    "%@ file" : {
+      "comment" : "Inspector kind of a file whose type macOS doesn't know. The text is its extension in capitals, such as DAT."
+    },
     "%@ files" : {
 
     },
     "%@ free" : {
-
+      "comment" : "How much space is left in a cloud. The text is the amount, such as 400 GB."
     },
     "%@ full" : {
 
@@ -404,6 +430,20 @@
         }
       }
     },
+    "%@ → %@" : {
+      "comment" : "A backup's route, shown in Shortcuts. First: where it copies from. Second: where it copies to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@'s service doesn't make share links." : {
+      "comment" : "Shown by a Shortcuts action. The text is the name of a cloud."
+    },
     "%@, %@" : {
       "comment" : "Two pieces of text joined by a comma. Used for a status sentence and its time-left clause, such as Uploading 3 items, 2 min left, and for a cloud's name and its status line in VoiceOver.",
       "localizations" : {
@@ -572,11 +612,100 @@
     "%lld files backed up" : {
 
     },
+    "%lld items" : {
+      "comment" : "How many files and folders are being sent. The number is how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items checked" : {
 
     },
     "%lld items selected" : {
-
+      "comment" : "Inspector title when several files are selected. The number is how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items to %@" : {
+      "comment" : "In the toolbar while files are copying. First: how many items. Second: the name of the cloud they're going to.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items to %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items · %@" : {
+      "comment" : "How many items are being sent, and their total size. First: how many. Second: the size, such as 14.2 MB.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item · %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items · %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld min left" : {
       "comment" : "Time left on a transfer, in minutes. The number is the minutes; min is short for minutes.",
@@ -602,7 +731,26 @@
       }
     },
     "%lld more…" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more…"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld moved to versions" : {
 
@@ -674,13 +822,52 @@
       }
     },
     "%lld of these are already in that folder." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of these are already in that folder."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of these are already in that folder."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld removed" : {
 
     },
     "%lld results" : {
-
+      "comment" : "How many files and folders a search found in one cloud. The number is how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld seconds remaining" : {
       "comment" : "VoiceOver value of a progress bar: time left. The number is the seconds.",
@@ -745,13 +932,13 @@
     "/" : {
 
     },
+    "1 day" : {
+
+    },
     "1 file" : {
 
     },
     "1 file backed up" : {
-
-    },
-    "1 result" : {
 
     },
     "1 year" : {
@@ -770,6 +957,9 @@
 
     },
     "A cloud's name can't be changed after it's added." : {
+
+    },
+    "A cloud, or a folder on this Mac" : {
 
     },
     "A copied file didn't match the original's checksum, so rclone removed the bad copy. Try the transfer again." : {
@@ -908,6 +1098,12 @@
     },
     "Allow removing download of ${files}" : {
 
+    },
+    "Anyone with the link can open it." : {
+
+    },
+    "Anyone with the link can open “%@”." : {
+      "comment" : "Notification text after copying a share link. The text is the file's name."
     },
     "Appearance" : {
 
@@ -1094,10 +1290,19 @@
     "Choose File…" : {
 
     },
+    "Choose a file or folder in one of your clouds in Finder." : {
+
+    },
+    "Choose a file or folder inside the cloud, not the cloud itself." : {
+
+    },
     "Choose a folder for this version of “%@”." : {
 
     },
     "Choose a folder for versions." : {
+
+    },
+    "Choose a place" : {
 
     },
     "Choose an empty or new folder, or one you encrypted before with Nimbus or rclone." : {
@@ -1267,12 +1472,25 @@
     "Copy" : {
 
     },
-    "Copy %lld item%@?" : {
+    "Copy %lld items?" : {
+      "comment" : "Title of the sheet that asks to copy dropped files to another cloud. The number is how many.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Copy %1$lld item%2$@?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld item?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld items?"
+                }
+              }
+            }
           }
         }
       }
@@ -1300,6 +1518,29 @@
     },
     "Copy between clouds" : {
 
+    },
+    "Copy confirmation items" : {
+      "comment" : "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items · %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items · %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Copy rclone Command" : {
 
@@ -1365,7 +1606,19 @@
         }
       }
     },
+    "Copying %lld%%" : {
+      "comment" : "Progress of a file coming down to this Mac. The number is a percentage."
+    },
+    "Couldn't Complete Action" : {
+
+    },
+    "Couldn't Create Folder" : {
+
+    },
     "Couldn't Create the Folder" : {
+
+    },
+    "Couldn't Delete" : {
 
     },
     "Couldn't Load Folder" : {
@@ -1374,8 +1627,25 @@
     "Couldn't Read" : {
 
     },
+    "Couldn't Rename" : {
+
+    },
     "Couldn't add cloud" : {
 
+    },
+    "Couldn't change this: %@" : {
+      "comment" : "Why keeping a file on this Mac failed. The text is the reason."
+    },
+    "Couldn't change “%@”: %@" : {
+      "comment" : "Why keeping a file downloaded failed. First: the file's name. Second: the reason.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't change “%1$@”: %2$@"
+          }
+        }
+      }
     },
     "Couldn't check this backup" : {
 
@@ -1394,8 +1664,23 @@
         }
       }
     },
+    "Couldn't download: %@" : {
+      "comment" : "Why saving an earlier copy of a file failed. The text is the reason."
+    },
+    "Couldn't get the files ready to share" : {
+
+    },
+    "Couldn't get “%@” ready to share" : {
+      "comment" : "Alert title when sharing one file failed. The text is the file's name."
+    },
     "Couldn't list folder" : {
 
+    },
+    "Couldn't list versions: %@" : {
+      "comment" : "Why the list of earlier copies of a file didn't load. The text is the reason."
+    },
+    "Couldn't make a link: %@" : {
+      "comment" : "Why making a share link failed. The text is the reason."
     },
     "Couldn't move %@ to %@" : {
       "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
@@ -1407,6 +1692,9 @@
           }
         }
       }
+    },
+    "Couldn't restore: %@" : {
+      "comment" : "Why restoring an earlier copy of a file failed. The text is the reason."
     },
     "Couldn't save changes" : {
 
@@ -1424,6 +1712,9 @@
     },
     "Couldn't start" : {
 
+    },
+    "Couldn't stop sharing: %@" : {
+      "comment" : "Why taking back a share link failed. The text is the reason."
     },
     "Couldn't sync %@ to %@" : {
       "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
@@ -1502,6 +1793,9 @@
     "Dismiss suggestion" : {
 
     },
+    "Document" : {
+      "comment" : "Inspector kind of a file that has no extension"
+    },
     "Don't show this again" : {
 
     },
@@ -1510,6 +1804,9 @@
     },
     "Download rclone" : {
 
+    },
+    "Downloaded" : {
+      "comment" : "A file in the On this Mac column that is on this Mac"
     },
     "Downloaded files" : {
 
@@ -1564,6 +1861,12 @@
       "comment" : "VoiceOver label of a file being downloaded. The number is the percent done."
     },
     "Downloading rclone %@…" : {
+
+    },
+    "Downloading “%@”. Follow it in Transfers." : {
+      "comment" : "Shown after saving an earlier copy of a file to this Mac. The text is the file's name."
+    },
+    "Downloads when you open it. macOS can remove the download to free space." : {
 
     },
     "Download…" : {
@@ -1660,6 +1963,9 @@
     "Every week" : {
 
     },
+    "Everything in this folder stays downloaded and up to date." : {
+
+    },
     "Everything is already backed up." : {
 
     },
@@ -1713,6 +2019,9 @@
 
     },
     "Filter" : {
+
+    },
+    "Finder" : {
 
     },
     "Finder (Recommended)" : {
@@ -1861,6 +2170,9 @@
     "In both places" : {
 
     },
+    "In cloud" : {
+      "comment" : "A file in the On this Mac column that is only in the cloud"
+    },
     "In progress" : {
       "comment" : "VoiceOver hint of a setup step under way"
     },
@@ -1890,6 +2202,9 @@
     },
     "It would have removed more than %@. Open Nimbus to preview it." : {
 
+    },
+    "Items" : {
+      "comment" : "Label of a row that says how many items there are"
     },
     "Job failed" : {
 
@@ -1921,11 +2236,40 @@
     "Keep two places in sync" : {
 
     },
+    "Keeping %lld items downloaded." : {
+      "comment" : "Shown after the Keep Downloaded action. The number is how many files or folders.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keeping %lld item downloaded."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keeping %lld items downloaded."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Keeps files or folders in your clouds downloaded on this Mac, so they open offline." : {
+
+    },
+    "Kept because a folder it's in is kept on this Mac." : {
 
     },
     "Kept on this Mac" : {
 
+    },
+    "Kind" : {
+      "comment" : "Inspector row: what sort of file this is, such as PDF document"
     },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
@@ -1934,6 +2278,18 @@
 
     },
     "Light" : {
+
+    },
+    "Link copied." : {
+
+    },
+    "Link copied. It stops working after 1 day." : {
+
+    },
+    "Link copied. It stops working after 30 days." : {
+
+    },
+    "Link copied. It stops working after 7 days." : {
 
     },
     "Link expires after" : {
@@ -1991,6 +2347,9 @@
 
     },
     "Mode" : {
+
+    },
+    "Modified" : {
 
     },
     "More" : {
@@ -2088,6 +2447,9 @@
     "New clouds" : {
 
     },
+    "New folders can't be created at the top level of this cloud. Open one of its folders first." : {
+
+    },
     "New name" : {
 
     },
@@ -2103,7 +2465,13 @@
     "Nimbus couldn't read these files. Fix them, then preview again:" : {
 
     },
+    "Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong." : {
+
+    },
     "Nimbus couldn't read your saved backups, so it set the file aside and started a new list." : {
+
+    },
+    "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong." : {
 
     },
     "Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected." : {
@@ -2119,6 +2487,9 @@
 
     },
     "Nimbus is ready to manage your cloud storage." : {
+
+    },
+    "Nimbus isn't ready yet. Open Nimbus and try again." : {
 
     },
     "Nimbus looks for a new version on GitHub only when this is on or when you check." : {
@@ -2185,6 +2556,9 @@
 
     },
     "None" : {
+
+    },
+    "Not in Finder" : {
 
     },
     "Not in Finder Yet" : {
@@ -2316,11 +2690,17 @@
     "Preview needed before it can run" : {
 
     },
+    "Preview this backup once in Nimbus before it can run." : {
+
+    },
     "Preview…" : {
 
     },
     "Private by design · Powered by macOS File Provider" : {
 
+    },
+    "Problem" : {
+      "comment" : "A file in the On this Mac column that has a problem"
     },
     "Progress %lld percent" : {
 
@@ -2466,9 +2846,12 @@
 
     },
     "Restore the version saved %@?" : {
-
+      "comment" : "Question before restoring an earlier copy of a file. The text is the date and time it was saved."
     },
     "Restore…" : {
+
+    },
+    "Restoring. Follow it in Transfers." : {
 
     },
     "Retry" : {
@@ -2585,10 +2968,16 @@
     "Setup Failed" : {
 
     },
+    "Share link copied" : {
+
+    },
     "Share…" : {
 
     },
     "Sharing" : {
+
+    },
+    "Sharing stopped. The old link no longer works." : {
 
     },
     "Shortcut to a folder" : {
@@ -2642,6 +3031,9 @@
     "Show this cloud beside iCloud Drive, or connect it as a network drive with the + button." : {
 
     },
+    "Show this cloud in Finder to keep files on this Mac." : {
+
+    },
     "Show transfers" : {
 
     },
@@ -2660,6 +3052,9 @@
           }
         }
       }
+    },
+    "Shown in Finder" : {
+
     },
     "Shown in the sidebar and Finder" : {
 
@@ -2693,6 +3088,9 @@
     },
     "Size Only" : {
 
+    },
+    "Size of files" : {
+      "comment" : "Inspector row: the size of the files in the open folder"
     },
     "Skip" : {
 
@@ -2742,10 +3140,16 @@
     "Start Sync" : {
 
     },
+    "Started “%@”." : {
+      "comment" : "Shown by the Run Backup action. The text is the name of the backup."
+    },
     "Starting…" : {
 
     },
     "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
+
+    },
+    "Stays downloaded and up to date." : {
 
     },
     "Step %lld of %lld, %@" : {
@@ -2760,6 +3164,12 @@
       }
     },
     "Step-by-step guide with pictures" : {
+
+    },
+    "Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix." : {
+
+    },
+    "Still loading…" : {
 
     },
     "Stop" : {
@@ -2800,6 +3210,9 @@
         }
       }
     },
+    "Sync" : {
+      "comment" : "Mode of the Copy Between Clouds screen: make two places the same"
+    },
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
 
     },
@@ -2823,7 +3236,13 @@
     "System information leaves out cloud names, passwords, and file paths." : {
 
     },
+    "Target" : {
+
+    },
     "Temporary files" : {
+
+    },
+    "That backup no longer exists." : {
 
     },
     "That doesn't look like a Google client ID. It ends in %@." : {
@@ -2865,6 +3284,9 @@
     "The passwords don't match." : {
 
     },
+    "The service didn't return a link." : {
+
+    },
     "The source and the destination are the same folder." : {
 
     },
@@ -2878,6 +3300,9 @@
 
     },
     "The versions folder is inside the destination. Choose a folder outside it." : {
+
+    },
+    "The whole cloud" : {
 
     },
     "There's very little space left." : {
@@ -2898,7 +3323,13 @@
     "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away." : {
 
     },
+    "This Mac" : {
+
+    },
     "This Mac…" : {
+
+    },
+    "This backup is already running." : {
 
     },
     "This backup will move %@ files out of %@ into versions." : {
@@ -2930,6 +3361,12 @@
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
 
     },
+    "This folder has no subfolders. You can still select it below." : {
+
+    },
+    "This service doesn't make share links." : {
+
+    },
     "This version of rclone can't list what a backup would change. Update rclone, then try again." : {
 
     },
@@ -2951,6 +3388,15 @@
     "Top level" : {
 
     },
+    "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them." : {
+
+    },
+    "Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it." : {
+
+    },
+    "Total size" : {
+      "comment" : "Inspector row: the size of everything selected"
+    },
     "Transfer setting error: %@" : {
 
     },
@@ -2958,7 +3404,26 @@
 
     },
     "Transfers, %lld active" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Transfers, %lld active"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Transfers, %lld active"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Troubleshooting" : {
 
@@ -3098,6 +3563,9 @@
     "Working in the background" : {
 
     },
+    "Working…" : {
+      "comment" : "Shown while a share link is being made or removed"
+    },
     "Worth a look" : {
 
     },
@@ -3123,6 +3591,9 @@
 
     },
     "Your backups" : {
+
+    },
+    "Your backups were saved by a newer Nimbus, so this one can't run them." : {
 
     },
     "Your cloud is available as a Finder location." : {
@@ -3223,6 +3694,29 @@
     "macOS has quarantined the drive." : {
 
     },
+    "macOS may now remove the download of %lld items." : {
+      "comment" : "Shown after the Allow Removing Download action. The number is how many files or folders.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "macOS may now remove the download of %lld item."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "macOS may now remove the download of %lld items."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "next %@" : {
 
     },
@@ -3268,11 +3762,63 @@
     "© 2026 CasaVargas LLC" : {
 
     },
+    "· %lld active" : {
+      "comment" : "In the transfers bar. The number is how many transfers are running.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %lld active"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %lld active"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "· %lld active · %@/s" : {
+      "comment" : "In the transfers bar. First: how many transfers are running. Second: the speed, such as 4.1 MB.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %1$lld active · %2$@/s"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %1$lld active · %2$@/s"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "“%@” is already in that folder." : {
 
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
 
+    },
+    "“%@” isn't in a Nimbus cloud in Finder." : {
+      "comment" : "Shown by a Shortcuts action. The text is the name of a file or folder."
+    },
+    "“%@” starts after the backup that's running." : {
+      "comment" : "Shown by the Run Backup action. The text is the name of the backup."
     },
     "• %@ (%@)" : {
       "localizations" : {

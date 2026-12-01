@@ -34,6 +34,10 @@ struct RunBackupIntent: AppIntent {
     }
 
     static func startedMessage(name: String, waiting: Bool) -> String {
-        waiting ? "“\(name)” starts after the backup that's running." : "Started “\(name)”."
+        waiting
+            ? String(localized: "“\(name)” starts after the backup that's running.",
+                     comment: "Shown by the Run Backup action. The text is the name of the backup.")
+            : String(localized: "Started “\(name)”.",
+                     comment: "Shown by the Run Backup action. The text is the name of the backup.")
     }
 }

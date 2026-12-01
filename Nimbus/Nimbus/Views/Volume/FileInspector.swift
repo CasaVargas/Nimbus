@@ -59,10 +59,11 @@ struct FileInspector: View {
             FileVersionsRow(remote: remote, file: file)
         }
         keyValues([
-            ("Kind", Self.kind(of: file)),
-            ("Size", file.isDir ? "--" : FileRowView.formatSize(file.size)),
-            ("Modified", file.modTime.map { Self.dateFormatter.string(from: $0) } ?? "--"),
-            ("Location", location(of: file)),
+            (String(localized: "Kind", comment: "Inspector row: what sort of file this is, such as PDF document"), Self.kind(of: file)),
+            (String(localized: "Size"), file.isDir ? "--" : FileRowView.formatSize(file.size)),
+            (String(localized: "Modified"),
+             file.modTime.map { Self.dateFormatter.string(from: $0) } ?? "--"),
+            (String(localized: "Location"), location(of: file)),
         ])
         VStack(spacing: DesignSystem.Spacing.s) {
             if !file.isDir {
@@ -81,14 +82,14 @@ struct FileInspector: View {
     @ViewBuilder
     private func multiple(_ items: [FileItem]) -> some View {
         preview(FileIcon.image(for: items[0]))
-        Text("\(items.count) items selected")
+        Text(verbatim: Self.selectedText(count: items.count))
             .font(DesignSystem.Typography.headline)
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
         let total = items.filter { !$0.isDir }.map(\.size).reduce(0, +)
         keyValues([
-            ("Files", "\(items.filter { !$0.isDir }.count)"),
-            ("Folders", "\(items.filter(\.isDir).count)"),
-            ("Total size", FileRowView.formatSize(total)),
+            (String(localized: "Files"), "\(items.filter { !$0.isDir }.count)"),
+            (String(localized: "Folders"), "\(items.filter(\.isDir).count)"),
+            (String(localized: "Total size", comment: "Inspector row: the size of everything selected"), FileRowView.formatSize(total)),
         ])
         Button("Quick Look") { onQuickLook(items.filter { !$0.isDir }) }
             .buttonStyle(.bordered)
@@ -110,9 +111,10 @@ struct FileInspector: View {
         let files = model.sortedFiles
         let total = files.filter { !$0.isDir }.map(\.size).reduce(0, +)
         keyValues([
-            ("Items", "\(files.count)"),
-            ("Size of files", FileRowView.formatSize(total)),
-            ("Location", model.path.isEmpty ? remote : "\(remote) › \(model.path)"),
+            (String(localized: "Items", comment: "Label of a row that says how many items there are"), "\(files.count)"),
+            (String(localized: "Size of files", comment: "Inspector row: the size of the files in the open folder"), FileRowView.formatSize(total)),
+            (String(localized: "Location"),
+             model.path.isEmpty ? remote : "\(remote) › \(model.path)"),
         ])
         Text("Select a file to see its details.")
             .font(DesignSystem.Typography.caption)
@@ -167,11 +169,18 @@ struct FileInspector: View {
         return parent.isEmpty ? remote : "\(remote) › \(parent)"
     }
 
+    static func selectedText(count: Int) -> String {
+        String(localized: "\(count) items selected",
+               comment: "Inspector title when several files are selected. The number is how many.")
+    }
+
     static func kind(of file: FileItem) -> String {
-        if file.isDir { return "Folder" }
+        if file.isDir { return String(localized: "Folder") }
         let ext = (file.name as NSString).pathExtension
-        if ext.isEmpty { return "Document" }
-        return UTType(filenameExtension: ext)?.localizedDescription ?? "\(ext.uppercased()) file"
+        if ext.isEmpty { return String(localized: "Document", comment: "Inspector kind of a file that has no extension") }
+        return UTType(filenameExtension: ext)?.localizedDescription
+            ?? String(localized: "\(ext.uppercased()) file",
+                      comment: "Inspector kind of a file whose type macOS doesn't know. The text is its extension in capitals, such as DAT.")
     }
 
     private static let dateFormatter: DateFormatter = {
@@ -204,6 +213,7 @@ struct KeepOnThisMacRow: View {
             Toggle(isOn: Binding(get: { isPinned || isKeptByFolder }, set: { set($0) })) {
                 Text("Keep on this Mac")
                     .font(DesignSystem.Typography.callout)
+                    .lineLimit(2)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -225,13 +235,13 @@ struct KeepOnThisMacRow: View {
 
     private var caption: String {
         if let error { return error }
-        if !inFinder { return "Show this cloud in Finder to keep files on this Mac." }
-        if isKeptByFolder { return "Kept because a folder it's in is kept on this Mac." }
+        if !inFinder { return String(localized: "Show this cloud in Finder to keep files on this Mac.") }
+        if isKeptByFolder { return String(localized: "Kept because a folder it's in is kept on this Mac.") }
         if isPinned {
-            return file.isDir ? "Everything in this folder stays downloaded and up to date."
-                              : "Stays downloaded and up to date."
+            return file.isDir ? String(localized: "Everything in this folder stays downloaded and up to date.")
+                              : String(localized: "Stays downloaded and up to date.")
         }
-        return "Downloads when you open it. macOS can remove the download to free space."
+        return String(localized: "Downloads when you open it. macOS can remove the download to free space.")
     }
 
     private func reload() {
@@ -248,7 +258,8 @@ struct KeepOnThisMacRow: View {
             do {
                 try await bridge.setKeepDownloaded(keep, remote: remote, path: file.path)
             } catch {
-                self.error = "Couldn't change this: \(UserFacingError.text(error))"
+                self.error = String(localized: "Couldn't change this: \(UserFacingError.text(error))",
+                                    comment: "Why keeping a file on this Mac failed. The text is the reason.")
                 reload()
             }
         }
@@ -342,11 +353,12 @@ struct ShareLinkRow: View {
     private var caption: String {
         switch state {
         case .copied(let expiry): return ShareLinkSupport.copiedCaption(expiry: expiry)
-        case .stopped: return "Sharing stopped. The old link no longer works."
+        case .stopped: return String(localized: "Sharing stopped. The old link no longer works.")
         case .failed(let message): return message
-        case .working: return "Working…"
+        case .working: return String(localized: "Working…", comment: "Shown while a share link is being made or removed")
         case .idle:
-            return canShare ? "Anyone with the link can open it." : "This service doesn't make share links."
+            return canShare ? String(localized: "Anyone with the link can open it.")
+                            : String(localized: "This service doesn't make share links.")
         }
     }
 
@@ -366,14 +378,15 @@ struct ShareLinkRow: View {
                 let location = try await daemon.client.publicLinkLocation(fs: "\(remote):", remote: file.path)
                 guard let url = try await daemon.client.publicLink(
                     fs: location.fs, remote: location.remote, expire: expiry?.duration) else {
-                    state = .failed("The service didn't return a link.")
+                    state = .failed(String(localized: "The service didn't return a link."))
                     return
                 }
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
                 state = .copied(expiry)
             } catch {
-                state = .failed("Couldn't make a link: \(UserFacingError.firstLine(error))")
+                state = .failed(String(localized: "Couldn't make a link: \(UserFacingError.firstLine(error))",
+                                       comment: "Why making a share link failed. The text is the reason."))
             }
         }
     }
@@ -386,7 +399,8 @@ struct ShareLinkRow: View {
                 try await daemon.client.publicLink(fs: location.fs, remote: location.remote, unlink: true)
                 state = .stopped
             } catch {
-                state = .failed("Couldn't stop sharing: \(UserFacingError.firstLine(error))")
+                state = .failed(String(localized: "Couldn't stop sharing: \(UserFacingError.firstLine(error))",
+                                       comment: "Why taking back a share link failed. The text is the reason."))
             }
         }
     }

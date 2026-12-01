@@ -34,9 +34,11 @@ final class ShareLinkNotifier {
             return
         }
         let content = UNMutableNotificationContent()
-        content.title = "Share link copied"
-        content.body = ShareLinkSignal.lastFileName.map { "Anyone with the link can open “\($0)”." }
-            ?? "Anyone with the link can open it."
+        content.title = String(localized: "Share link copied")
+        content.body = ShareLinkSignal.lastFileName.map {
+            String(localized: "Anyone with the link can open “\($0)”.",
+                   comment: "Notification text after copying a share link. The text is the file's name.")
+        } ?? String(localized: "Anyone with the link can open it.")
         do {
             try await center.add(UNNotificationRequest(identifier: "share-link-\(UUID().uuidString)",
                                                        content: content, trigger: nil))

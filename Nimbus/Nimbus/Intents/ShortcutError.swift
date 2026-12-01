@@ -16,31 +16,33 @@ enum ShortcutError: Error, Equatable, CustomLocalizedStringResourceConvertible {
     var message: String {
         switch self {
         case .notRunning:
-            "Nimbus isn't ready yet. Open Nimbus and try again."
+            String(localized: "Nimbus isn't ready yet. Open Nimbus and try again.")
         case .engineNotReady:
-            "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong."
+            String(localized: "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong.")
         case .backupsNotLoaded:
-            "Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong."
+            String(localized: "Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong.")
         case .backup(.notApproved):
-            "Preview this backup once in Nimbus before it can run."
+            String(localized: "Preview this backup once in Nimbus before it can run.")
         case .backup(.alreadyQueuedOrRunning):
-            "This backup is already running."
+            String(localized: "This backup is already running.")
         case .backup(.storeReadOnly):
-            "Your backups were saved by a newer Nimbus, so this one can't run them."
+            String(localized: "Your backups were saved by a newer Nimbus, so this one can't run them.")
         case .backup(.daemonNotConnected):
-            "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong."
+            String(localized: "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong.")
         case .backup(.unknownJob):
-            "That backup no longer exists."
+            String(localized: "That backup no longer exists.")
         case .noFile:
-            "Choose a file or folder in one of your clouds in Finder."
+            String(localized: "Choose a file or folder in one of your clouds in Finder.")
         case .notInCloud(let name):
-            "“\(name)” isn't in a Nimbus cloud in Finder."
+            String(localized: "“\(name)” isn't in a Nimbus cloud in Finder.",
+                   comment: "Shown by a Shortcuts action. The text is the name of a file or folder.")
         case .topFolder:
-            "Choose a file or folder inside the cloud, not the cloud itself."
+            String(localized: "Choose a file or folder inside the cloud, not the cloud itself.")
         case .cannotShare(let cloud):
-            "\(cloud)'s service doesn't make share links."
+            String(localized: "\(cloud)'s service doesn't make share links.",
+                   comment: "Shown by a Shortcuts action. The text is the name of a cloud.")
         case .noLink:
-            "The service didn't return a link."
+            String(localized: "The service didn't return a link.")
         case .service(let text):
             text
         }

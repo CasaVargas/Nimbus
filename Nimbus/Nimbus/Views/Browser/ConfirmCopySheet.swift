@@ -37,13 +37,13 @@ struct ConfirmCopySheet: View {
     var body: some View {
         if let req = request {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
-                Text("Copy \(req.items.count) item\(req.items.count == 1 ? "" : "s")?")
+                Text(verbatim: Self.title(count: req.items.count))
                     .font(DesignSystem.Typography.titleEmphasized)
 
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-                    row(label: "Source", value: "\(req.sourceRemote):")
-                    row(label: "Target", value: "\(req.target.remote):\(req.target.path)")
-                    row(label: "Items",  value: "\(req.items.count) items · \(formatTotal(req.items))")
+                    row(label: String(localized: "Source"), value: "\(req.sourceRemote):")
+                    row(label: String(localized: "Target"), value: "\(req.target.remote):\(req.target.path)")
+                    row(label: String(localized: "Items", comment: "Label of a row that says how many items there are"), value: Self.itemsText(count: req.items.count, total: formatTotal(req.items)))
                 }
                 .padding(DesignSystem.Spacing.m)
                 .background(
@@ -101,11 +101,26 @@ struct ConfirmCopySheet: View {
             Text(label)
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
-                .frame(width: 60, alignment: .trailing)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 84, alignment: .trailing)
             Text(value)
                 .font(DesignSystem.Typography.body)
                 .textSelection(.enabled)
         }
+    }
+
+    static func title(count: Int) -> String {
+        String(localized: "Copy \(count) items?",
+               comment: "Title of the sheet that asks to copy dropped files to another cloud. The number is how many.")
+    }
+
+    /// "3 items · 14.2 MB". Counts 1 and 2 read as "1 items" and "2 items"
+    /// today; the English stays as it is.
+    static func itemsText(count: Int, total: String) -> String {
+        String(localized: "Copy confirmation items",
+               defaultValue: "\(count) items · \(total)",
+               comment: "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.")
     }
 
     private func formatTotal(_ items: [DropIntent.Item]) -> String {

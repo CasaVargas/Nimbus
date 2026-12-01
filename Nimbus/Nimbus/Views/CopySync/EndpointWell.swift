@@ -68,19 +68,19 @@ struct EndpointWell: View {
             case .cloud(let remote, let path):
                 title = remote
                 let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                detail = trimmed.isEmpty ? "The whole cloud" : trimmed
+                detail = trimmed.isEmpty ? String(localized: "The whole cloud") : trimmed
                 provider = remotes.first { $0.name == remote }.map { CloudNaming.resolvedType(of: $0, in: remotes) }
                 symbol = "cloud.fill"
                 cloud = remote
             case .local(let path):
-                title = "This Mac"
+                title = String(localized: "This Mac")
                 detail = (path as NSString).abbreviatingWithTildeInPath
                 provider = nil
                 symbol = "desktopcomputer"
                 cloud = nil
             case nil:
-                title = "Choose a place"
-                detail = "A cloud, or a folder on this Mac"
+                title = String(localized: "Choose a place")
+                detail = String(localized: "A cloud, or a folder on this Mac")
                 provider = nil
                 symbol = "questionmark"
                 cloud = nil

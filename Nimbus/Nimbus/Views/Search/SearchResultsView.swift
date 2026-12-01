@@ -116,6 +116,11 @@ struct SearchSectionHeader: View {
         .padding(.vertical, DesignSystem.Spacing.xs)
     }
 
+    static func resultsText(total: Int) -> String {
+        String(localized: "\(total) results",
+               comment: "How many files and folders a search found in one cloud. The number is how many.")
+    }
+
     @ViewBuilder
     private var status: some View {
         switch cloud.phase {
@@ -129,7 +134,7 @@ struct SearchSectionHeader: View {
         case .done where cloud.isTruncated:
             Text("Showing \(cloud.items.count) of \(cloud.total)")
         case .done:
-            Text(cloud.total == 1 ? "1 result" : "\(cloud.total) results")
+            Text(verbatim: Self.resultsText(total: cloud.total))
         case .failed(let message):
             Label { Text(verbatim: message) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                 .foregroundStyle(DesignSystem.Color.semantic.statusWarning)

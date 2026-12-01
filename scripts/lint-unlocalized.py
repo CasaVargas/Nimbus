@@ -266,10 +266,15 @@ class Catalogs:
                 keys = json.loads(path.read_text()).get("strings", {})
             except (OSError, ValueError):
                 continue
-            for k in keys:
-                self.plain.add(k)
-                if "%" in k or "${" in k:
-                    self.formatted.append(k)
+            for k, entry in keys.items():
+                # App Shortcuts: one key holds every phrase of a shortcut as a stringSet.
+                names = [k]
+                for localization in (entry.get("localizations") or {}).values():
+                    names.extend((localization.get("stringSet") or {}).get("values", []))
+                for name in names:
+                    self.plain.add(name)
+                    if "%" in name or "${" in name:
+                        self.formatted.append(name)
 
     def contains(self, text):
         if INTERP not in text:
