@@ -49,5 +49,9 @@ struct FinderAddFailures: Equatable, Sendable {
         byCloud.values.contains { $0.noAccess && $0.drive?.isSame(as: drive) == true }
     }
 
-    var messages: [String: String] { byCloud.mapValues(\.message) }
+    /// For Home, which says they are tried again: not those of `hidden`
+    /// clouds, which aren't.
+    func messages(hidden: Set<String>) -> [String: String] {
+        byCloud.filter { !hidden.contains($0.key) }.mapValues(\.message)
+    }
 }

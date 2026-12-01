@@ -5,18 +5,28 @@ import Foundation
 /// (`AppSettings.disabledFileProviderDomains`) changes first so the UI moves
 /// once and immediately; `NSFileProviderManager` registration is eventually
 /// consistent and is reconciled in the background by the domain sync. If the
-/// registration call throws, intent is rolled back so switches reflect reality.
+/// registration call throws, intent is rolled back so switches reflect reality,
+/// except for a cloud that waits for its drive: it is added when that returns.
 @MainActor
 enum FinderIntegration {
     static func show(remote name: String, settings: AppSettings, bridge: FileProviderBridge) async throws {
-        settings.disabledFileProviderDomains.remove(name)
+        let wasHidden = settings.disabledFileProviderDomains.remove(name) != nil
         do {
             try await bridge.addDomain(identifier: name, displayName: name)
         } catch {
-            settings.disabledFileProviderDomains.insert(name)
+            if !staysShown(after: error, wasHidden: wasHidden) {
+                settings.disabledFileProviderDomains.insert(name)
+            }
             throw error
         }
         await bridge.refreshDomains()
+    }
+
+    /// A cloud that was shown before (Try Again on Home) goes on being tried.
+    /// One that waits for its drive is meant to be shown, and hiding it here
+    /// would keep it off when the drive returns.
+    static func staysShown(after error: Error, wasHidden: Bool) -> Bool {
+        !wasHidden || (error as? ExternalStorage.Unavailable)?.cause != nil
     }
 
     static func hide(remote name: String, settings: AppSettings, bridge: FileProviderBridge) async throws {

@@ -152,20 +152,21 @@ final class FileProviderBridge {
     }
 
     func removeDomain(identifier: String) async throws {
-        // Hidden while its drive is away, a cloud no longer waits for it:
-        // shown again, it is added where Finder drives go now. This is the
-        // way out for a drive that won't come back.
-        DriveAssignments.forget(identifier)
-        addFailures.clear(identifier)
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
+        for domain in domains {
+            try await NSFileProviderManager.remove(domain)
+        }
+        // Hidden while its drive is away, a cloud no longer waits for it:
+        // shown again, it is added where Finder drives go now. This is the
+        // way out for a drive that won't come back. Not before macOS has
+        // answered: hiding that fails leaves the cloud shown, and it must
+        // still wait.
+        forgetDrive(of: identifier)
         if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
             return
-        }
-        for domain in domains {
-            try await NSFileProviderManager.remove(domain)
         }
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: identifier, base: base)
@@ -173,10 +174,10 @@ final class FileProviderBridge {
         logger.info("Removed File Provider domain: \(identifier)")
     }
 
-    /// The cloud is gone for good, so it no longer waits for a drive and no
-    /// add of it can fail. Called when Nimbus itself deleted it; one deleted
-    /// elsewhere is confirmed first (`FileProviderDomainReconciler`). Its
-    /// domain is left to the reconciler.
+    /// The cloud was hidden or is gone for good, so it no longer waits for a
+    /// drive and no add of it can fail. Called when Nimbus itself deleted it;
+    /// one deleted elsewhere is confirmed first
+    /// (`FileProviderDomainReconciler`). Its domain is left alone.
     func forgetDrive(of name: String) {
         DriveAssignments.forget(name)
         addFailures.clear(name)

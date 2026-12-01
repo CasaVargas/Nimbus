@@ -366,6 +366,17 @@ struct FinderAddFailureTests {
         #expect(!FinderAddFailures.Failure(ExternalStorage.Unavailable.notConnected(volumeName: "X")).noAccess)
     }
 
+    @Test @MainActor func aCloudThatWaitsForItsDriveStaysShown() {
+        let away = ExternalStorage.Unavailable.waitingForDrive(volumeName: "Photos SSD")
+        #expect(FinderIntegration.staysShown(after: away, wasHidden: true))
+        #expect(FinderIntegration.staysShown(after: ExternalStorage.Unavailable.notConnected(volumeName: "X"), wasHidden: true))
+        // Any other failure puts a hidden cloud back; one that was shown stays.
+        let other = ExternalStorage.Unavailable(volumeName: "X", reason: "The drive is read-only.", problems: [.readOnly])
+        #expect(!FinderIntegration.staysShown(after: other, wasHidden: true))
+        #expect(FinderIntegration.staysShown(after: other, wasHidden: false))
+        #expect(!FinderIntegration.staysShown(after: error(NSCocoaErrorDomain, 513), wasHidden: true))
+    }
+
     private let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
     private let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
 
@@ -398,7 +409,8 @@ struct FinderAddFailureTests {
         failures.driveWasChosen()
         #expect(!failures.hasNoAccess(to: ssd))
         // Still not in Finder, so Home still says why.
-        #expect(failures.messages == ["gdrive": "No tienes permiso."])
+        #expect(failures.messages(hidden: []) == ["gdrive": "No tienes permiso."])
+        #expect(failures.messages(hidden: ["gdrive"]).isEmpty)
         // Added, hidden or deleted.
         failures.record(refused(ssd), for: "gdrive")
         failures.clear("gdrive")
