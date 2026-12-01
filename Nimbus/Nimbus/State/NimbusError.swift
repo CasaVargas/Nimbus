@@ -32,7 +32,6 @@ struct NimbusError: Equatable, Sendable {
     /// A Finder drive refused because the chosen drive is a network drive.
     /// Its English text always said "network", so it was always `.network`.
     private static func isNetworkDrive(_ error: Error) -> Bool {
-        guard let unavailable = error as? ExternalStorage.Unavailable else { return false }
-        return unavailable.reason.contains(ExternalStorage.Problem.network.explanation)
+        (error as? ExternalStorage.Unavailable)?.problems.contains(.network) ?? false
     }
 }

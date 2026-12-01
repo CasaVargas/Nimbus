@@ -69,6 +69,35 @@ struct NimbusErrorTests {
         #expect(NimbusError.classify(POSIXError(.EHOSTDOWN)).kind == .other)
     }
 
+    @Test func configEncryptionRcloneDetailIsRcloneText() {
+        #expect(NimbusError.classify(ConfigEncryptionError.rclone("Failed: token expired")).kind == .authFailed)
+        #expect(NimbusError.classify(ConfigEncryptionError.rclone("connection refused")).kind == .network)
+        #expect(NimbusError.classify(ConfigEncryptionError.keychain("token")).kind == .other)
+    }
+
+    /// What the old word lists made of macOS's own English text for each code
+    /// (read from Foundation and CFNetwork, see the task report).
+    @Test func everyURLCodeKeepsItsKind() {
+        let network: [Int] = [-997, -1005, -1009, -1019, -1020, -1022, -1200, -2000]
+        let signIn: [Int] = [-1203, -1013]  // -1013 has no English text; the brief makes it sign-in
+        for raw in -3010 ... -990 {
+            let kind = NimbusError.classify(URLError(URLError.Code(rawValue: raw))).kind
+            let expected: NimbusError.Kind = signIn.contains(raw) ? .authFailed : network.contains(raw) ? .network : .other
+            #expect(kind == expected, "URL \(raw)")
+        }
+    }
+
+    @Test func everyPOSIXCodeKeepsItsKind() {
+        let network: [Int32] = [50, 51, 52, 53, 54, 61]  // ENETDOWN ENETUNREACH ENETRESET ECONNABORTED ECONNRESET ECONNREFUSED
+        let signIn: [Int32] = [80, 81]  // EAUTH ENEEDAUTH
+        for raw in Int32(1) ... 106 {
+            guard let code = POSIXErrorCode(rawValue: raw) else { continue }
+            let kind = NimbusError.classify(POSIXError(code)).kind
+            let expected: NimbusError.Kind = signIn.contains(raw) ? .authFailed : network.contains(raw) ? .network : .other
+            #expect(kind == expected, "POSIX \(raw)")
+        }
+    }
+
     /// Nimbus's own messages got `.other` from their English text before
     /// classification stopped reading it; they keep it by type.
     @Test func ownErrorsKeepTheirKind() {
@@ -82,7 +111,7 @@ struct NimbusErrorTests {
             ConfigEncryptionError.keychain(""), ConfigEncryptionError.configNotFound,
             ConfigEncryptionError.rclone(""), ConfigEncryptionError.notApplied,
             ExternalStorage.Unavailable(volumeName: "Backup", reason: "the drive isn't connected."),
-            ExternalStorage.Unavailable(volumeName: "Backup", reason: ExternalStorage.Problem.readOnly.explanation),
+            ExternalStorage.Unavailable(volumeName: "Backup", reason: ExternalStorage.Problem.readOnly.explanation, problems: [.readOnly]),
             StuckWalkError(),
             CacheStoreError.unavailable, CacheStoreError.notDirectory,
         ]
@@ -93,7 +122,7 @@ struct NimbusErrorTests {
 
     /// "Network drives can't hold Finder drives." said "network" in English.
     @Test func networkDriveRefusalIsNetwork() {
-        let error = ExternalStorage.Unavailable(volumeName: "Backup", reason: ExternalStorage.Problem.network.explanation)
+        let error = ExternalStorage.Unavailable(volumeName: "Backup", reason: "x", problems: [.readOnly, .network])
         #expect(NimbusError.classify(error).kind == .network)
     }
 

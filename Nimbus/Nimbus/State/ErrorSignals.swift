@@ -10,14 +10,34 @@ enum ErrorSignals {
     /// Words in rclone's own (English) output that mean "can't reach the cloud".
     static let networkWords = ["network", "connection", "offline", "reach", "unreachable"]
 
+    /// Codes whose macOS English text held a sign-in word, so they have always
+    /// been sign-in failures. Derived from Foundation's own text for every
+    /// code; `userAuthenticationRequired` is the one with no such text.
+    static let signInURLCodes: [URLError.Code] = [.userAuthenticationRequired, .serverCertificateHasUnknownRoot]
+    static let signInPOSIXCodes: [POSIXErrorCode] = [.EAUTH, .ENEEDAUTH]
+
+    /// Codes whose macOS English text held a network word.
+    static let networkURLCodes: [URLError.Code] = [
+        .notConnectedToInternet, .networkConnectionLost, .secureConnectionFailed,
+        .backgroundSessionWasDisconnected, .callIsActive, .dataNotAllowed,
+        .appTransportSecurityRequiresSecureConnection, .cannotLoadFromNetwork,
+    ]
+    static let networkPOSIXCodes: [POSIXErrorCode] = [
+        .ECONNREFUSED, .ENETUNREACH, .ENETDOWN, .ENETRESET, .ECONNABORTED, .ECONNRESET,
+    ]
+
     /// The text rclone or the mount tool reported: the payload of
-    /// `RcloneError.requestFailed` and `MountError.mountFailed`. Nil otherwise.
+    /// `RcloneError.requestFailed`, `MountError.mountFailed` and
+    /// `ConfigEncryptionError.rclone`. Nil otherwise.
     static func rcloneText(_ error: Error) -> String? {
         if let rclone = error as? RcloneError, case .requestFailed(_, let message) = rclone {
             return message
         }
         if let mount = error as? MountError, case .mountFailed(let message) = mount {
             return message
+        }
+        if let encryption = error as? ConfigEncryptionError, case .rclone(let detail) = encryption {
+            return detail
         }
         return nil
     }
@@ -35,16 +55,14 @@ enum ErrorSignals {
 
     static func isSignIn(_ error: Error) -> Bool {
         if let status = httpStatus(error), status == 401 || status == 403 { return true }
-        if (error as? URLError)?.code == .userAuthenticationRequired { return true }
+        if let url = error as? URLError, signInURLCodes.contains(url.code) { return true }
+        if hasPOSIXCode(error, signInPOSIXCodes) { return true }
         return contains(signInWords, in: rcloneText(error))
     }
 
     static func isNetwork(_ error: Error) -> Bool {
-        if let url = error as? URLError,
-           [.notConnectedToInternet, .networkConnectionLost, .secureConnectionFailed].contains(url.code) {
-            return true
-        }
-        if hasPOSIXCode(error, [.ECONNREFUSED, .ENETUNREACH]) { return true }
+        if let url = error as? URLError, networkURLCodes.contains(url.code) { return true }
+        if hasPOSIXCode(error, networkPOSIXCodes) { return true }
         return contains(networkWords, in: rcloneText(error))
     }
 
