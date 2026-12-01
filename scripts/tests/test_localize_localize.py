@@ -86,7 +86,12 @@ class RepoCase(unittest.TestCase):
         self.classify()
 
     def classify(self, high=None, reviewed=None):
-        for path, lists in ((risk.HIGH, high), (risk.REVIEWED, reviewed)):
+        """Reviewed keys are listed with their English of now."""
+        hashed = {}
+        for rel, keys in (reviewed or {}).items():
+            strings = self.strings(rel) if rel in project.CATALOGS else {}
+            hashed[rel] = {k: drafts_module.digest(catalog.english(k, strings.get(k, {}))) for k in keys}
+        for path, lists in ((risk.HIGH, high), (risk.REVIEWED, hashed)):
             project.write_text(self.repo / path, json.dumps(lists or {}))
 
     def put(self, rel, strings):
@@ -477,8 +482,8 @@ class RunTests(RepoCase):
         self.assertTrue(self.drafts().is_draft(MAIN, key, "es", catalog.content(self.strings()[key], "es")))
 
     def test_warnings_are_reported_and_written(self):
-        self.classify(reviewed={MAIN: ["Trash it"]})
         self.put(MAIN, {"Same": {}, "Long text": {}, "Trash it": {}})
+        self.classify(reviewed={MAIN: ["Trash it"]})
         glossary = self.repo / "docs/localization/glossary-es.md"
         glossary.parent.mkdir(parents=True)
         glossary.write_text("| English | Translation | Note |\n|---|---|---|\n| Trash | Papelera | |\n")
@@ -640,14 +645,44 @@ class ClaudeEngineTests(RepoCase):
 
     def test_a_malformed_verdict_is_no_answer(self):
         items = [{"key": k, "source": unit("x"), "back_translation": unit("y")} for k in ("a", "b")]
-        for bad in ({"id": 0}, {"id": 0, "same_meaning": "no"}, {"id": 0, "same_meaning": 0},
-                    {"id": True, "same_meaning": False}, {"id": 0.0, "same_meaning": False}):
+        rest = {"id": 1, "same_meaning": True}
+        for bad in ({"id": 0}, {"id": 0, "same_meaning": "no"}, {"id": 0, "same_meaning": 0}):
             with self.subTest(bad):
-                rest = {"id": 1, "same_meaning": True}
-                if bad["id"] is True:
-                    self.assertEqual(self.claude(answer({"results": [bad]})).judge(items), {})
-                else:
-                    self.assertEqual(self.claude(answer({"results": [bad, rest]})).judge(items), {"b": True})
+                self.assertEqual(self.claude(answer({"results": [bad, rest]})).judge(items), {"b": True})
+
+    def test_an_answer_with_an_id_that_is_no_integer_is_unreadable(self):
+        items = [{"key": k, "source": unit("x"), "back_translation": unit("y")} for k in ("a", "b")]
+        for bad in (0.0, True, False, "0", None):
+            with self.subTest(bad), contextlib.redirect_stderr(io.StringIO()):
+                # It could contradict the answer beside it.
+                results = [{"id": bad, "same_meaning": False}, {"id": 0, "same_meaning": True}]
+                self.assertEqual(self.claude(answer({"results": results})).judge(items), {})
+
+    def test_a_field_given_twice_is_unreadable(self):
+        items = [{"key": "a", "source": unit("x"), "back_translation": unit("y")}]
+        text = '{"results": [{"id": 0, "same_meaning": false, "same_meaning": true}]}'
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.claude(answer(text)).judge(items), {})
+
+    def test_a_substitution_answered_twice_is_no_answer(self):
+        forms = {c: "%arg" for c in ("one", "many", "other")}
+        twice = [{"name": "a", "forms": forms}, {"name": "a", "forms": forms}]
+        claude = self.claude(answer({"translations": [{"id": 2, "text": "%#@a@", "substitutions": twice}]}))
+        self.assertEqual(claude.translate("es", self.ITEMS), {})
+
+    def test_the_judge_is_asked_about_meaning(self):
+        self.claude(answer({"results": []})).judge([{"key": "a", "source": unit("x"), "back_translation": unit("y")}])
+        prompt = " ".join(self.messages.calls[0]["system"].lower().split())
+        for point in ("mean the same", "deleted", "kept", "replaced", "moved", "freed", "shared", "encrypted", "locked",
+                      "which side", "undone", "negation", "password", "button", "forms", "substitutions", "phrases",
+                      "closest english form", "any wrong form", "unsure"):
+            self.assertIn(point, prompt)
+
+    def test_german_can_be_read_but_not_drafted(self):
+        claude = self.claude(answer({"translations": [{"id": 0, "text": "Delete"}]}))
+        self.assertEqual(claude.back_translate("de", [{"key": "a", "translation": unit("Löschen")}]), {"a": unit("Delete")})
+        self.assertIn("German", self.messages.calls[0]["system"])
+        self.assertNotIn("de", engine.LANGUAGES)
 
     def test_malformed_texts_are_no_answer(self):
         forms = plural(one="a", many="b", other="c")

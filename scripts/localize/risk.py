@@ -1,7 +1,8 @@
 """The gate for strings about deleting, overwriting or encryption passwords.
 
-high_risk.json and risk_reviewed.json are `{catalog: [key, …]}`. Every key with
-a risk word in its English is in one of them; a key without one may be high too.
+high_risk.json is `{catalog: [key, …]}`, risk_reviewed.json `{catalog: {key:
+hash of the English it was reviewed at}}`. Every key with a risk word in its
+English is in one of them; a key without one may be high too.
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import catalog, project
-from .drafts import Drafts
+from .drafts import Drafts, digest
 
 HIGH = "scripts/localize/high_risk.json"
 REVIEWED = "scripts/localize/risk_reviewed.json"
@@ -41,36 +42,38 @@ def matches(key: str, entry: dict) -> bool:
 
 def _once(pairs):
     out = dict(pairs)
-    if len(out) != len(pairs):  # the last would win, dropping the keys of the first
-        raise ValueError("a catalog is listed twice")
+    if len(out) != len(pairs):  # the last would win, dropping the other's keys
+        raise ValueError("an entry is listed twice")
     return out
 
 
-def _read(repo: Path, path: str) -> dict[str, set]:
+def _read(repo: Path, path: str, kind: type) -> dict:
     # An unreadable list is an error: taken as empty, it would open the gate.
     try:
         data = json.loads((repo / path).read_text(encoding="utf-8"), object_pairs_hook=_once)
     except (OSError, ValueError) as error:
         raise ListsError(f"{path}: {error}") from None
     if not isinstance(data, dict) or not all(
-        isinstance(keys, list) and all(isinstance(k, str) for k in keys) for keys in data.values()
+        isinstance(keys, kind) and all(isinstance(k, str) for k in (keys.values() if kind is dict else keys))
+        for keys in data.values()
     ):
-        raise ListsError(f"{path}: expected {{catalog: [key, …]}}")
-    return {rel: set(keys) for rel, keys in data.items()}
+        raise ListsError(f"{path}: expected {{catalog: {'{key: hash}' if kind is dict else '[key, …]'}}}")
+    return data
 
 
 class Lists:
     def __init__(self, repo):
         repo = Path(repo)
-        self.high, self.reviewed = _read(repo, HIGH), _read(repo, REVIEWED)
+        self.high = {rel: set(keys) for rel, keys in _read(repo, HIGH, list).items()}
+        self.reviewed = _read(repo, REVIEWED, dict)
 
     def is_high(self, rel: str, key: str) -> bool:
         return key in self.high.get(rel, ())
 
     def unclassified(self, rel: str, strings: dict) -> list[str]:
-        listed = self.high.get(rel, set()) | self.reviewed.get(rel, set())
+        listed = self.high.get(rel, set()) | set(self.reviewed.get(rel, {}))
         return [
-            f"{rel} {key!r}"
+            key
             for key, entry in strings.items()
             if key not in listed and catalog.translatable(key, entry) and matches(key, entry)
         ]
@@ -81,12 +84,21 @@ class Lists:
         for path, lists in ((HIGH, self.high), (REVIEWED, self.reviewed)):
             problems += [f"{path}: unknown catalog {rel}" for rel in sorted(set(lists) - set(project.CATALOGS))]
             for rel, strings in catalogs.items():
-                gone = sorted(lists.get(rel, set()) - set(strings))
+                gone = sorted(set(lists.get(rel, ())) - set(strings))
                 problems += [f"{path}: not in the catalog: {rel} {key!r}" for key in gone]
         for rel, strings in catalogs.items():
-            both = sorted(self.high.get(rel, set()) & self.reviewed.get(rel, set()))
+            both = sorted(self.high.get(rel, set()) & set(self.reviewed.get(rel, {})))
             problems += [f"in both lists: {rel} {key!r}" for key in both]
-            problems += [f"in neither {HIGH} nor {REVIEWED}: {name}" for name in self.unclassified(rel, strings)]
+            hashes = {key: digest(catalog.english(key, entry)) for key, entry in strings.items()}
+            problems += [
+                f"English changed since the review, reclassify it ({hashes[key]}): {rel} {key!r}"
+                for key, reviewed in sorted(self.reviewed.get(rel, {}).items())
+                if key in hashes and hashes[key] != reviewed
+            ]
+            problems += [
+                f"in neither {HIGH} nor {REVIEWED} ({hashes[key]}): {rel} {key!r}"
+                for key in self.unclassified(rel, strings)
+            ]
         if problems:
             raise ListsError("high-risk strings:\n  " + "\n  ".join(problems))
 
@@ -104,7 +116,7 @@ def ready(repo) -> Lists:
 
 def unclassified(repo) -> list[str]:
     lists = Lists(repo)
-    return [name for rel, strings in _catalogs(repo).items() for name in lists.unclassified(rel, strings)]
+    return [f"{rel} {key!r}" for rel, strings in _catalogs(repo).items() for key in lists.unclassified(rel, strings)]
 
 
 def is_high(key: str, rel: str | None = None, repo=project.REPO) -> bool:

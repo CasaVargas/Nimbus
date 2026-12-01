@@ -255,5 +255,23 @@ class WarningTests(unittest.TestCase):
         self.assertEqual(self.warnings(unit("Use rclone's cloudy tone"), unit("Usa el tono gris")), [])
 
 
+class MalformedTests(unittest.TestCase):
+    def test_a_malformed_translation_is_rejected_not_an_error(self):
+        unit = {"stringUnit": {"value": "x"}}
+        forms = {"variations": {"plural": {"one": unit, "other": unit}}}
+        phrases = {"stringSet": {"values": ["Run ${applicationName}"]}}
+        subs = {"stringUnit": {"value": "%#@a@"}, "substitutions": {"a": {"argNum": 1, "formatSpecifier": "lld", **forms}}}
+        for source in (unit, forms, phrases, subs):
+            for bad in (None, 5, "x", [], {}, {"stringSet": {"values": 5}}, {"stringSet": {"values": "${applicationName}"}},
+                        {"stringSet": {"values": {"${applicationName}": 1}}}, {"stringSet": {"values": [5]}},
+                        {"stringUnit": 5}, {"stringUnit": {"value": 5}}, {"stringUnit": {"value": ["x"]}},
+                        {"variations": 5}, {"variations": {"plural": 5}}, {"variations": {"plural": {"one": 5, "other": unit}}},
+                        {"stringUnit": {"value": "%#@a@"}, "substitutions": 5},
+                        {"stringUnit": {"value": "%#@a@"}, "substitutions": {"a": 5}},
+                        {"stringUnit": {"value": "%#@a@"}, "substitutions": {"a": {"variations": 5}}}):
+                with self.subTest(source=source, bad=bad):
+                    self.assertIsNotNone(catalog.validate(source, bad, "ja"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,10 +14,16 @@ from . import catalog, project, risk
 from .engine import ClaudeEngine, EngineError
 
 
+def check_readable(locales) -> None:
+    for locale in locales:
+        if locale not in project.READABLE:
+            raise ValueError(f"unknown locale {locale!r}; expected one of {', '.join(project.READABLE)}")
+
+
 def run(repo, locale: str, engine, batch_size: int = 40) -> tuple[int, list, list]:
     """(how many values there are, the failures, those that couldn't be checked),
     the last two as [(catalog, key, reason, back-translation)]"""
-    project.check_locales([locale])
+    check_readable([locale])
     lists = risk.ready(repo)
     total, failures, unchecked = 0, [], []
     for rel in project.CATALOGS:
@@ -52,7 +58,7 @@ def main(argv=None) -> int:
     parser.add_argument("--repo", type=Path, default=project.REPO)
     parser.add_argument("--batch-size", type=int, default=40)
     args = parser.parse_args(argv)
-    project.check_locales(args.locale)
+    check_readable(args.locale)
     failed = False
     try:
         engine = ClaudeEngine(repo=args.repo)

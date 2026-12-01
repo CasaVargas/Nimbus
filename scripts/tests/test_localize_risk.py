@@ -130,6 +130,21 @@ class ListTests(RepoCase):
         self.classify(high={MAIN: ["Delete"]}, reviewed={MAIN: ["Delete"]})
         self.assertIn("both", self.refuse())
 
+    def test_a_reviewed_key_is_reviewed_again_when_its_english_changes(self):
+        self.put(MAIN, {"Sync": {}, "Quiet": {}})
+        self.classify(reviewed={MAIN: ["Sync", "Quiet"]})
+        self.run_es()
+        for key in ("Sync", "Quiet"):  # also one without a risk word
+            english = lambda e: e.setdefault("localizations", {}).update(en=stated("Delete all", "new"))  # noqa: E731
+            self.edit(key, english)
+            message = self.refuse()
+            self.assertIn(f"{MAIN} '{key}'", message)
+            self.assertIn("English changed", message)
+            self.assertIn(drafts_module.digest(unit("Delete all")), message)
+            self.refuse(dry_run=True)
+            self.classify(reviewed={MAIN: ["Sync", "Quiet"]})
+        self.run_es()
+
     def test_a_missing_or_broken_list_stops_the_run(self):
         self.put(MAIN, {"Save": {}})
         for text in ("<<<<<<<", "[]", '{"%s": "Save"}' % MAIN, '{"%s": [1]}' % MAIN, '{"%s": ["Save"], "%s": []}' % (MAIN, MAIN)):
@@ -138,6 +153,11 @@ class ListTests(RepoCase):
                 self.refuse()
         (self.repo / risk.HIGH).unlink()
         self.refuse()
+        self.classify()
+        for text in ("[]", '{"%s": ["Save"]}' % MAIN, '{"%s": {"Save": 1}}' % MAIN, '{"%s": {"Save": "a", "Save": "b"}}' % MAIN):
+            with self.subTest(text):
+                (self.repo / risk.REVIEWED).write_text(text)
+                self.refuse()
 
     def test_a_key_that_appears_during_the_run_stops_it(self):
         self.put(MAIN, {"Save": {}})
@@ -164,7 +184,7 @@ class ListTests(RepoCase):
         for lists in read.values():
             self.assertLessEqual(set(lists), set(project.CATALOGS))
             for keys in lists.values():
-                self.assertEqual(keys, sorted(set(keys)))
+                self.assertEqual(list(keys), sorted(set(keys)))
         for rel in project.CATALOGS:
             self.assertEqual(set(read[risk.HIGH].get(rel, [])) & set(read[risk.REVIEWED].get(rel, [])), set())
 
@@ -339,6 +359,80 @@ class GateTests(RepoCase):
                 self.assertEqual(self.es("Delete"), stated("Delete it."))
                 self.assertNotIn("seen", json.dumps(self.drafts().records))
 
+    def test_an_outdated_high_risk_draft_goes_whatever_happens(self):
+        def down(*_):
+            raise engine.EngineError("down")
+
+        seen = []
+
+        def outcome(name):
+            fake = {
+                "rejected": Judge({"Delete": unit("%@")}), "unanswered": Judge(drop=["Delete"]),
+                "API error": Judge(fail_on="Delete"), "check down": Judge(verdicts=down), "lost": Judge(bad=["Keep"]),
+                "passed": Judge(), "unchecked": Judge(verdicts=lambda _: {}),
+            }[name]
+            fake.before = lambda: seen.append(self.es("Delete"))
+            return fake
+
+        for name in ("rejected", "unanswered", "API error", "check down", "lost", "unchecked", "passed"):
+            with self.subTest(name):
+                self.put(MAIN, {"Delete": {}})
+                self.classify(high={MAIN: ["Delete"]})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                self.run_es(Judge({"Delete": unit("Conservar")}))
+                self.english("Delete", "Keep")
+                self.assertEqual(coverage.report(self.repo)["es"]["missing"], [(MAIN, "Delete")])
+                seen.clear()
+                with contextlib.suppress(engine.EngineError):
+                    self.run_es(outcome(name))
+                self.assertEqual(seen, [None])  # before the batch was sent
+                self.assertEqual(self.es("Delete"), stated("Keep.") if name == "passed" else None)
+                if name not in ("passed", "lost"):
+                    self.assertEqual(coverage.report(self.repo)["es"]["missing"], [(MAIN, "Delete")])
+                report = self.run_es(Judge())
+                self.assertEqual(report.source_changed, [])
+
+    def test_an_outdated_high_risk_draft_in_a_later_catalog_goes_before_the_first_batch(self):
+        self.put(FINDER, {"Delete": {}})
+        self.classify(high={MAIN: ["Delete"], FINDER: ["Delete"]}, reviewed={MAIN: ["Sync"]})
+        self.run_es(Judge())
+        self.edit("Delete", lambda e: e["localizations"].update(en=stated("Keep", "new")), FINDER)
+        self.put(MAIN, {**self.strings(), "New": {}})
+        with self.assertRaises(engine.EngineError) as caught:
+            self.run_es(Judge(fail_on="New"))
+        self.assertIsNone(self.es("Delete", FINDER))
+        self.assertEqual(caught.exception.report.outdated, [(FINDER, "es", "Delete")])
+
+    def test_an_outdated_high_risk_draft_with_unwritable_english_goes_too(self):
+        self.run_es(Judge())
+        odd = {"variations": {"device": {"mac": stated("Keep", "new")}}}
+        self.edit("Delete", lambda e: e["localizations"].update(en=odd))
+        self.run_es(Judge())
+        self.assertIsNone(self.es("Delete"))
+
+    def test_only_outdated_high_risk_drafts_go(self):
+        self.put(MAIN, {"Delete": {}, "Erase": {}, "Save": {}, "Sync": {}})
+        self.classify(high={MAIN: ["Delete", "Erase"]}, reviewed={MAIN: ["Sync"]})
+        self.run_es(Judge())
+        # A person's value, whatever its English did; a current draft; one that isn't high.
+        self.edit("Delete", lambda e: e["localizations"].update(es=stated("Mío")))
+        self.english("Delete", "Keep")
+        self.english("Save", "Save it")
+        with self.assertRaises(engine.EngineError):
+            self.run_es(Judge(fail_on="Save"))
+        self.assertEqual(self.es("Delete"), stated("Mío"))
+        self.assertEqual(self.es("Erase"), stated("Erase."))
+        self.assertEqual(self.es("Save"), stated("Save."))
+        # It still reads as missing, so a language can't ship with it.
+        self.assertEqual(coverage.report(self.repo)["es"]["missing"], [(MAIN, "Save")])
+
+    def test_a_dry_run_removes_nothing(self):
+        self.run_es(Judge())
+        self.english("Delete", "Keep")
+        before = self.snapshot()
+        self.assertEqual(self.run_es(dry_run=True).would_translate, 1)
+        self.assertEqual(self.snapshot(), before)
+
     def test_an_interrupted_unchecked_redraft_is_drafted_again(self):
         self.run_es(Judge())
         self.english("Delete", "Delete it")
@@ -401,8 +495,9 @@ class GateTests(RepoCase):
 
     def test_an_interrupted_held_redraft_is_never_a_persons(self):
         real_write = project.write_text
-        # "Save" is redrafted in the same batch. Writes: old values out, drafts.json, new values.
-        for stop in (1, 2, 3):
+        # "Save" is redrafted in the same batch. Writes: the old "Delete" out, the
+        # old "Save" out, drafts.json, new values.
+        for stop in (1, 2, 3, 4):
             with self.subTest(write=stop):
                 self.put(MAIN, {"Delete": {}, "Save": {}, "Sync": {}})
                 (self.repo / project.DRAFTS).unlink(missing_ok=True)
@@ -423,7 +518,7 @@ class GateTests(RepoCase):
                 if value is not None:  # the old draft, still known as one
                     self.assertTrue(self.drafts().is_draft(MAIN, "Delete", "es", value))
                 self.assertEqual(value is None, stop > 1)
-                self.assertEqual(self.held(), stop > 2)
+                self.assertEqual(self.held(), stop > 3)
                 report = self.run_es(Judge(bad=["Delete it"]))
                 self.assertEqual(report.source_changed, [])
                 self.assertIsNone(self.es("Delete"))
@@ -623,9 +718,20 @@ class VerifyTests(RepoCase):
         self.assertEqual(self.verify(Judge()), 1)
         self.assertIn("'Overwrite'", self.err.getvalue())
 
-    def test_german_is_refused(self):
+    def test_german_is_verified_and_changes_nothing(self):
+        forms = {"variations": {"plural": {"one": stated("%lld löschen"), "other": stated("%lld löschen")}}}
+        en = {"variations": {"plural": {"one": stated("Delete %lld"), "other": stated("Delete %lld")}}}
+        self.put(MAIN, {"Delete %lld": {"localizations": {"en": en, "de": forms}}})
+        self.classify(high={MAIN: ["Delete %lld"]})
+        before = self.snapshot()
+        with mock.patch.object(verify, "ClaudeEngine", lambda **_: Judge()), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(verify.main(["--locale", "de", "--repo", str(self.repo)]), 0)
+        self.assertIn("1 high-risk", out.getvalue())
+        self.assertEqual(self.snapshot(), before)
         with self.assertRaises(ValueError):
-            verify.main(["--locale", "de", "--repo", str(self.repo)])
+            localize.run(self.repo, ["de"], Judge())
+        with self.assertRaises(ValueError):
+            verify.main(["--locale", "xx", "--repo", str(self.repo)])
 
     def test_it_runs_as_a_module(self):
         done = subprocess.run(

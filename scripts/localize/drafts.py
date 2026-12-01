@@ -47,6 +47,14 @@ class Drafts:
         record = self._get(cat, key, locale)
         return bool(record) and record["en"] != digest(en_content)
 
+    def is_outdated(self, cat: str, key: str, locale: str, en_content: dict, content: dict | None) -> bool:
+        """Whether the value is a draft of another English."""
+        return (
+            content is not None
+            and self.is_draft(cat, key, locale, content)
+            and self.source_changed(cat, key, locale, en_content)
+        )
+
     def is_held(self, cat: str, key: str, locale: str, en_content: dict) -> bool:
         """Held for this English; a changed English is a new string."""
         record = self._get(cat, key, locale)

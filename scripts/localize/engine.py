@@ -23,6 +23,10 @@ LANGUAGES = {
 _CATEGORIES = ["one", "many", "other"]
 
 
+# Also the languages that are only read back, never drafted.
+_READ = {**{locale: name for locale, (name, _) in LANGUAGES.items()}, "de": "German"}
+
+
 class EngineError(Exception):
     """The engine can't go on (credentials, credit, network). Stops the run."""
 
@@ -99,16 +103,27 @@ def system_prompt(locale: str, glossary: str) -> str:
 
 def _back_prompt(locale: str) -> str:
     return (
-        f"You translate interface text from {LANGUAGES[locale][0]} into English, literally. Say exactly what "
+        f"You translate interface text from {_READ[locale]} into English, literally. Say exactly what "
         "the text says, even when it is odd or unclear; don't improve it and don't guess what was meant.\n" + _SHAPES
     )
 
 
 _JUDGE_PROMPT = (
-    "Each item has two English texts from an app that manages people's files: `a` is the original and `b` was "
-    "translated to another language and back. Set same_meaning to true only if a reader of `b` would expect the "
-    "same thing to happen to their files as a reader of `a`: the same action, on the same things, with the same "
-    "permanence, conditions and negations. Wording and style don't matter. If unsure, answer false."
+    "Each item has two versions of a text from the interface of Nimbus, an app that manages people's files and "
+    "clouds: `a` is the original, and `b` was translated to another language and back. Do they mean the same? "
+    "Set same_meaning to true only if they do. Look in particular at:\n"
+    "- what is deleted, kept, replaced, moved, freed, shared, encrypted or locked;\n"
+    "- who does it, and which side it happens to (this Mac or the cloud, source or destination);\n"
+    "- whether it can be undone, and when and under which conditions it happens;\n"
+    "- negations and limits;\n"
+    "- what a password is for and what is lost without it;\n"
+    "- what a button or a choice does.\n"
+    "Wording, style and tone don't matter.\n"
+    "A version has a `text`, plural `forms`, a `text` with `substitutions`, or `phrases`. The languages have "
+    "different plural categories: compare each form of `b` with the closest English form of `a`, `many` with "
+    "`other` for example, and each substitution with the one of its name. Compare phrases as ways to ask for one "
+    "thing. Any wrong form makes the whole item false. Placeholders must stand for the same things. "
+    "If unsure, answer false."
 )
 
 
@@ -151,8 +166,17 @@ def _incoming(source: dict, answer: dict, categories: list[str]) -> dict:
     if shape == "substitutions":
         out["substitutions"] = {}
         for sub in answer.get("substitutions", []):
+            if sub["name"] in out["substitutions"]:
+                raise TypeError("a substitution answered twice")
             fixed = {k: v for k, v in source["substitutions"].get(sub["name"], {}).items() if k != "variations"}
             out["substitutions"][sub["name"]] = {**fixed, **_plural(sub["forms"], categories)}
+    return out
+
+
+def _once(pairs):
+    out = dict(pairs)
+    if len(out) != len(pairs):  # the last would win
+        raise ValueError("a field given twice")
     return out
 
 
@@ -241,9 +265,10 @@ class ClaudeEngine:
         if text is None:
             return dropped("no text in the answer")
         try:
-            found = [
-                a for a in json.loads(text)[field] if type(a["id"]) is int and 0 <= a["id"] < len(payload)
-            ]
+            answers = json.loads(text, object_pairs_hook=_once)[field]
+            if any(type(a["id"]) is not int for a in answers):  # 0.0 and false are item 0 to Python
+                return dropped("unreadable answer")
+            found = [a for a in answers if 0 <= a["id"] < len(payload)]
             # Two answers to one item are no answer: they could contradict each other.
             times = Counter(a["id"] for a in found)
             return {a["id"]: a for a in found if times[a["id"]] == 1}

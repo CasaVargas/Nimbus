@@ -72,6 +72,25 @@ class CoverageTests(unittest.TestCase):
             "en": {"variations": {"plural": forms}}, "es": {"variations": {"plural": forms}}}}})
         self.assertEqual(self.run_main("--require", "es")[0], 0)
 
+    def test_a_draft_of_older_english_is_missing(self):
+        en = {"localizations": {"en": {"stringUnit": {"state": "new", "value": "Keep"}}}}
+        for state in ("needs_review", "translated"):
+            entry = es("Conservar", state)
+            entry["localizations"].update(en["localizations"])
+            self.put(MAIN, {"Delete": entry})
+            path = self.repo / project.DRAFTS
+            path.parent.mkdir(parents=True, exist_ok=True)
+            for english, value, code in (("Delete", "Conservar", 1), ("Keep", "Conservar", 0), ("Delete", "Mío", 0)):
+                drafts = Drafts(path, {})
+                drafts.record(MAIN, "Delete", "es", {"stringUnit": {"value": english}}, {"stringUnit": {"value": value}})
+                drafts.save()
+                with self.subTest(state=state, english=english, value=value):
+                    # The last is a person's value: the record isn't of it.
+                    self.assertEqual(self.run_main("--require", "es")[0], code)
+
+    def test_german_needs_its_own_plural_forms(self):
+        self.assertEqual(project.required_categories("de"), ["one", "other"])
+
     def test_counts(self):
         self.put(MAIN, {"A": {}, "B": es("b"), "C": es("c", "translated"), "D": es("d", "translated"), "E": {}})
         self.hold("E", "E")

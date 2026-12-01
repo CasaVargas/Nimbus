@@ -39,6 +39,8 @@ def report(repo, extra=()) -> dict:
                     column = "held"
                 elif value is None or not catalog.complete(value, locale):
                     column = "missing"
+                elif drafts.is_outdated(rel, key, locale, catalog.english(key, entry), value):
+                    column = "missing"  # it translates another text
                 else:
                     column = "translated" if catalog.states(entry, locale) == {"translated"} else "needs_review"
                 counts[column].append((rel, key))

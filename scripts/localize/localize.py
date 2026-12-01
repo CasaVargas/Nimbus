@@ -51,6 +51,7 @@ class Report:
     would_translate: int = 0  # dry run: entries a real run would send
     rejected: list = field(default_factory=list)  # (catalog, locale, key, reason)
     held: list = field(default_factory=list)  # (catalog, locale, key, reason), judged to have lost the meaning
+    outdated: list = field(default_factory=list)  # (catalog, locale, key), a high-risk draft of older English, removed
     unchecked: list = field(default_factory=list)  # (catalog, locale, key, reason), no verdict: tried again next run
     source_changed: list = field(default_factory=list)  # (catalog, locale, key), a person's value
     warnings: list = field(default_factory=list)  # (catalog, locale, key, warning)
@@ -63,7 +64,7 @@ def _is_pending(drafts: Drafts, rel: str, key: str, entry: dict, locale: str) ->
     en, current = catalog.english(key, entry), catalog.content(entry, locale)
     if current is None:
         return not drafts.is_held(rel, key, locale, en)
-    return drafts.is_draft(rel, key, locale, current) and drafts.source_changed(rel, key, locale, en)
+    return drafts.is_outdated(rel, key, locale, en, current)
 
 
 def _plan(data: dict, drafts: Drafts, rel: str, locale: str, report: Report) -> list[str]:
@@ -91,6 +92,23 @@ def _remove(entry: dict, locale: str) -> bool:
     if removed and not localizations:
         del entry["localizations"]
     return removed
+
+
+def _remove_outdated(repo: Path, rel: str, locale: str, report: Report) -> None:
+    """Take out the high-risk drafts of an older English. Before anything is
+    sent: no new draft may come, and the old one would say something else."""
+    lists, data, drafts = risk.Lists(repo), catalog.load(repo / rel), Drafts.load(repo / project.DRAFTS)
+    gone = []
+    for key, entry in data["strings"].items():
+        if not lists.is_high(rel, key) or not catalog.translatable(key, entry):
+            continue
+        current = catalog.content(entry, locale)
+        if drafts.is_outdated(rel, key, locale, catalog.english(key, entry), current):
+            _remove(entry, locale)
+            gone.append((rel, locale, key))
+    if gone:
+        catalog.save(repo / rel, data)
+        report.outdated += gone
 
 
 def _check_risk(engine, locale: str, items: list, answers: dict, high: set) -> dict:
@@ -146,7 +164,7 @@ def _apply(
         catalog.save(path, data)
     for key, _, _, _, result in unchecked:
         reason = f"{risk.UNCHECKED}: {result.reason if result else 'no result'}"
-        if key in removed:
+        if (rel, locale, key) in report.outdated or key in removed:
             reason += "; the old draft was removed, so it reads as missing"
         report.unchecked.append((rel, locale, key, reason))
     if not accepted and not held:
@@ -183,6 +201,10 @@ def run(repo, locales, engine, dry_run: bool = False, batch_size: int = 40, conc
 
 def _run(repo: Path, locales, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
     risk.ready(repo)
+    if not dry_run:
+        for locale in locales:
+            for rel in project.CATALOGS:
+                _remove_outdated(repo, rel, locale, report)
     for locale in locales:
         try:
             _run_locale(repo, locale, engine, dry_run, batch_size, concurrency, report)
@@ -203,7 +225,9 @@ def _write_report(repo: Path, locale: str, report: Report) -> None:
 def _run_locale(repo: Path, locale: str, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
     terms = project.glossary_terms(project.glossary(repo, locale))
     for rel in project.CATALOGS:
-        # Checked again: a key may have been added while the engine worked.
+        # Once more: the English may have changed while the engine worked.
+        if not dry_run:
+            _remove_outdated(repo, rel, locale, report)
         lists, data, drafts = risk.Lists(repo), catalog.load(repo / rel), Drafts.load(repo / project.DRAFTS)
         lists.check({rel: data["strings"]})
         before = copy.deepcopy(drafts.records)
@@ -271,6 +295,8 @@ def _print(report: Report) -> None:
         print(f"  REJECTED {rel} [{locale}] {key!r}: {reason}")
     for rel, locale, key, reason in report.held:
         print(f"  HELD {rel} [{locale}] {key!r}: {reason}")
+    for rel, locale, key in report.outdated:
+        print(f"  OUTDATED {rel} [{locale}] {key!r}: the draft of older English was removed")
     for rel, locale, key, reason in report.unchecked:
         print(f"  UNCHECKED {rel} [{locale}] {key!r}: {reason}")
     for rel, locale, key in report.source_changed:

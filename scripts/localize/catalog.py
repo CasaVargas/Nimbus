@@ -277,7 +277,7 @@ def _substitutions_reason(source: dict, translation: dict, locale: str) -> str |
 
 
 def _phrases_reason(source: list, values) -> str | None:
-    if not values or any(not isinstance(v, str) or not v.strip() for v in values):
+    if not values or not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
         return "empty"
     for value in values:
         if _APP_NAME not in value:
@@ -293,6 +293,13 @@ def _phrases_reason(source: list, values) -> str | None:
 
 def validate(source: dict, translation: dict, locale: str) -> str | None:
     """Why a translation must not be written, or None. Both are contents."""
+    try:
+        return _reason(source, translation, locale)
+    except (AttributeError, KeyError, TypeError):
+        return "malformed"
+
+
+def _reason(source: dict, translation: dict, locale: str) -> str | None:
     if not any(_filled(u) for u in _units(translation)):
         return "empty"
     shape = kind(source)

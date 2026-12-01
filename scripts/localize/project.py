@@ -26,11 +26,15 @@ CATALOGS = [
     "Nimbus/ShareExtension/Localizable.xcstrings",
 ]
 
+# German can be checked, never drafted.
+READABLE = LOCALES + ["de"]
+
 DRAFTS = "scripts/localize/drafts.json"
 
 # The CLDR categories a whole number can take in each language. `many` in
 # Spanish, French and Portuguese is one million and up.
 PLURAL_CATEGORIES = {
+    "de": ["one", "other"],
     "es": ["one", "many", "other"],
     "fr": ["one", "many", "other"],
     "ja": ["other"],
