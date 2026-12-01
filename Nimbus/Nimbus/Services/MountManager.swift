@@ -529,9 +529,11 @@ final class MountManager {
         }
     }
 
-    /// A drive appearing mounts the volumes waiting for it. A drive about to
-    /// be ejected first loses the volumes whose cache is on it: an open cache
-    /// could keep it from ejecting, and they wait for it from then on.
+    /// A drive appearing mounts the volumes waiting for it. A drive that is
+    /// ejected or pulled loses the volumes whose cache is on it, and they wait
+    /// for it from then on. rclone keeps running without its cache and only
+    /// fails writes, so `checkHealth` wouldn't notice. A pulled drive may post
+    /// only `didUnmount`, so both notifications release.
     private func observeDrives() {
         guard volumeObservers.isEmpty else { return }
         let center = NSWorkspace.shared.notificationCenter
@@ -540,13 +542,13 @@ final class MountManager {
         ) { [weak self] _ in
             Task { @MainActor in await self?.mountWaiting() }
         })
-        volumeObservers.append(center.addObserver(
-            forName: NSWorkspace.willUnmountNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
-            let drive = volume.map(DriveAssignments.drive(at:))
-            Task { @MainActor in await self?.releaseVolumes(on: drive) }
-        })
+        for name in [NSWorkspace.willUnmountNotification, NSWorkspace.didUnmountNotification] {
+            volumeObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+                let drive = volume.map(DriveAssignments.drive(at:))
+                Task { @MainActor in await self?.releaseVolumes(on: drive) }
+            })
+        }
     }
 
     func mountWaiting() async {
@@ -559,7 +561,7 @@ final class MountManager {
         guard let drive else { return }
         for config in configs where mountedIDs.contains(config.id) {
             guard let own = config.cacheDrive, Self.isSameDrive(own, drive) else { continue }
-            logger.info("Drive \(drive.path) is being ejected; unmounting \(config.id)")
+            logger.info("Drive \(drive.path) went away; unmounting \(config.id)")
             try? await unmount(mountPoint: config.mountPoint)
             mountedIDs.remove(config.id)
             waitingIDs.insert(config.id)
