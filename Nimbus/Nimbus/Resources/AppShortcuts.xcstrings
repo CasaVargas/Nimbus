@@ -6,7 +6,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Entfernen des Geladenen mit ${applicationName} erlauben"
             ]
@@ -35,7 +35,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Freigabelink mit ${applicationName} kopieren"
             ]
@@ -64,7 +64,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Mit ${applicationName} laden und behalten"
             ]
@@ -93,7 +93,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "${backup} in ${applicationName} ausführen",
               "${backup} mit ${applicationName} sichern",

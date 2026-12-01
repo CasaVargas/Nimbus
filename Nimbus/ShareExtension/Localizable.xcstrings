@@ -6,7 +6,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nimbus konnte diese Objekte nicht vorbereiten: %@"
           }
         },
@@ -22,7 +22,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nimbus konnte seinen gemeinsamen Ordner nicht erreichen."
           }
         },
@@ -38,7 +38,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nimbus wird geöffnet …"
           }
         },
@@ -54,7 +54,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Das sind mehr als 2 GB zum Kopieren. Verwende stattdessen im Finder „Dienste > An Nimbus senden …“."
           }
         },
@@ -70,7 +70,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hier war nichts, was Nimbus senden kann."
           }
         },
