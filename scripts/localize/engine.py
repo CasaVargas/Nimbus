@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from typing import Protocol
 
 from . import catalog, project
@@ -231,6 +232,9 @@ class ClaudeEngine:
         if text is None:
             return dropped("no text in the answer")
         try:
-            return {a["id"]: a for a in json.loads(text)[field] if 0 <= a["id"] < len(payload)}
+            found = [a for a in json.loads(text)[field] if 0 <= a["id"] < len(payload)]
+            # Two answers to one item are no answer: they could contradict each other.
+            times = Counter(a["id"] for a in found)
+            return {a["id"]: a for a in found if times[a["id"]] == 1}
         except (ValueError, KeyError, TypeError):
             return dropped("unreadable answer")

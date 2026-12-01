@@ -166,6 +166,10 @@ _CODE = re.compile(r"`[^`]*`")
 _APP_NAME = "${applicationName}"
 
 
+def without_placeholders(text: str) -> str:
+    return _TOKEN.sub(" ", text)
+
+
 class _Text:
     """What has to survive translation in one text."""
 

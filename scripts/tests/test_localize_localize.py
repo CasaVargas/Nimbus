@@ -17,7 +17,7 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
-from localize import catalog, drafts as drafts_module, engine, localize, project  # noqa: E402
+from localize import catalog, drafts as drafts_module, engine, localize, project, risk  # noqa: E402
 from localize.drafts import Drafts  # noqa: E402
 
 MAIN, SHORTCUTS = project.CATALOGS[0], "Nimbus/Nimbus/Resources/AppShortcuts.xcstrings"
@@ -68,10 +68,12 @@ class FakeEngine:
 
         return walk(item["source"])
 
+    # The high-risk check passes; test_localize_risk.py has the ones that don't.
     def back_translate(self, locale, items):
-        raise AssertionError("not used in this task")
+        return {i["key"]: copy.deepcopy(i["translation"]) for i in items}
 
-    judge = back_translate
+    def judge(self, items):
+        return {i["key"]: True for i in items}
 
 
 class RepoCase(unittest.TestCase):
@@ -81,6 +83,11 @@ class RepoCase(unittest.TestCase):
         self.repo = Path(tmp.name)
         for rel in project.CATALOGS:
             self.put(rel, {})
+        self.classify()
+
+    def classify(self, high=None, reviewed=None):
+        for path, lists in ((risk.HIGH, high), (risk.REVIEWED, reviewed)):
+            project.write_text(self.repo / path, json.dumps(lists or {}))
 
     def put(self, rel, strings):
         path = self.repo / rel
@@ -204,6 +211,7 @@ class RunTests(RepoCase):
 
     def test_a_held_key_a_person_translated_is_theirs(self):
         h = drafts_module.digest
+        self.classify(high={MAIN: ["Delete"]})
         self.put(MAIN, {"Delete": {"localizations": {"es": stated("Eliminar")}}})
         drafts = self.drafts()
         drafts.hold(MAIN, "Delete", "es", unit("Delete"))
@@ -402,6 +410,7 @@ class RunTests(RepoCase):
         self.assertIsNotNone(self.es("Open"))
 
     def test_a_held_key_waits_for_its_english_to_change(self):
+        self.classify(high={MAIN: ["Delete"]})
         self.put(MAIN, {"Delete": {}})
         drafts = self.drafts()
         drafts.hold(MAIN, "Delete", "es", unit("Delete"))
@@ -468,6 +477,7 @@ class RunTests(RepoCase):
         self.assertTrue(self.drafts().is_draft(MAIN, key, "es", catalog.content(self.strings()[key], "es")))
 
     def test_warnings_are_reported_and_written(self):
+        self.classify(reviewed={MAIN: ["Trash it"]})
         self.put(MAIN, {"Same": {}, "Long text": {}, "Trash it": {}})
         glossary = self.repo / "docs/localization/glossary-es.md"
         glossary.parent.mkdir(parents=True)
@@ -546,6 +556,11 @@ class RunTests(RepoCase):
     def test_the_real_catalogs_take_a_draft_of_every_key(self):
         for rel in project.CATALOGS:
             (self.repo / rel).write_bytes((REPO / rel).read_bytes())
+        # Not the real lists: a contributor's new string needn't be in them.
+        self.classify(high={
+            rel: [k for k, e in self.strings(rel).items() if catalog.translatable(k, e) and risk.matches(k, e)]
+            for rel in project.CATALOGS
+        })
         report = self.run_es()
         self.assertEqual(report.rejected, [])
         self.assertGreater(report.translated, 1000)
@@ -616,6 +631,12 @@ class ClaudeEngineTests(RepoCase):
         for locale, word in (("es", "tú"), ("fr", "vous"), ("ja", "です/ます"), ("zh-Hans", "neutral"), ("pt-BR", "você")):
             self.assertIn(word, engine.system_prompt(locale, ""))
         self.assertEqual(set(engine.LANGUAGES), set(project.LOCALES))
+
+    def test_an_item_answered_twice_has_no_answer(self):
+        claude = self.claude(answer({"results": [
+            {"id": 0, "same_meaning": False}, {"id": 0, "same_meaning": True}, {"id": 1, "same_meaning": True}]}))
+        items = [{"key": k, "source": unit("x"), "back_translation": unit("y")} for k in ("a", "b")]
+        self.assertEqual(claude.judge(items), {"b": True})
 
     def test_refusals_and_odd_stops_leave_keys_missing(self):
         for response in (answer("", "refusal"), answer('{"translations": [', "max_tokens"), answer("not json"),

@@ -1,0 +1,26 @@
+{
+  "Nimbus/Nimbus/Resources/Localizable.xcstrings": [
+    "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password.",
+    "Copies and syncs that touch this volume appear here.",
+    "Couldn't sync %@ to %@",
+    "Email and password",
+    "Encrypt folder names",
+    "End-to-end encrypted",
+    "File name encryption",
+    "New Encrypted Folder",
+    "New Encrypted Folder…",
+    "Nimbus opens the service in your browser. It never sees your password.",
+    "Password accepted",
+    "Remove %@",
+    "Remove Bookmark",
+    "Remove from List",
+    "Server-side encryption",
+    "Sync Jobs",
+    "Sync transfer completed.",
+    "Sync transfer failed.",
+    "Synced %@ to %@",
+    "System information leaves out cloud names, passwords, and file paths.",
+    "The drive isn't encrypted.",
+    "Tokens, passwords, and keys are never shown here."
+  ]
+}

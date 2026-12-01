@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import catalog, project
+from . import catalog, project, risk
 from .drafts import Drafts
 from .engine import ClaudeEngine, EngineError
 
@@ -50,6 +50,7 @@ class Report:
     translated: int = 0  # entries written
     would_translate: int = 0  # dry run: entries a real run would send
     rejected: list = field(default_factory=list)  # (catalog, locale, key, reason)
+    held: list = field(default_factory=list)  # (catalog, locale, key, reason), failed the high-risk check
     source_changed: list = field(default_factory=list)  # (catalog, locale, key), a person's value
     warnings: list = field(default_factory=list)  # (catalog, locale, key, warning)
 
@@ -83,11 +84,31 @@ def _plan(data: dict, drafts: Drafts, rel: str, locale: str, report: Report) -> 
     return pending
 
 
-def _apply(repo: Path, rel: str, locale: str, items: list, answers: dict, terms, report: Report) -> None:
+def _remove(entry: dict, locale: str) -> bool:
+    localizations = entry.get("localizations", {})
+    removed = localizations.pop(locale, None) is not None
+    if removed and not localizations:
+        del entry["localizations"]
+    return removed
+
+
+def _check_risk(engine, locale: str, items: list, answers: dict, high: set) -> dict:
+    """The high-risk results of a batch. A draft that will be rejected needs none."""
+    drafted = [
+        {"key": i["key"], "source": i["source"], "translation": answers[i["key"]]}
+        for i in items
+        if i["key"] in high and i["key"] in answers and not catalog.validate(i["source"], answers[i["key"]], locale)
+    ]
+    return risk.check(engine, locale, drafted) if drafted else {}
+
+
+def _apply(
+    repo: Path, rel: str, locale: str, items: list, answers: dict, high: set, results: dict, terms, report: Report
+) -> None:
     # Both files are read again: someone may have edited them while the engine worked.
     path = repo / rel
     data, drafts = catalog.load(path), Drafts.load(repo / project.DRAFTS)
-    accepted = []
+    accepted, held = [], []
     for item in items:
         key, en = item["key"], item["source"]
         entry = data["strings"].get(key)
@@ -106,23 +127,30 @@ def _apply(repo: Path, rel: str, locale: str, items: list, answers: dict, terms,
         if reason:
             report.rejected.append((rel, locale, key, reason))
             continue
-        accepted.append((key, entry, en, answer))
-    if not accepted:
+        result = results.get(key)
+        if key in high and not (result and result.ok):
+            held.append((key, entry, en, answer, result))
+        else:
+            accepted.append((key, entry, en, answer, result))
+    if not accepted and not held:
         return
     # Wherever this is interrupted, an entry reads as missing or as the old
     # draft with its old record, never as a value that matches no record: that
     # would pass for a person's. So an old draft goes before its record changes,
-    # and a new value comes after it.
-    old = [entry for _, entry, _, _ in accepted if entry.get("localizations", {}).pop(locale, None)]
-    if old:
+    # and a new value comes after it. A held one gets no new value.
+    if any([_remove(entry, locale) for _, entry, _, _, _ in accepted + held]):
         catalog.save(path, data)
-    for key, entry, en, answer in accepted:
+    for key, _, en, answer, result in held:
+        drafts.hold(rel, key, locale, en, answer, result and result.back_translation)
+    for key, entry, en, answer, result in accepted:
         catalog.write(entry, locale, answer)
-        drafts.record(rel, key, locale, en, catalog.content(entry, locale))
+        drafts.record(rel, key, locale, en, catalog.content(entry, locale), result and result.back_translation)
     drafts.save()
-    catalog.save(path, data)
+    report.held += [(rel, locale, key, result.reason if result else "not checked") for key, _, _, _, result in held]
+    if accepted:
+        catalog.save(path, data)
     report.translated += len(accepted)
-    for key, _, en, answer in accepted:
+    for key, _, en, answer, _ in accepted:
         report.warnings += [(rel, locale, key, w) for w in catalog.warnings(en, answer, terms)]
 
 
@@ -143,38 +171,56 @@ def run(repo, locales, engine, dry_run: bool = False, batch_size: int = 40, conc
 
 
 def _run(repo: Path, locales, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
+    risk.ready(repo)
     for locale in locales:
-        terms = project.glossary_terms(project.glossary(repo, locale))
-        for rel in project.CATALOGS:
-            data, drafts = catalog.load(repo / rel), Drafts.load(repo / project.DRAFTS)
-            before = copy.deepcopy(drafts.records)
-            keys = _plan(data, drafts, rel, locale, report)
-            if dry_run:
-                report.would_translate += len(keys)
-                continue
-            if drafts.records != before:
-                drafts.save()
-            items = [
-                {
-                    "key": key,
-                    "comment": data["strings"][key].get("comment", ""),
-                    "source": catalog.english(key, data["strings"][key]),
-                    "categories": project.required_categories(locale),
-                }
-                for key in keys
-            ]
-            batches = [items[i:i + batch_size] for i in range(0, len(items), batch_size)]
-            _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency)
+        try:
+            _run_locale(repo, locale, engine, dry_run, batch_size, concurrency, report)
+        except Exception:
+            # What was saved is reported; the error matters more than the report.
+            if not dry_run:
+                with contextlib.suppress(Exception):
+                    risk.write_report(repo, locale)
+            raise
+        if not dry_run:
+            risk.write_report(repo, locale)
 
 
-def _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency) -> None:
+def _run_locale(repo: Path, locale: str, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
+    terms = project.glossary_terms(project.glossary(repo, locale))
+    for rel in project.CATALOGS:
+        # Checked again: a key may have been added while the engine worked.
+        lists, data, drafts = risk.Lists(repo), catalog.load(repo / rel), Drafts.load(repo / project.DRAFTS)
+        lists.check({rel: data["strings"]})
+        before = copy.deepcopy(drafts.records)
+        keys = _plan(data, drafts, rel, locale, report)
+        if dry_run:
+            report.would_translate += len(keys)
+            continue
+        if drafts.records != before:
+            drafts.save()
+        items = [
+            {
+                "key": key,
+                "comment": data["strings"][key].get("comment", ""),
+                "source": catalog.english(key, data["strings"][key]),
+                "categories": project.required_categories(locale),
+            }
+            for key in keys
+        ]
+        batches = [items[i:i + batch_size] for i in range(0, len(items), batch_size)]
+        high = {key for key in keys if lists.is_high(rel, key)}
+        _run_batches(repo, rel, locale, batches, engine, high, terms, report, concurrency)
+
+
+def _run_batches(repo, rel, locale, batches, engine, high, terms, report, concurrency) -> None:
     stop = threading.Event()
 
     def ask(batch):
         if stop.is_set():
             return None
         try:
-            return engine.translate(locale, batch)
+            answers = engine.translate(locale, batch)
+            return answers, _check_risk(engine, locale, batch, answers, high)
         except BaseException:
             stop.set()  # here, not in the loop below: the next batch starts at once
             raise
@@ -185,13 +231,13 @@ def _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency)
         try:
             for future in as_completed(futures):
                 try:
-                    answers = future.result()
+                    answered = future.result()
                 except Exception as caught:  # noqa: BLE001 - raised below, once the paid batches are saved
                     error = error or caught
                     continue
-                if answers is None:
+                if answered is None:
                     continue
-                _apply(repo, rel, locale, futures[future], answers, terms, report)
+                _apply(repo, rel, locale, futures[future], answered[0], high, answered[1], terms, report)
                 done += len(futures[future])
                 print(f"{rel} [{locale}] {done}/{total}", file=sys.stderr)
         finally:
@@ -202,11 +248,13 @@ def _run_batches(repo, rel, locale, batches, engine, terms, report, concurrency)
 
 def _print(report: Report) -> None:
     print(
-        f"translated {report.translated}, rejected {len(report.rejected)}, "
+        f"translated {report.translated}, rejected {len(report.rejected)}, held {len(report.held)}, "
         f"English changed under a person's value {len(report.source_changed)}, warnings {len(report.warnings)}"
     )
     for rel, locale, key, reason in report.rejected:
         print(f"  REJECTED {rel} [{locale}] {key!r}: {reason}")
+    for rel, locale, key, reason in report.held:
+        print(f"  HELD {rel} [{locale}] {key!r}: {reason}")
     for rel, locale, key in report.source_changed:
         print(f"  ENGLISH CHANGED {rel} [{locale}] {key!r}")
     for rel, locale, key, warning in report.warnings:
@@ -223,7 +271,11 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     project.check_locales(args.locale)
     if args.dry_run:
-        report = run(args.repo, args.locale, None, dry_run=True)
+        try:
+            report = run(args.repo, args.locale, None, dry_run=True)
+        except risk.ListsError as error:
+            print(f"stopped: {error}", file=sys.stderr)
+            return 1
         print(f"{report.would_translate} entries to translate into {', '.join(args.locale)}")
         for rel, locale, key in report.source_changed:
             print(f"  ENGLISH CHANGED {rel} [{locale}] {key!r}")
@@ -239,7 +291,7 @@ def main(argv=None) -> int:
     except Exception as error:  # noqa: BLE001
         if getattr(error, "report", None):
             _print(error.report)
-        if not isinstance(error, (Busy, EngineError, OSError)):
+        if not isinstance(error, (Busy, EngineError, OSError, risk.ListsError)):
             raise
         print(f"stopped: {error}", file=sys.stderr)
         return 1

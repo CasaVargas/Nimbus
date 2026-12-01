@@ -23,6 +23,8 @@ class Drafts:
         self.records = records
         # {catalog: {key: {locale: record}}}, a record being {"en": h, "value": h},
         # {"en": h, "held": true} or, for a person's value, {"en": h, "seen": h}.
+        # A high-risk draft also keeps its back-translation ("back"), and a held
+        # one the text that failed ("draft"), for the report.
 
     @classmethod
     def load(cls, path) -> Drafts:
@@ -50,11 +52,26 @@ class Drafts:
         record = self._get(cat, key, locale)
         return record.get("held") is True and record["en"] == digest(en_content)
 
-    def record(self, cat: str, key: str, locale: str, en_content: dict, content: dict) -> None:
-        self._set(cat, key, locale, {"en": digest(en_content), "value": digest(content)})
+    def record(self, cat: str, key: str, locale: str, en_content: dict, content: dict, back: dict | None = None) -> None:
+        kept = {"back": back} if back else {}
+        self._set(cat, key, locale, {"en": digest(en_content), "value": digest(content), **kept})
 
-    def hold(self, cat: str, key: str, locale: str, en_content: dict) -> None:
-        self._set(cat, key, locale, {"en": digest(en_content), "held": True})
+    def hold(
+        self, cat: str, key: str, locale: str, en_content: dict,
+        draft: dict | None = None, back: dict | None = None,
+    ) -> None:
+        kept = {k: v for k, v in (("draft", draft), ("back", back)) if v}
+        self._set(cat, key, locale, {"en": digest(en_content), "held": True, **kept})
+
+    def checked(self, cat: str, key: str, locale: str, en_content: dict, content: dict | None) -> tuple:
+        """(held draft or None, back-translation or None), while the record is
+        about this English and, unless it is held, this value."""
+        record = self._get(cat, key, locale)
+        if not record or record["en"] != digest(en_content):
+            return None, None
+        if content is None:
+            return (record.get("draft"), record.get("back")) if record.get("held") is True else (None, None)
+        return None, record.get("back") if record.get("value") == digest(content) else None
 
     def see(self, cat: str, key: str, locale: str, en_content: dict, content: dict) -> None:
         """Note a person's value. `source_changed` then says whether its English moved on.
