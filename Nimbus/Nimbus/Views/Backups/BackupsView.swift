@@ -117,7 +117,7 @@ struct BackupsView: View {
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible
         ) {
-            Button("Delete Backup", role: .destructive) {
+            Button(String(localized: "Delete Backup", comment: "Button that confirms deleting a saved backup. The files it backed up stay where they are."), role: .destructive) {
                 if let job = deleting { Task { await store.delete(id: job.id) } }
                 deleting = nil
             }
@@ -128,7 +128,7 @@ struct BackupsView: View {
         .alert("Nimbus's connection engine isn't running", isPresented: $engineAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Backups can run once it has started again. Open Home to restart it.")
+            Text("Backups can run once it has started again. Open Home to restart it.", comment: "Alert text under the title Nimbus's connection engine isn't running. It is the connection engine.")
         }
     }
 
@@ -139,7 +139,7 @@ struct BackupsView: View {
 
     private var deleteTitle: String {
         guard let job = deleting else { return "" }
-        return String(localized: "Delete the backup “\(job.name)”?")
+        return String(localized: "Delete the backup “\(job.name)”?", comment: "Title of the question before deleting a saved backup. The text is its name. The files it backed up stay where they are.")
     }
 
     private func rows(now: Date) -> [BackupsContent.Row] {
@@ -228,7 +228,7 @@ struct BackupsView: View {
     /// A copy with a new identity, no approval and no history.
     static func duplicate(of job: BackupJob) -> BackupJob {
         var copy = BackupJob.new(source: job.source, destination: job.destination, now: Date())
-        copy.name = String(localized: "\(job.name) copy")
+        copy.name = String(localized: "\(job.name) copy", comment: "Suggested name of a duplicated backup. The text is the original's name.")
         copy.mode = job.mode
         copy.excludes = job.excludes
         copy.versions = job.versions

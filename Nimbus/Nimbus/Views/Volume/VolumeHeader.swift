@@ -29,36 +29,18 @@ struct VolumeHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                LogoTile(provider: provider, size: .large)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(remote.name)
-                        .font(S.Typography.pageTitle)
-                        .foregroundStyle(palette.textPrimary.color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(verbatim: subtitle)
-                        .font(S.Typography.detail)
-                        .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(1)
+            // Longer words put the buttons under the name, instead of
+            // cutting the name and the subtitle short.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 14) {
+                    identity(subtitleLines: 1)
+                    Spacer(minLength: DesignSystem.Spacing.l)
+                    buttons
                 }
-
-                Spacer(minLength: DesignSystem.Spacing.l)
-
-                HStack(spacing: DesignSystem.Spacing.s) {
-                    Button(isInFinder ? "Open in Finder" : "Show in Finder", action: onPrimary)
-                        .buttonStyle(.primaryPill(.small))
-                    Button("Copy To…", action: onSync)
-                        .buttonStyle(.glassCapsule)
-                    Button("Edit", action: onEdit)
-                        .buttonStyle(.glassCapsule)
+                VStack(alignment: .leading, spacing: 14) {
+                    identity(subtitleLines: 2)
+                    buttons
                 }
-                // Longer words in another language shorten the name and the
-                // subtitle, never the buttons.
-                .fixedSize(horizontal: true, vertical: false)
             }
             if let quota, let fraction = quota.fraction {
                 usage(quota, fraction: fraction)
@@ -67,6 +49,39 @@ struct VolumeHeader: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .glassSurface(radius: S.Radius.header, tint: color)
+    }
+
+    private func identity(subtitleLines: Int) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            LogoTile(provider: provider, size: .large)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(remote.name)
+                    .font(S.Typography.pageTitle)
+                    .foregroundStyle(palette.textPrimary.color)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: subtitle)
+                    .font(S.Typography.detail)
+                    .foregroundStyle(palette.textSecondary.color)
+                    .lineLimit(subtitleLines)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: DesignSystem.Spacing.s) {
+            Button(isInFinder ? String(localized: "Open in Finder") : String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder."),
+                   action: onPrimary)
+                .buttonStyle(.primaryPill(.small))
+            Button(String(localized: "Copy To…", comment: "Button that opens Copy Between Clouds with this cloud as the source. A verb."), action: onSync)
+                .buttonStyle(.glassCapsule)
+            Button("Edit", action: onEdit)
+                .buttonStyle(.glassCapsule)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     /// How full the cloud is: a bar in its colour, then the numbers. Only
@@ -84,14 +99,14 @@ struct VolumeHeader: View {
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
                 Spacer()
-                Text("\(fraction, format: .percent.precision(.fractionLength(0))) full")
+                Text("\(fraction, format: .percent.precision(.fractionLength(0))) full", comment: "How full a cloud is. The text is a percentage, such as 64%.")
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
             }
             .monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Storage: \(quota.usedText ?? "--") used of \(quota.totalText ?? "--")")
+        .accessibilityLabel(String(localized: "Storage: \(quota.usedText ?? "--") used of \(quota.totalText ?? "--")", comment: "VoiceOver label of a cloud's usage. First: space used, such as 400 GB. Second: total space."))
     }
 
     var subtitle: String {
@@ -108,7 +123,7 @@ struct VolumeHeader: View {
         }
         switch status {
         case .authNeeded, .unreachable, .error: parts.append(status.shortText)
-        case .unknown, .connected: parts.append(isInFinder ? String(localized: "Shown in Finder") : String(localized: "Not in Finder"))
+        case .unknown, .connected: parts.append(isInFinder ? String(localized: "Shown in Finder", comment: "Status of a cloud that is shown in Finder.") : String(localized: "Not in Finder", comment: "Status of a cloud that isn't shown in Finder."))
         }
         return parts.joined(separator: " · ")
     }
@@ -204,7 +219,7 @@ struct DemoWindow<Content: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             List(selection: .constant(Optional(selection))) {
-                SidebarToolLabel(title: "Home", systemImage: "house.fill",
+                SidebarToolLabel(title: LocalizedStringResource("Home", comment: "The name of Nimbus's first screen."), systemImage: "house.fill",
                                  color: DesignSystem.Stratosphere.CloudColors.home)
                     .tag(SidebarSelection.home)
                 Section {
@@ -221,7 +236,7 @@ struct DemoWindow<Content: View>: View {
                     SidebarToolLabel(title: "Backups", systemImage: "clock.arrow.circlepath",
                                      color: DesignSystem.Stratosphere.CloudColors.backups)
                         .tag(SidebarSelection.backups)
-                    SidebarToolLabel(title: "Copy Between Clouds", systemImage: "arrow.left.arrow.right",
+                    SidebarToolLabel(title: LocalizedStringResource("Copy Between Clouds", comment: "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."), systemImage: "arrow.left.arrow.right",
                                      color: DesignSystem.Stratosphere.CloudColors.copy)
                         .tag(SidebarSelection.copySync)
                     SidebarToolLabel(title: "Compare Folders", systemImage: "rectangle.on.rectangle",

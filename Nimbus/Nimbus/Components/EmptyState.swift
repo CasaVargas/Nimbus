@@ -2,18 +2,18 @@ import SwiftUI
 
 struct EmptyState: View {
     let icon: String
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let message: LocalizedStringKey?
     let messageVerbatim: String?
     let action: ActionConfig?
 
     struct ActionConfig {
-        let label: LocalizedStringKey
+        let label: LocalizedStringResource
         let perform: () -> Void
     }
 
     // Keep the existing localized-message init for compile-time literals
-    init(icon: String, title: LocalizedStringKey, message: LocalizedStringKey?, action: ActionConfig?) {
+    init(icon: String, title: LocalizedStringResource, message: LocalizedStringKey?, action: ActionConfig?) {
         self.icon = icon
         self.title = title
         self.message = message
@@ -24,7 +24,7 @@ struct EmptyState: View {
     // New init for runtime-supplied error messages — avoids LocalizedStringKey
     // wrapping which would defeat localization extractors and treat `%`/`%@`
     // in rclone errors as format specifiers.
-    init(icon: String, title: LocalizedStringKey, messageVerbatim: String?, action: ActionConfig?) {
+    init(icon: String, title: LocalizedStringResource, messageVerbatim: String?, action: ActionConfig?) {
         self.icon = icon
         self.title = title
         self.message = nil

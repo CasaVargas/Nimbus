@@ -5,7 +5,8 @@ A finding is a Swift string literal of two or more words (an interpolation
 counts as one, and one must be a plain word of 2+ letters) that is not a key
 of any String Catalog. Literals in comments, logger/print calls, arguments of
 contains/hasPrefix/hasSuffix/range (matching machine text), the `comment:`
-argument of String(localized:) (a note to translators), date-format
+argument of String(localized:) (a note to translators), a `defaultValue:`
+whose text is an English value in a catalog, date-format
 patterns, JSON fixtures, #Preview bodies, Views/Debug and Perf are not scanned.
 
   scripts/lint-unlocalized.py [--root DIR]
@@ -48,14 +49,16 @@ JSON_KEY = re.compile(r'"\w+"\s*:\s')
 CALLEE_BEFORE_PAREN = re.compile(r"(\.?#?[A-Za-z_]\w*(?:\s*[?!]?\.[A-Za-z_]\w*)*)\s*[?!]?\s*$")
 IDENT_CHAR = re.compile(r"[A-Za-z0-9_]")
 COMMENT_LABEL = re.compile(r"\bcomment:\s*$")
+DEFAULT_LABEL = re.compile(r"\bdefaultValue:\s*$")
 SPEC = r"(?:\$\{\w+\}|%(?:\d+\$)?[-+# 0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[@dDiuUxXoOfeEgGaAcCsSpF])"
 PUNCT = ".,:;!?…“”\"'()[]"
 INTERP = "\x00"  # stands for one \(...) in decoded text
 
 
 class Literal:
-    def __init__(self, line, raw, marked):
+    def __init__(self, line, raw, marked, is_default):
         self.line = line
+        self.is_default = is_default  # the `defaultValue:` of a key
         self.raw = raw        # as in source, multi-line joined by \n
         self.marked = marked  # same, with INTERP in place of each interpolation
 
@@ -203,8 +206,10 @@ class Scanner:
         if multi:
             raw, marked = dedent(raw, s, body_start, end_pos), dedent(marked, s, body_start, end_pos)
         # `comment:` is a note to translators, never shown.
-        if not self.skipping() and not COMMENT_LABEL.search(s[max(0, start - 20):start]):
-            self.literals.append(Literal(self.line_at(start), raw.replace("\n", "\\n"), marked))
+        before = s[max(0, start - 20):start]
+        if not self.skipping() and not COMMENT_LABEL.search(before):
+            is_default = bool(DEFAULT_LABEL.search(before))
+            self.literals.append(Literal(self.line_at(start), raw.replace("\n", "\\n"), marked, is_default))
 
 
 def dedent(text, src, body_start, end_pos):
@@ -256,6 +261,7 @@ class Catalogs:
     def __init__(self, root):
         self.plain = set()
         self.formatted = []  # keys containing %
+        self.english = set()  # values extracted from a `defaultValue:`
         for path in sorted((root / "Nimbus").rglob("*.xcstrings")):
             rel = path.relative_to(root / "Nimbus").parts
             if rel[0] == "build":
@@ -267,6 +273,9 @@ class Catalogs:
             for k, entry in keys.items():
                 # App Shortcuts: one key holds every phrase of a shortcut as a stringSet.
                 names = [k]
+                if entry.get("extractionState") == "extracted_with_value":
+                    unit = (entry.get("localizations") or {}).get("en", {}).get("stringUnit", {})
+                    self.english.add(unit.get("value", ""))
                 for localization in (entry.get("localizations") or {}).values():
                     names.extend((localization.get("stringSet") or {}).get("values", []))
                 for name in names:
@@ -274,13 +283,13 @@ class Catalogs:
                     if "%" in name or "${" in name:
                         self.formatted.append(name)
 
-    def contains(self, text):
+    def contains(self, text, is_default=False):
         if INTERP not in text:
-            return text in self.plain or text.replace("%", "%%") in self.plain
+            return any(t in self.plain or (is_default and t in self.english) for t in (text, text.replace("%", "%%")))
         pattern = re.compile(
             "".join(SPEC if p == INTERP else re.escape(p.replace("%", "%%")) for p in re.split(f"({INTERP})", text) if p)
         )
-        return any(pattern.fullmatch(k) for k in self.formatted)
+        return any(pattern.fullmatch(k) for k in [*self.formatted, *(self.english if is_default else ())])
 
 
 WORD = re.compile(r"[^\W\d_]{2,}")
@@ -299,7 +308,7 @@ def is_finding(lit, catalogs):
         return False
     if not any(WORD.fullmatch(tok.strip(PUNCT)) for tok in tokens):
         return False
-    return not catalogs.contains(text)
+    return not catalogs.contains(text, lit.is_default)
 
 
 def scan_findings(root):

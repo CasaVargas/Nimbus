@@ -87,7 +87,7 @@ struct SendToNimbusSheet: View {
             Text("To")
                 .font(DesignSystem.Typography.body)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
-            Picker("Cloud", selection: $model.remote) {
+            Picker(String(localized: "Cloud", comment: "Heading or label for one of the person's clouds, an account in Nimbus."), selection: $model.remote) {
                 ForEach(remoteNames, id: \.self) { name in
                     Text(verbatim: name).tag(name)
                 }
@@ -96,7 +96,7 @@ struct SendToNimbusSheet: View {
             .frame(width: 150)
             .onChange(of: model.remote) { model.remoteChanged() }
 
-            TextField("Top level", text: $model.path)
+            TextField(String(localized: "Top level", comment: "Where a file is when it's in no folder of its cloud; also the placeholder for the folder to send files to."), text: $model.path)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Folder")
 
@@ -115,12 +115,19 @@ struct SendToNimbusSheet: View {
                       comment: "Sheet for sending files to a folder. The number is how many of the files being sent are already there.")
     }
 
+    /// The names that clash: all of them, or the first five.
+    static func clashNames(_ clashes: [String]) -> String {
+        guard clashes.count > 5 else { return NameList.complete(clashes) }
+        return String(localized: "File names cut short", defaultValue: "\(NameList.cutShort(clashes.prefix(5)))…",
+                      comment: "The names of the first five files that are already in a folder; the … says there are more. The text is the names.")
+    }
+
     private var clashes: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
             Text(verbatim: Self.clashHeadline(model.clashes))
                 .font(DesignSystem.Typography.bodyEmphasized)
             if model.clashes.count > 1 {
-                Text(model.clashes.prefix(5).joined(separator: ", ") + (model.clashes.count > 5 ? "…" : ""))
+                Text(verbatim: Self.clashNames(model.clashes))
                     .font(DesignSystem.Typography.callout)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .lineLimit(2)
@@ -154,10 +161,10 @@ struct SendToNimbusSheet: View {
                     .buttonStyle(.primaryPill(.small))
                     .disabled(!model.canSend)
             } else {
-                Button("Replace") { send(.replace) }
+                Button(String(localized: "Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one.")) { send(.replace) }
                     .buttonStyle(.glassCapsule)
                     .disabled(!model.canSend)
-                Button("Keep Both") { send(.keepBoth) }
+                Button(String(localized: "Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.")) { send(.keepBoth) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
                     .disabled(!model.canSend)

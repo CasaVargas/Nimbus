@@ -6,17 +6,17 @@ struct ExcludeListEditor: View {
     @Binding var patterns: [String]
     let lockedPattern: String?
 
-    static let presets: [(title: LocalizedStringKey, patterns: [String])] = [
-        ("Mac junk", BackupJob.macJunkExcludes),
+    static let presets: [(title: LocalizedStringResource, patterns: [String])] = [
+        (LocalizedStringResource("Mac junk", comment: "A ready-made set of file name patterns a backup can skip: hidden files macOS leaves in folders, such as .DS_Store."), BackupJob.macJunkExcludes),
         ("Temporary files", ["*.tmp", "~$*"]),
-        ("Developer folders", ["node_modules/**", ".build/**", "DerivedData/**"]),
+        (LocalizedStringResource("Developer folders", comment: "A ready-made set of patterns a backup can skip: folders that programming tools fill, such as node_modules."), ["node_modules/**", ".build/**", "DerivedData/**"]),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
             ForEach(patterns.indices, id: \.self) { index in
                 HStack(spacing: DesignSystem.Spacing.s) {
-                    TextField("Pattern", text: binding(at: index))
+                    TextField(String(localized: "Pattern", comment: "Placeholder of a text field: a file name pattern such as *.tmp, whose files a backup skips."), text: binding(at: index))
                         .textFieldStyle(.roundedBorder)
                         .font(DesignSystem.Typography.body.monospaced())
                     Button {
@@ -25,7 +25,7 @@ struct ExcludeListEditor: View {
                         Image(systemName: "minus.circle")
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel("Remove \(patterns[index])")
+                    .accessibilityLabel(String(localized: "Remove \(patterns[index])", comment: "VoiceOver label of the button that takes a pattern off the list of files a backup skips. The text is the pattern, such as *.tmp."))
                 }
             }
             if let lockedPattern {
@@ -40,15 +40,15 @@ struct ExcludeListEditor: View {
                 }
                 .padding(.horizontal, DesignSystem.Spacing.xs)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(lockedPattern), always skipped: versions are kept here")
+                .accessibilityLabel(String(localized: "\(lockedPattern), always skipped: versions are kept here", comment: "VoiceOver label of a row in the list of files a backup skips. The text is the pattern of the versions folder."))
             }
             HStack(spacing: DesignSystem.Spacing.s) {
                 Button {
                     patterns.append("")
                 } label: {
-                    Label("Add Pattern", systemImage: "plus")
+                    Label(String(localized: "Add Pattern", comment: "Button that adds a file name pattern such as *.tmp to the list of files a backup skips."), systemImage: "plus")
                 }
-                Menu("Add Preset") {
+                Menu(String(localized: "Add Preset", comment: "Menu of ready-made sets of file name patterns to add to the list of files a backup skips.")) {
                     ForEach(Self.presets.indices, id: \.self) { index in
                         Button(Self.presets[index].title) { addPreset(Self.presets[index].patterns) }
                     }

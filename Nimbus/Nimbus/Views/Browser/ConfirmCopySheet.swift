@@ -42,7 +42,7 @@ struct ConfirmCopySheet: View {
 
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                     row(label: String(localized: "Source"), value: "\(req.sourceRemote):")
-                    row(label: String(localized: "Target"), value: "\(req.target.remote):\(req.target.path)")
+                    row(label: String(localized: "Target", comment: "Row in the question before a copy: the cloud and folder the files are copied to. The row above it is Source."), value: "\(req.target.remote):\(req.target.path)")
                     row(label: String(localized: "Items", comment: "Label of a row that says how many items there are"), value: Self.itemsText(count: req.items.count, total: formatTotal(req.items)))
                 }
                 .padding(DesignSystem.Spacing.m)
@@ -54,7 +54,7 @@ struct ConfirmCopySheet: View {
                 if req.items.count <= 5 {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(req.items.prefix(5), id: \.path) { item in
-                            Text("• \(item.name) (\(formatSize(item.size)))")
+                            Text("• \(item.name) (\(formatSize(item.size)))", comment: "A line in the list of files to copy. First: the file's name. Second: its size.")
                                 .font(DesignSystem.Typography.callout)
                                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                         }
@@ -64,8 +64,8 @@ struct ConfirmCopySheet: View {
                 Picker("If a file exists:", selection: bindingPolicy()) {
                     Text(verbatim: String(localized: "Rename conflict choice", defaultValue: "Rename",
                                           comment: "Choice for when a file already exists at the destination: both files are kept, one of them under a new name. Next to Skip and Overwrite.")).tag(ConflictPolicy.rename)
-                    Text("Skip").tag(ConflictPolicy.skip)
-                    Text("Overwrite").tag(ConflictPolicy.overwrite)
+                    Text("Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.").tag(ConflictPolicy.skip)
+                    Text("Overwrite", comment: "Choice for when a file already exists at the destination: it is replaced by the one being copied.").tag(ConflictPolicy.overwrite)
                 }
                 .pickerStyle(.radioGroup)
                 .font(DesignSystem.Typography.body)

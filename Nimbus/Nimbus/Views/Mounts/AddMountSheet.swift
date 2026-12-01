@@ -86,11 +86,11 @@ struct AddMountSheet: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
             FormSection(
-                title: "Cloud Location",
+                title: LocalizedStringResource("Cloud Location", comment: "Heading above the choice of which cloud to show in Finder."),
                 footer: "Choose the remote you want to make available from Finder."
             ) {
-                FormRow(label: "Remote", help: nil) {
-                    Picker("Remote", selection: $selectedRemote) {
+                FormRow(labelText: String(localized: "Remote", comment: "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud."), help: nil) {
+                    Picker(String(localized: "Remote", comment: "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud."), selection: $selectedRemote) {
                         Text("Choose…").tag("")
                         ForEach(viewModel.remoteNames, id: \.self) { name in
                             Text(verbatim: name).tag(name)
@@ -121,13 +121,13 @@ struct AddMountSheet: View {
                 }
             }
             FormSection(
-                title: "Integration",
+                title: LocalizedStringResource("Integration", comment: "Heading above the choice of how a cloud is shown in Finder: by macOS's File Provider or as a network drive."),
                 footer: backend == .fileProvider
                     ? "Recommended. macOS manages downloads, local storage, and Finder status."
                     : "Advanced. Connects the remote as a traditional network volume."
             ) {
-                FormRow(label: "Show Files Using", help: nil) {
-                    Picker("Backend", selection: $backend) {
+                FormRow(labelText: String(localized: "Show Files Using", comment: "Label of the choice of how a cloud is shown in Finder: Finder (Recommended) or Network Drive (NFS)."), help: nil) {
+                    Picker(String(localized: "Backend", comment: "Label of the way Nimbus shows a cloud in Finder: macOS's File Provider or a network drive."), selection: $backend) {
                         Text("Finder (Recommended)").tag(MountBackend.fileProvider)
                         Text("Network Drive (NFS)").tag(MountBackend.nfs)
                     }
@@ -135,15 +135,15 @@ struct AddMountSheet: View {
                     .frame(maxWidth: 240)
                 }
                 if backend == .nfs {
-                    FormRow(label: "Access", help: "Whether Nimbus can change files here or only read them.") {
-                        Picker("Access", selection: $vfsMode) {
+                    FormRow(labelText: String(localized: "Access", comment: "Label of a menu: whether a network drive can be changed or only read. A noun."), help: "Whether Nimbus can change files here or only read them.") {
+                        Picker(String(localized: "Access", comment: "Label of a menu: whether a network drive can be changed or only read. A noun."), selection: $vfsMode) {
                             Text("Read-only").tag(VFSMode.readOnly)
                             Text("Read and write").tag(VFSMode.readWrite)
                         }
                         .labelsHidden()
                         .frame(maxWidth: 240)
                     }
-                    FormRow(label: "Connect at Login", help: nil) {
+                    FormRow(labelText: String(localized: "Connect at Login", comment: "Setting: the network drive is connected when the person logs in to the Mac."), help: nil) {
                         Toggle("", isOn: $autoMount)
                             .toggleStyle(.switch)
                             .labelsHidden()

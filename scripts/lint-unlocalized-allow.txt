@@ -12,6 +12,7 @@ Nimbus/Nimbus/Components/ProviderIcon.swift:google photos  # provider descriptio
 Nimbus/Nimbus/DesignSystem/Lints.swift:accent color resolved to fully transparent  # preview sample data inside #if DEBUG
 Nimbus/Nimbus/DesignSystem/Lints.swift:surface color resolved to fully transparent  # preview sample data inside #if DEBUG
 Nimbus/Nimbus/Interaction/KeyboardCoordinator.swift:duplicate keyboard binding for \(key.character) modifiers=\(modifiers.rawValue) scope=\(scope)  # assertion message, developer-only
+Nimbus/Nimbus/NimbusApp.swift:Open Bench  # Debug menu inside #if DEBUG
 Nimbus/Nimbus/Services/ConfigEncryption.swift:# Encrypted rclone configuration File  # command line or file header, machine text
 Nimbus/Nimbus/Services/ConfigEncryption.swift:add-generic-password -s \(service) -a \(account) -l \"Nimbus rclone config\" -w \"\(password)\"\n  # command line or file header, machine text
 Nimbus/Nimbus/Services/ConfigEncryption.swift:export RCLONE_PASSWORD_COMMAND='\(passwordCommand)'  # command line or file header, machine text

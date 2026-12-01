@@ -17,7 +17,7 @@ enum SortField: String, CaseIterable {
         switch self {
         case .name: String(localized: "Name")
         case .size: String(localized: "Size")
-        case .modified: String(localized: "Modified")
+        case .modified: String(localized: "Modified", comment: "When a file was last changed: a way to sort, and a label before the date.")
         }
     }
 }

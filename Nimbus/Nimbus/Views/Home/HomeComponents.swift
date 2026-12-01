@@ -209,14 +209,14 @@ struct AttentionBanner: View {
 
     var title: String {
         switch row.health {
-        case .needsSignIn: String(localized: "\(row.name) needs you to sign in again")
-        case .failing: String(localized: "Nimbus can't connect to \(row.name)")
+        case .needsSignIn: String(localized: "\(row.name) needs you to sign in again", comment: "Home banner title. The text is the name of a cloud.")
+        case .failing: String(localized: "Nimbus can't connect to \(row.name)", comment: "Home and menu bar status. The text is the name of a cloud.")
         default:
             if let last = row.lastConnected {
                 String(localized: "\(row.name) has been unreachable since \(last.formatted(.dateTime.weekday(.wide).month().day()))",
                        comment: "Home banner title. First: the name of the cloud. Second: a date such as Friday, November 28.")
             } else {
-                String(localized: "\(row.name) can't be reached")
+                String(localized: "\(row.name) can't be reached", comment: "Home and menu bar status. The text is the name of a cloud.")
             }
         }
     }
@@ -227,9 +227,9 @@ struct AttentionBanner: View {
             String(localized: "\(row.providerName) ended the session. Files already on this Mac are safe; new changes wait until you sign in.",
                    comment: "Home banner text. The text is the name of the service, such as Google Drive.")
         case .failing:
-            row.errorDetail.map { firstLine($0) } ?? String(localized: "Open it to see what went wrong.")
+            row.errorDetail.map { firstLine($0) } ?? String(localized: "Open it to see what went wrong.", comment: "Under a cloud that Nimbus can't connect to. It is the cloud.")
         default:
-            String(localized: "If it's on your home network, it reconnects when you're back.")
+            String(localized: "If it's on your home network, it reconnects when you're back.", comment: "Under a cloud that can't be reached. It is the cloud.")
         }
     }
 
@@ -347,7 +347,7 @@ struct HomeCloudCard: View {
                 LogoTile(provider: row.providerType)
                 Spacer(minLength: 0)
                 if row.isInFinder {
-                    Chip(text: Text("In Finder"))
+                    Chip(text: Text("In Finder", comment: "Small badge on a cloud that is shown in Finder."))
                 }
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -364,7 +364,7 @@ struct HomeCloudCard: View {
                     Text(verbatim: statusLine)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(3)
+                        .lineLimit(5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -457,24 +457,24 @@ struct SuggestionView: View {
                 String(localized: "There's very little space left.")
             }
         case .notInFinder:
-            String(localized: "Show it under Locations so you can open its files from any app.")
+            String(localized: "Show it under Locations so you can open its files from any app.", comment: "Home suggestion text. It is a cloud; Locations is the heading in the Finder sidebar.")
         case .backup(let note):
             switch note.kind {
-            case .stopped: String(localized: "It would have removed more files than its limit allows. Review it, then approve it to continue.")
-            case .failed: String(localized: "See what went wrong and run it again.")
-            case .hasntRun: String(localized: "Check its schedule or back up now.")
+            case .stopped: String(localized: "It would have removed more files than its limit allows. Review it, then approve it to continue.", comment: "Home suggestion text. It is a backup that stopped.")
+            case .failed: String(localized: "See what went wrong and run it again.", comment: "Home suggestion text. It is a backup that failed.")
+            case .hasntRun: String(localized: "Check its schedule or back up now.", comment: "Home suggestion text. Its is a backup's, one that has missed its runs.")
             }
         case .sharedGoogleID:
-            String(localized: "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.")
+            String(localized: "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.", comment: "Home suggestion text. It is the shared Google sign-in a cloud uses.")
         }
     }
 
     var buttonTitle: String {
         switch suggestion {
         case .nearlyFull(let row): String(localized: "Open \(row.name)", comment: "Button on a Home suggestion. The text is the name of a cloud.")
-        case .notInFinder: String(localized: "Show in Finder")
+        case .notInFinder: String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder.")
         case .backup: String(localized: "Open Backups")
-        case .sharedGoogleID: String(localized: "Set Up…")
+        case .sharedGoogleID: String(localized: "Set Up…", comment: "Button that opens the steps for setting up the person's own Google sign-in. A verb.")
         }
     }
 }

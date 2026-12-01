@@ -16,7 +16,24 @@ struct AboutSettingsView: View {
     }
 }
 
+/// Where a speaker of another language reports a translation. Matches the
+/// first preferred language by its base language, so `en-GB` and `en_US` are
+/// English; `Base` is not a language, so it gets nothing either.
+enum TranslationLink {
+    static let form = URL(string: "https://github.com/CasaVargas/Nimbus/issues/new?template=translation.yml")!
+
+    static func url(preferredLocalizations: [String]) -> URL? {
+        guard let first = preferredLocalizations.first else { return nil }
+        let base = first.split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map { $0.lowercased() }
+        guard let base, base != "en", base != "base" else { return nil }
+        return form
+    }
+}
+
 struct AboutSettingsSection: View {
+    /// A property so a test can show the row with and without the link.
+    var translationURL: URL? = TranslationLink.url(preferredLocalizations: Bundle.main.preferredLocalizations)
+
     private var version: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     }
@@ -51,7 +68,7 @@ struct AboutSettingsSection: View {
     private var versionLine: String { Self.versionLine(version: version, build: build) }
 
     var body: some View {
-        FormSection(title: "About", footer: nil) {
+        FormSection(title: LocalizedStringResource("About", comment: "Heading in Settings above Nimbus's version and links: about the app."), footer: nil) {
             HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
@@ -77,6 +94,12 @@ struct AboutSettingsSection: View {
                 Link("Website", destination: URL(string: "https://casavargas.app")!)
                 Link("Source Code", destination: URL(string: "https://github.com/CasaVargas/Nimbus")!)
                 Link("License", destination: URL(string: "https://github.com/CasaVargas/Nimbus/blob/main/LICENSE")!)
+                if let translationURL {
+                    Link(destination: translationURL) {
+                        Text("Help improve this translation",
+                             comment: "Link in About, shown only when Nimbus runs in a language other than English. Opens a form on GitHub to report a translation that reads wrong.")
+                    }
+                }
                 Spacer()
                 Link("Built on rclone", destination: URL(string: "https://rclone.org/")!)
                     .foregroundStyle(.themeText(.secondary))
@@ -129,7 +152,7 @@ struct StudioApp: Identifiable, Equatable {
 struct StudioAppsSection: View {
     var body: some View {
         FormSection(
-            title: "Nimbus is free. These two pay for it.",
+            title: LocalizedStringResource("Nimbus is free. These two pay for it.", comment: "Heading in About. These two are apps by the same studio, listed below it."),
             footer: "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks."
         ) {
             HStack(alignment: .top, spacing: DesignSystem.Spacing.m) {

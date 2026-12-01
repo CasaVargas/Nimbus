@@ -307,7 +307,7 @@ private struct TransferPerformanceSection: View {
         FormSection(title: "Speed", footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(
-                    label: "Copies at once",
+                    labelText: String(localized: "Copies at once", comment: "Setting: how many files are copied at the same time. Copies is a noun."),
                     help: "More is faster on a fast connection; fewer is gentler on your Mac and network."
                 ) {
                     Stepper(
@@ -322,7 +322,7 @@ private struct TransferPerformanceSection: View {
                     }
                     .frame(width: 140, alignment: .trailing)
                     .disabled(isApplyingConcurrentTransfers)
-                    .accessibilityLabel("Copies at once")
+                    .accessibilityLabel(String(localized: "Copies at once", comment: "Setting: how many files are copied at the same time. Copies is a noun."))
                     .accessibilityValue(Text(verbatim: concurrentTransfers.formatted()))
                 }
                 if let concurrentTransfersRuntimeError {
@@ -347,7 +347,7 @@ private struct TransferPerformanceSection: View {
                 if speedChoice == .custom {
                     HStack {
                         Spacer()
-                        TextField("e.g. 2M", text: $bandwidthLimitDraft)
+                        TextField(String(localized: "e.g. 2M", comment: "Placeholder of the custom speed limit field. 2M (two megabytes per second) is what the person types and stays as it is."), text: $bandwidthLimitDraft)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 140)
                             .focused($isBandwidthLimitFocused)
@@ -377,7 +377,7 @@ private struct TransferPerformanceSection: View {
         Text(verbatim: message)
             .font(DesignSystem.Stratosphere.Typography.detail)
             .foregroundStyle(DesignSystem.Color.semantic.statusError)
-            .accessibilityLabel("Transfer setting error: \(message)")
+            .accessibilityLabel(String(localized: "Transfer setting error: \(message)", comment: "VoiceOver label of an error under a transfer setting. The text is the error."))
     }
 }
 
@@ -391,25 +391,25 @@ private struct TransferBehaviorSection: View {
     let isRequestingNotificationAuthorization: Bool
 
     var body: some View {
-        FormSection(title: "Copying", footer: nil) {
+        FormSection(title: LocalizedStringResource("Copying", comment: "Heading in Settings above what happens when files are copied. A noun."), footer: nil) {
             FormRow(label: "If a file already exists", help: "You can still choose differently for each copy.") {
                 Picker("If a file already exists", selection: $conflictPolicy) {
-                    Text("Keep Both").tag(ConflictPolicy.rename)
-                    Text("Skip").tag(ConflictPolicy.skip)
-                    Text("Replace").tag(ConflictPolicy.overwrite)
+                    Text("Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.").tag(ConflictPolicy.rename)
+                    Text("Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.").tag(ConflictPolicy.skip)
+                    Text("Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one.").tag(ConflictPolicy.overwrite)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .frame(width: 140, alignment: .trailing)
+                .fixedSize()
                 .accessibilityLabel("If a file already exists")
             }
         }
         FormSection(title: "Notifications and activity", footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-                FormRow(label: "Notify me", help: nil) {
-                    Picker("Notify me", selection: $notificationMode) {
-                        Text("When something fails").tag(TransferNotificationMode.failuresOnly)
-                        Text("After every copy").tag(TransferNotificationMode.allTransfers)
+                FormRow(labelText: String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), help: nil) {
+                    Picker(String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), selection: $notificationMode) {
+                        Text("When something fails", comment: "Choice in the Notify me menu.").tag(TransferNotificationMode.failuresOnly)
+                        Text("After every copy", comment: "Choice in the Notify me menu: a notification after each copy, sync, move or backup that finishes or fails. Copy is a noun.").tag(TransferNotificationMode.allTransfers)
                         Text(verbatim: String(localized: "Never notify", defaultValue: "Never",
                                               comment: "Choice in the Notify me menu: no notifications about copies."))
                             .tag(TransferNotificationMode.off)
@@ -417,7 +417,7 @@ private struct TransferBehaviorSection: View {
                     .pickerStyle(.menu)
                     .labelsHidden()
                     .frame(width: 190, alignment: .trailing)
-                    .accessibilityLabel("Notify me")
+                    .accessibilityLabel(String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."))
                 }
                 if notificationMode != .off,
                    notificationAuthorizationStatus == .denied
@@ -430,22 +430,22 @@ private struct TransferBehaviorSection: View {
                     )
                 }
             }
-            FormRow(label: "Keep activity for", help: nil) {
-                Picker("Keep activity for", selection: $historyRetention) {
+            FormRow(labelText: String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."), help: nil) {
+                Picker(String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."), selection: $historyRetention) {
                     Text("7 days").tag(TransferHistoryRetention.sevenDays)
                     Text("30 days").tag(TransferHistoryRetention.thirtyDays)
-                    Text("Until Nimbus quits").tag(TransferHistoryRetention.untilQuit)
-                    Text("Forever").tag(TransferHistoryRetention.forever)
+                    Text("Until Nimbus quits", comment: "Choice in the Keep activity for menu: the list of past activity is kept until Nimbus quits.").tag(TransferHistoryRetention.untilQuit)
+                    Text("Forever", comment: "Choice in a menu of how long to keep something: the replaced and removed files of a backup, or the list of past activity.").tag(TransferHistoryRetention.forever)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .frame(width: 190, alignment: .trailing)
-                .accessibilityLabel("Keep activity for")
+                .accessibilityLabel(String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."))
             }
         }
         FormSection(title: "Hotspots and Low Data Mode", footer: nil) {
-            FormRow(label: "Scheduled backups wait for a regular network",
-                    help: "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away.") {
+            FormRow(labelText: String(localized: "Scheduled backups wait for a regular network"),
+                    helpText: String(localized: "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away.", comment: "Under the switch Scheduled backups wait for a regular network. They are those backups; Back Up Now is a button.")) {
                 Toggle("", isOn: $holdsBackgroundWork)
                     .settingsSwitch()
                     .labelsHidden()
@@ -470,7 +470,7 @@ private struct NotificationAuthorizationStatusRow: View {
                 Label("Notifications are off for Nimbus in System Settings", systemImage: "bell.slash")
                     .foregroundStyle(.themeText(.secondary))
                 Spacer()
-                Link("Turn On…", destination: notificationSettingsURL)
+                Link(String(localized: "Turn On…", comment: "Link to System Settings, where the person can allow Nimbus's notifications."), destination: notificationSettingsURL)
             } else if let error {
                 Label {
                     Text(verbatim: error)

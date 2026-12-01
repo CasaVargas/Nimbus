@@ -32,7 +32,7 @@ struct HomeContent: View {
         case .starting:
             VStack(spacing: DesignSystem.Spacing.m) {
                 ProgressView().controlSize(.large)
-                Text("Starting…").foregroundStyle(palette.textSecondary.color)
+                Text("Starting…", comment: "Status: the connection engine, a copy or a sync is starting.").foregroundStyle(palette.textSecondary.color)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .engineDown(let message):
@@ -40,7 +40,7 @@ struct HomeContent: View {
                 icon: "exclamationmark.triangle",
                 title: "Nimbus's connection engine stopped",
                 messageVerbatim: message,
-                action: .init(label: "Restart", perform: actions.restartEngine)
+                action: .init(label: LocalizedStringResource("Restart", comment: "Button that restarts the connection engine."), perform: actions.restartEngine)
             )
         case .noClouds:
             noClouds
@@ -108,18 +108,18 @@ struct HomeContent: View {
         if row.isInFinder {
             Button("Open in Finder") { actions.openInFinder(row.name) }
         } else {
-            Button("Show in Finder") { actions.showInFinder(row.name) }
+            Button(String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder.")) { actions.showInFinder(row.name) }
         }
         if row.health == .needsSignIn {
-            Button("Sign In to \(row.providerName)…") { actions.signIn(row) }
+            Button(String(localized: "Sign In to \(row.providerName)…", comment: "Menu item. The text is the name of the service, such as Google Drive.")) { actions.signIn(row) }
         }
         Divider()
-        Button("Copy Between Clouds…", action: actions.copyBetweenClouds)
+        Button(String(localized: "Copy Between Clouds…", comment: "Menu item that opens the Copy Between Clouds screen. Copy is a verb."), action: actions.copyBetweenClouds)
     }
 
     private var suggestionColumn: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            HomeSectionTitle(text: String(localized: "Worth a look"))
+            HomeSectionTitle(text: String(localized: "Worth a look", comment: "Home heading above suggestions: things the person may want to look at."))
             HomeGroup {
                 ForEach(Array(summary.suggestions.enumerated()), id: \.element.id) { index, suggestion in
                     if index > 0 { Divider() }
@@ -138,7 +138,7 @@ struct HomeContent: View {
             HomeSectionTitle(text: String(localized: "Recent activity"))
             HomeGroup {
                 if activity.isEmpty {
-                    Text("Copies and moves between clouds show up here.")
+                    Text("Copies and moves between clouds show up here.", comment: "Text in place of Home's recent activity. Copies and moves are nouns.")
                         .font(DesignSystem.Stratosphere.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
                         .padding(14)

@@ -8,12 +8,12 @@ import UniformTypeIdentifiers
 /// service's default expiry (a week on S3, none elsewhere), like Finder's
 /// action.
 struct CopyShareLinkIntent: AppIntent {
-    static let title: LocalizedStringResource = "Copy Share Link"
+    static let title: LocalizedStringResource = LocalizedStringResource("Copy Share Link", comment: "Name of an action and a button: makes a share link and puts it on the clipboard. Copy is a verb.")
     static let description = IntentDescription(
         "Makes a link anyone can open for a file or folder in one of your clouds, and copies it.",
-        categoryName: "Sharing")
+        categoryName: LocalizedStringResource("Sharing", comment: "Category of Shortcuts actions that make share links. A noun."))
 
-    @Parameter(title: "File", supportedContentTypes: [.item])
+    @Parameter(title: LocalizedStringResource("File", comment: "Shortcuts parameter: the file to share."), supportedContentTypes: [.item])
     var file: IntentFile
 
     static var parameterSummary: some ParameterSummary {

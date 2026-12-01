@@ -9,7 +9,7 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            SidebarToolLabel(title: "Home", systemImage: "house.fill", color: Colors.home)
+            SidebarToolLabel(title: LocalizedStringResource("Home", comment: "The name of Nimbus's first screen."), systemImage: "house.fill", color: Colors.home)
                 .tag(SidebarSelection.home)
 
             RemotesSidebarSection()
@@ -17,7 +17,7 @@ struct Sidebar: View {
             Section {
                 SidebarToolLabel(title: "Backups", systemImage: "clock.arrow.circlepath", color: Colors.backups)
                     .tag(SidebarSelection.backups)
-                SidebarToolLabel(title: "Copy Between Clouds", systemImage: "arrow.left.arrow.right", color: Colors.copy)
+                SidebarToolLabel(title: LocalizedStringResource("Copy Between Clouds", comment: "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."), systemImage: "arrow.left.arrow.right", color: Colors.copy)
                     .tag(SidebarSelection.copySync)
                 SidebarToolLabel(title: "Compare Folders", systemImage: "rectangle.on.rectangle", color: Colors.compare)
                     .tag(SidebarSelection.compare)
@@ -33,7 +33,7 @@ struct Sidebar: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(bookmark.label)
-                                Text("\(bookmark.remoteName):\(bookmark.path)")
+                                Text(verbatim: "\(bookmark.remoteName):\(bookmark.path)")
                                     .font(.caption)
                                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                             }
@@ -79,7 +79,7 @@ struct Sidebar: View {
 /// A sidebar row that isn't a cloud: a coloured icon tile and a title, the
 /// same height and rhythm as `SidebarRemoteRow`.
 struct SidebarToolLabel: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let systemImage: String
     let color: DesignSystem.Stratosphere.CloudColor
 
@@ -169,7 +169,7 @@ struct SidebarStorageSummary: View {
             .padding(DesignSystem.Spacing.m)
             .glassSurface(radius: 14)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: String(localized: "All clouds: \(headline)")))
+            .accessibilityLabel(Text(verbatim: String(localized: "All clouds: \(headline)", comment: "VoiceOver label of the storage total in the sidebar. The text is such as 400 GB free, or 2 TB used.")))
         }
     }
 

@@ -34,9 +34,9 @@ struct CopySyncView: View {
                 if let error = viewModel?.error {
                     EmptyState(
                         icon: "exclamationmark.triangle",
-                        title: "Couldn't start",
+                        title: LocalizedStringResource("Couldn't start", comment: "Title of an error: a copy or sync between clouds couldn't start."),
                         messageVerbatim: error.message,
-                        action: .init(label: "Dismiss", perform: { viewModel?.clearError() })
+                        action: .init(label: LocalizedStringResource("Dismiss", comment: "Button that puts away an error message."), perform: { viewModel?.clearError() })
                     )
                     .frame(maxHeight: 160)
                 }
@@ -47,13 +47,15 @@ struct CopySyncView: View {
             .frame(maxWidth: 860)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle("Copy Between Clouds")
+        .navigationTitle(String(localized: "Copy Between Clouds", comment: "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."))
         .sheet(isPresented: $isPreviewing) {
             if let source, let destination {
                 BackupPreviewSheet(
                     subject: .transfer(
                         SyncRequest(operation: operation == .sync ? .sync : .copy, srcFs: source.fs, dstFs: destination.fs),
-                        startLabel: operation == .copy ? "Start Copy" : "Start Sync"
+                        startLabel: operation == .copy
+                            ? String(localized: "Start Copy", comment: "Button that starts copying files between two places. Copy is a noun here, and isn't a backup.")
+                            : String(localized: "Start Sync", comment: "Button that starts making the destination the same as the source, which can delete files there. Sync is a noun here.")
                     ),
                     client: daemon.client,
                     onStart: { Task { await run() } }
@@ -83,7 +85,9 @@ struct CopySyncView: View {
     private var pageHeader: some View {
         HStack(alignment: .bottom, spacing: DesignSystem.Spacing.l) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(operation == .copy ? "Copy between clouds" : "Keep two places in sync")
+                Text(verbatim: operation == .copy
+                     ? String(localized: "Copy between clouds", comment: "Title of the Copy Between Clouds screen when it copies. Copy is a verb.")
+                     : String(localized: "Keep two places in sync", comment: "Title of the Copy Between Clouds screen when it syncs: the destination is made the same as the source, and files there can be deleted."))
                     .font(S.Typography.pageTitle)
                     .foregroundStyle(palette.textPrimary.color)
                     .accessibilityAddTraits(.isHeader)
@@ -121,7 +125,7 @@ struct CopySyncView: View {
 
     private var runRow: some View {
         HStack(spacing: DesignSystem.Spacing.s) {
-            Button("Save as Backup…") {
+            Button(String(localized: "Save as Backup…", comment: "Button that makes a saved backup with the places and mode chosen on the Copy Between Clouds screen.")) {
                 guard let source, let destination else { return }
                 var draft = BackupJob.new(source: source, destination: destination, now: Date())
                 draft.mode = operation == .sync ? .mirror : .addOnly
@@ -130,10 +134,12 @@ struct CopySyncView: View {
             .buttonStyle(.glassCapsule)
             .disabled(!isValid)
             Spacer()
-            Button("Preview…") { isPreviewing = true }
+            Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { isPreviewing = true }
                 .buttonStyle(.glassCapsule)
                 .disabled(!isValid || isRunning)
-            Button(isRunning ? "Starting…" : operation == .copy ? "Start Copy" : "Start Sync") {
+            Button(isRunning ? String(localized: "Starting…", comment: "Status: the connection engine, a copy or a sync is starting.")
+                   : operation == .copy ? String(localized: "Start Copy", comment: "Button that starts copying files between two places. Copy is a noun here, and isn't a backup.")
+                   : String(localized: "Start Sync", comment: "Button that starts making the destination the same as the source, which can delete files there. Sync is a noun here.")) {
                 Task { await run() }
             }
             .keyboardShortcut(.defaultAction)

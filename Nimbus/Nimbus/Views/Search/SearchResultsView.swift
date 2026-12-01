@@ -31,7 +31,7 @@ struct SearchResultsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("Search")
+        .navigationTitle(String(localized: "Search", comment: "Title of the search results. A noun."))
         .task(id: SearchViewModel.normalized(query)) {
             let model = model ?? SearchViewModel(client: daemon.client)
             self.model = model
@@ -80,10 +80,10 @@ struct SearchResultsView: View {
     private func menu(for file: FileItem, remote: String) -> some View {
         Button("Show in Nimbus") { showInNimbus(file, remote: remote) }
         if FinderIntegration.isShown(remote: remote, settings: settings) {
-            Button("Show in Finder") { Task { await revealInFinder(file, remote: remote) } }
+            Button(String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS.")) { Task { await revealInFinder(file, remote: remote) } }
         }
         Divider()
-        Button("Copy Path") {
+        Button(String(localized: "Copy Path", comment: "Menu item: puts a file's path on the clipboard. A verb.")) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString("\(remote):\(file.path)", forType: .string)
         }
@@ -204,7 +204,7 @@ struct SearchResultRow: View {
     private var folder: some View {
         let parent = Self.parentPath(of: file.path)
         if parent.isEmpty {
-            Text("Top level")
+            Text("Top level", comment: "Where a file is when it's in no folder of its cloud; also the placeholder for the folder to send files to.")
         } else {
             Text(verbatim: parent)
         }

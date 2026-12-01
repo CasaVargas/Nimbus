@@ -72,7 +72,7 @@ struct BackupEditorSheet: View {
                         .textFieldStyle(.roundedBorder)
                 }
                 FormSection(title: "Folders", footer: nil) {
-                    LocationPicker(label: "Back up", remoteNames: remoteNames, client: client, endpoint: $source)
+                    LocationPicker(label: LocalizedStringResource("Back up", comment: "Label of the folder a backup copies from, above the label To. A verb: back up this folder."), remoteNames: remoteNames, client: client, endpoint: $source)
                     LocationPicker(label: "To", remoteNames: remoteNames, client: client, endpoint: $destination)
                     if let problem = locationProblem {
                         Text(verbatim: problem)
@@ -82,7 +82,7 @@ struct BackupEditorSheet: View {
                 }
                 modeSection
                 versionsSection
-                FormSection(title: "Skip", footer: nil) {
+                FormSection(title: LocalizedStringResource("Skip in backups", defaultValue: "Skip", comment: "Heading in the backup editor above the patterns of files and folders the backup leaves out. A verb."), footer: nil) {
                     ExcludeListEditor(
                         patterns: $excludes,
                         lockedPattern: versionsEnabled && versionsInside ? BackupRequest.versionsExcludeRule : nil
@@ -110,8 +110,8 @@ struct BackupEditorSheet: View {
         FormSection(title: "Mode", footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             Picker("", selection: $mode) {
-                Text("Mirror").tag(BackupJob.Mode.mirror)
-                Text("Add only").tag(BackupJob.Mode.addOnly)
+                Text("Mirror", comment: "Mode of a backup: the destination is made to match the source, so files deleted here are removed there too. Next to Add only.").tag(BackupJob.Mode.mirror)
+                Text("Add only", comment: "Mode of a backup: new and changed files are copied and nothing is removed from the destination. Next to Mirror.").tag(BackupJob.Mode.addOnly)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -142,9 +142,9 @@ struct BackupEditorSheet: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             Toggle("Keep replaced and removed files", isOn: $versionsEnabled)
             if versionsEnabled {
-                Picker("Keep them", selection: $versionsInside) {
-                    Text("Inside the destination").tag(true)
-                    Text("In another folder").tag(false)
+                Picker(String(localized: "Keep them", comment: "Label before two choices of where a backup keeps replaced and removed files: Inside the destination, or In another folder."), selection: $versionsInside) {
+                    Text("Inside the destination", comment: "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder inside the destination.").tag(true)
+                    Text("In another folder", comment: "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder the person chooses.").tag(false)
                 }
                 .pickerStyle(.radioGroup)
                 if !versionsInside {
@@ -155,8 +155,8 @@ struct BackupEditorSheet: View {
                         endpoint: $versionsFolder
                     )
                 }
-                Picker("Keep for", selection: $versionsKeep) {
-                    Text("Forever").tag(BackupJob.Versions.Keep.forever)
+                Picker(String(localized: "Keep for", comment: "Label of the menu of how long a backup keeps replaced and removed files, followed by a choice such as 30 days."), selection: $versionsKeep) {
+                    Text("Forever", comment: "Choice in a menu of how long to keep something: the replaced and removed files of a backup, or the list of past activity.").tag(BackupJob.Versions.Keep.forever)
                     Text("30 days").tag(BackupJob.Versions.Keep.days30)
                     Text("90 days").tag(BackupJob.Versions.Keep.days90)
                     Text("1 year").tag(BackupJob.Versions.Keep.year1)
@@ -179,15 +179,15 @@ struct BackupEditorSheet: View {
     }
 
     private var safetySection: some View {
-        FormSection(title: "Safety", footer: nil) {
+        FormSection(title: LocalizedStringResource("Safety", comment: "Heading in the backup editor above the limit on how many files a run may remove."), footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             HStack(spacing: DesignSystem.Spacing.s) {
-                Toggle("Stop a run that would remove more than", isOn: $limitEnabled)
+                Toggle(String(localized: "Stop a run that would remove more than", comment: "Switch in the backup editor, followed by a number field and the word files. A run is one time the backup runs."), isOn: $limitEnabled)
                 TextField("", value: $limit, format: .number)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 70)
                     .disabled(!limitEnabled)
-                    .accessibilityLabel("Removal limit")
+                    .accessibilityLabel(String(localized: "Removal limit", comment: "VoiceOver label of the number of files after which a backup stops removing."))
                 Text("files", comment: "A unit after the number field for the removal limit, read together with the switch before it: Stop a run that would remove more than [number] files")
             }
             Text("A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.")
@@ -200,15 +200,15 @@ struct BackupEditorSheet: View {
     }
 
     private var scheduleSection: some View {
-        FormSection(title: "Schedule", footer: nil) {
+        FormSection(title: LocalizedStringResource("Schedule", comment: "Heading in the backup editor above when the backup runs. A noun."), footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-                Picker("Run", selection: $schedule.kind) {
+                Picker(String(localized: "Run", comment: "Label of a backup's schedule menu: the backup runs every day, every week, only by hand and so on. A verb."), selection: $schedule.kind) {
                     ForEach(BackupScheduleDraft.Kind.allCases, id: \.self) { kind in
                         Text(verbatim: kind.label).tag(kind)
                     }
                 }
                 if schedule.kind.showsWeekday {
-                    Picker("On", selection: $schedule.weekday) {
+                    Picker(String(localized: "On", comment: "Label of a weekday menu in a backup's schedule, as in: on Monday."), selection: $schedule.weekday) {
                         ForEach(Array(Calendar.current.weekdaySymbols.enumerated()), id: \.offset) { index, name in
                             Text(verbatim: name).tag(index + 1)
                         }
@@ -216,7 +216,7 @@ struct BackupEditorSheet: View {
                 }
                 if schedule.kind.showsTime {
                     DatePicker(
-                        "At",
+                        String(localized: "At", comment: "Label of a time field in a backup's schedule, as in: at 2:00 PM."),
                         selection: Binding(
                             get: { schedule.timeDate() },
                             set: { schedule.setTime(from: $0) }

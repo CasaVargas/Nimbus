@@ -87,7 +87,7 @@ struct FileVersionsSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                Button("Done") { dismiss() }
+                Button(String(localized: "Done", comment: "Button that closes a sheet once the person is finished with it.")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -99,10 +99,10 @@ struct FileVersionsSheet: View {
             isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }),
             presenting: restoring
         ) { version in
-            Button("Restore") { restore(version) }
+            Button(String(localized: "Restore", comment: "Button that confirms making an earlier version of a file the current one.")) { restore(version) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("“\(file.name)” is replaced with this version. The current file is kept as an earlier version.")
+            Text("“\(file.name)” is replaced with this version. The current file is kept as an earlier version.", comment: "Question before restoring an earlier version of a file. The text is the file's name.")
         }
     }
 
@@ -141,9 +141,9 @@ struct FileVersionsSheet: View {
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
             Spacer()
-            Button("Restore…") { restoring = version }
+            Button(String(localized: "Restore…", comment: "Button that asks before making an earlier version of a file the current one.")) { restoring = version }
                 .help("Make this version the current file")
-            Button("Download…") { download(version) }
+            Button(String(localized: "Download…", comment: "Button that saves an earlier version of a file on this Mac, after asking where. A verb.")) { download(version) }
                 .help("Save a copy of this version on this Mac")
         }
         .controlSize(.small)
@@ -185,7 +185,7 @@ struct FileVersionsSheet: View {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Save Here")
-        panel.message = String(localized: "Choose a folder for this version of “\(file.name)”.")
+        panel.message = String(localized: "Choose a folder for this version of “\(file.name)”.", comment: "Message of the panel for saving an earlier version of a file. The text is the file's name.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         var folder = url.path(percentEncoded: false)
         while folder.count > 1, folder.hasSuffix("/") { folder.removeLast() }

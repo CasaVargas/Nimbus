@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// Use FormRow for individual labeled rows inside the section.
 struct FormSection<Content: View>: View {
-    let title: LocalizedStringKey?
+    let title: LocalizedStringResource?
     let footer: LocalizedStringKey?
     @ViewBuilder let content: () -> Content
 

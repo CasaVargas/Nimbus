@@ -175,8 +175,9 @@ struct CompanionContent: View {
                         .font(S.Typography.detail)
                         .monospacedDigit()
                         .foregroundStyle(palette.textSecondary.color)
-                        .lineLimit(2)
+                        .lineLimit(3)
                         .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: DesignSystem.Spacing.s)
                     // A longer translation gives way in the line beside it, not here.
                     Button("Show Transfers") { actions.showTransfers(busy.focusCloud) }
@@ -189,7 +190,7 @@ struct CompanionContent: View {
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
             case .noClouds:
-                Text("Add one to see it here and in Finder.")
+                Text("Add one to see it here and in Finder.", comment: "Menu bar text when there are no clouds. One is a cloud.")
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
             case .engineDown(let message):
@@ -219,7 +220,7 @@ struct CompanionContent: View {
         case .starting:
             ProgressView().controlSize(.small)
         case .engineDown:
-            Button("Restart", action: actions.restartEngine).buttonStyle(.primaryPill(.small))
+            Button(String(localized: "Restart", comment: "Button that restarts the connection engine."), action: actions.restartEngine).buttonStyle(.primaryPill(.small))
         case .noClouds:
             Button("Add Cloud", action: actions.addCloud)
                 .buttonStyle(.primaryPill(.small))
@@ -263,9 +264,9 @@ struct CompanionContent: View {
 
     static func attentionLine(_ row: CloudSummary.Row) -> String {
         switch row.health {
-        case .needsSignIn: String(localized: "\(row.providerName) ended the session. New changes wait until you sign in.")
-        case .failing: row.errorDetail.map { $0.split(whereSeparator: \.isNewline).first.map(String.init) ?? $0 } ?? String(localized: "Open it to see what went wrong.")
-        default: String(localized: "If it's on your home network, it reconnects when you're back.")
+        case .needsSignIn: String(localized: "\(row.providerName) ended the session. New changes wait until you sign in.", comment: "Menu bar text. The text is the name of the service, such as Google Drive.")
+        case .failing: row.errorDetail.map { $0.split(whereSeparator: \.isNewline).first.map(String.init) ?? $0 } ?? String(localized: "Open it to see what went wrong.", comment: "Under a cloud that Nimbus can't connect to. It is the cloud.")
+        default: String(localized: "If it's on your home network, it reconnects when you're back.", comment: "Under a cloud that can't be reached. It is the cloud.")
         }
     }
 
@@ -308,7 +309,7 @@ struct CompanionContent: View {
             Menu {
                 Button("Backups…", action: actions.showBackups)
                 Button("Settings…", action: actions.openSettings)
-                Toggle("Open at Login", isOn: $openAtLogin)
+                Toggle(String(localized: "Open at Login", comment: "Setting: Nimbus opens when the person logs in to the Mac."), isOn: $openAtLogin)
                 Divider()
                 Button("Quit Nimbus", action: actions.quit)
             } label: {
@@ -318,7 +319,7 @@ struct CompanionContent: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("More")
+            .accessibilityLabel(String(localized: "More", comment: "VoiceOver label of the menu bar panel's gear menu: more commands."))
         }
         .padding(.horizontal, DesignSystem.Spacing.l)
         .padding(.vertical, DesignSystem.Spacing.m)
@@ -357,7 +358,8 @@ struct CompanionCloudRow: View {
                             .monospacedDigit()
                             .foregroundStyle(row.health == .needsSignIn ? palette.warning.color
                                                                         : palette.textSecondary.color)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }

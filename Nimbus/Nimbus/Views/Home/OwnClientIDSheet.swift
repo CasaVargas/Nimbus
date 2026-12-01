@@ -50,19 +50,19 @@ struct OwnClientIDSheet: View {
     static var steps: [Step] {
         [
             Step(String(localized: "Create a project in Google Cloud Console. Any name will do."),
-                 String(localized: "Create project"), "https://console.cloud.google.com/projectcreate"),
-            Step(String(localized: "Enable the Google Drive API for it."),
-                 String(localized: "Open Drive API"), "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
-            Step(String(localized: "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week."),
-                 String(localized: "Open consent screen"), "https://console.cloud.google.com/apis/credentials/consent"),
-            Step(String(localized: "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON."),
-                 String(localized: "Open credentials"), "https://console.cloud.google.com/apis/credentials"),
+                 String(localized: "Create project", comment: "Link to the page of the Google Cloud console where a project is created. A verb."), "https://console.cloud.google.com/projectcreate"),
+            Step(String(localized: "Enable the Google Drive API for it.", comment: "A setup step. It is the project made in the step before."),
+                 String(localized: "Open Drive API", comment: "Link to the Google Drive API's page in the Google Cloud console."), "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
+            Step(String(localized: "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week.", comment: "A setup step in the Google Cloud console. External and Testing are choices there."),
+                 String(localized: "Open consent screen", comment: "Link to the OAuth consent screen page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials/consent"),
+            Step(String(localized: "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON.", comment: "A setup step in the Google Cloud console. Create credentials, OAuth client ID, Desktop app and Download JSON are names there."),
+                 String(localized: "Open credentials", comment: "Link to the Credentials page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials"),
             Step(String(localized: "Drop the downloaded file here, or paste the client ID and secret below.")),
         ]
     }
     static let guideURL = URL(string: "https://rclone.org/drive/#making-your-own-client-id")!
     static var accessBlockedHint: String {
-        String(localized: "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.")
+        String(localized: "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.", comment: "A hint under the setup steps. Access blocked, Testing and Test users are Google's words.")
     }
 
     private var targets: [String] {
@@ -98,10 +98,10 @@ struct OwnClientIDSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            Text("Use your own Google sign-in for \(cloudName)")
+            Text("Use your own Google sign-in for \(cloudName)", comment: "Title of a sheet. The text is the name of a cloud.")
                 .font(DesignSystem.Typography.titleEmphasized)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it.")
+            Text("Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it.", comment: "Explanation under a title that names a cloud. It is that cloud; your own is your own ID.")
                 .font(DesignSystem.Typography.callout)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +112,7 @@ struct OwnClientIDSheet: View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.s) {
-                    Text("\(index + 1).")
+                    Text("\(index + 1).", comment: "The number of a step in a list, as in 1.")
                         .font(DesignSystem.Typography.bodyEmphasized)
                         .monospacedDigit()
                     VStack(alignment: .leading, spacing: 2) {
@@ -145,15 +145,15 @@ struct OwnClientIDSheet: View {
     private var fields: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             HStack(spacing: DesignSystem.Spacing.s) {
-                TextField("Client ID", text: $clientID)
+                TextField(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."), text: $clientID)
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Client ID")
+                    .accessibilityLabel(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."))
                 Button("Choose File…") { isChoosingFile = true }
                     .buttonStyle(.glassCapsule)
             }
-            SecureField("Client secret", text: $clientSecret)
+            SecureField(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."), text: $clientSecret)
                 .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("Client secret")
+                .accessibilityLabel(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."))
             if let problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .font(DesignSystem.Typography.callout)

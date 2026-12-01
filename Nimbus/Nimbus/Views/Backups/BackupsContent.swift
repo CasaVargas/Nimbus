@@ -106,34 +106,23 @@ struct BackupsContent: View {
         case .neutral: palette.actionTop.color
         }
         let shape = RoundedRectangle(cornerRadius: S.Radius.header, style: .continuous)
-        return HStack(spacing: DesignSystem.Spacing.l) {
-            Circle()
-                .fill(tone)
-                .frame(width: 60, height: 60)
-                .overlay {
-                    Image(systemName: headline.tone == .warning ? "exclamationmark.shield.fill" : "checkmark.shield.fill")
-                        .font(DesignSystem.Typography.largeTitle)
-                        .foregroundStyle(.black.opacity(0.7))
-                }
-                .shadow(color: tone.opacity(0.45), radius: 14, y: 6)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: headline.title)
-                    .font(S.Typography.pageTitle)
-                    .foregroundStyle(palette.textPrimary.color)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                if let sentence = headline.sentence {
-                    Text(verbatim: sentence)
-                        .font(S.Typography.lead)
-                        .foregroundStyle(palette.textSecondary.color)
-                }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: DesignSystem.Spacing.l) {
+                heroIcon(headline, tone: tone)
+                // The least width the title reads well in. With less, the
+                // button goes below.
+                heroText(headline)
+                    .frame(minWidth: 0, idealWidth: 190, maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: DesignSystem.Spacing.m)
+                newBackupButton
             }
-            Spacer(minLength: DesignSystem.Spacing.m)
-            if isWritable {
-                Button(action: actions.newBackup) { Label("New Backup", systemImage: "plus") }
-                    .buttonStyle(.primaryPill)
+            HStack(alignment: .top, spacing: DesignSystem.Spacing.l) {
+                heroIcon(headline, tone: tone)
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
+                    heroText(headline)
+                    newBackupButton
+                }
+                Spacer(minLength: 0)
             }
         }
         .padding(.horizontal, 22)
@@ -143,6 +132,43 @@ struct BackupsContent: View {
                                       startPoint: .leading, endPoint: .trailing))
         }
         .glassSurface(radius: S.Radius.header)
+    }
+
+    private func heroIcon(_ headline: BackupsHeadline, tone: Color) -> some View {
+        Circle()
+            .fill(tone)
+            .frame(width: 60, height: 60)
+            .overlay {
+                Image(systemName: headline.tone == .warning ? "exclamationmark.shield.fill" : "checkmark.shield.fill")
+                    .font(DesignSystem.Typography.largeTitle)
+                    .foregroundStyle(.black.opacity(0.7))
+            }
+            .shadow(color: tone.opacity(0.45), radius: 14, y: 6)
+            .accessibilityHidden(true)
+    }
+
+    private func heroText(_ headline: BackupsHeadline) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: headline.title)
+                .font(S.Typography.pageTitle)
+                .foregroundStyle(palette.textPrimary.color)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            if let sentence = headline.sentence {
+                Text(verbatim: sentence)
+                    .font(S.Typography.lead)
+                    .foregroundStyle(palette.textSecondary.color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var newBackupButton: some View {
+        if isWritable {
+            Button(action: actions.newBackup) { Label("New Backup", systemImage: "plus") }
+                .buttonStyle(.primaryPill)
+        }
     }
 
     private var isWritable: Bool {
@@ -180,7 +206,7 @@ struct BackupsContent: View {
                 .foregroundStyle(palette.textPrimary.color)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button("Show in Finder", action: actions.showFileInFinder)
+            Button(String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS."), action: actions.showFileInFinder)
                 .buttonStyle(.glassCapsule)
         }
         .padding(.horizontal, DesignSystem.Spacing.xl)
@@ -218,7 +244,7 @@ struct BackupRow: View {
                     Text(verbatim: row.status.sentence)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textPrimary.color)
-                        .lineLimit(2)
+                        .lineLimit(5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let progress = row.status.progress {
@@ -254,9 +280,12 @@ struct BackupRow: View {
                     .fixedSize()
                     .foregroundStyle(palette.textSecondary.color)
                     .help("More actions")
-                    .accessibilityLabel("More actions for \(row.job.name)")
+                    .accessibilityLabel(String(localized: "More actions for \(row.job.name)", comment: "VoiceOver label of a backup's More button. The text is the backup's name."))
                 }
             }
+            // A long button label narrows the status beside it, not the gap
+            // before the More button.
+            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, DesignSystem.Spacing.l)
         .padding(.vertical, 14)
@@ -274,12 +303,12 @@ struct BackupRow: View {
         let id = row.job.id
         Button("Edit…") { actions.edit(id) }
             .disabled(!isWritable || row.isRunning)
-        Button("Preview…") { actions.preview(id) }
+        Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { actions.preview(id) }
             .disabled(!isWritable || row.isRunning)
         if row.isRunning {
-            Button("Stop") { actions.stop(id) }
+            Button(String(localized: "Stop", comment: "Button that stops a running backup or folder comparison.")) { actions.stop(id) }
         } else if row.isQueued {
-            Button("Cancel Backup") { actions.stop(id) }
+            Button(String(localized: "Cancel Backup", comment: "Menu item: takes a backup out of the queue before it has started.")) { actions.stop(id) }
         } else {
             Button("Back Up Now") { actions.backUpNow(id) }
                 .disabled(!isWritable || !row.job.isApproved)
@@ -288,11 +317,11 @@ struct BackupRow: View {
         Button("Show Versions") { actions.showVersions(id) }
             .disabled(VersionsReveal.target(for: row.job, versionsFolderExists: false) == .unavailable)
         Button("Show History") { actions.showHistory(id) }
-        Button("Copy rclone Command") { actions.copyCommand(id) }
-        Button("Duplicate") { actions.duplicate(id) }
+        Button(String(localized: "Copy rclone Command", comment: "Menu item: puts the rclone command a backup runs on the clipboard.")) { actions.copyCommand(id) }
+        Button(String(localized: "Duplicate", comment: "Menu item that makes a second backup with the same settings. A verb.")) { actions.duplicate(id) }
             .disabled(!isWritable)
         Divider()
-        Button("Delete…", role: .destructive) { actions.delete(id) }
+        Button(String(localized: "Delete…", comment: "Menu item that asks before deleting a saved backup. The files it backed up stay where they are."), role: .destructive) { actions.delete(id) }
             .disabled(!isWritable || row.isRunning)
     }
 
@@ -309,11 +338,11 @@ struct BackupRow: View {
     private var trailingButton: some View {
         let id = row.job.id
         if row.isRunning {
-            Button("Stop") { actions.stop(id) }
+            Button(String(localized: "Stop", comment: "Button that stops a running backup or folder comparison.")) { actions.stop(id) }
         } else if row.isQueued {
             Button("Cancel") { actions.stop(id) }
         } else if !row.job.isApproved {
-            Button("Preview…") { actions.preview(id) }
+            Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { actions.preview(id) }
         } else {
             Button("Back Up Now") { actions.backUpNow(id) }
         }
