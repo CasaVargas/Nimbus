@@ -21,6 +21,8 @@ final class CloudMonitor {
     /// waits for it, so a not-yet-loaded empty list never deselects a cloud.
     private(set) var hasLoaded = false
     private(set) var lastRefresh: Date?
+    /// True from when a `remove` is queued until the last queued one finishes.
+    var isRemoving: Bool { activeRemovals > 0 }
 
     static let periodicInterval: Duration = .seconds(600)
     static let staleAfter: TimeInterval = 120
@@ -44,6 +46,9 @@ final class CloudMonitor {
     private var afterLoadTask: Task<Void, Never>?
     private var appliedWaiters: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
     private var backgroundProbe: Task<Void, Never>?
+    /// The latest `remove`, which the next one waits for.
+    private var removalTask: Task<Void, Error>?
+    private var activeRemovals = 0
     /// True skips a periodic refresh (the engine is idle-stopped).
     @ObservationIgnored var skipsPeriodicRefresh: @MainActor () -> Bool = { false }
     private var observer: NSObjectProtocol?
@@ -272,17 +277,119 @@ final class CloudMonitor {
         }
     }
 
-    /// Deletes a cloud's configuration, forgets its status, and reloads.
-    func remove(_ name: String, client: RcloneClient) async {
-        if await RemotesViewModel(client: client).deleteRemote(name: name) {
-            afterRemove(name)
+    /// Removes `plan.cloud` and applies `plan` to the combines that use it:
+    /// each editable combine is updated without it (its dropped folders'
+    /// pins and failed-upload markers go) or removed when no members are
+    /// left, then the cloud itself is deleted. The plan is recomputed from a
+    /// fresh list first and nothing is written if it differs from the one the
+    /// user confirmed. Stops at the first failed write without rolling back;
+    /// store cleanup for a write runs only after it succeeded. Ends with a
+    /// list reload (except when the list couldn't be read at all), so the
+    /// sidebar shows what actually happened, then rethrows any error.
+    ///
+    /// Removals run one at a time, so a second one sees the first one's
+    /// writes and fails with `.planChanged` instead of overwriting a combine
+    /// both touch.
+    func remove(confirmed plan: CombineClouds.RemovalPlan,
+                client: some CloudRemovalClient,
+                pinStore: PinStore? = .shared,
+                uploadFailureStore: UploadFailureStore? = .shared,
+                reportedStateBase: URL? = AppGroup.containerURL) async throws {
+        // Count synchronously before spawning the task so a fast completion
+        // can't drop `isRemoving` to false while a second call is queueing.
+        activeRemovals += 1
+        defer { activeRemovals -= 1 }
+        let previous = removalTask
+        let task = Task { @MainActor in
+            _ = try? await previous?.value
+            try await self.performRemoval(plan, client: client, pinStore: pinStore,
+                                          uploadFailureStore: uploadFailureStore,
+                                          reportedStateBase: reportedStateBase)
         }
+        removalTask = task
+        defer { if removalTask == task { removalTask = nil } }
+        try await task.value
+    }
+
+    private func performRemoval(_ plan: CombineClouds.RemovalPlan,
+                                client: some CloudRemovalClient,
+                                pinStore: PinStore?,
+                                uploadFailureStore: UploadFailureStore?,
+                                reportedStateBase: URL?) async throws {
+        // Nothing has been written yet, and a second read would only double a
+        // daemon timeout, so this one skips the reload.
+        guard let fresh = await loadRemotes() else {
+            throw CloudRemovalError.listUnavailable
+        }
+        do {
+            guard CombineClouds.removalPlan(removing: plan.cloud, in: fresh) == plan else {
+                throw CloudRemovalError.planChanged
+            }
+            for step in plan.steps {
+                switch step {
+                case .update(let combine, let upstreams, let droppedFolders):
+                    try await client.updateRemote(name: combine, parameters: ["upstreams": upstreams],
+                                                  options: ["nonInteractive": true])
+                    for folder in droppedFolders {
+                        CombineClouds.forgetFolder(folder, combine: combine, pinStore: pinStore,
+                                                   uploadFailureStore: uploadFailureStore)
+                    }
+                case .remove(let combine, _):
+                    try await client.deleteRemote(name: combine)
+                    forgetCloud(combine, pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                                reportedStateBase: reportedStateBase)
+                }
+            }
+            try await client.deleteRemote(name: plan.cloud)
+            forgetCloud(plan.cloud, pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                        reportedStateBase: reportedStateBase)
+        } catch {
+            await reloadAfterWrite()
+            throw error
+        }
+        await reloadAfterWrite()
+    }
+
+    /// A removed cloud's status, pins, failed-upload markers and Finder
+    /// reported state; `afterRemove` forgets the rest (its drive).
+    private func forgetCloud(_ name: String, pinStore: PinStore?, uploadFailureStore: UploadFailureStore?,
+                             reportedStateBase: URL?) {
+        afterRemove(name)
         status.clear(name)
-        PinStore.shared?.removeAll(domain: name)
-        UploadFailureStore.shared?.removeAll(domain: name)
-        if let base = AppGroup.containerURL {
-            FixedTopLevelPolicy.clearReportedState(remoteName: name, base: base)
+        pinStore?.removeAll(domain: name)
+        uploadFailureStore?.removeAll(domain: name)
+        if let reportedStateBase {
+            FixedTopLevelPolicy.clearReportedState(remoteName: name, base: reportedStateBase)
         }
-        await refresh()
     }
 }
+
+/// Why `CloudMonitor.remove` wrote nothing.
+enum CloudRemovalError: LocalizedError, Equatable {
+    case listUnavailable
+    case planChanged
+
+    var errorDescription: String? {
+        switch self {
+        case .listUnavailable:
+            String(
+                localized: "Couldn't read the list of clouds. Try again.",
+                comment: "Error shown when removing a cloud fails before any change is made because Nimbus couldn't read the current list of clouds from rclone."
+            )
+        case .planChanged:
+            String(
+                localized: "The clouds changed since you confirmed. Check and try again.",
+                comment: "Error shown when removing a cloud stops before making changes because the list of clouds or combines changed after the confirmation was shown."
+            )
+        }
+    }
+}
+
+/// The rclone calls removing a cloud makes. `RcloneClient` provides them;
+/// tests use a fake.
+protocol CloudRemovalClient: Sendable {
+    func updateRemote(name: String, parameters: [String: String], options: [String: Bool]) async throws
+    func deleteRemote(name: String) async throws
+}
+
+extension RcloneClient: CloudRemovalClient {}

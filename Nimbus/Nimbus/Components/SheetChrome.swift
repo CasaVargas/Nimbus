@@ -10,8 +10,8 @@ import SwiftUI
 /// Stratosphere sheet surface: an opaque gradient, so a sheet reads as a
 /// layer above the window. Minimum width 460pt; height grows to content.
 struct SheetChrome<BodyContent: View, Actions: View>: View {
-    let title: LocalizedStringResource
-    let subtitle: LocalizedStringKey?
+    private let titleText: Text
+    private let subtitleText: Text?
     @ViewBuilder let bodyContent: () -> BodyContent
     @ViewBuilder let actions: () -> Actions
 
@@ -23,8 +23,22 @@ struct SheetChrome<BodyContent: View, Actions: View>: View {
         @ViewBuilder body: @escaping () -> BodyContent,
         @ViewBuilder actions: @escaping () -> Actions
     ) {
-        self.title = title
-        self.subtitle = subtitle
+        self.titleText = Text(title)
+        self.subtitleText = subtitle.map { Text($0) }
+        self.bodyContent = body
+        self.actions = actions
+    }
+
+    /// For pre-localized strings (including user-supplied cloud names) so
+    /// SwiftUI neither re-looks up the catalog nor parses Markdown on names.
+    init(
+        titleVerbatim title: String,
+        subtitleVerbatim subtitle: String?,
+        @ViewBuilder body: @escaping () -> BodyContent,
+        @ViewBuilder actions: @escaping () -> Actions
+    ) {
+        self.titleText = Text(verbatim: title)
+        self.subtitleText = subtitle.map { Text(verbatim: $0) }
         self.bodyContent = body
         self.actions = actions
     }
@@ -52,14 +66,16 @@ struct SheetChrome<BodyContent: View, Actions: View>: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
+            titleText
                 .font(DesignSystem.Stratosphere.Typography.sheetTitle)
                 .foregroundStyle(palette.textPrimary.color)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if let subtitle {
-                Text(subtitle)
+            if let subtitleText {
+                subtitleText
                     .font(DesignSystem.Stratosphere.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

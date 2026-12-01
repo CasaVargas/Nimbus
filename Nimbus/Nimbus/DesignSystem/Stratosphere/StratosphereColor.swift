@@ -141,6 +141,9 @@ extension DesignSystem.Stratosphere {
         public let actionTop: RGBA
         public let actionBottom: RGBA
         public let actionGlow: RGBA
+        public let destructiveTop: RGBA
+        public let destructiveBottom: RGBA
+        public let destructiveGlow: RGBA
         public let onAction: RGBA
 
         public let ok: RGBA
@@ -196,6 +199,9 @@ extension DesignSystem.Stratosphere.Palette {
         actionTop: Tone(hex: 0x2B6CF0),
         actionBottom: Tone(hex: 0x1B48CC),
         actionGlow: Tone(hex: 0x3680FF, alpha: 0.6),
+        destructiveTop: Tone(hex: 0xD92D20),
+        destructiveBottom: Tone(hex: 0xB42318),
+        destructiveGlow: Tone(hex: 0xF04438, alpha: 0.6),
         onAction: Tone(hex: 0xFFFFFF),
         ok: Tone(hex: 0x45E3AA),
         warning: Tone(hex: 0xFFB84D),
@@ -232,6 +238,9 @@ extension DesignSystem.Stratosphere.Palette {
         actionTop: Tone(hex: 0x2B6CF0),
         actionBottom: Tone(hex: 0x1B48CC),
         actionGlow: Tone(hex: 0x3680FF, alpha: 0.4),
+        destructiveTop: Tone(hex: 0xD92D20),
+        destructiveBottom: Tone(hex: 0xB42318),
+        destructiveGlow: Tone(hex: 0xF04438, alpha: 0.4),
         onAction: Tone(hex: 0xFFFFFF),
         ok: Tone(hex: 0x0E9F6E),
         warning: Tone(hex: 0xC2710C),

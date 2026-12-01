@@ -10,6 +10,7 @@ struct SidebarRemoteRow: View {
     var quota: StorageQuota? = nil
     /// Backend type for the icon; an alias passes the type it points at.
     var iconType: String? = nil
+    var isRemoving: Bool = false
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onReconnect: () -> Void
@@ -53,6 +54,7 @@ struct SidebarRemoteRow: View {
             }
             Divider()
             Button(String(localized: "Remove…", comment: "Menu item that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive, action: onDelete)
+                .disabled(isRemoving)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(remote.name), \(status.accessibilityLabel)")
@@ -61,7 +63,9 @@ struct SidebarRemoteRow: View {
             if case .authNeeded = status {
                 Button(String(localized: "Check Again", comment: "Menu item that checks again whether a cloud can be reached and is signed in."), action: onReconnect)
             }
-            Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), action: onDelete)
+            if !isRemoving {
+                Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), action: onDelete)
+            }
         }
     }
 }

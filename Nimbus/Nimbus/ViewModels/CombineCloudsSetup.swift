@@ -761,29 +761,26 @@ final class CombineCloudsSetup {
     /// write (before the caller reloads the cloud list). Because the one-save
     /// rule forbids swaps and chains, removals and renames cannot collide.
     private func applyPostSaveStoreUpdates(combineName: String) {
-        var toRemove: [String] = []
+        var toForget: [String] = []
         var toMove: [(from: String, to: String)] = []
         var markersToDrop: [String] = []
 
         for saved in savedRows {
-            let oldID = "\(combineName):\(saved.folder)"
-            guard let state = currentState(of: saved) else {
-                toRemove.append(oldID)
-                markersToDrop.append(oldID)
+            guard let state = currentState(of: saved), !state.targetChanged else {
+                toForget.append(saved.folder)
                 continue
             }
             let newFolder = state.folder
-            if state.targetChanged {
-                toRemove.append(oldID)
-                markersToDrop.append(oldID)
-            } else if newFolder != saved.folder {
+            if newFolder != saved.folder {
+                let oldID = "\(combineName):\(saved.folder)"
                 toMove.append((from: oldID, to: "\(combineName):\(newFolder)"))
                 markersToDrop.append(oldID)
             }
         }
 
-        for id in toRemove {
-            try? pinStore?.removed(id, domain: combineName)
+        for folder in toForget {
+            CombineClouds.forgetFolder(folder, combine: combineName,
+                                       pinStore: pinStore, uploadFailureStore: uploadFailureStore)
         }
         for move in toMove {
             try? pinStore?.moved(from: move.from, to: move.to, domain: combineName)
