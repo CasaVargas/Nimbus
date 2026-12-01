@@ -25,6 +25,9 @@ struct CombineCloudsSheet: View {
     @State private var retryingFinder = false
     @State private var pendingDiscards: [CombineCloudsSetup.PendingDiscard] = []
     @State private var lettingGo: LettingGoRequest?
+    /// From the tap on Save: macOS is asked about clouds before the setup
+    /// itself is busy.
+    @State private var isSubmitting = false
     /// Clouds the user agreed to let go of, for this save and its retries.
     @State private var letGo: Set<String> = []
     @State private var bodyContentHeight: CGFloat?
@@ -114,7 +117,7 @@ struct CombineCloudsSheet: View {
         ) {
             Button(String(localized: "Discard & Save", comment: "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine."), role: .destructive) {
                 pendingDiscards = []
-                Task { await askThenSubmit(setup, confirmedDiscard: true) }
+                submitOnce { await askThenSubmit(setup, confirmedDiscard: true) }
             }
             Button("Cancel", role: .cancel) {
                 pendingDiscards = []
@@ -429,7 +432,7 @@ struct CombineCloudsSheet: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.primaryPill(.small))
-                .disabled(!model.canSubmit)
+                .disabled(!model.canSubmit || isSubmitting)
             }
         }
     }
@@ -477,7 +480,16 @@ struct CombineCloudsSheet: View {
             pendingDiscards = discards
             return
         }
-        Task { await askThenSubmit(model, confirmedDiscard: false) }
+        submitOnce { await askThenSubmit(model, confirmedDiscard: false) }
+    }
+
+    private func submitOnce(_ submit: @escaping @MainActor () async -> Void) {
+        guard !isSubmitting else { return }
+        isSubmitting = true
+        Task {
+            await submit()
+            isSubmitting = false
+        }
     }
 
     /// Asks before anything is written; cancelled, the sheet stays as it is.
@@ -496,7 +508,7 @@ struct CombineCloudsSheet: View {
         }
         lettingGo = LettingGoRequest(clouds: waiting) {
             letGo = Set(waiting.map(\.name))
-            Task { await runSubmit(model, confirmedDiscard: confirmedDiscard) }
+            submitOnce { await runSubmit(model, confirmedDiscard: confirmedDiscard) }
         }
     }
 

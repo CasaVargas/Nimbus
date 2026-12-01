@@ -5259,6 +5259,9 @@
     "These clouds are kept on a drive and wait for it:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go." : {
       "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive. The drives are external disks; Finder drives are clouds shown in Finder."
     },
+    "These clouds are kept on a drive, or may be:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go." : {
+      "comment" : "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive if Nimbus knows it. The drives are external disks; Finder drives are clouds shown in Finder."
+    },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
       "comment" : "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away."
     },

@@ -160,6 +160,7 @@
     "The passwords don't match.",
     "The rest of %@ leaves Finder too.",
     "These clouds are kept on a drive and wait for it:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go.",
+    "These clouds are kept on a drive, or may be:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go.",
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@",
     "This backup will move %lld files out of %@ into versions.",
     "This backup will permanently delete %lld files from %@.",

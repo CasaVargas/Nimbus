@@ -60,7 +60,7 @@ final class FileProviderBridge {
     /// monitor refreshes never interleave their awaits.
     private var reconcileTask: Task<Void, Never>?
 
-    private var runningAdds: [String: Task<Bool, Error>] = [:]
+    private let runningAdds = RunningAdds()
 
     func refreshDomains() async {
         do {
@@ -87,16 +87,9 @@ final class FileProviderBridge {
 
     /// Whether the cloud was added to an external drive just now.
     private func registerDomain(identifier: String, displayName: String) async throws -> Bool {
-        // One add per cloud at a time: a second one would find the drive on
-        // record and no domain yet, and take the cloud for a waiting one.
-        if let running = runningAdds[identifier] {
-            _ = try await running.value
-            return false
+        try await runningAdds.run(identifier) {
+            try await self.performRegister(identifier: identifier, displayName: displayName)
         }
-        let task = Task { try await performRegister(identifier: identifier, displayName: displayName) }
-        runningAdds[identifier] = task
-        defer { runningAdds[identifier] = nil }
-        return try await task.value
     }
 
     private func performRegister(identifier: String, displayName: String) async throws -> Bool {
@@ -169,6 +162,7 @@ final class FileProviderBridge {
     /// The cloud, if hiding it would let go of a drive it waits for. When
     /// macOS can't say what it lists, that counts as not listed.
     func waitingCloud(_ name: String) async -> WaitingCloud? {
+        await runningAdds.wait(for: name)
         let listed = (try? await FinderDomains.allOwn())?.contains { $0.remoteName == name } ?? false
         return WaitingCloud(remote: name, listed: listed)
     }
@@ -190,7 +184,7 @@ final class FileProviderBridge {
         addFailures.clear(identifier)
         if DriveAssignments.endsWait(lettingGo: lettingGo, removedDomain: !domains.isEmpty,
                                      drive: DriveAssignments.drive(for: identifier)) {
-            DriveAssignments.forget(identifier)
+            lettingGo ? DriveAssignments.letGo(identifier) : DriveAssignments.forget(identifier)
         }
         if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
@@ -216,7 +210,7 @@ final class FileProviderBridge {
         let path = url.standardizedFileURL.path
         return MountedVolume.matters(
             path: path, localPaths: LocalVolumes.paths(), drive: { DriveAssignments.drive(at: url) },
-            assigned: Array(DriveAssignments.all().values), failures: addFailures,
+            assigned: Array(DriveAssignments.all().values) + DriveAssignments.drivesLetGo(), failures: addFailures,
             chosenPath: ExternalStorage.configuredVolume()?.standardizedFileURL.path,
             hasUnreadableRecords: DriveAssignments.hasUnreadable()
         )

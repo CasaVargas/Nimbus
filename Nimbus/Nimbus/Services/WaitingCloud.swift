@@ -52,6 +52,15 @@ struct WaitingCloud: Equatable, Sendable {
                            comment: "A line in an alert about clouds kept on external drives. First: the name of a cloud. Second: the name of its drive.")
                 } ?? cloud.name
             }.joined(separator: "\n")
+            if clouds.contains(where: { $0.driveName == nil }) {
+                return String(localized: """
+                    These clouds are kept on a drive, or may be:
+
+                    \(lines)
+
+                    Nimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go.
+                    """, comment: "Alert text when turning off several clouds in Finder. The text is one line for each cloud: its name, then its drive if Nimbus knows it. The drives are external disks; Finder drives are clouds shown in Finder.")
+            }
             return String(localized: """
                 These clouds are kept on a drive and wait for it:
 

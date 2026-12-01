@@ -16,10 +16,12 @@ extension View {
 
 private struct LettingGoAlert: ViewModifier {
     @Binding var request: LettingGoRequest?
+    /// The title keeps its words while the alert goes away.
+    @State private var title = ""
 
     func body(content: Content) -> some View {
         content.alert(
-            Text(verbatim: request.map { WaitingCloud.title($0.clouds) } ?? ""),
+            Text(verbatim: request.map { WaitingCloud.title($0.clouds) } ?? title),
             isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),
             presenting: request
         ) { request in
@@ -29,6 +31,9 @@ private struct LettingGoAlert: ViewModifier {
                 .keyboardShortcut(.defaultAction)
         } message: { request in
             Text(verbatim: WaitingCloud.message(request.clouds))
+        }
+        .onChange(of: request?.clouds, initial: true) { _, clouds in
+            if let clouds { title = WaitingCloud.title(clouds) }
         }
     }
 }

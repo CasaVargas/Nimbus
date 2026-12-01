@@ -653,14 +653,47 @@ struct WaitingCloudTests {
         let unknown = [WaitingCloud(name: "Photos", driveName: nil)]
         #expect(WaitingCloud.title(unknown) == "Turn off Photos in Finder?")
         #expect(WaitingCloud.message(unknown).hasPrefix("Nimbus can't read whether Photos is kept on a drive."))
+        let known = one + [WaitingCloud(name: "Box", driveName: "Archive")]
+        #expect(WaitingCloud.message(known).hasPrefix("These clouds are kept on a drive and wait for it:\n\nPhotos"))
         let two = one + [WaitingCloud(name: "Box", driveName: "Archive"), WaitingCloud(name: "S3", driveName: nil)]
         #expect(WaitingCloud.title(two) == "Stop waiting for the drives of 3 clouds?")
+        #expect(WaitingCloud.message(two).hasPrefix("These clouds are kept on a drive, or may be:\n\nPhotos"))
         #expect(WaitingCloud.message(two).contains("Photos: Photos SSD\nBox: Archive\nS3\n"))
         #expect(one[0].lossSentence
             == "Photos waits for Photos SSD. Changes on the drive that weren't uploaded may never be uploaded.")
         #expect(WaitingCloud.removalMessage(nil)
             == "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
         #expect(WaitingCloud.removalMessage(one[0]).hasSuffix("aren't affected. \(one[0].lossSentence)"))
+    }
+
+    /// A cloud turned off during its first add is on record and not listed
+    /// yet; it isn't waiting, so the add is waited for first.
+    @Test func anAddInFlightIsWaitedForAndRunsOnce() async throws {
+        let adds = RunningAdds()
+        var release: CheckedContinuation<Void, Never>?
+        var runs = 0
+        let first = Task {
+            try await adds.run("gdrive") {
+                runs += 1
+                await withCheckedContinuation { release = $0 }
+                return true
+            }
+        }
+        while release == nil { await Task.yield() }
+        let second = Task { try await adds.run("gdrive") { runs += 1; return true } }
+        var waited = false
+        let waiter = Task { await adds.wait(for: "gdrive"); waited = true }
+        for _ in 0..<20 { await Task.yield() }
+        #expect(!waited)
+        // Another cloud's add isn't waited for.
+        await adds.wait(for: "box")
+        release?.resume()
+        #expect(try await first.value)
+        // The add was the first one's.
+        #expect(try await !second.value)
+        await waiter.value
+        #expect(waited && runs == 1)
+        await adds.wait(for: "gdrive")
     }
 
     @Test func combineHidesWhatItAsksAbout() {
@@ -683,11 +716,11 @@ struct MountedVolumeTests {
 
     private func matters(
         _ path: String, _ drive: DriveAssignments.Drive, local: [String]? = nil,
-        assigned: [DriveAssignments.Drive] = [], failed: FinderAddFailures = .init(), chosen: String? = nil,
+        assigned: [DriveAssignments.Drive] = [], letGo: [DriveAssignments.Drive] = [], failed: FinderAddFailures = .init(), chosen: String? = nil,
         unreadable: Bool = false
     ) -> Bool {
         MountedVolume.matters(
-            path: path, localPaths: local ?? [path], drive: { drive }, assigned: assigned, failures: failed,
+            path: path, localPaths: local ?? [path], drive: { drive }, assigned: assigned + letGo, failures: failed,
             chosenPath: chosen, hasUnreadableRecords: unreadable
         )
     }
@@ -698,6 +731,26 @@ struct MountedVolumeTests {
         #expect(!matters(ssd.path, ssd))
         // Renamed, or mounted elsewhere.
         #expect(matters("/Volumes/New", .init(path: "/Volumes/New", volumeUUID: "e9a0-c4"), assigned: [ssd]))
+    }
+
+    /// The let-go cloud's domain comes back with its drive and is still hidden.
+    @Test @MainActor func aDriveThatWasLetGoOf() {
+        let defaults = ScratchDefaults.make("LetGo")
+        DriveAssignments.assign("gdrive", to: ssd, defaults: defaults)
+        DriveAssignments.assign("box", to: dmg, defaults: defaults)
+        #expect(DriveAssignments.drivesLetGo(defaults: defaults).isEmpty)
+        // Forgotten with its domain gone: nothing comes back.
+        DriveAssignments.forget("box", defaults: defaults)
+        DriveAssignments.letGo("gdrive", defaults: defaults)
+        #expect(DriveAssignments.all(defaults: defaults).isEmpty)
+        #expect(DriveAssignments.drivesLetGo(defaults: defaults) == [ssd])
+        #expect(matters(ssd.path, ssd, letGo: DriveAssignments.drivesLetGo(defaults: defaults)))
+        #expect(!matters(dmg.path, dmg, letGo: DriveAssignments.drivesLetGo(defaults: defaults)))
+        // Once per drive.
+        DriveAssignments.assign("gdrive", to: ssd, defaults: defaults)
+        DriveAssignments.letGo("gdrive", defaults: defaults)
+        #expect(DriveAssignments.drivesLetGo(defaults: defaults).count == 1)
+        #expect(!DriveAssignments.hasUnreadable(defaults: defaults))
     }
 
     @Test func aDriveAnAddFailedOn() {

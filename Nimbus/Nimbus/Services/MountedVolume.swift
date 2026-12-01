@@ -3,7 +3,10 @@ import Foundation
 /// Whether a volume that was just mounted can bring a cloud back to Finder.
 /// Disk images, backup disks and Nimbus's own network drives can't.
 enum MountedVolume {
-    /// - Parameter drive: read only for a local volume that may matter.
+    /// - Parameters:
+    ///   - drive: read only for a local volume that may matter.
+    ///   - assigned: drives on record, and those let go of: a hidden cloud's
+    ///     domain comes back with one and is to stay out of Finder.
     static func matters(
         path: String, localPaths: [String], drive: () -> DriveAssignments.Drive,
         assigned: [DriveAssignments.Drive], failures: FinderAddFailures, chosenPath: String?,

@@ -107,6 +107,25 @@ enum DriveAssignments {
         save(current, defaults: defaults)
     }
 
+    private static let drivesLetGoKey = "fpDrivesLetGo"
+
+    /// Drives a hidden cloud no longer waits for, with its domain still on them.
+    static func drivesLetGo(defaults: UserDefaults = .standard) -> [Drive] {
+        defaults.data(forKey: drivesLetGoKey).flatMap { try? JSONDecoder().decode([Drive].self, from: $0) } ?? []
+    }
+
+    /// The user let go of the drive the cloud waits for.
+    @MainActor
+    static func letGo(_ remote: String, defaults: UserDefaults = .standard) {
+        if let drive = drive(for: remote, defaults: defaults) {
+            let known = drivesLetGo(defaults: defaults)
+            if !known.contains(where: { $0.isSame(as: drive) }), let data = try? JSONEncoder().encode(known + [drive]) {
+                defaults.set(data, forKey: drivesLetGoKey)
+            }
+        }
+        forget(remote, defaults: defaults)
+    }
+
     @MainActor
     private static func save(_ assignments: [String: Drive], defaults: UserDefaults) {
         if stored(defaults) == nil, let raw = defaults.object(forKey: settingKey) {
