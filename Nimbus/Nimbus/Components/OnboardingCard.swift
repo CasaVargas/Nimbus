@@ -13,9 +13,27 @@ struct OnboardingCard: View {
     let state: OnboardingCardState
     let icon: String
     let title: LocalizedStringKey
-    let message: LocalizedStringKey
+    let message: Text
     let primaryAction: ActionConfig?
     let secondaryAction: ActionConfig?
+
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: LocalizedStringKey,
+         primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
+        self.init(state: state, icon: icon, title: title, message: Text(message),
+                  primaryAction: primaryAction, secondaryAction: secondaryAction)
+    }
+
+    /// For a message that is already text, such as a failure's wording: it is
+    /// shown as it is, not looked up as a key a second time.
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: Text,
+         primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
+        self.state = state
+        self.icon = icon
+        self.title = title
+        self.message = message
+        self.primaryAction = primaryAction
+        self.secondaryAction = secondaryAction
+    }
 
     @Environment(\.stratosphere) private var palette
 
@@ -39,7 +57,7 @@ struct OnboardingCard: View {
                 Text(title)
                     .font(DesignSystem.Stratosphere.Typography.sectionTitle)
                     .foregroundStyle(palette.textPrimary.color)
-                Text(message)
+                message
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(palette.textSecondary.color)
                 if state == .complete || state == .actionRequired, let secondaryAction {

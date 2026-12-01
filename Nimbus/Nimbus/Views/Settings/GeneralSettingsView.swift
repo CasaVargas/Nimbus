@@ -107,7 +107,8 @@ private struct RunBackupsWhenClosedRow: View {
                 Text(verbatim: error)
                     .font(DesignSystem.Stratosphere.Typography.detail)
                     .foregroundStyle(DesignSystem.Color.semantic.statusError)
-                    .accessibilityLabel("\(OpenAtLoginNote.runsWhenClosedLabel) error: \(error)")
+                    .accessibilityLabel(String(localized: "Run Backups When Nimbus Is Closed error: \(error)",
+                                               comment: "VoiceOver label of the error under the Run Backups When Nimbus Is Closed switch. The text is the error."))
             }
         }
         .task { backgroundBackups.refresh() }
@@ -127,7 +128,9 @@ private struct ConnectionSection: View {
         ) {
             FormRow(label: "Disconnect when idle", help: nil) {
                 Picker("Disconnect when idle", selection: $settings.idleDisconnect) {
-                    Text("Never").tag(IdleDisconnect.never)
+                    Text(verbatim: String(localized: "Never disconnect", defaultValue: "Never",
+                                          comment: "Choice in the Disconnect when idle menu: Nimbus stays connected."))
+                        .tag(IdleDisconnect.never)
                     Text("After 5 minutes").tag(IdleDisconnect.fiveMinutes)
                     Text("After 15 minutes").tag(IdleDisconnect.fifteenMinutes)
                     Text("After 30 minutes").tag(IdleDisconnect.thirtyMinutes)

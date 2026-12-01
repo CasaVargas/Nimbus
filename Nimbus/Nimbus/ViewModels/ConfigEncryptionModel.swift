@@ -50,10 +50,10 @@ final class ConfigEncryptionModel {
             break
         }
         if connectedNetworkDrives > 0 {
-            return "Disconnect your network drives first."
+            return String(localized: "Disconnect your network drives first.")
         }
         if transfersRunning || backupsRunning {
-            return "Wait for transfers and backups to finish."
+            return String(localized: "Wait for transfers and backups to finish.")
         }
         return nil
     }

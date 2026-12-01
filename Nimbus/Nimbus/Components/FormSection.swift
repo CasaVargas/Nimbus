@@ -73,12 +73,12 @@ extension FormSection {
 /// the trailing area is bounded by row width, not infinite.
 struct FormRow<Trailing: View>: View {
     let label: Text
-    let help: LocalizedStringKey?
+    let help: Text?
     @ViewBuilder let trailing: () -> Trailing
 
     init(label: LocalizedStringKey, help: LocalizedStringKey?, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.label = Text(label)
-        self.help = help
+        self.help = help.map { Text($0) }
         self.trailing = trailing
     }
 
@@ -86,7 +86,15 @@ struct FormRow<Trailing: View>: View {
     /// `String(localized:)`: it is shown as it is, not looked up again.
     init(labelText: String, help: LocalizedStringKey?, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.label = Text(verbatim: labelText)
-        self.help = help
+        self.help = help.map { Text($0) }
+        self.trailing = trailing
+    }
+
+    /// Label and help that are already text (a cloud's name, a sentence from
+    /// `String(localized:)`): shown as they are, not looked up again.
+    init(labelText: String, helpText: String?, @ViewBuilder trailing: @escaping () -> Trailing) {
+        self.label = Text(verbatim: labelText)
+        self.help = helpText.map { Text(verbatim: $0) }
         self.trailing = trailing
     }
 
@@ -100,7 +108,7 @@ struct FormRow<Trailing: View>: View {
                 trailing()
             }
             if let help {
-                Text(help)
+                help
                     .font(DesignSystem.Stratosphere.Typography.detail)
                     .foregroundStyle(.themeText(.tertiary))
             }

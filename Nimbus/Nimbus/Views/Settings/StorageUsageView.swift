@@ -73,9 +73,9 @@ enum CacheStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            "Nimbus couldn't read its Finder change records."
+            String(localized: "Nimbus couldn't read its Finder change records.")
         case .notDirectory:
-            "Nimbus's Finder change records are in an unexpected format."
+            String(localized: "Nimbus's Finder change records are in an unexpected format.")
         }
     }
 }
@@ -180,6 +180,11 @@ struct FinderChangeRecordsRow: View {
         }
     }
 
+    private static var emptyText: String {
+        String(localized: "Finder change records empty", defaultValue: "Empty",
+               comment: "Size shown beside Finder change records when there are none to reset.")
+    }
+
     @ViewBuilder
     private var usageValue: some View {
         switch model.cacheUsage {
@@ -188,7 +193,7 @@ struct FinderChangeRecordsRow: View {
                 .controlSize(.small)
                 .accessibilityLabel("Measuring Finder change records")
         case .available(let bytes):
-            Text(verbatim: bytes == 0 ? "Empty" : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+            Text(verbatim: bytes == 0 ? Self.emptyText : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
                 .font(DesignSystem.Typography.body)
                 .foregroundStyle(.themeText(.secondary))
         case .failed(let error):

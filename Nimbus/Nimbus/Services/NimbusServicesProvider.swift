@@ -23,7 +23,8 @@ final class NimbusServicesProvider: NSObject {
         _ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>
     ) {
         guard let request = Self.request(from: pasteboard) else {
-            error.pointee = "There were no files to send."
+            error.pointee = String(localized: "There were no files to send.",
+                                  comment: "Shown by macOS when Send to Nimbus is chosen from the Services menu with nothing to send.") as NSString
             return
         }
         deliver(request)

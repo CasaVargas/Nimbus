@@ -55,14 +55,14 @@ final class LaunchAtLoginService {
     /// SMAppService.mainApp.register() refuses to register when the bundle
     /// isn't in /Applications or ~/Applications, so we check that condition
     /// directly and surface a precise hint.
-    private static func message(for error: Error) -> String {
-        if !isInApplicationsFolder() {
-            return "Move Nimbus to your Applications folder, then try again."
+    static func message(for error: Error, inApplicationsFolder: Bool = isInApplicationsFolder()) -> String {
+        if !inApplicationsFolder {
+            return String(localized: "Move Nimbus to your Applications folder, then try again.")
         }
         return UserFacingError.text(error)
     }
 
-    private static func isInApplicationsFolder() -> Bool {
+    static func isInApplicationsFolder() -> Bool {
         let bundlePath = Bundle.main.bundlePath
         return bundlePath.hasPrefix("/Applications/")
             || bundlePath.hasPrefix("\(NSHomeDirectory())/Applications/")

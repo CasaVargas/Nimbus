@@ -210,7 +210,7 @@ class LintUnlocalizedTests(unittest.TestCase):
                 self.assertIn(f"{d}/X.swift:1: Hello big world", r.stdout)
                 (self.root / d / "X.swift").unlink()
 
-    # -- allowlist and baseline -----------------------------------------
+    # -- allowlist -----------------------------------------
     def test_allowlisted_literal_passes(self):
         self.write_swift('let a = "Hello big world"\n')
         self.write_list("lint-unlocalized-allow.txt", [f"{VIEW}:Hello big world  # developer-only text"])
@@ -235,51 +235,40 @@ class LintUnlocalizedTests(unittest.TestCase):
                 "values": ["Run ${backup} in ${applicationName}", "Run a ${applicationName} backup"]}}}}}}))
         self.assertClean('let a = ["Run a \\(.applicationName) backup", "Run \\(\\.$backup) in \\(.applicationName)"]\n')
 
-    def test_baselined_literal_passes(self):
+    def test_stale_allowlist_line_fails(self):
         self.write_swift('let a = "Hello big world"\n')
-        self.write_list("lint-unlocalized-baseline.txt", [f"{VIEW}:Hello big world"])
-        self.assertEqual(self.run_lint().returncode, 0)
-
-    def test_stale_lines_fail_in_either_file(self):
-        self.write_swift('let a = "Hello big world"\n')
-        self.write_list("lint-unlocalized-baseline.txt", [f"{VIEW}:Hello big world", f"{VIEW}:Gone for good"])
-        r = self.run_lint()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("Gone for good", r.stdout)
-        self.write_list("lint-unlocalized-baseline.txt", [f"{VIEW}:Hello big world"])
-        self.write_list("lint-unlocalized-allow.txt", [f"{VIEW}:Gone for good  # a reason"])
+        self.write_list("lint-unlocalized-allow.txt", [
+            f"{VIEW}:Hello big world  # developer-only text",
+            f"{VIEW}:Gone for good  # a reason",
+        ])
         r = self.run_lint()
         self.assertEqual(r.returncode, 1)
         self.assertIn("Gone for good", r.stdout)
 
-    def test_baseline_entry_is_per_file(self):
+    def test_allowlist_entry_is_per_file(self):
         self.write_swift('let a = "Hello big world"\n', rel="Nimbus/Nimbus/Views/Home/A.swift")
         self.write_swift('let a = "Hello big world"\n', rel="Nimbus/Nimbus/Views/Home/B.swift")
-        self.write_list("lint-unlocalized-baseline.txt", ["Nimbus/Nimbus/Views/Home/A.swift:Hello big world"])
+        self.write_list("lint-unlocalized-allow.txt",
+                        ["Nimbus/Nimbus/Views/Home/A.swift:Hello big world  # developer-only text"])
         r = self.run_lint()
         self.assertEqual(r.returncode, 1)
         self.assertIn("B.swift:1: Hello big world", r.stdout)
         self.assertNotIn("A.swift:1", r.stdout)
 
-    def test_write_baseline_is_sorted_line_free_and_makes_run_pass(self):
-        self.write_swift('\n\nlet b = "Zed zed zed"\nlet a = "Alpha alpha"\nlet m = """\n  Multi one\n  Multi two\n  """\n'
-                         'let k = "Kept here"\n')
-        self.write_list("lint-unlocalized-allow.txt", [f"{VIEW}:Kept here  # developer-only"])
-        r = self.run_lint("--write-baseline")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        text = (self.root / "scripts/lint-unlocalized-baseline.txt").read_text()
-        self.assertEqual(text.splitlines(), [
-            f"{VIEW}:Alpha alpha",
-            f"{VIEW}:Multi one\\nMulti two",
-            f"{VIEW}:Zed zed zed",
-        ])
-        self.assertEqual(self.run_lint().returncode, 0)
-
-    def test_unrelated_edit_does_not_move_baseline(self):
+    def test_unrelated_edit_does_not_move_an_allowlist_entry(self):
+        self.write_list("lint-unlocalized-allow.txt", [f"{VIEW}:Hello big world  # developer-only text"])
         self.write_swift('let a = "Hello big world"\n')
-        self.run_lint("--write-baseline")
+        self.assertEqual(self.run_lint().returncode, 0)
         self.write_swift('// new comment\n\n\nlet a = "Hello big world"\n')
         self.assertEqual(self.run_lint().returncode, 0)
+
+    def test_there_is_no_baseline_any_more(self):
+        self.write_swift('let a = "Hello big world"\n')
+        self.write_list("lint-unlocalized-baseline.txt", [f"{VIEW}:Hello big world"])
+        self.assertEqual(self.run_lint().returncode, 1)
+        r = self.run_lint("--write-baseline")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse((self.root / "scripts/lint-unlocalized-baseline.txt.new").exists())
 
 
 if __name__ == "__main__":

@@ -110,6 +110,8 @@ struct NimbusErrorTests {
             MountError.noAvailablePort, MountError.serverStartTimeout,
             ConfigEncryptionError.keychain(""), ConfigEncryptionError.configNotFound,
             ConfigEncryptionError.rclone(""), ConfigEncryptionError.notApplied,
+            ConfigEncryptionError.timedOut, ConfigEncryptionError.keychainTimedOut,
+            ConfigEncryptionError.passwordNotGenerated,
             ExternalStorage.Unavailable(volumeName: "Backup", reason: "the drive isn't connected."),
             ExternalStorage.Unavailable(volumeName: "Backup", reason: ExternalStorage.Problem.readOnly.explanation, problems: [.readOnly]),
             StuckWalkError(),

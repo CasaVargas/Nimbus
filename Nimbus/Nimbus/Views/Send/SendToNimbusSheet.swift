@@ -105,11 +105,19 @@ struct SendToNimbusSheet: View {
         }
     }
 
+    /// One name when one file clashes, a count when several do.
+    static func clashHeadline(_ clashes: [String]) -> String {
+        if clashes.count == 1 {
+            return String(localized: "“\(clashes[0])” is already in that folder.",
+                          comment: "Sheet for sending files to a folder. The name is the one file that is already there.")
+        }
+        return String(localized: "\(clashes.count) of these are already in that folder.",
+                      comment: "Sheet for sending files to a folder. The number is how many of the files being sent are already there.")
+    }
+
     private var clashes: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            Text(model.clashes.count == 1
-                 ? "“\(model.clashes[0])” is already in that folder."
-                 : "\(model.clashes.count) of these are already in that folder.")
+            Text(verbatim: Self.clashHeadline(model.clashes))
                 .font(DesignSystem.Typography.bodyEmphasized)
             if model.clashes.count > 1 {
                 Text(model.clashes.prefix(5).joined(separator: ", ") + (model.clashes.count > 5 ? "…" : ""))

@@ -210,15 +210,15 @@ struct OnboardingView: View {
         )
     }
 
-    private var downloadMessage: LocalizedStringKey {
+    private var downloadMessage: Text {
         switch installer.phase {
         case .idle, .installed, .upToDate:
-            return "Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`."
-        case .checking: return "Checking rclone.org for the latest version…"
-        case .downloading(let version): return "Downloading rclone \(version)…"
-        case .verifying: return "Checking the download against rclone's published checksums…"
-        case .installing: return "Installing rclone…"
-        case .failed(let failure): return LocalizedStringKey(failure.message)
+            return Text("Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`.")
+        case .checking: return Text("Checking rclone.org for the latest version…")
+        case .downloading(let version): return Text("Downloading rclone \(version)…")
+        case .verifying: return Text("Checking the download against rclone's published checksums…")
+        case .installing: return Text("Installing rclone…")
+        case .failed(let failure): return Text(verbatim: failure.message)
         }
     }
 
@@ -230,12 +230,12 @@ struct OnboardingView: View {
         }
     }
 
-    private var daemonCardMessage: LocalizedStringKey {
+    private var daemonCardMessage: Text {
         switch daemon.status {
-        case .idle, .asleep: return "Waiting to start…"
-        case .starting: return "Starting…"
-        case .connected: return "Ready to connect to your clouds."
-        case .error(let message): return LocalizedStringKey(message)
+        case .idle, .asleep: return Text("Waiting to start…")
+        case .starting: return Text("Starting…")
+        case .connected: return Text("Ready to connect to your clouds.")
+        case .error(let message): return Text(verbatim: message)
         }
     }
 
@@ -252,9 +252,9 @@ struct OnboardingView: View {
             icon: "cloud",
             title: "Add a Cloud",
             message: hasRemotes
-                ? remotes.first.map { LocalizedStringKey("Connected to \($0).") }
-                    ?? LocalizedStringKey("Connected to your provider.")
-                : LocalizedStringKey("Choose from Google Drive, OneDrive, S3, Dropbox, and more."),
+                ? remotes.first.map { Text("Connected to \($0).") }
+                    ?? Text("Connected to your provider.")
+                : Text("Choose from Google Drive, OneDrive, S3, Dropbox, and more."),
             primaryAction: hasRemotes ? nil : .init(label: "Add Cloud", perform: { showAddRemote = true }),
             secondaryAction: hasRemotes ? .init(label: "Show it in Finder", perform: { showAddMount = true }) : nil
         )
@@ -267,9 +267,9 @@ struct OnboardingView: View {
             title: "Add It to Finder",
             message: hasMounts
                 ? (firstMountPath.isEmpty
-                    ? LocalizedStringKey("Your cloud is available as a Finder location.")
-                    : LocalizedStringKey("Available at \(firstMountPath)."))
-                : LocalizedStringKey("Browse cloud files beside iCloud Drive. macOS downloads them on demand."),
+                    ? Text("Your cloud is available as a Finder location.")
+                    : Text("Available at \(firstMountPath)."))
+                : Text("Browse cloud files beside iCloud Drive. macOS downloads them on demand."),
             primaryAction: hasMounts ? nil : .init(label: "Add to Finder", perform: { showAddMount = true }),
             secondaryAction: hasMounts ? .init(label: "Open Nimbus →", perform: { finish() }) : nil
         )

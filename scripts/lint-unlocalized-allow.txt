@@ -1,7 +1,7 @@
 # Text that is deliberately not localized. One `path:literal  # reason` per line,
 # sorted; the literal is as written in source (a multi-line one joined by \n).
 # Stale lines fail scripts/lint-unlocalized.py. Anything user-visible belongs in
-# a String Catalog, or in lint-unlocalized-baseline.txt until it is moved.
+# a String Catalog.
 Nimbus/FileProviderExtension/ContentTransfer.swift:immutable file modified  # internal RcloneError message, never shown
 Nimbus/FileProviderExtension/Extension.swift:no free conflict-copy name  # internal RcloneError message, never shown
 Nimbus/FileProviderExtension/RetrySupport.swift:Application Support  # file-location label in a developer-only log line
@@ -22,7 +22,7 @@ Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Status: \(safeDaemonStatu
 Nimbus/Nimbus/Services/DiagnosticsService.swift:Nimbus Version: \(info.nimbusVersion) (\(info.buildNumber))  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:Not running  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:macOS Version: \(info.macOSVersion)  # support report and log-predicate text, kept in English
-Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion))  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion) ?? "Unknown")  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:subsystem == \"app.casavargas.nimbus\"  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)  # developer-facing log text, kept in English
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone v  # version-line prefix parsed from rclone output
