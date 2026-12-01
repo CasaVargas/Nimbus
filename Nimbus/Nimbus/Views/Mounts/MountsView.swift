@@ -22,6 +22,7 @@ struct MountsView: View {
     @State private var deletingConfig: MountConfig?
     @State private var expandedID: String?
     @State private var error: NimbusError?
+    @State private var lettingGo: LettingGoRequest?
 
     var body: some View {
         content
@@ -75,6 +76,7 @@ struct MountsView: View {
             } message: { _ in
                 Text("Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected.", comment: "Under the question Delete this mount? It is the Finder location or network drive.")
             }
+            .lettingGoAlert($lettingGo)
             .alert(
                 String(localized: "Mount error", comment: "Title of an alert: showing a cloud in Finder or connecting a network drive failed."),
                 isPresented: Binding(
@@ -242,6 +244,12 @@ struct MountsView: View {
                 // Intent flips first, registration reconciles later; see
                 // FinderIntegration for the reasoning and the rollback.
                 if isMountActive(config) {
+                    if let waiting = await fileProviderBridge.waitingCloud(name) {
+                        lettingGo = LettingGoRequest(clouds: [waiting]) {
+                            Task { await hide(name, lettingGo: true) }
+                        }
+                        return
+                    }
                     try await FinderIntegration.hide(remote: name, settings: settings, bridge: fileProviderBridge)
                 } else {
                     try await FinderIntegration.show(remote: name, settings: settings, bridge: fileProviderBridge)
@@ -252,13 +260,36 @@ struct MountsView: View {
         }
     }
 
+    private func hide(_ name: String, lettingGo: Bool) async {
+        do {
+            try await FinderIntegration.hide(remote: name, settings: settings, bridge: fileProviderBridge,
+                                             lettingGo: lettingGo)
+        } catch {
+            self.error = NimbusError.classify(error)
+        }
+    }
+
+    /// Asks first when the cloud waits for its drive; cancelled, the setup
+    /// stays too.
     private func deleteConfig(_ config: MountConfig) async {
+        if config.backend == .fileProvider, isMountActive(config),
+           let waiting = await fileProviderBridge.waitingCloud(config.remoteNameOnly) {
+            deletingConfig = nil
+            lettingGo = LettingGoRequest(clouds: [waiting]) {
+                Task { await deleteConfig(config, lettingGo: true) }
+            }
+            return
+        }
+        await deleteConfig(config, lettingGo: false)
+    }
+
+    private func deleteConfig(_ config: MountConfig, lettingGo: Bool) async {
         if isMountActive(config) {
             switch config.backend {
             case .nfs:
                 try? await mountManager.unmountConfig(config)
             case .fileProvider:
-                try? await fileProviderBridge.removeDomain(identifier: config.remoteNameOnly)
+                try? await fileProviderBridge.removeDomain(identifier: config.remoteNameOnly, lettingGo: lettingGo)
                 settings.disabledFileProviderDomains.insert(config.remoteNameOnly)
                 await fileProviderBridge.refreshDomains()
             }

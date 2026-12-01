@@ -25,6 +25,7 @@ struct ContentView: View {
     @Environment(TransferStore.self) private var transferStore
     @Environment(CloudMonitor.self) private var monitor
     @Environment(AppRouter.self) private var router
+    @Environment(FileProviderBridge.self) private var fileProviderBridge
 
     private var remotes: [Remote] { monitor.remotes }
 
@@ -85,6 +86,7 @@ struct ContentView: View {
                 selection = .remote(remote)
                 browseTarget = BrowseTarget(remote: remote, path: "")
             })
+            .turnedOffNotice(fileProviderBridge)
             .sheet(item: $pendingSend) { request in
                 SendToNimbusSheet(
                     request: request,

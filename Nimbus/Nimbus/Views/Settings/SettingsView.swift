@@ -41,13 +41,16 @@ enum SettingsTab: String, CaseIterable, Hashable {
 struct SettingsView: View {
     private let generalModel: GeneralSettingsModel
     private let storageModel: DownloadedStorageModel?
+    private let locationModel: StorageLocationModel?
     @State private var selectedTab: SettingsTab = .general
     @Environment(\.stratosphere) private var palette
 
     init(generalModel: GeneralSettingsModel = GeneralSettingsModel(),
-         storageModel: DownloadedStorageModel? = nil) {
+         storageModel: DownloadedStorageModel? = nil,
+         locationModel: StorageLocationModel? = nil) {
         self.generalModel = generalModel
         self.storageModel = storageModel
+        self.locationModel = locationModel
     }
 
     /// The tabs on offer: Storage only when there is a model for it.
@@ -98,7 +101,7 @@ extension SettingsView {
         case .general: GeneralSettingsView()
         case .transfers: TransferSettingsView()
         case .storage:
-            if let storageModel { StorageSettingsView(model: storageModel) }
+            if let storageModel { StorageSettingsView(model: storageModel, location: locationModel) }
         case .advanced: AdvancedSettingsView(storageModel: generalModel)
         case .about: AboutSettingsView()
         }

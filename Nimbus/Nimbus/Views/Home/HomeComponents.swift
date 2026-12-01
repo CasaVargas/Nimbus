@@ -407,6 +407,7 @@ struct HomeCloudCard: View {
 
 struct SuggestionView: View {
     let suggestion: CloudSummary.Suggestion
+
     let onAct: () -> Void
     let onDismiss: () -> Void
 
@@ -438,10 +439,19 @@ struct SuggestionView: View {
         .padding(DesignSystem.Spacing.m)
     }
 
+    /// How often clouds are checked again (`CloudMonitor.periodicInterval`).
+    static let retryMinutes = Int(CloudMonitor.periodicInterval.components.seconds / 60)
+
+    static func retryText(minutes: Int) -> String {
+        String(localized: "Nimbus tries again when a drive is connected and every \(minutes) minutes.",
+               comment: "Home suggestion, after why a cloud couldn't be shown in Finder. The drive is an external disk. The number is how many minutes lie between two tries.")
+    }
+
     var title: String {
         switch suggestion {
         case .nearlyFull(let row): String(localized: "\(row.name) is almost full", comment: "Home suggestion title. The text is the name of a cloud.")
         case .notInFinder(let row): String(localized: "\(row.name) isn't in Finder yet", comment: "Home suggestion title. The text is the name of a cloud.")
+        case .finderUnavailable(let row, _, _): String(localized: "\(row.name) isn't in Finder", comment: "Home suggestion title: showing it there failed. The text is the name of a cloud.")
         case .backup(let note): note.sentence
         case .sharedGoogleID(let row): String(localized: "\(row.name) uses a shared Google sign-in", comment: "Home suggestion title. The text is the name of a cloud.")
         }
@@ -458,6 +468,9 @@ struct SuggestionView: View {
             }
         case .notInFinder:
             String(localized: "Show it under Locations so you can open its files from any app.", comment: "Home suggestion text. It is a cloud; Locations is the heading in the Finder sidebar.")
+        case .finderUnavailable(_, let reason, _):
+            String(localized: "\(reason) \(Self.retryText(minutes: Self.retryMinutes))",
+                   comment: "Two sentences, one after the other.")
         case .backup(let note):
             switch note.kind {
             case .stopped: String(localized: "It would have removed more files than its limit allows. Review it, then approve it to continue.", comment: "Home suggestion text. It is a backup that stopped.")
@@ -473,6 +486,7 @@ struct SuggestionView: View {
         switch suggestion {
         case .nearlyFull(let row): String(localized: "Open \(row.name)", comment: "Button on a Home suggestion. The text is the name of a cloud.")
         case .notInFinder: String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder.")
+        case .finderUnavailable: String(localized: "Try Again")
         case .backup: String(localized: "Open Backups")
         case .sharedGoogleID: String(localized: "Set Up…", comment: "Button that opens the steps for setting up the person's own Google sign-in. A verb.")
         }

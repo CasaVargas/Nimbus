@@ -9,7 +9,10 @@ struct VolumeSettingsTab: View {
 
     @Environment(RcloneDaemon.self) private var daemon
     @Environment(RemoteStatusService.self) private var statusService
+    /// Optional: previews and tests show the tab without one.
+    @Environment(FileProviderBridge.self) private var fileProviderBridge: FileProviderBridge?
     @State private var confirmRemove = false
+    @State private var waiting: WaitingCloud?
     @State private var isRemoving = false
 
     /// Config keys that are safe to show. Anything that smells like a
@@ -51,7 +54,12 @@ struct VolumeSettingsTab: View {
                 FormSection(title: LocalizedStringResource("Remove cloud heading", defaultValue: "Remove", comment: "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files in the cloud are deleted."), footer: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.") {
                     HStack {
                         Spacer()
-                        Button(String(localized: "Remove Cloud…", comment: "Button that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) { confirmRemove = true }
+                        Button(String(localized: "Remove Cloud…", comment: "Button that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) {
+                            Task {
+                                waiting = await fileProviderBridge?.waitingCloud(remote.name)
+                                confirmRemove = true
+                            }
+                        }
                             .disabled(isRemoving)
                     }
                 }
@@ -68,7 +76,7 @@ struct VolumeSettingsTab: View {
             Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) { Task { await remove() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")
+            Text(verbatim: WaitingCloud.removalMessage(waiting))
         }
     }
 
@@ -76,7 +84,9 @@ struct VolumeSettingsTab: View {
         isRemoving = true
         defer { isRemoving = false }
         let viewModel = RemotesViewModel(client: daemon.client)
-        await viewModel.deleteRemote(name: remote.name)
+        if await viewModel.deleteRemote(name: remote.name) {
+            fileProviderBridge?.forgetDrive(of: remote.name)
+        }
         statusService.clear(remote.name)
         NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
     }

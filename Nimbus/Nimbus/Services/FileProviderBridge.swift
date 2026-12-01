@@ -32,6 +32,13 @@ final class FileProviderBridge {
     private static let appGroupID = AppGroup.identifier
     private(set) var activeDomains: Set<String> = []
 
+    /// Why clouds couldn't be added to Finder, until they are.
+    private(set) var addFailures = FinderAddFailures()
+
+    /// Clouds just added to an external drive that macOS left turned off;
+    /// the main window asks the user once to turn them on (`TurnedOffNotice`).
+    var turnedOffNotice: [String] = []
+
     /// Bump whenever the extension's item-identifier scheme changes.
     /// v2: identifiers are "<remote>:<fullPathFromRemoteRoot>" (previously
     /// container-joined paths that double-prefixed subfolders). A mismatch
@@ -53,16 +60,39 @@ final class FileProviderBridge {
     /// monitor refreshes never interleave their awaits.
     private var reconcileTask: Task<Void, Never>?
 
+    private let runningAdds = RunningAdds()
+
     func refreshDomains() async {
         do {
-            let domains = try await FinderDomains.own()
-            activeDomains = Set(domains.map { $0.remoteName })
+            activeDomains = FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) })
+            addFailures.clear(inFinder: activeDomains)
         } catch {
             logger.error("Failed to refresh domains: \(FileProviderErrorText.describe(error), privacy: .public)")
         }
     }
 
     func addDomain(identifier: String, displayName: String) async throws {
+        if try await registerDomain(identifier: identifier, displayName: displayName) {
+            await noteTurnedOff(added: [identifier])
+        }
+    }
+
+    /// Asks macOS which of the clouds just added to a drive are turned off.
+    private func noteTurnedOff(added: [String]) async {
+        guard !added.isEmpty, let domains = try? await FinderDomains.own() else { return }
+        turnedOffNotice = TurnedOffNotice.names(shown: turnedOffNotice, added: added, domains: domains.map {
+            .init(remote: $0.remoteName, isExternal: DomainRemote($0).isExternal, userEnabled: $0.userEnabled)
+        })
+    }
+
+    /// Whether the cloud was added to an external drive just now.
+    private func registerDomain(identifier: String, displayName: String) async throws -> Bool {
+        try await runningAdds.run(identifier) {
+            try await self.performRegister(identifier: identifier, displayName: displayName)
+        }
+    }
+
+    private func performRegister(identifier: String, displayName: String) async throws -> Bool {
         // Record the remote as known before any await so a concurrent
         // reconcile can't treat an explicit "Show in Finder" as a new remote
         // and hide it when "Show new clouds in Finder" is off.
@@ -81,19 +111,39 @@ final class FileProviderBridge {
             if DomainRemote(current).isExternal, current.isDisconnected {
                 try await NSFileProviderManager(for: current)?.reconnect()
             }
-            return
+            addFailures.clear(identifier)
+            return false
         }
 
-        // On this Mac, or on the drive chosen for Finder drives
-        // (`ExternalStorage`); throws rather than fall back to this Mac.
-        let domain = try ExternalStorage.makeDomain(remote: identifier, displayName: displayName)
-        if #available(macOS 26.0, *) {
-            // System search (Spotlight, Finder) asks the extension; see
-            // the extension's `CloudSearchEnumerator`.
-            domain.supportsStringSearchRequest = true
+        // The drive it would go on, read before any await: the setting can
+        // change while macOS adds the domain.
+        var drive = ExternalStorage.configuredVolume().map(DriveAssignments.drive(at:))
+        var addedToDrive = false
+        do {
+            // A cloud kept on a drive waits for that drive (`DriveAssignments`).
+            if let blocked = DriveAssignments.blockingReason(for: identifier, listed: false) {
+                drive = DriveAssignments.drive(for: identifier)
+                throw blocked
+            }
+            // On this Mac, or on the drive chosen for Finder drives
+            // (`ExternalStorage`); throws rather than fall back to this Mac.
+            let domain = try ExternalStorage.makeDomain(remote: identifier, displayName: displayName)
+            if #available(macOS 26.0, *) {
+                // System search (Spotlight, Finder) asks the extension; see
+                // the extension's `CloudSearchEnumerator`.
+                domain.supportsStringSearchRequest = true
+            }
+            addedToDrive = DomainRemote(domain).isExternal
+            try await DriveAssignments.recording(identifier, on: addedToDrive ? drive : nil) {
+                try await NSFileProviderManager.add(domain)
+            }
+        } catch {
+            addFailures.record(.init(error, drive: drive), for: identifier)
+            throw error
         }
-        try await NSFileProviderManager.add(domain)
+        addFailures.clear(identifier)
         logger.info("Added File Provider domain: \(identifier)")
+        return addedToDrive
     }
 
     private func turnOnSearchIfNeeded(_ domain: NSFileProviderDomain) async throws {
@@ -109,21 +159,66 @@ final class FileProviderBridge {
         }
     }
 
-    func removeDomain(identifier: String) async throws {
+    /// The cloud, if hiding it would let go of a drive it waits for. When
+    /// macOS can't say what it lists, that counts as not listed.
+    func waitingCloud(_ name: String) async -> WaitingCloud? {
+        await runningAdds.wait(for: name)
+        let listed = (try? await FinderDomains.allOwn())?.contains { $0.remoteName == name } ?? false
+        return WaitingCloud(remote: name, listed: listed)
+    }
+
+    /// - Parameter lettingGo: the user agreed to let go of the drive the
+    ///   cloud waits for (`waitingCloud`).
+    func removeDomain(identifier: String, lettingGo: Bool = false) async throws {
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
+        for domain in domains {
+            try await NSFileProviderManager.remove(domain)
+        }
+        // Let go of while its drive is away, a cloud no longer waits for it:
+        // shown again, it is added where Finder drives go now. This is the
+        // way out for a drive that won't come back, and the user's alone:
+        // any other hide keeps the record. Not before macOS has answered:
+        // hiding that fails leaves the cloud shown, and it must still wait.
+        addFailures.clear(identifier)
+        if DriveAssignments.endsWait(lettingGo: lettingGo, removedDomain: !domains.isEmpty,
+                                     drive: DriveAssignments.drive(for: identifier)) {
+            lettingGo ? DriveAssignments.letGo(identifier) : DriveAssignments.forget(identifier)
+        }
         if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
             return
-        }
-        for domain in domains {
-            try await NSFileProviderManager.remove(domain)
         }
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: identifier, base: base)
         }
         logger.info("Removed File Provider domain: \(identifier)")
+    }
+
+    /// The cloud is gone for good, so it no longer waits for a
+    /// drive and no add of it can fail. Called when Nimbus itself deleted it;
+    /// one deleted elsewhere is confirmed first
+    /// (`FileProviderDomainReconciler`). Its domain is left alone.
+    func forgetDrive(of name: String) {
+        DriveAssignments.forget(name)
+        addFailures.clear(name)
+    }
+
+    /// Whether the volume just mounted there can bring a cloud back.
+    func waitsFor(volumeAt url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        return MountedVolume.matters(
+            path: path, localPaths: LocalVolumes.paths(), drive: { DriveAssignments.drive(at: url) },
+            assigned: Array(DriveAssignments.all().values) + DriveAssignments.drivesLetGo(), failures: addFailures,
+            chosenPath: ExternalStorage.configuredVolume()?.standardizedFileURL.path,
+            hasUnreadableRecords: DriveAssignments.hasUnreadable()
+        )
+    }
+
+    /// A drive (or this Mac) was chosen in Settings › Storage.
+    func driveWasChosen() {
+        addFailures.driveWasChosen()
     }
 
     func listDomains() async throws -> [(identifier: String, displayName: String)] {
@@ -263,6 +358,7 @@ final class FileProviderBridge {
 
         var seen: Set<String> = []
         let domains = allDomains.filter { seen.insert($0.remoteName).inserted }
+        let remoteSet = Set(remotes)
 
         // Read settings and persisted state after the await so any switch flip
         // or addDomain that happened during `domains()` is visible here.
@@ -270,22 +366,24 @@ final class FileProviderBridge {
         let known = readKnownRemotes()
         let pendingStale = readPendingStale()
         let registered = Set(domains.map(\.remoteName))
-        let plan = FileProviderDomainReconciler.plan(
+        let steps = DriveReconcile()
+        let pass = steps.begin(
             remotes: remotes,
-            registered: registered,
+            listed: allDomains.map { .init(domain: DomainRemote($0), volumeUUID: $0.volumeUUID?.uuidString) },
             disabled: settings.disabledFileProviderDomains,
             known: known,
             pendingStale: pendingStale,
             addNewRemotesToFinder: settings.addNewRemotesToFinder,
+            failures: &addFailures,
             now: now
         )
+        let plan = pass.plan
 
         if !plan.newlyDisabled.isEmpty {
             settings.disabledFileProviderDomains.formUnion(plan.newlyDisabled)
             logger.info("Kept \(plan.newlyDisabled.count) new cloud(s) out of Finder because \"Show new clouds in Finder\" is off")
         }
 
-        let remoteSet = Set(remotes)
         for domain in domains {
             let id = domain.remoteName
             guard remoteSet.contains(id), !settings.disabledFileProviderDomains.contains(id) else { continue }
@@ -296,12 +394,13 @@ final class FileProviderBridge {
             }
         }
 
-        await updateConnections(of: allDomains, shown: remoteSet.subtracting(settings.disabledFileProviderDomains))
+        await updateConnections(of: allDomains, remotes: remoteSet, settings: settings)
 
+        var addedToDrive: [String] = []
         for name in plan.toAdd {
             if settings.disabledFileProviderDomains.contains(name) { continue }
             do {
-                try await addDomain(identifier: name, displayName: name)
+                if try await registerDomain(identifier: name, displayName: name) { addedToDrive.append(name) }
             } catch {
                 logger.warning("Failed to add File Provider domain \(name): \(FileProviderErrorText.describe(error), privacy: .public)")
                 continue
@@ -316,6 +415,9 @@ final class FileProviderBridge {
                 }
             }
         }
+
+        // All of one pass in one note.
+        await noteTurnedOff(added: addedToDrive)
 
         let domainsByID = Dictionary(
             domains.map { ($0.remoteName, $0) },
@@ -336,6 +438,8 @@ final class FileProviderBridge {
             }
         }
 
+        steps.forget(after: pass, failedRemovals: failedRemovals, failures: &addFailures)
+
         let saved = FileProviderDomainReconciler.finalized(
             plan: plan,
             liveKnown: readKnownRemotes() ?? [],
@@ -355,8 +459,40 @@ final class FileProviderBridge {
         await refreshDomains()
     }
 
-    private func updateConnections(of domains: [NSFileProviderDomain], shown: Set<String>) async {
-        let changes = FinderDomains.connectionChanges(domains.map { DomainRemote($0) }, shown: shown)
+    /// Where each Finder drive is, for Settings › Storage: every domain of
+    /// this install, and every cloud waiting for its drive.
+    func driveLocations() async -> [String: DriveAssignments.Location] {
+        let listed = (try? await FinderDomains.own()) ?? []
+        let assignments = DriveAssignments.all()
+        var result: [String: DriveAssignments.Location] = [:]
+        for domain in listed {
+            let name = domain.remoteName
+            let drive = domain.volumeUUID.flatMap { DriveAssignments.mountedDrive(uuid: $0.uuidString) }
+                ?? assignments[name]
+            result[name] = DriveAssignments.location(
+                domain: (DomainRemote(domain).isExternal, domain.userEnabled), drive: drive
+            )
+        }
+        for (name, drive) in assignments where result[name] == nil {
+            result[name] = DriveAssignments.location(domain: nil, drive: drive)
+        }
+        return result
+    }
+
+    private func updateConnections(
+        of domains: [NSFileProviderDomain], remotes: Set<String>, settings: AppSettings
+    ) async {
+        let hidden = settings.disabledFileProviderDomains
+        let changes = FinderDomains.connectionChanges(
+            domains.map { DomainRemote($0) }, shown: remotes.subtracting(hidden), hidden: hidden
+        )
+        // Read again around every change: the user can hide or show a cloud
+        // while macOS makes an earlier one.
+        func isHidden(_ domain: NSFileProviderDomain) -> Bool {
+            settings.disabledFileProviderDomains.contains(domain.remoteName)
+        }
+        let hiddenReason = String(localized: "This cloud is hidden from Finder. Show it again in Nimbus.",
+                                  comment: "Shown by Finder on a cloud that is disconnected because it was hidden in Nimbus. Its files are on an external drive.")
         for domain in domains {
             let id = domain.identifier.rawValue
             guard let manager = NSFileProviderManager(for: domain) else { continue }
@@ -365,8 +501,14 @@ final class FileProviderBridge {
                     try await manager.disconnect(
                         reason: String(localized: "This cloud is already in Finder."), options: []
                     )
+                } else if changes.hide.contains(id) {
+                    guard isHidden(domain) else { continue }
+                    try await manager.disconnect(reason: hiddenReason, options: [])
+                    if !isHidden(domain) { try await manager.reconnect() }
                 } else if changes.reconnect.contains(id) {
+                    guard !isHidden(domain) else { continue }
                     try await manager.reconnect()
+                    if isHidden(domain) { try await manager.disconnect(reason: hiddenReason, options: []) }
                 }
             } catch {
                 logger.warning("Failed to change the connection of \(domain.remoteName): \(FileProviderErrorText.describe(error), privacy: .public)")

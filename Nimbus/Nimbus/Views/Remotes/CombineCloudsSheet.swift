@@ -24,6 +24,12 @@ struct CombineCloudsSheet: View {
     @State private var finderOutcome = CombineCloudsFinderSteps.Outcome()
     @State private var retryingFinder = false
     @State private var pendingDiscards: [CombineCloudsSetup.PendingDiscard] = []
+    @State private var lettingGo: LettingGoRequest?
+    /// From the tap on Save: macOS is asked about clouds before the setup
+    /// itself is busy.
+    @State private var isSubmitting = false
+    /// Clouds the user agreed to let go of, for this save and its retries.
+    @State private var letGo: Set<String> = []
     @State private var bodyContentHeight: CGFloat?
 
     /// Create mode.
@@ -103,6 +109,7 @@ struct CombineCloudsSheet: View {
             idealHeight: sheetHeight(for: setup),
             maxHeight: Self.maxSheetHeight
         )
+        .lettingGoAlert($lettingGo)
         .alert(
             Text("Discard Failed Uploads?", comment: "Alert title when saving a combine: changes on this Mac that couldn't be uploaded to a cloud would be lost. Discard is a verb."),
             isPresented: Binding(
@@ -112,7 +119,7 @@ struct CombineCloudsSheet: View {
         ) {
             Button(String(localized: "Discard & Save", comment: "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine."), role: .destructive) {
                 pendingDiscards = []
-                Task { await runSubmit(setup, confirmedDiscard: true) }
+                submitOnce { await askThenSubmit(setup, confirmedDiscard: true) }
             }
             Button("Cancel", role: .cancel) {
                 pendingDiscards = []
@@ -243,7 +250,7 @@ struct CombineCloudsSheet: View {
                 .buttonStyle(.link)
             }
         }
-        .disabled(model.isBusy)
+        .disabled(model.isBusy || isSubmitting)
     }
 
     @ViewBuilder
@@ -422,14 +429,14 @@ struct CombineCloudsSheet: View {
             }
             Button("Cancel") { dismiss() }
                 .keyboardShortcut(.cancelAction)
-                .disabled(model.isBusy)
+                .disabled(model.isBusy || isSubmitting)
             if !isFailed(model) {
                 Button(model.mode.isEdit ? "Save" : "Create") {
                     handleSubmitTap(model)
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.primaryPill(.small))
-                .disabled(!model.canSubmit)
+                .disabled(!model.canSubmit || isSubmitting)
             }
         }
     }
@@ -477,7 +484,36 @@ struct CombineCloudsSheet: View {
             pendingDiscards = discards
             return
         }
-        Task { await runSubmit(model, confirmedDiscard: false) }
+        submitOnce { await askThenSubmit(model, confirmedDiscard: false) }
+    }
+
+    private func submitOnce(_ submit: @escaping @MainActor () async -> Void) {
+        guard !isSubmitting else { return }
+        isSubmitting = true
+        Task {
+            await submit()
+            isSubmitting = false
+        }
+    }
+
+    /// Asks before anything is written; cancelled, the sheet stays as it is.
+    private func askThenSubmit(_ model: CombineCloudsSetup, confirmedDiscard: Bool) async {
+        letGo = []
+        var waiting: [WaitingCloud] = []
+        for name in CombineCloudsFinderSteps.hides(
+            combineName: model.trimmedName, combineAction: model.combineFinderAction,
+            cloudsToHide: model.cloudsToHideInFinder
+        ) {
+            if let cloud = await fileProviderBridge.waitingCloud(name) { waiting.append(cloud) }
+        }
+        guard !waiting.isEmpty else {
+            await runSubmit(model, confirmedDiscard: confirmedDiscard)
+            return
+        }
+        lettingGo = LettingGoRequest(clouds: waiting) {
+            letGo = Set(waiting.map(\.name))
+            submitOnce { await runSubmit(model, confirmedDiscard: confirmedDiscard) }
+        }
     }
 
     private func makeFinderSteps() -> CombineCloudsFinderSteps {
@@ -485,6 +521,7 @@ struct CombineCloudsSheet: View {
         let settings = self.settings
         let bridge = self.fileProviderBridge
         let mountConfigs = self.mountConfigs
+        let letGo = self.letGo
         // Intent first, as in `FinderIntegration.show`: clear any disabled entry
         // (reloadAfterWrite's reconcile writes one when "Show new clouds in Finder"
         // is off) before adding, so a reconcile during the add doesn't remove the
@@ -526,7 +563,8 @@ struct CombineCloudsSheet: View {
                 FinderIntegration.ensureConfig(remote: name, store: mountConfigs, settings: settings)
             },
             hideCloud: { name in
-                try await FinderIntegration.hide(remote: name, settings: settings, bridge: bridge)
+                try await FinderIntegration.hide(remote: name, settings: settings, bridge: bridge,
+                                                 lettingGo: letGo.contains(name))
             }
         )
     }

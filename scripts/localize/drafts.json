@@ -189,6 +189,12 @@
         "value": "1269ed46a11d6ab9"
       }
     },
+    "%@ free on %@.": {
+      "es": {
+        "en": "2607c2a6cde83ab7",
+        "value": "c0a86aae7317e225"
+      }
+    },
     "%@ full": {
       "es": {
         "en": "be9cbc3f554d9ca3",
@@ -225,6 +231,17 @@
         "value": "d9a1f3313553fd63"
       }
     },
+    "%@ is kept on %@ and waits for it. Nimbus stops waiting for the drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "%1$@ is saved on %2$@ and is waiting for that drive. Nimbus will stop waiting for it, and it is possible that the drive's changes that have not been uploaded will never be uploaded. If you show %3$@ again, it will be added in the place where the Finder's new drives are saved."
+          }
+        },
+        "en": "23622809fa51f727",
+        "value": "1067f64bc93c2dea"
+      }
+    },
     "%@ is ready again.": {
       "es": {
         "en": "a719edf7bf64d74e",
@@ -235,6 +252,18 @@
       "es": {
         "en": "9a01eb8fcc1b38fc",
         "value": "9b8f15be6472fe21"
+      }
+    },
+    "%@ isn't connected. Clouds you show in Finder now are added when you connect it, or when you choose This Mac.": {
+      "es": {
+        "en": "76fbd1f10ad7c77e",
+        "value": "82c9f3fbf08add68"
+      }
+    },
+    "%@ isn't in Finder": {
+      "es": {
+        "en": "c6476405f12a2fbd",
+        "value": "8196361dd5fb6fc7"
       }
     },
     "%@ isn't in Finder yet": {
@@ -378,6 +407,17 @@
       "es": {
         "en": "f888d1dcc51d3845",
         "value": "594c0ad194ca2fba"
+      }
+    },
+    "%@ waits for %@. Changes on the drive that weren't uploaded may never be uploaded.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "%1$@ is waiting for %2$@. It is possible that the drive's changes that have not been uploaded will never be uploaded."
+          }
+        },
+        "en": "6a2da3c4d11ee654",
+        "value": "e60b9eb6bead9b9b"
       }
     },
     "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password.": {
@@ -1144,6 +1184,12 @@
         "value": "2cb3f907535dae90"
       }
     },
+    "A drive for Finder drives must be APFS, encrypted and writable.": {
+      "es": {
+        "en": "25cbb2e8cb62c2ec",
+        "value": "76cc66f8b757f6ac"
+      }
+    },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.": {
       "es": {
         "back": {
@@ -1498,6 +1544,12 @@
         "value": "242b4b8cd4270f87"
       }
     },
+    "Applies to clouds you show in Finder from now on. Clouds already in Finder stay where they are. A drive set up on this Mac stays disconnected on another Mac.": {
+      "es": {
+        "en": "c78b7259a9a4e7fa",
+        "value": "64feaf6b43801711"
+      }
+    },
     "Applies to network drives you add later. Most people use Show in Finder instead.": {
       "es": {
         "en": "761caeaed1f2345c",
@@ -1776,10 +1828,27 @@
         "value": "b532cfa90f467449"
       }
     },
+    "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again.": {
+      "es": {
+        "en": "f2829718ff266cb4",
+        "value": "ce91b36c1cc42993"
+      }
+    },
     "Can't put this cloud on %@: the drive isn't connected.": {
       "es": {
         "en": "ff0b7185c97164be",
         "value": "035906e8b64bba88"
+      }
+    },
+    "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "This cloud can't be put on %@: the drive is not connected. Connect the drive to use this cloud. If you deleted the drive or no longer have it, turn off the cloud in the Finder and turn it back on. In that case, the changes on the drive that were not uploaded will be lost."
+          }
+        },
+        "en": "05d33974fb35b65e",
+        "value": "6c09837aaca0ea3e"
       }
     },
     "Can't reach this server right now": {
@@ -1926,6 +1995,18 @@
         "value": "b4e1e835f98cc902"
       }
     },
+    "Choose Drive": {
+      "es": {
+        "en": "5f7514a8e9279d0c",
+        "value": "eb21454734aaf880"
+      }
+    },
+    "Choose Drive…": {
+      "es": {
+        "en": "cad29cbc049b2115",
+        "value": "a34dad6cc2aaadaa"
+      }
+    },
     "Choose File…": {
       "es": {
         "en": "643519d90556a4a3",
@@ -1989,6 +2070,18 @@
       "es": {
         "en": "20b5bffb75c7d974",
         "value": "98b9dd45f564e752"
+      }
+    },
+    "Choose the drive itself, not a folder on it.": {
+      "es": {
+        "en": "4f42401b04d0c32f",
+        "value": "d6bcb88e3069cc57"
+      }
+    },
+    "Choose the drive to keep new Finder drives on.": {
+      "es": {
+        "en": "3695818293f79bde",
+        "value": "2d6eb56b2b473d0e"
       }
     },
     "Choose the remote you want to make available from Finder.": {
@@ -2103,6 +2196,18 @@
       "es": {
         "en": "2c91fb59a69e6dad",
         "value": "a769b276b0cfe450"
+      }
+    },
+    "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.": {
+      "es": {
+        "en": "60eb8058e034bc4e",
+        "value": "51c40339f943814e"
+      }
+    },
+    "Clouds on a drive start turned off. Turn them on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.": {
+      "es": {
+        "en": "e7109f08cb5e2fb6",
+        "value": "389216f0cc58a7cd"
       }
     },
     "Clouds you already have keep their own setting. Change one from its page in Nimbus.": {
@@ -3666,6 +3771,17 @@
         "value": "76c60a21165b283a"
       }
     },
+    "If %@ is kept on a drive, changes on the drive that weren't uploaded may never be uploaded.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "If %@ is saved on a drive, it is possible that the drive's changes that have not been uploaded will never be uploaded."
+          }
+        },
+        "en": "58298af2dbe9755c",
+        "value": "8d3b40f682d01ee4"
+      }
+    },
     "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.": {
       "es": {
         "en": "91eeee1cb054c086",
@@ -3987,6 +4103,12 @@
         "value": "7a9f53b1e7a4b5d8"
       }
     },
+    "Keep new Finder drives on": {
+      "es": {
+        "en": "83befdf0ab89d0a5",
+        "value": "08deeff0e4244c5a"
+      }
+    },
     "Keep on this Mac": {
       "es": {
         "back": {
@@ -4105,6 +4227,12 @@
       "es": {
         "en": "6d55f1530a981c7b",
         "value": "13c131fa9fd482ce"
+      }
+    },
+    "Later": {
+      "es": {
+        "en": "e8c3dabded3c0db5",
+        "value": "7ead528053d831ca"
       }
     },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space.": {
@@ -4586,6 +4714,28 @@
         "value": "f80c6ea0374c37f4"
       }
     },
+    "Nimbus can't read whether %@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Nimbus cannot read whether %1$@ is saved on a drive. If so, Nimbus will stop waiting for that drive, and it is possible that the drive's changes that have not been uploaded will never be uploaded. If you show %2$@ again, it will be added in the place where the Finder's new drives are saved."
+          }
+        },
+        "en": "d803970a7e9fcab8",
+        "value": "f7cb922f2de2b210"
+      }
+    },
+    "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Nimbus cannot read which clouds are saved on a drive, so it does not add this one. If it is not saved on any, turn off the cloud in the Finder and turn it on again. It is possible that the changes on a drive that have not been uploaded will be lost."
+          }
+        },
+        "en": "db15b21369f857d2",
+        "value": "887a76cad083dfa1"
+      }
+    },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks.": {
       "es": {
         "en": "4f22f27289023dc6",
@@ -4655,6 +4805,12 @@
         "value": "591759dddc5bcd21"
       }
     },
+    "Nimbus has no access to %@. Choose it again with Choose Drive…": {
+      "es": {
+        "en": "5295389de79f8f2f",
+        "value": "041da0248bae2324"
+      }
+    },
     "Nimbus is free. These two pay for it.": {
       "es": {
         "en": "56ccea83f83c8665",
@@ -4699,6 +4855,12 @@
         },
         "en": "c8e92f64adec9305",
         "value": "834a64b217c3a677"
+      }
+    },
+    "Nimbus tries again when a drive is connected and every %lld minutes.": {
+      "es": {
+        "en": "098b83b9c71e6e90",
+        "value": "683cb94c7dc14b83"
       }
     },
     "Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`.": {
@@ -4933,6 +5095,24 @@
         "value": "0ea2d4fc69244aa8"
       }
     },
+    "On %@": {
+      "es": {
+        "en": "158e18cbacd60ca8",
+        "value": "626ae339dc46f1e4"
+      }
+    },
+    "On %@, which isn't connected.": {
+      "es": {
+        "en": "9147934e540db9d6",
+        "value": "8fd5b2be9adcbc5e"
+      }
+    },
+    "On a drive": {
+      "es": {
+        "en": "142568530ee822f2",
+        "value": "4aca912172f4721c"
+      }
+    },
     "On this Mac": {
       "es": {
         "en": "28353e25d358115e",
@@ -5027,6 +5207,12 @@
       "es": {
         "en": "c3bada50e3e40fab",
         "value": "8c18d4c56cf29a26"
+      }
+    },
+    "Open System Settings": {
+      "es": {
+        "en": "6bcc47d0736c8598",
+        "value": "2df969ede0be6d76"
       }
     },
     "Open at Login": {
@@ -5312,6 +5498,12 @@
       "es": {
         "en": "a62253302128dc98",
         "value": "58e3ad44509e21fc"
+      }
+    },
+    "Ready on %@.": {
+      "es": {
+        "en": "d97fb4904b32ea8d",
+        "value": "322178dc7685d506"
       }
     },
     "Ready to connect to your clouds.": {
@@ -6682,6 +6874,17 @@
         "value": "e24896a5db855520"
       }
     },
+    "Stop Waiting": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Stop waiting"
+          }
+        },
+        "en": "8ec46a9d8224ce93",
+        "value": "a9a97f8d50473b6f"
+      }
+    },
     "Stop a run that would remove more than": {
       "es": {
         "back": {
@@ -6691,6 +6894,44 @@
         },
         "en": "43cdbaad8179e22a",
         "value": "ab63c3db88e9261f"
+      }
+    },
+    "Stop waiting for %@?": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Stop waiting for %@?"
+          }
+        },
+        "en": "96d0c5039894a287",
+        "value": "ea1e373d5737e0cc"
+      }
+    },
+    "Stop waiting for the drives of %lld clouds?": {
+      "es": {
+        "back": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "value": "Stop waiting for the drives of %lld clouds?"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "value": "Stop waiting for the drives of %lld cloud?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "value": "Stop waiting for the drives of %lld clouds?"
+                }
+              }
+            }
+          }
+        },
+        "en": "a45a6b2cd93ed541",
+        "value": "6c0a494bdd81c025"
       }
     },
     "Stopped": {
@@ -7081,6 +7322,28 @@
         "value": "1c8481fe544f047a"
       }
     },
+    "These clouds are kept on a drive and wait for it:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "These clouds are saved on a drive and are waiting for it:\n\n%@\n\nNimbus will stop waiting for the drives, and it is possible that the drives' changes that have not been uploaded will never be uploaded. If you show these clouds again, they will be added in the place where the Finder's new drives are saved."
+          }
+        },
+        "en": "ca1158bb1554ed05",
+        "value": "9b8759fb3e7183c9"
+      }
+    },
+    "These clouds are kept on a drive, or may be:\n\n%@\n\nNimbus stops waiting for the drives, and changes on them that weren't uploaded may never be uploaded. If you show these clouds again, they're added where new Finder drives go.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "These clouds are saved on a drive, or they may be saved on one:\n\n%@\n\nNimbus will stop waiting for the drives, and it is possible that the drives' changes that have not been uploaded will never be uploaded. If you show these clouds again, they will be added in the place where the Finder's new drives are saved."
+          }
+        },
+        "en": "8943bc3b1f6e409c",
+        "value": "0a9b03c5c40af3c3"
+      }
+    },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@": {
       "es": {
         "back": {
@@ -7198,6 +7461,12 @@
       "es": {
         "en": "0663deceae5794fe",
         "value": "47a17687835a78c2"
+      }
+    },
+    "This cloud is hidden from Finder. Show it again in Nimbus.": {
+      "es": {
+        "en": "0583f471d80ca056",
+        "value": "583c4ac0dec019b0"
       }
     },
     "This combine": {
@@ -7410,6 +7679,17 @@
         "value": "c796c68a1defe6ae"
       }
     },
+    "Turn off %@ in Finder?": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Turn off %@ in the Finder?"
+          }
+        },
+        "en": "ceab7a001aed5f2d",
+        "value": "96114c5fefcbe965"
+      }
+    },
     "Turn off this item's share link": {
       "es": {
         "back": {
@@ -7425,6 +7705,30 @@
       "es": {
         "en": "101167970a3e81a5",
         "value": "b4eaa410a2fd7e17"
+      }
+    },
+    "Turn on %@ in System Settings": {
+      "es": {
+        "en": "3defb7f74a73ad1b",
+        "value": "6e16c5ece6e91883"
+      }
+    },
+    "Turn on %lld clouds in System Settings": {
+      "es": {
+        "en": "8a10e7da3f1f124f",
+        "value": "60c5dcc0a15ef738"
+      }
+    },
+    "Turn on several clouds": {
+      "es": {
+        "en": "3defb7f74a73ad1b",
+        "value": "6e16c5ece6e91883"
+      }
+    },
+    "Turned off for Finder. Turn it on in System Settings.": {
+      "es": {
+        "en": "651dca4ec813d238",
+        "value": "4620cd923a106a70"
       }
     },
     "Type": {
@@ -7520,6 +7824,12 @@
       "es": {
         "en": "972cb993c370d0bb",
         "value": "c901b3779ec038d9"
+      }
+    },
+    "Use This Mac": {
+      "es": {
+        "en": "1419df2e895fa8ac",
+        "value": "af86f3e599f0d243"
       }
     },
     "Use at least %lld characters.": {
@@ -7682,6 +7992,12 @@
         "value": "af4769fadad09233"
       }
     },
+    "Waiting cloud and its drive": {
+      "es": {
+        "en": "2382452d86934e7a",
+        "value": "2382452d86934e7a"
+      }
+    },
     "Waiting for another backup to finish": {
       "es": {
         "en": "3f4d1ba7978cc659",
@@ -7776,6 +8092,17 @@
       "es": {
         "en": "0f90b66db174b8b7",
         "value": "6cad85ee55d41001"
+      }
+    },
+    "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "You can add an encrypted APFS volume to the drive in Disk Utility without erasing it."
+          }
+        },
+        "en": "a0659ac2668b015b",
+        "value": "d34b81df0aec247c"
       }
     },
     "You can change this later in the cloud's settings.": {

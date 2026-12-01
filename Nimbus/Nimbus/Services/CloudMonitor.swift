@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import RcloneKit
@@ -9,7 +10,8 @@ import RcloneKit
 /// Refreshing = reload the list from rclone, signal the File Provider
 /// working sets (server-side changes reach Finder), then probe every cloud. It runs
 /// on daemon connect, every `periodicInterval`, when anything posts
-/// `.nimbusRemotesChanged`, and when the companion opens with stale data.
+/// `.nimbusRemotesChanged`, when a drive is mounted that a cloud waits for,
+/// and when the companion opens with stale data.
 /// Concurrent callers share one run instead of stacking probes.
 @Observable
 @MainActor
@@ -45,26 +47,34 @@ final class CloudMonitor {
     /// True skips a periodic refresh (the engine is idle-stopped).
     @ObservationIgnored var skipsPeriodicRefresh: @MainActor () -> Bool = { false }
     private var observer: NSObjectProtocol?
+    private var mountObserver: NSObjectProtocol?
+    private(set) var mountRetry: Task<Void, Never>?
     /// Runs after each successful list load, before probing. Production
     /// uses it to record what each cloud supports (share links, fixed top
     /// level) for the File Provider extension.
     private let afterLoad: @MainActor ([Remote]) async -> Void
+    /// Runs after a cloud was deleted here, before the list reloads.
+    private let afterRemove: @MainActor (String) -> Void
 
     init(loadRemotes: @escaping @MainActor () async -> [Remote]?,
          status: RemoteStatusService,
          now: @escaping () -> Date = { Date() },
-         afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in }) {
+         afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in },
+         afterRemove: @escaping @MainActor (String) -> Void = { _ in }) {
         self.loadRemotes = loadRemotes
         self.status = status
         self.now = now
         self.afterLoad = afterLoad
+        self.afterRemove = afterRemove
     }
 
     /// Production wiring: list via `RemotesViewModel`, refresh on change notices.
     static func live(
         client: RcloneClient,
         status: RemoteStatusService,
-        onRemotesLoaded: @escaping @MainActor ([Remote]) async -> Void = { _ in }
+        onRemotesLoaded: @escaping @MainActor ([Remote]) async -> Void = { _ in },
+        onRemoved: @escaping @MainActor (String) -> Void = { _ in },
+        waitsForVolume: @escaping @MainActor (URL) -> Bool = { _ in false }
     ) -> CloudMonitor {
         let monitor = CloudMonitor(loadRemotes: {
             let model = RemotesViewModel(client: client)
@@ -77,11 +87,20 @@ final class CloudMonitor {
             // changes: the working-set signal makes the extension re-list
             // the folders it knows about.
             await FileProviderBridge.signalWorkingSets()
-        })
+        }, afterRemove: onRemoved)
         monitor.observer = NotificationCenter.default.addObserver(
             forName: .nimbusRemotesChanged, object: nil, queue: .main
         ) { [weak monitor] _ in
             Task { @MainActor in await monitor?.refresh() }
+        }
+        monitor.mountObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+        ) { [weak monitor] note in
+            guard let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL else { return }
+            Task { @MainActor in
+                guard waitsForVolume(volume) else { return }
+                await monitor?.driveWasMounted()
+            }
         }
         return monitor
     }
@@ -215,6 +234,24 @@ final class CloudMonitor {
         return loadGeneration
     }
 
+    /// A drive a cloud waits for is here. A refresh already running asked
+    /// macOS before the mount, so this isn't joined to it. macOS can list
+    /// the drive's domains late: one more look after `retryAfter`.
+    ///
+    /// An idle-stopped engine stays stopped; its next wake looks anyway.
+    func driveWasMounted(retryAfter: Duration = .seconds(20)) async {
+        mountRetry?.cancel()
+        mountRetry = nil
+        guard !skipsPeriodicRefresh() else { return }
+        await reloadAfterWrite()
+        mountRetry?.cancel()
+        mountRetry = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: retryAfter)
+            guard !Task.isCancelled, let self, !self.skipsPeriodicRefresh() else { return }
+            await self.reloadAfterWrite()
+        }
+    }
+
     func refreshIfStale(maxAge: TimeInterval = CloudMonitor.staleAfter) async {
         if let lastRefresh, now().timeIntervalSince(lastRefresh) < maxAge { return }
         await refresh()
@@ -237,7 +274,9 @@ final class CloudMonitor {
 
     /// Deletes a cloud's configuration, forgets its status, and reloads.
     func remove(_ name: String, client: RcloneClient) async {
-        await RemotesViewModel(client: client).deleteRemote(name: name)
+        if await RemotesViewModel(client: client).deleteRemote(name: name) {
+            afterRemove(name)
+        }
         status.clear(name)
         PinStore.shared?.removeAll(domain: name)
         UploadFailureStore.shared?.removeAll(domain: name)

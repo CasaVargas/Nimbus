@@ -103,6 +103,42 @@ struct CloudMonitorTests {
         }
     }
 
+    /// A cloud kept on a drive is looked for at once and once more, since
+    /// macOS can list its domain late.
+    @Test func aMountedDriveReloadsAndTriesOnceMore() async {
+        var loads = 0
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorMount"))
+        let monitor = CloudMonitor(loadRemotes: { loads += 1; return [] }, status: status)
+        await monitor.driveWasMounted(retryAfter: .milliseconds(20))
+        #expect(loads == 1)
+        await monitor.mountRetry?.value
+        #expect(loads == 2)
+        // It never joins a refresh that began before the mount.
+        var release: CheckedContinuation<Void, Never>?
+        var calls = 0
+        let busy = CloudMonitor(loadRemotes: {
+            calls += 1
+            if calls == 1 { await withCheckedContinuation { release = $0 } }
+            return []
+        }, status: status)
+        let earlier = Task { await busy.refresh() }
+        while release == nil { await Task.yield() }
+        await busy.driveWasMounted(retryAfter: .seconds(600))
+        #expect(calls == 2)
+        busy.mountRetry?.cancel()
+        release?.resume()
+        await earlier.value
+    }
+
+    @Test func aMountedDriveLeavesAnIdleEngineAsleep() async {
+        var loads = 0
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorMount"))
+        let monitor = CloudMonitor(loadRemotes: { loads += 1; return [] }, status: status)
+        monitor.skipsPeriodicRefresh = { true }
+        await monitor.driveWasMounted(retryAfter: .milliseconds(1))
+        #expect(loads == 0 && monitor.mountRetry == nil)
+    }
+
     @Test func reloadAfterWriteReturnsWithoutWaitingForSlowProbe() async {
         let client = BlockingProbeClient()
         defer { client.release() }

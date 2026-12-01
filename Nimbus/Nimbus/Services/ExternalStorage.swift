@@ -83,20 +83,55 @@ enum ExternalStorage {
         let reason: String
         /// What was wrong with the drive, by type, so nothing has to read `reason`.
         var problems: [Problem] = []
-        /// The drive isn't plugged in: its own whole sentence.
-        var isNotConnected = false
+        /// A cause that has its own whole sentence, instead of a `reason`.
+        var cause: Cause?
+
+        enum Cause: String, Equatable {
+            /// The drive chosen for Finder drives isn't plugged in.
+            case notConnected
+            /// The drive this cloud lives on isn't plugged in, or was erased,
+            /// which gives it another UUID (`DriveAssignments`).
+            case waitingForDrive
+            /// That very drive is plugged in, so it wasn't erased, but macOS doesn't list the cloud on it.
+            case notFoundOnDrive
+            /// Nimbus can't read which clouds live on a drive, so this one may.
+            case unreadableRecords
+        }
 
         static func notConnected(volumeName: String) -> Unavailable {
-            Unavailable(volumeName: volumeName, reason: "", isNotConnected: true)
+            Unavailable(volumeName: volumeName, reason: "", cause: .notConnected)
+        }
+
+        static func waitingForDrive(volumeName: String) -> Unavailable {
+            Unavailable(volumeName: volumeName, reason: "", cause: .waitingForDrive)
+        }
+
+        static func unreadableRecords() -> Unavailable {
+            Unavailable(volumeName: "", reason: "", cause: .unreadableRecords)
+        }
+
+        static func notFoundOnDrive(volumeName: String) -> Unavailable {
+            Unavailable(volumeName: volumeName, reason: "", cause: .notFoundOnDrive)
         }
 
         var errorDescription: String? {
-            if isNotConnected {
-                return String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
-                              comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
+            switch cause {
+            case .notConnected:
+                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
+                       comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
+            case .waitingForDrive:
+                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. Erased, or no longer had, is the drive. Changes are edits to files on the drive, lost by turning the cloud off and on.")
+            case .notFoundOnDrive:
+                String(localized: "Can't put this cloud on \(volumeName): macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive, which is connected.")
+            case .unreadableRecords:
+                String(localized: "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.",
+                       comment: "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all.")
+            case nil:
+                String(localized: "Can't put this cloud on \(volumeName): \(reason)",
+                       comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")
             }
-            return String(localized: "Can't put this cloud on \(volumeName): \(reason)",
-                          comment: "Why a cloud can't be shown in Finder. First: the name of the drive. Second: the reason, one or more sentences.")
         }
     }
 
