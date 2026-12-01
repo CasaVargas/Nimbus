@@ -72,7 +72,7 @@ struct FileInspector: View {
                 Button(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb.")) { onShare([file]) }
                     .frame(maxWidth: .infinity)
             }
-            Button(String(localized: "Copy to…", comment: "Button that copies a file to another cloud or folder, after asking where. A verb.")) { onCopy(file) }
+            Button(String(localized: "Copy to…", comment: "Button that opens Copy Between Clouds with the file's folder as the source. A verb.")) { onCopy(file) }
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

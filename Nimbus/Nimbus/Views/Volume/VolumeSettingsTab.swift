@@ -48,10 +48,10 @@ struct VolumeSettingsTab: View {
                     .padding(.top, DesignSystem.Spacing.xs)
                 }
 
-                FormSection(title: LocalizedStringResource("Remove cloud heading", defaultValue: "Remove", comment: "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files are deleted."), footer: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.") {
+                FormSection(title: LocalizedStringResource("Remove cloud heading", defaultValue: "Remove", comment: "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files in the cloud are deleted."), footer: "Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.") {
                     HStack {
                         Spacer()
-                        Button(String(localized: "Remove Cloud…", comment: "Button that asks before making Nimbus forget a cloud. No files are deleted."), role: .destructive) { confirmRemove = true }
+                        Button(String(localized: "Remove Cloud…", comment: "Button that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) { confirmRemove = true }
                             .disabled(isRemoving)
                     }
                 }
@@ -61,11 +61,11 @@ struct VolumeSettingsTab: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .confirmationDialog(
-            String(localized: "Remove \(remote.name)?", comment: "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."),
+            String(localized: "Remove \(remote.name)?", comment: "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files in the cloud are deleted."),
             isPresented: $confirmRemove,
             titleVisibility: .visible
         ) {
-            Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files are deleted."), role: .destructive) { Task { await remove() } }
+            Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive) { Task { await remove() } }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Nimbus forgets how to reach this cloud. Files stored in the cloud aren't affected.")

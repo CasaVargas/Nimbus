@@ -209,15 +209,15 @@ struct BackupPreviewContent: View {
         }
         if !preview.isEmpty {
             Picker("", selection: $tab) {
-                Text("Copy (\(preview.willCopy.count))", comment: "Tab of a backup's preview, beside Replace and Remove: the files the backup would copy. The number is how many.").tag(Tab.copy)
-                Text("Replace (\(preview.willReplace.count))", comment: "Tab of a backup's preview, beside Copy and Remove: the files in the destination the backup would replace. The number is how many.").tag(Tab.replace)
+                Text("Copy (\(preview.willCopy.count))", comment: "Tab in the preview of a backup, copy or sync, beside Replace and Remove: the files it would copy. The number is how many.").tag(Tab.copy)
+                Text("Replace (\(preview.willReplace.count))", comment: "Tab in the preview of a backup, copy or sync, beside Copy and Remove: the files in the destination it would replace. The number is how many.").tag(Tab.replace)
                 if context.isMirror {
-                    Text("Remove (\(preview.willRemove.count))", comment: "Tab of a backup's preview, beside Copy and Replace: the files the backup would remove from its destination. The number is how many.").tag(Tab.remove)
+                    Text("Remove (\(preview.willRemove.count))", comment: "Tab in the preview of a mirror backup or a sync, beside Copy and Replace: the files it would remove from the destination. A sync deletes them; a backup deletes them or moves them to versions. The number is how many.").tag(Tab.remove)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .accessibilityLabel(String(localized: "Changes", comment: "VoiceOver label of the tabs of a backup's preview: what it would copy, replace and remove. A noun."))
+            .accessibilityLabel(String(localized: "Changes", comment: "VoiceOver label of the tabs in the preview of a backup, copy or sync: what it would copy, replace and remove. A noun."))
             pathList(paths(for: tab, in: preview))
         }
     }
@@ -236,7 +236,7 @@ struct BackupPreviewContent: View {
         .frame(minHeight: 220)
         .overlay {
             if paths.isEmpty {
-                Text("Nothing", comment: "Shown in place of a list of files in a backup's preview: no files would be copied, replaced or removed, whichever tab is open.")
+                Text("Nothing", comment: "Shown in place of a list of files in the preview of a backup, copy or sync: no files would be copied, replaced or removed, whichever tab is open.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
             }
@@ -299,7 +299,7 @@ struct BackupPreviewContent: View {
 
     static func checkedText(_ listed: Int) -> String {
         String(localized: "\(listed) items checked",
-               comment: "Progress while a backup is previewed. The number is how many items have been checked so far.")
+               comment: "Progress while a backup, copy or sync is previewed. The number is how many items have been checked so far.")
     }
 
     static func limitWarning(_ limit: Int) -> String {
@@ -323,17 +323,17 @@ struct BackupPreviewContent: View {
         let replace = preview.willReplace.count
         if context.isMirror {
             return String(localized: "\(copy) files will be copied, \(replace) replaced and \(preview.willRemove.count) removed.",
-                          comment: "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.")
+                          comment: "Summary of what a mirror backup or a sync would do. First: files to copy. Second: files to replace. Third: files to remove from the destination. A sync deletes them; a backup deletes them or moves them to versions.")
         }
         return String(localized: "\(copy) files will be copied and \(replace) replaced.",
-                      comment: "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.")
+                      comment: "Summary of what a copy, or a backup that never removes anything, would do. First: files to copy. Second: files to replace.")
     }
 
     private func sizeLine(_ bytes: Int64) -> String {
         let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         return context.destinationIsLocal
-            ? String(localized: "About \(size) to copy", comment: "In a backup's preview: roughly how much it would copy. The text is a size.")
-            : String(localized: "About \(size) to upload", comment: "In a backup's preview: roughly how much it would upload. The text is a size.")
+            ? String(localized: "About \(size) to copy", comment: "In the preview of a backup, copy or sync: roughly how much it would copy. The text is a size.")
+            : String(localized: "About \(size) to upload", comment: "In the preview of a backup, copy or sync: roughly how much it would upload. The text is a size.")
     }
 }
 

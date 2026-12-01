@@ -409,7 +409,7 @@ private struct TransferBehaviorSection: View {
                 FormRow(labelText: String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), help: nil) {
                     Picker(String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), selection: $notificationMode) {
                         Text("When something fails", comment: "Choice in the Notify me menu.").tag(TransferNotificationMode.failuresOnly)
-                        Text("After every copy", comment: "Choice in the Notify me menu: a notification after each copy of files that finishes. Copy is a noun, not a backup.").tag(TransferNotificationMode.allTransfers)
+                        Text("After every copy", comment: "Choice in the Notify me menu: a notification after each copy, sync, move or backup that finishes or fails. Copy is a noun.").tag(TransferNotificationMode.allTransfers)
                         Text(verbatim: String(localized: "Never notify", defaultValue: "Never",
                                               comment: "Choice in the Notify me menu: no notifications about copies."))
                             .tag(TransferNotificationMode.off)

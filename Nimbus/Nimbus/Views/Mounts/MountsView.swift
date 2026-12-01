@@ -61,14 +61,14 @@ struct MountsView: View {
                 }
             }
             .confirmationDialog(
-                String(localized: "Delete this mount?", comment: "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files are deleted."),
+                String(localized: "Delete this mount?", comment: "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files in the cloud are deleted."),
                 isPresented: Binding(
                     get: { deletingConfig != nil },
                     set: { if !$0 { deletingConfig = nil } }
                 ),
                 presenting: deletingConfig
             ) { config in
-                Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted."), role: .destructive) {
+                Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files in the cloud are deleted."), role: .destructive) {
                     Task { await deleteConfig(config) }
                 }
                 Button("Cancel", role: .cancel) { deletingConfig = nil }

@@ -12,7 +12,7 @@ struct MountInspector: View {
             detail(label: LocalizedStringResource("Remote", comment: "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud."), value: config.remote)
             detail(label: LocalizedStringResource("Backend", comment: "Label of the way Nimbus shows a cloud in Finder: macOS's File Provider or a network drive."), value: config.backend.displayName)
             detail(label: LocalizedStringResource("VFS Mode", comment: "Label of how a network drive handles changes. VFS (virtual file system) is rclone's term."), value: config.vfsMode.displayName)
-            detail(label: LocalizedStringResource("Mount at Launch", comment: "Label of a setting that is on or off: the network drive is connected when Nimbus starts."), value: Self.autoMountText(config.autoMount))
+            detail(label: LocalizedStringResource("Mount at Launch", comment: "Label of a setting that is on or off, for a Finder location or a network drive: it is mounted when Nimbus starts."), value: Self.autoMountText(config.autoMount))
             if let date = lastMountedAt {
                 detail(label: LocalizedStringResource("Last Mounted", comment: "Label before the date a cloud was last shown in Finder or connected as a network drive."), value: Self.formatter.string(from: date))
             }

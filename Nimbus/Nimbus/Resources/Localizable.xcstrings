@@ -841,7 +841,7 @@
       }
     },
     "%lld files will be copied and %lld replaced." : {
-      "comment" : "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.",
+      "comment" : "Summary of what a copy, or a backup that never removes anything, would do. First: files to copy. Second: files to replace.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -894,7 +894,7 @@
       }
     },
     "%lld files will be copied, %lld replaced and %lld removed." : {
-      "comment" : "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.",
+      "comment" : "Summary of what a mirror backup or a sync would do. First: files to copy. Second: files to replace. Third: files to remove from the destination. A sync deletes them; a backup deletes them or moves them to versions.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1066,7 +1066,7 @@
       }
     },
     "%lld items checked" : {
-      "comment" : "Progress while a backup is previewed. The number is how many items have been checked so far.",
+      "comment" : "Progress while a backup, copy or sync is previewed. The number is how many items have been checked so far.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1590,10 +1590,10 @@
       "comment" : "Heading in Settings above Nimbus's version and links: about the app."
     },
     "About %@ to copy" : {
-      "comment" : "In a backup's preview: roughly how much it would copy. The text is a size."
+      "comment" : "In the preview of a backup, copy or sync: roughly how much it would copy. The text is a size."
     },
     "About %@ to upload" : {
-      "comment" : "In a backup's preview: roughly how much it would upload. The text is a size."
+      "comment" : "In the preview of a backup, copy or sync: roughly how much it would upload. The text is a size."
     },
     "Access" : {
       "comment" : "Label of a menu: whether a network drive can be changed or only read. A noun."
@@ -1703,7 +1703,7 @@
 
     },
     "After every copy" : {
-      "comment" : "Choice in the Notify me menu: a notification after each copy of files that finishes. Copy is a noun, not a backup."
+      "comment" : "Choice in the Notify me menu: a notification after each copy, sync, move or backup that finishes or fails. Copy is a noun."
     },
     "All" : {
       "comment" : "Transfers filter: show every transfer"
@@ -1943,7 +1943,7 @@
       "comment" : "Under the tile Different in the folder comparison: its files were changed in one of the two folders."
     },
     "Changes" : {
-      "comment" : "VoiceOver label of the tabs of a backup's preview: what it would copy, replace and remove. A noun."
+      "comment" : "VoiceOver label of the tabs in the preview of a backup, copy or sync: what it would copy, replace and remove. A noun."
     },
     "Change…" : {
       "comment" : "Button that chooses another folder in place of the one shown. A verb."
@@ -2255,7 +2255,7 @@
       }
     },
     "Copy (%lld)" : {
-      "comment" : "Tab of a backup's preview, beside Replace and Remove: the files the backup would copy. The number is how many."
+      "comment" : "Tab in the preview of a backup, copy or sync, beside Replace and Remove: the files it would copy. The number is how many."
     },
     "Copy Between Clouds" : {
       "comment" : "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."
@@ -2336,7 +2336,7 @@
       "comment" : "VoiceOver label of a button that puts the setting on the clipboard. Copy is a verb."
     },
     "Copy to…" : {
-      "comment" : "Button that copies a file to another cloud or folder, after asking where. A verb."
+      "comment" : "Button that opens Copy Between Clouds with the file's folder as the source. A verb."
     },
     "Copy transfer completed." : {
       "comment" : "Notification text: a copy between two places finished"
@@ -2616,7 +2616,7 @@
       "comment" : "Label of the rclone option `hard_delete` on a setup or edit page."
     },
     "Delete mount" : {
-      "comment" : "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted.",
+      "comment" : "Button that makes Nimbus forget a Finder location or network drive it set up. No files in the cloud are deleted.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -2631,7 +2631,7 @@
       "comment" : "Title of the question before deleting a saved backup. The text is its name. The files it backed up stay where they are."
     },
     "Delete this mount?" : {
-      "comment" : "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files are deleted."
+      "comment" : "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files in the cloud are deleted."
     },
     "Delete…" : {
       "comment" : "Menu item that asks before deleting a saved backup. The files it backed up stay where they are."
@@ -3406,7 +3406,7 @@
 
     },
     "Mount at Launch" : {
-      "comment" : "Label of a setting that is on or off: the network drive is connected when Nimbus starts."
+      "comment" : "Label of a setting that is on or off, for a Finder location or a network drive: it is mounted when Nimbus starts."
     },
     "Mount error" : {
       "comment" : "Title of an alert: showing a cloud in Finder or connecting a network drive failed."
@@ -3687,7 +3687,7 @@
       "comment" : "Shown where a folder would be named, before one is chosen"
     },
     "Nothing" : {
-      "comment" : "Shown in place of a list of files in a backup's preview: no files would be copied, replaced or removed, whichever tab is open."
+      "comment" : "Shown in place of a list of files in the preview of a backup, copy or sync: no files would be copied, replaced or removed, whichever tab is open."
     },
     "Notifications and activity" : {
 
@@ -4038,28 +4038,28 @@
       "comment" : "VoiceOver label of the number of files after which a backup stops removing."
     },
     "Remove" : {
-      "comment" : "Button that makes Nimbus forget a cloud. No files are deleted."
+      "comment" : "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."
     },
     "Remove %@" : {
       "comment" : "VoiceOver label of the button that takes a pattern off the list of files a backup skips. The text is the pattern, such as *.tmp."
     },
     "Remove %@ from Nimbus?" : {
-      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."
+      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files in the cloud are deleted."
     },
     "Remove %@?" : {
-      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."
+      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files in the cloud are deleted."
     },
     "Remove (%lld)" : {
-      "comment" : "Tab of a backup's preview, beside Copy and Replace: the files the backup would remove from its destination. The number is how many."
+      "comment" : "Tab in the preview of a mirror backup or a sync, beside Copy and Replace: the files it would remove from the destination. A sync deletes them; a backup deletes them or moves them to versions. The number is how many."
     },
     "Remove All Downloads…" : {
-      "comment" : "Button that asks before removing every downloaded copy from this Mac. The files stay in the clouds."
+      "comment" : "Button that asks before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone."
     },
     "Remove Bookmark" : {
 
     },
     "Remove Cloud…" : {
-      "comment" : "Button that asks before making Nimbus forget a cloud. No files are deleted."
+      "comment" : "Button that asks before making Nimbus forget a cloud. No files in the cloud are deleted."
     },
     "Remove Downloads" : {
       "comment" : "Button that confirms removing downloaded copies from this Mac. The files stay in the clouds."
@@ -4068,10 +4068,10 @@
       "comment" : "Button that asks before removing the downloaded copies of one cloud's files from this Mac. The files stay in the cloud."
     },
     "Remove all downloaded files?" : {
-      "comment" : "Title of the question before removing every downloaded copy from this Mac. The files stay in the clouds."
+      "comment" : "Title of the question before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone."
     },
     "Remove cloud heading" : {
-      "comment" : "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files are deleted.",
+      "comment" : "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files in the cloud are deleted.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -4092,7 +4092,7 @@
       "comment" : "Menu item: takes one finished transfer off the list. No files are deleted."
     },
     "Remove…" : {
-      "comment" : "Menu item that asks before making Nimbus forget a cloud. No files are deleted."
+      "comment" : "Menu item that asks before making Nimbus forget a cloud. No files in the cloud are deleted."
     },
     "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed." : {
 
@@ -4122,7 +4122,7 @@
       "comment" : "Choice or button for when a file already exists at the destination: it is replaced by the new one."
     },
     "Replace (%lld)" : {
-      "comment" : "Tab of a backup's preview, beside Copy and Remove: the files in the destination the backup would replace. The number is how many."
+      "comment" : "Tab in the preview of a backup, copy or sync, beside Copy and Remove: the files in the destination it would replace. The number is how many."
     },
     "Replaced and removed files are kept in %@." : {
       "comment" : "In a backup's preview. The text is the versions folder."

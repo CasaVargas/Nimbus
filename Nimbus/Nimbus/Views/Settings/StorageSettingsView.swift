@@ -77,7 +77,7 @@ struct StorageSettingsView: View {
             FormRow(labelText: String(localized: "All drives", comment: "Row in Settings > Storage: the total for every cloud shown in Finder."), help: nil) {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     sizeText(model.totalBytes)
-                    Button(String(localized: "Remove All Downloads…", comment: "Button that asks before removing every downloaded copy from this Mac. The files stay in the clouds."), role: .destructive) { confirmation = .all }
+                    Button(String(localized: "Remove All Downloads…", comment: "Button that asks before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone."), role: .destructive) { confirmation = .all }
                         .controlSize(.small)
                         .disabled(model.totalBytes == 0 || model.isRemoving)
                 }
@@ -93,7 +93,7 @@ struct StorageSettingsView: View {
     private var confirmationTitle: String {
         switch confirmation {
         case .drive(let remote): String(localized: "Remove downloaded files from \(remote)?", comment: "Title of the question before removing one cloud's downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name.")
-        case .all, nil: String(localized: "Remove all downloaded files?", comment: "Title of the question before removing every downloaded copy from this Mac. The files stay in the clouds.")
+        case .all, nil: String(localized: "Remove all downloaded files?", comment: "Title of the question before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone.")
         }
     }
 

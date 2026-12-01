@@ -44,12 +44,12 @@ struct MountRow: View {
             }
             Button("Edit Settings…") { onEdit() }
             Divider()
-            Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted."), role: .destructive) { onDelete() }
+            Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files in the cloud are deleted."), role: .destructive) { onDelete() }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Edit") { onEdit() }
-        .accessibilityAction(named: String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted.")) { onDelete() }
+        .accessibilityAction(named: String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files in the cloud are deleted.")) { onDelete() }
     }
 
     private var displayName: String { MountRowText.title(for: config, inCloudPane: inCloudPane) }
