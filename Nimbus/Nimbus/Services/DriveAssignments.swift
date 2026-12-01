@@ -18,6 +18,16 @@ enum DriveAssignments {
         var volumeUUID: String?
 
         var name: String { URL(fileURLWithPath: path).lastPathComponent }
+
+        /// By UUID when both are known: another drive can have the name, and
+        /// the same one can be mounted elsewhere.
+        func isSame(as other: Drive) -> Bool {
+            if let volumeUUID, let theirs = other.volumeUUID {
+                return volumeUUID.caseInsensitiveCompare(theirs) == .orderedSame
+            }
+            return URL(fileURLWithPath: path).standardizedFileURL.path
+                == URL(fileURLWithPath: other.path).standardizedFileURL.path
+        }
     }
 
     static func all(defaults: UserDefaults = .standard) -> [String: Drive] {

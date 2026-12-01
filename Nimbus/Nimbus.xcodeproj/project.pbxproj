@@ -150,6 +150,7 @@
 		5751D98FD7CA56EB05E12EAE /* StorageQuota.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22841085C3D66CD88DB46B46 /* StorageQuota.swift */; };
 		5788B71E4454498F08D8F107 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D1D8CB96C84487786A59B91 /* Sparkle */; };
 		5815AA81C0AA183509CAC587 /* CloudSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE9A52C43C01A3C9210BDE5 /* CloudSummary.swift */; };
+		584B5A2FBAC2DAE0FCC6D42C /* FinderAddFailures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380AA3C6F7D96F512D7C3C08 /* FinderAddFailures.swift */; };
 		586B5A02008AFF90430A860A /* DiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79B11737630756DEDF2D35E /* DiagnosticsService.swift */; };
 		591CB11FE3D80BAEE4C3C0AC /* AccessibilityAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64BEDB5742B197BBB7C290D /* AccessibilityAuditTests.swift */; };
 		59DE4BAA34DE524D30834A49 /* StratosphereIndicators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BD44581763904BDABEE8CED /* StratosphereIndicators.swift */; };
@@ -586,6 +587,7 @@
 		3664099969BCEF740DAB5F4B /* RemoteStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteStatusService.swift; sourceTree = "<group>"; };
 		36F4DF18D93B378AC2C60ABC /* FileProviderBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderBridge.swift; sourceTree = "<group>"; };
 		379D6CEE911C0C2D3B473E2D /* TransferEndpointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferEndpointTests.swift; sourceTree = "<group>"; };
+		380AA3C6F7D96F512D7C3C08 /* FinderAddFailures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderAddFailures.swift; sourceTree = "<group>"; };
 		381559F17FCAB7DE01CB69A0 /* PinStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinStore.swift; sourceTree = "<group>"; };
 		38A99EAD7515300DFBDD2053 /* FinderIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderIntegration.swift; sourceTree = "<group>"; };
 		38F5C6223C04D9099E6D7027 /* PinStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinStoreTests.swift; sourceTree = "<group>"; };
@@ -1039,6 +1041,7 @@
 				36F4DF18D93B378AC2C60ABC /* FileProviderBridge.swift */,
 				FD91BF0CC242AE2E6590C1F0 /* FileProviderDomainReconciler.swift */,
 				6CCA28ACC2C4FB749024BB2A /* FileProviderErrorText.swift */,
+				380AA3C6F7D96F512D7C3C08 /* FinderAddFailures.swift */,
 				63E88AC2C1F9851D2AC060F9 /* FinderDomains.swift */,
 				38A99EAD7515300DFBDD2053 /* FinderIntegration.swift */,
 				DFE5289C5853F87193CCFBDE /* IdleDisconnectController.swift */,
@@ -1978,6 +1981,7 @@
 				28FD7C593A7E82857AB82632 /* FileTableRepresentable.swift in Sources */,
 				CDFF0243B6962840E984F1EC /* FileTableView.swift in Sources */,
 				8CBC6BBBD6229FEFF9E248C2 /* FileVersionsView.swift in Sources */,
+				584B5A2FBAC2DAE0FCC6D42C /* FinderAddFailures.swift in Sources */,
 				12E92BCE7BB2CFDE897ACE66 /* FinderDomains.swift in Sources */,
 				E3D32028AE7A2E0F81340C5B /* FinderIntegration.swift in Sources */,
 				38208BCD482673A2FD3A8BC2 /* FinderIntegrationWarning.swift in Sources */,

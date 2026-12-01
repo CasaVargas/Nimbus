@@ -35,7 +35,7 @@ struct HomeView: View {
         CloudSummaryBuilder.live(remotes: remotes, status: statusService, transfers: transferStore,
                                  providers: providers, settings: settings, daemon: daemon,
                                  backups: backupStore, runner: backupRunner, scheduler: backupScheduler,
-                                 finderFailures: fileProviderBridge.addFailures.mapValues(\.message))
+                                 finderFailures: fileProviderBridge.addFailures.messages)
     }
 
     var body: some View {

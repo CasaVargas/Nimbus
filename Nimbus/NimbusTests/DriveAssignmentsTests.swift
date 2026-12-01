@@ -250,7 +250,7 @@ struct StorageLocationTests {
             set: { stored = $0 },
             check: { _ in .eligible },
             freeBytes: { _ in 1_000 },
-            noAccess: { false }
+            noAccess: { _ in false }
         ))
         #expect(model.drive == nil && model.status == nil)
 
@@ -267,6 +267,23 @@ struct StorageLocationTests {
 
         model.useThisMac()
         #expect(stored == nil && model.status == nil)
+    }
+
+    @Test func theNoAccessNoteFollowsTheFailuresWhileTheTabIsOpen() {
+        let root = URL(fileURLWithPath: "/Volumes/Photos SSD", isDirectory: true)
+        var refused: URL?
+        let model = StorageLocationModel(source: .init(
+            current: { root },
+            set: { _ in },
+            check: { _ in .eligible },
+            freeBytes: { _ in 1_000 },
+            noAccess: { $0 == refused }
+        ))
+        #expect(model.status?.isProblem == false)
+        refused = root
+        #expect(model.status?.text.hasPrefix("Nimbus has no access to Photos SSD.") == true)
+        refused = URL(fileURLWithPath: "/Volumes/Archive", isDirectory: true)
+        #expect(model.status?.isProblem == false)
     }
 }
 
@@ -316,19 +333,58 @@ struct FinderAddFailureTests {
     }
 
     @Test func theMessageIsForPeople() {
-        let failure = FileProviderBridge.AddFailure(error(NSFileProviderErrorDomain, -2001))
+        let failure = FinderAddFailures.Failure(error(NSFileProviderErrorDomain, -2001))
         #expect(failure.message == "No tienes permiso.")
         #expect(!failure.message.contains("NSFileProviderErrorDomain"))
-        #expect(FileProviderBridge.AddFailure(RcloneError.serverNotRunning).message == "Rclone daemon is not running")
-        #expect(FileProviderBridge.AddFailure(ExternalStorage.Unavailable.notConnected(volumeName: "Photos SSD")).message
+        #expect(FinderAddFailures.Failure(RcloneError.serverNotRunning).message == "Rclone daemon is not running")
+        #expect(FinderAddFailures.Failure(ExternalStorage.Unavailable.notConnected(volumeName: "Photos SSD")).message
             == "Can't put this cloud on Photos SSD: the drive isn't connected.")
     }
 
     @Test func noAccessIsReadFromDomainAndCode() {
-        #expect(FileProviderBridge.AddFailure(error(NSCocoaErrorDomain, NSFileWriteNoPermissionError)).noAccess)
-        #expect(!FileProviderBridge.AddFailure(error(NSFileProviderErrorDomain, NSFileWriteNoPermissionError)).noAccess)
-        #expect(!FileProviderBridge.AddFailure(error(NSCocoaErrorDomain, NSFileNoSuchFileError)).noAccess)
-        #expect(!FileProviderBridge.AddFailure(ExternalStorage.Unavailable.notConnected(volumeName: "X")).noAccess)
+        #expect(FinderAddFailures.Failure(error(NSCocoaErrorDomain, NSFileWriteNoPermissionError)).noAccess)
+        #expect(!FinderAddFailures.Failure(error(NSFileProviderErrorDomain, NSFileWriteNoPermissionError)).noAccess)
+        #expect(!FinderAddFailures.Failure(error(NSCocoaErrorDomain, NSFileNoSuchFileError)).noAccess)
+        #expect(!FinderAddFailures.Failure(ExternalStorage.Unavailable.notConnected(volumeName: "X")).noAccess)
+    }
+
+    private let ssd = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+    private let other = DriveAssignments.Drive(path: "/Volumes/Archive", volumeUUID: "77B1-02")
+
+    private func refused(_ drive: DriveAssignments.Drive?) -> FinderAddFailures.Failure {
+        .init(error(NSCocoaErrorDomain, NSFileWriteNoPermissionError), drive: drive)
+    }
+
+    @Test func noAccessIsForTheDriveItConcerned() {
+        var failures = FinderAddFailures()
+        failures.record(refused(other), for: "gdrive")
+        failures.record(.init(message: "No.", drive: ssd), for: "box")
+        #expect(failures.hasNoAccess(to: other))
+        #expect(!failures.hasNoAccess(to: ssd))
+        // On this Mac: no drive to choose again.
+        failures = FinderAddFailures()
+        failures.record(refused(nil), for: "gdrive")
+        #expect(!failures.hasNoAccess(to: ssd))
+    }
+
+    @Test func aDriveIsTheSameByUUIDThenByPath() {
+        #expect(ssd.isSame(as: .init(path: "/Volumes/Renamed", volumeUUID: "e9a0-c4")))
+        #expect(!ssd.isSame(as: .init(path: "/Volumes/Photos SSD", volumeUUID: "other")))
+        #expect(ssd.isSame(as: .init(path: "/Volumes/Photos SSD/", volumeUUID: nil)))
+        #expect(!ssd.isSame(as: .init(path: "/Volumes/Archive", volumeUUID: nil)))
+    }
+
+    @Test func noAccessEndsOnSuccessOnChoosingAndWithTheCloud() {
+        var failures = FinderAddFailures()
+        failures.record(refused(ssd), for: "gdrive")
+        failures.driveWasChosen()
+        #expect(!failures.hasNoAccess(to: ssd))
+        // Still not in Finder, so Home still says why.
+        #expect(failures.messages == ["gdrive": "No tienes permiso."])
+        // Added, hidden or deleted.
+        failures.record(refused(ssd), for: "gdrive")
+        failures.clear("gdrive")
+        #expect(failures == FinderAddFailures())
     }
 }
 
@@ -379,7 +435,7 @@ struct StorageLocationSnapshotTests {
             set: { _ in },
             check: { _ in eligibility },
             freeBytes: { _ in 412_000_000_000 },
-            noAccess: { false }
+            noAccess: { _ in false }
         ))
         return (storage, location)
     }

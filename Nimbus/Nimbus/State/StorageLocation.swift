@@ -79,12 +79,19 @@ final class StorageLocationModel {
         var set: (URL?) -> Void
         var check: ExternalStorage.VolumeCheck = ExternalStorage.systemCheck
         var freeBytes: (URL) -> Int64? = StorageLocationModel.systemFreeBytes
-        /// The last add to the chosen drive failed for lack of access.
-        var noAccess: () -> Bool = { false }
+        /// The last add to this drive failed for lack of access.
+        var noAccess: (URL) -> Bool = { _ in false }
     }
 
     private(set) var drive: URL?
-    private(set) var status: StorageLocation.Status?
+    /// Read again on every use: an add that fails or succeeds while the tab
+    /// is open changes it.
+    var status: StorageLocation.Status? {
+        StorageLocation.status(eligibility: eligibility, driveName: driveName ?? "", freeBytes: freeBytes,
+                               noAccess: drive.map(source.noAccess) ?? false)
+    }
+    private var eligibility: ExternalStorage.Eligibility = .thisMac
+    private var freeBytes: Int64?
     /// Shown under the row after a pick that wasn't a drive.
     private(set) var choiceProblem: String?
     @ObservationIgnored private let source: Source
@@ -98,10 +105,8 @@ final class StorageLocationModel {
 
     func refresh() {
         drive = source.current()
-        let eligibility = ExternalStorage.eligibility(of: drive, check: source.check)
-        let free = eligibility == .eligible ? drive.flatMap(source.freeBytes) : nil
-        status = StorageLocation.status(eligibility: eligibility, driveName: driveName ?? "",
-                                        freeBytes: free, noAccess: source.noAccess())
+        eligibility = ExternalStorage.eligibility(of: drive, check: source.check)
+        freeBytes = eligibility == .eligible ? drive.flatMap(source.freeBytes) : nil
     }
 
     func choose(_ url: URL, volumeRoot: URL?) {
@@ -139,9 +144,10 @@ extension StorageLocationModel.Source {
             current: { ExternalStorage.configuredVolume() },
             set: { url in
                 settings.externalStoragePath = url?.path ?? ""
+                bridge.driveWasChosen()
                 NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
             },
-            noAccess: { bridge.addFailures.values.contains(where: \.noAccess) }
+            noAccess: { bridge.addFailures.hasNoAccess(to: DriveAssignments.drive(at: $0)) }
         )
     }
 }

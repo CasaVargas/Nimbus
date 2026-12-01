@@ -32,33 +32,12 @@ final class FileProviderBridge {
     private static let appGroupID = AppGroup.identifier
     private(set) var activeDomains: Set<String> = []
 
-    /// Why a cloud couldn't be added to Finder, by cloud, until it is.
-    /// Onboarding and the launch sync have nowhere to show the error, so Home
-    /// does (`CloudSummary.Suggestion.finderUnavailable`).
-    private(set) var addFailures: [String: AddFailure] = [:]
+    /// Why clouds couldn't be added to Finder, until they are.
+    private(set) var addFailures = FinderAddFailures()
 
     /// A cloud just added to an external drive. macOS starts such a domain
     /// turned off; this asks the user once to turn it on.
     var turnedOffNotice: String?
-
-    struct AddFailure: Equatable, Sendable {
-        var message: String
-        /// macOS refused access to the drive (Cocoa 513): choosing the drive
-        /// again in Settings › Storage grants it.
-        var noAccess = false
-
-        init(message: String, noAccess: Bool = false) {
-            self.message = message
-            self.noAccess = noAccess
-        }
-
-        init(_ error: Error) {
-            let ns = error as NSError
-            noAccess = ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteNoPermissionError
-            // `FileProviderErrorText` is for logs: it names domains and codes.
-            message = UserFacingError.text(error)
-        }
-    }
 
     /// Bump whenever the extension's item-identifier scheme changes.
     /// v2: identifiers are "<remote>:<fullPathFromRemoteRoot>" (previously
@@ -109,13 +88,17 @@ final class FileProviderBridge {
             if DomainRemote(current).isExternal, current.isDisconnected {
                 try await NSFileProviderManager(for: current)?.reconnect()
             }
-            addFailures[identifier] = nil
+            addFailures.clear(identifier)
             return
         }
 
+        // The drive it would go on, read before any await: the setting can
+        // change while macOS adds the domain.
+        var drive = ExternalStorage.configuredVolume().map(DriveAssignments.drive(at:))
         do {
             // A cloud kept on a drive waits for that drive (`DriveAssignments`).
             if let blocked = DriveAssignments.blockingReason(for: identifier, listed: false) {
+                drive = DriveAssignments.drive(for: identifier)
                 throw blocked
             }
             // On this Mac, or on the drive chosen for Finder drives
@@ -127,15 +110,15 @@ final class FileProviderBridge {
                 domain.supportsStringSearchRequest = true
             }
             try await NSFileProviderManager.add(domain)
-            if DomainRemote(domain).isExternal, let volume = ExternalStorage.configuredVolume() {
-                DriveAssignments.assign(identifier, to: DriveAssignments.drive(at: volume))
+            if DomainRemote(domain).isExternal, let drive {
+                DriveAssignments.assign(identifier, to: drive)
                 turnedOffNotice = identifier
             }
         } catch {
-            addFailures[identifier] = AddFailure(error)
+            addFailures.record(.init(error, drive: drive), for: identifier)
             throw error
         }
-        addFailures[identifier] = nil
+        addFailures.clear(identifier)
         logger.info("Added File Provider domain: \(identifier)")
     }
 
@@ -157,7 +140,7 @@ final class FileProviderBridge {
         // shown again, it is added where Finder drives go now. This is the
         // way out for a drive that won't come back.
         DriveAssignments.forget(identifier)
-        addFailures[identifier] = nil
+        addFailures.clear(identifier)
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
@@ -180,7 +163,12 @@ final class FileProviderBridge {
     /// domain is left to the reconciler.
     func forgetDrive(of name: String) {
         DriveAssignments.forget(name)
-        addFailures[name] = nil
+        addFailures.clear(name)
+    }
+
+    /// A drive (or this Mac) was chosen in Settings › Storage.
+    func driveWasChosen() {
+        addFailures.driveWasChosen()
     }
 
     func listDomains() async throws -> [(identifier: String, displayName: String)] {
