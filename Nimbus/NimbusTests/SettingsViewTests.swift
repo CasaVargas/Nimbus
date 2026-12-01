@@ -204,11 +204,26 @@ struct SettingsTextTests {
         }
     }
 
-    @Test func portInTheDetailLineHasNoSeparator() {
-        // The detail line is a private view string; the same sentence is
-        // rebuilt here from the same key.
-        let line = String(localized: "rclone \("1.76.0") on port \(String(5572))")
-        #expect(line == "rclone 1.76.0 on port 5572")
+    @Test func versionDetailLinesKeepTheirEnglish() {
+        typealias T = RcloneVersionText
+        // 5572 would print as "5,572" if it were a number in the sentence.
+        #expect(T.detail(version: "v1.76.0", port: 5572, connected: true) == "rclone v1.76.0 on port 5572")
+        #expect(T.detail(version: nil, port: 5572, connected: true) == "rclone Unknown on port 5572")
+        #expect(T.detail(version: "v1.76.0", port: 5572, connected: false) == "rclone v1.76.0")
+        #expect(T.detail(version: nil, port: 5572, connected: false) == "rclone Unknown")
+        #expect(T.row("v1.76.0") == "v1.76.0")
+        #expect(T.row(nil) == "Unknown")
+        #expect(T.accessibility("v1.76.0") == "rclone version v1.76.0")
+        #expect(T.accessibility(nil) == "rclone version Unknown")
+    }
+
+    @Test func anUnreadableRcloneVersionIsNilNotAWord() {
+        let service = DiagnosticsService()
+        #expect(service.sanitizedRcloneVersion(nil) == nil)
+        #expect(service.sanitizedRcloneVersion("rclone v1.76.0-beta.1") == nil)
+        #expect(service.sanitizedRcloneVersion("rclone 1.76.0") == nil)
+        #expect(service.sanitizedRcloneVersion("garbage") == nil)
+        #expect(service.sanitizedRcloneVersion("rclone v1.76.0") == "v1.76.0")
     }
 
     @Test func downloadedFilesHelpAgreesWithEachCount() {
@@ -232,7 +247,8 @@ struct SettingsTextTests {
         typealias A = AboutSettingsSection
         #expect(A.versionLine(version: "1.6.0", build: "1.6.0") == "Version 1.6.0")
         #expect(A.versionLine(version: "1.6.0", build: "42") == "Version 1.6.0 (42)")
-        #expect(A.versionLine(version: nil, build: "42") == "Version Unknown")
+        #expect(A.versionLine(version: nil, build: "42") == "Version Unknown (42)")
+        #expect(A.versionLine(version: nil, build: nil) == "Version Unknown")
         #expect(A.versionLine(version: "1.6.0", build: nil) == "Version 1.6.0 (Unknown)")
     }
 

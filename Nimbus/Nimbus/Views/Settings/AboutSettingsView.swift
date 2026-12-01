@@ -30,9 +30,12 @@ struct AboutSettingsSection: View {
     /// in a sentence of its own: "Unknown" is never put into one.
     static func versionLine(version: String?, build: String?) -> String {
         switch (version, build) {
-        case (nil, _):
+        case (nil, nil):
             return String(localized: "Version Unknown",
-                          comment: "Line under the app name in About when the app's version number can't be read.")
+                          comment: "Line under the app name in About when neither the version nor the build number can be read.")
+        case (nil, let build?):
+            return String(localized: "Version Unknown (\(build))",
+                          comment: "Line under the app name in About. The version number can't be read; the text is the build number.")
         case (let version?, nil):
             return String(localized: "Version \(version) (Unknown)",
                           comment: "Line under the app name in About. First: the version number. The build number can't be read.")

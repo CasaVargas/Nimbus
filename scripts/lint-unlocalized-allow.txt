@@ -22,7 +22,7 @@ Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Status: \(safeDaemonStatu
 Nimbus/Nimbus/Services/DiagnosticsService.swift:Nimbus Version: \(info.nimbusVersion) (\(info.buildNumber))  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:Not running  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:macOS Version: \(info.macOSVersion)  # support report and log-predicate text, kept in English
-Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion))  # support report and log-predicate text, kept in English
+Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion) ?? "Unknown")  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:subsystem == \"app.casavargas.nimbus\"  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)  # developer-facing log text, kept in English
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone v  # version-line prefix parsed from rclone output

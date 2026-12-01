@@ -107,7 +107,8 @@ private struct RunBackupsWhenClosedRow: View {
                 Text(verbatim: error)
                     .font(DesignSystem.Stratosphere.Typography.detail)
                     .foregroundStyle(DesignSystem.Color.semantic.statusError)
-                    .accessibilityLabel("\(OpenAtLoginNote.runsWhenClosedLabel) error: \(error)")
+                    .accessibilityLabel(String(localized: "Run Backups When Nimbus Is Closed error: \(error)",
+                                               comment: "VoiceOver label of the error under the Run Backups When Nimbus Is Closed switch. The text is the error."))
             }
         }
         .task { backgroundBackups.refresh() }

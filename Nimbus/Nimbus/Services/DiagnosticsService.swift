@@ -44,7 +44,7 @@ final class DiagnosticsService {
             "Nimbus Version: \(info.nimbusVersion) (\(info.buildNumber))",
             "macOS Version: \(info.macOSVersion)",
             "Architecture: \(info.architecture)",
-            "rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion))",
+            "rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion) ?? "Unknown")",
             "Daemon Status: \(safeDaemonStatus(daemon.status))",
             "Daemon Port: \(daemon.port)",
         ].joined(separator: "\n")
@@ -66,15 +66,16 @@ final class DiagnosticsService {
         }
     }
 
-    func sanitizedRcloneVersion(_ version: String?) -> String {
-        guard let version else { return "Unknown" }
+    /// `v1.76.0`, or nil when there is no version or it is not that shape.
+    func sanitizedRcloneVersion(_ version: String?) -> String? {
+        guard let version else { return nil }
         let parts = version.split(separator: " ")
         guard
             parts.count == 2,
             parts[0] == "rclone",
             parts[1].first == "v"
         else {
-            return "Unknown"
+            return nil
         }
 
         let numericComponents = parts[1].dropFirst().split(separator: ".", omittingEmptySubsequences: false)
@@ -86,7 +87,7 @@ final class DiagnosticsService {
                 }
             })
         else {
-            return "Unknown"
+            return nil
         }
 
         return String(parts[1])

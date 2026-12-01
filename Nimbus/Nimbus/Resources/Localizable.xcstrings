@@ -69,16 +69,6 @@
     "%@ ended the session. New changes wait until you sign in." : {
 
     },
-    "%@ error: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ error: %2$@"
-          }
-        }
-      }
-    },
     "%@ failed %lld days ago" : {
       "comment" : "Home suggestion title: a backup's last run failed some days ago. First: the backup's name. Second: the number of days.",
       "localizations" : {
@@ -4201,6 +4191,9 @@
     "Run Backups When Nimbus Is Closed" : {
       "comment" : "A switch that lets scheduled backups run in the background while the Nimbus app is not open"
     },
+    "Run Backups When Nimbus Is Closed error: %@" : {
+      "comment" : "VoiceOver label of the error under the Run Backups When Nimbus Is Closed switch. The text is the error."
+    },
     "Running" : {
       "comment" : "Status of the connection engine: it is up."
     },
@@ -5175,6 +5168,18 @@
     "Under Locations in the Finder sidebar. Files download when you open them." : {
 
     },
+    "Unknown rclone version" : {
+      "comment" : "Shown as the rclone version in Settings > Advanced when it can't be read, such as while the engine is stopped.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unknown"
+          }
+        }
+      }
+    },
     "Unlocking rclone.conf. The connection engine restarts…" : {
 
     },
@@ -5291,7 +5296,10 @@
 
     },
     "Version Unknown" : {
-      "comment" : "Line under the app name in About when the app's version number can't be read."
+      "comment" : "Line under the app name in About when neither the version nor the build number can be read."
+    },
+    "Version Unknown (%@)" : {
+      "comment" : "Line under the app name in About. The version number can't be read; the text is the build number."
     },
     "Versions" : {
 
@@ -5529,6 +5537,12 @@
         }
       }
     },
+    "rclone Unknown" : {
+      "comment" : "Detail under the connection engine's status while it starts, when rclone's version can't be read."
+    },
+    "rclone Unknown on port %@" : {
+      "comment" : "Detail under the connection engine's status when rclone's version can't be read. The text is the port number it listens on."
+    },
     "rclone backend: %@" : {
       "comment" : "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name."
     },
@@ -5545,7 +5559,10 @@
       "comment" : "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated."
     },
     "rclone version %@" : {
-
+      "comment" : "VoiceOver label of the rclone version row. The text is the version, such as v1.76.0."
+    },
+    "rclone version Unknown" : {
+      "comment" : "VoiceOver label of the rclone version row when the version can't be read."
     },
     "rclone.conf didn't change. Nothing was lost; it's back as it was." : {
 

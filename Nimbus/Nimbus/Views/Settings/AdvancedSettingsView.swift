@@ -172,9 +172,47 @@ struct AdvancedSettingsView: View {
     }
 }
 
+/// The rclone version as text. An unknown version is its own whole string in
+/// each place, never the word "Unknown" put into another sentence.
+enum RcloneVersionText {
+    static func row(_ version: String?) -> String {
+        version ?? String(localized: "Unknown rclone version", defaultValue: "Unknown",
+                          comment: "Shown as the rclone version in Settings > Advanced when it can't be read, such as while the engine is stopped.")
+    }
+
+    static func accessibility(_ version: String?) -> String {
+        guard let version else {
+            return String(localized: "rclone version Unknown",
+                          comment: "VoiceOver label of the rclone version row when the version can't be read.")
+        }
+        return String(localized: "rclone version \(version)",
+                      comment: "VoiceOver label of the rclone version row. The text is the version, such as v1.76.0.")
+    }
+
+    /// The line under the engine's status while it starts or runs.
+    static func detail(version: String?, port: Int, connected: Bool) -> String {
+        // The port as text: a number in a sentence gets a thousands separator.
+        let port = String(port)
+        switch (connected, version) {
+        case (true, let version?):
+            return String(localized: "rclone \(version) on port \(port)",
+                          comment: "Detail under the connection engine's status. First: rclone's version. Second: the port number it listens on.")
+        case (true, nil):
+            return String(localized: "rclone Unknown on port \(port)",
+                          comment: "Detail under the connection engine's status when rclone's version can't be read. The text is the port number it listens on.")
+        case (false, let version?):
+            return String(localized: "rclone \(version)",
+                          comment: "Detail under the connection engine's status while it starts. The text is rclone's version.")
+        case (false, nil):
+            return String(localized: "rclone Unknown",
+                          comment: "Detail under the connection engine's status while it starts, when rclone's version can't be read.")
+        }
+    }
+}
+
 private struct RcloneSettingsSection: View {
     let binaryPath: String
-    let version: String
+    let version: String?
     let showFilePicker: () -> Void
     let revealBinary: () -> Void
     var update: RcloneUpdateRow.Model?
@@ -200,10 +238,10 @@ private struct RcloneSettingsSection: View {
                 .frame(maxWidth: 380, alignment: .trailing)
             }
             FormRow(label: "Version", help: nil) {
-                Text(verbatim: version)
+                Text(verbatim: RcloneVersionText.row(version))
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(.themeText(.secondary))
-                    .accessibilityLabel("rclone version \(version)")
+                    .accessibilityLabel(RcloneVersionText.accessibility(version))
             }
             if let update {
                 RcloneUpdateRow(model: update)
@@ -271,7 +309,7 @@ struct RcloneUpdateRow: View {
 /// action that fits its state. Port and version are detail, not headline.
 private struct DaemonSettingsSection: View {
     let status: RcloneDaemon.Status
-    let version: String
+    let version: String?
     let port: Int
     let restartRequired: Bool
     let actionTitle: String?
@@ -322,12 +360,9 @@ private struct DaemonSettingsSection: View {
         if restartRequired { return String(localized: "Restart to use the rclone you chose.") }
         switch status {
         case .connected:
-            // The port as text: a number in a sentence gets a thousands separator.
-            return String(localized: "rclone \(version) on port \(String(port))",
-                          comment: "Detail under the connection engine's status. First: rclone's version. Second: the port number it listens on.")
+            return RcloneVersionText.detail(version: version, port: port, connected: true)
         case .starting:
-            return String(localized: "rclone \(version)",
-                          comment: "Detail under the connection engine's status while it starts. The text is rclone's version.")
+            return RcloneVersionText.detail(version: version, port: port, connected: false)
         case .idle: return String(localized: "Start it to reach your clouds.")
         case .asleep: return String(localized: "Stopped while unused. It starts again when you use Nimbus or a drive in Finder.")
         case .error: return String(localized: "Try again, or choose a different rclone below.")
