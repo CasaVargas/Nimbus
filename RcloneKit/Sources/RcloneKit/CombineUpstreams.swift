@@ -32,6 +32,31 @@ public enum CombineUpstreams {
         return result
     }
 
+    /// Formats `upstreams` into an rclone `combine` `upstreams` string
+    /// (`fs.SpaceSepList`, the inverse of `parse`). Tokens are `folder=target`
+    /// joined by a single space; a token is quoted as a whole (with `"`
+    /// doubled inside) when it contains a space, `"`, backtick, `\r` or `\n`,
+    /// or starts or ends with whitespace — Go `encoding/csv`'s rule plus
+    /// backtick and trailing whitespace so rclone.conf's quoting keeps it
+    /// intact when reloaded from disk.
+    public static func format(_ upstreams: [CombineUpstream]) -> String {
+        upstreams.map { upstream in
+            let token = "\(upstream.folder)=\(upstream.target)"
+            guard tokenNeedsQuotes(token) else { return token }
+            let escaped = token.replacingOccurrences(of: "\"", with: "\"\"")
+            return "\"\(escaped)\""
+        }.joined(separator: " ")
+    }
+
+    private static func tokenNeedsQuotes(_ token: String) -> Bool {
+        if token.first?.isWhitespace == true || token.last?.isWhitespace == true {
+            return true
+        }
+        return token.unicodeScalars.contains { scalar in
+            scalar == " " || scalar == "\"" || scalar == "`" || scalar == "\r" || scalar == "\n"
+        }
+    }
+
     /// The member a path inside the combine belongs to, and the path inside
     /// that member: `"gdrive/a/b.txt"` -> `(gdrive upstream, "a/b.txt")`.
     /// Nil for the root, a top-level folder itself (`"gdrive"`), or an

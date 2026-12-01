@@ -54,6 +54,44 @@ struct CloudTopologyTests {
         #expect(!CloudTopology.isCombineRoot(loopA, in: all))
     }
 
+    // MARK: - reachesMultiUpstream
+
+    @Test func reachesMultiUpstreamDetectsCombinesUnionsSubpathWrappersChainsAndCycles() {
+        let gdrive = remote("gdrive")
+        let s3 = remote("s3", type: "s3")
+        let plainVault = remote("plainVault", type: "crypt", config: ["remote": "gdrive:Vault"])
+        let plainAlias = remote("plainAlias", type: "alias", config: ["remote": "plainVault:Sub"])
+        let localAlias = remote("localAlias", type: "alias", config: ["remote": "/Users/me/Docs"])
+        let clouds = remote("clouds", type: "combine", config: ["upstreams": "g=gdrive: s=s3:"])
+        let merged = remote("merged", type: "union", config: ["upstreams": "gdrive: s3:"])
+        let aliasToRoot = remote("aliasRoot", type: "alias", config: ["remote": "clouds:"])
+        let aliasToSub = remote("aliasSub", type: "alias", config: ["remote": "clouds:gdrive/Docs"])
+        let cryptOverCombine = remote("cryptCombine", type: "crypt", config: ["remote": "clouds:gdrive/Vault"])
+        let chainToUnion = remote("chainUnion", type: "chunker", config: ["remote": "aliasUnion:sub"])
+        let aliasUnion = remote("aliasUnion", type: "alias", config: ["remote": "merged:"])
+        let loopA = remote("loopA", type: "alias", config: ["remote": "loopB:"])
+        let loopB = remote("loopB", type: "alias", config: ["remote": "loopA:"])
+        let all = [
+            gdrive, s3, plainVault, plainAlias, localAlias,
+            clouds, merged, aliasToRoot, aliasToSub, cryptOverCombine,
+            chainToUnion, aliasUnion, loopA, loopB,
+        ]
+
+        #expect(CloudTopology.reachesMultiUpstream(clouds, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(merged, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(aliasToRoot, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(aliasToSub, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(cryptOverCombine, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(aliasUnion, in: all))
+        #expect(CloudTopology.reachesMultiUpstream(chainToUnion, in: all))
+
+        #expect(!CloudTopology.reachesMultiUpstream(gdrive, in: all))
+        #expect(!CloudTopology.reachesMultiUpstream(plainVault, in: all))
+        #expect(!CloudTopology.reachesMultiUpstream(plainAlias, in: all))
+        #expect(!CloudTopology.reachesMultiUpstream(localAlias, in: all))
+        #expect(!CloudTopology.reachesMultiUpstream(loopA, in: all))
+    }
+
     // MARK: - storageRoots
 
     @Test func storageRootsResolvesWrappersCombinesDeduplicatesAndHandlesCycles() {

@@ -30,6 +30,18 @@ final class CloudMonitor {
     private let now: () -> Date
     private var inFlight: Task<Void, Never>?
     private var periodic: Task<Void, Never>?
+    private var loadGeneration = 0
+    /// Generation of the list currently in `remotes`. A queued `afterLoad` runs
+    /// only while its list is still the installed one, so a newer load that
+    /// fails doesn't leave the installed list without its `afterLoad`.
+    private var listGeneration = 0
+    /// Highest load generation whose list + `afterLoad` finished (or settled
+    /// after a failed `loadRemotes`), so a superseded `reloadAfterWrite()` can
+    /// wait until the newer load has actually been applied.
+    private var appliedGeneration = 0
+    private var afterLoadTask: Task<Void, Never>?
+    private var appliedWaiters: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var backgroundProbe: Task<Void, Never>?
     /// True skips a periodic refresh (the engine is idle-stopped).
     @ObservationIgnored var skipsPeriodicRefresh: @MainActor () -> Bool = { false }
     private var observer: NSObjectProtocol?
@@ -111,17 +123,96 @@ final class CloudMonitor {
             return
         }
         let task = Task { @MainActor in
-            guard let list = await loadRemotes() else { return }
-            remotes = list
-            status.updateTopology(remotes: list)
-            hasLoaded = true
-            lastRefresh = now()
-            await afterLoad(list)
-            if !list.isEmpty { await status.probeAll(remotes: list) }
+            let generation = nextLoadGeneration()
+            guard let list = await loadRemotes() else {
+                markSettled(generation: generation)
+                return
+            }
+            guard await apply(list, generation: generation), !list.isEmpty else { return }
+            await status.probeAll(remotes: list)
         }
         inFlight = task
         await task.value
         inFlight = nil
+    }
+
+    /// Starts a fresh list load after a config write (never joins an earlier
+    /// in-flight `refresh()` whose list may predate the write), applies the
+    /// result and `afterLoad` (capabilities, Finder reconciliation, working-set
+    /// signal), and returns while status probing continues in the background.
+    /// If a newer load supersedes this one, waits until that newer load's list
+    /// and `afterLoad` have been applied before returning.
+    func reloadAfterWrite() async {
+        let generation = nextLoadGeneration()
+        guard let list = await loadRemotes() else {
+            markSettled(generation: generation)
+            await waitUntilApplied(generation: generation)
+            return
+        }
+        let applied = await apply(list, generation: generation)
+        if !applied {
+            await waitUntilApplied(generation: generation)
+            return
+        }
+        guard !list.isEmpty else { return }
+        backgroundProbe?.cancel()
+        backgroundProbe = Task { @MainActor [weak self] in
+            guard let self, generation == self.loadGeneration else { return }
+            await self.status.probeAll(remotes: list)
+        }
+    }
+
+    private func apply(_ list: [Remote], generation: Int) async -> Bool {
+        guard generation == loadGeneration else { return false }
+        remotes = list
+        listGeneration = generation
+        status.updateTopology(remotes: list)
+        hasLoaded = true
+        lastRefresh = now()
+
+        let previous = afterLoadTask
+        var ran = false
+        let task = Task { @MainActor in
+            await previous?.value
+            guard generation == self.listGeneration else { return }
+            ran = true
+            await self.afterLoad(list)
+        }
+        afterLoadTask = task
+        await task.value
+        if afterLoadTask == task { afterLoadTask = nil }
+
+        guard ran, generation == loadGeneration else { return false }
+        markSettled(generation: generation)
+        return true
+    }
+
+    private func markSettled(generation: Int) {
+        guard generation == loadGeneration else { return }
+        if generation > appliedGeneration {
+            appliedGeneration = generation
+        }
+        let ready = appliedWaiters.filter { $0.target <= appliedGeneration }
+        appliedWaiters.removeAll { $0.target <= appliedGeneration }
+        for waiter in ready {
+            waiter.continuation.resume()
+        }
+    }
+
+    private func waitUntilApplied(generation: Int) async {
+        guard appliedGeneration < generation else { return }
+        await withCheckedContinuation { continuation in
+            if appliedGeneration >= generation {
+                continuation.resume()
+            } else {
+                appliedWaiters.append((target: generation, continuation: continuation))
+            }
+        }
+    }
+
+    private func nextLoadGeneration() -> Int {
+        loadGeneration += 1
+        return loadGeneration
     }
 
     func refreshIfStale(maxAge: TimeInterval = CloudMonitor.staleAfter) async {
