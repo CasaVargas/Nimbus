@@ -53,22 +53,27 @@ final class CloudMonitor {
     /// uses it to record what each cloud supports (share links, fixed top
     /// level) for the File Provider extension.
     private let afterLoad: @MainActor ([Remote]) async -> Void
+    /// Runs after a cloud was deleted here, before the list reloads.
+    private let afterRemove: @MainActor (String) -> Void
 
     init(loadRemotes: @escaping @MainActor () async -> [Remote]?,
          status: RemoteStatusService,
          now: @escaping () -> Date = { Date() },
-         afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in }) {
+         afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in },
+         afterRemove: @escaping @MainActor (String) -> Void = { _ in }) {
         self.loadRemotes = loadRemotes
         self.status = status
         self.now = now
         self.afterLoad = afterLoad
+        self.afterRemove = afterRemove
     }
 
     /// Production wiring: list via `RemotesViewModel`, refresh on change notices.
     static func live(
         client: RcloneClient,
         status: RemoteStatusService,
-        onRemotesLoaded: @escaping @MainActor ([Remote]) async -> Void = { _ in }
+        onRemotesLoaded: @escaping @MainActor ([Remote]) async -> Void = { _ in },
+        onRemoved: @escaping @MainActor (String) -> Void = { _ in }
     ) -> CloudMonitor {
         let monitor = CloudMonitor(loadRemotes: {
             let model = RemotesViewModel(client: client)
@@ -81,7 +86,7 @@ final class CloudMonitor {
             // changes: the working-set signal makes the extension re-list
             // the folders it knows about.
             await FileProviderBridge.signalWorkingSets()
-        })
+        }, afterRemove: onRemoved)
         monitor.observer = NotificationCenter.default.addObserver(
             forName: .nimbusRemotesChanged, object: nil, queue: .main
         ) { [weak monitor] _ in
@@ -246,7 +251,9 @@ final class CloudMonitor {
 
     /// Deletes a cloud's configuration, forgets its status, and reloads.
     func remove(_ name: String, client: RcloneClient) async {
-        await RemotesViewModel(client: client).deleteRemote(name: name)
+        if await RemotesViewModel(client: client).deleteRemote(name: name) {
+            afterRemove(name)
+        }
         status.clear(name)
         PinStore.shared?.removeAll(domain: name)
         UploadFailureStore.shared?.removeAll(domain: name)

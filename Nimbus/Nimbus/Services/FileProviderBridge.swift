@@ -174,6 +174,15 @@ final class FileProviderBridge {
         logger.info("Removed File Provider domain: \(identifier)")
     }
 
+    /// The cloud is gone for good, so it no longer waits for a drive and no
+    /// add of it can fail. Called when Nimbus itself deleted it; one deleted
+    /// elsewhere is confirmed first (`FileProviderDomainReconciler`). Its
+    /// domain is left to the reconciler.
+    func forgetDrive(of name: String) {
+        DriveAssignments.forget(name)
+        addFailures[name] = nil
+    }
+
     func listDomains() async throws -> [(identifier: String, displayName: String)] {
         let domains = try await FinderDomains.own()
         return domains.map { ($0.remoteName, $0.displayName) }
@@ -311,7 +320,10 @@ final class FileProviderBridge {
 
         var seen: Set<String> = []
         let domains = allDomains.filter { seen.insert($0.remoteName).inserted }
-        recordAssignments(of: domains)
+        let remoteSet = Set(remotes)
+        // Not a deleted cloud's: it would wait for its drive again if added
+        // anew under the same name.
+        recordAssignments(of: domains.filter { remoteSet.contains($0.remoteName) })
 
         // Read settings and persisted state after the await so any switch flip
         // or addDomain that happened during `domains()` is visible here.
@@ -326,6 +338,7 @@ final class FileProviderBridge {
             known: known,
             pendingStale: pendingStale,
             addNewRemotesToFinder: settings.addNewRemotesToFinder,
+            assigned: Set(DriveAssignments.all().keys),
             now: now
         )
 
@@ -334,7 +347,6 @@ final class FileProviderBridge {
             logger.info("Kept \(plan.newlyDisabled.count) new cloud(s) out of Finder because \"Show new clouds in Finder\" is off")
         }
 
-        let remoteSet = Set(remotes)
         for domain in domains {
             let id = domain.remoteName
             guard remoteSet.contains(id), !settings.disabledFileProviderDomains.contains(id) else { continue }
@@ -378,12 +390,15 @@ final class FileProviderBridge {
                 if let base = AppGroup.containerURL {
                     FixedTopLevelPolicy.clearReportedState(remoteName: id, base: base)
                 }
-                DriveAssignments.forget(id)
                 logger.info("Cleaned up stale domain: \(id)")
             } catch {
                 logger.warning("Failed to remove stale domain \(id): \(FileProviderErrorText.describe(error), privacy: .public)")
                 failedRemovals.insert(id)
             }
+        }
+
+        for id in FileProviderDomainReconciler.forgotten(plan: plan, failedRemovals: failedRemovals) {
+            forgetDrive(of: id)
         }
 
         let saved = FileProviderDomainReconciler.finalized(

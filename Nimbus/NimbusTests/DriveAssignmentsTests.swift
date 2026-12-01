@@ -80,6 +80,130 @@ struct DriveAssignmentsTests {
     }
 }
 
+/// A deleted cloud no longer waits for its drive, on the reconciler's evidence.
+@Suite("Forgetting a deleted cloud's drive")
+struct ForgetDeletedCloudTests {
+    private let drive = DriveAssignments.Drive(path: "/Volumes/Photos SSD", volumeUUID: "E9A0-C4")
+    private let start = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    private final class Install {
+        private let suite = "nimbus-forget-drive-tests-\(UUID().uuidString)"
+        lazy var defaults = UserDefaults(suiteName: suite)!
+        deinit { UserDefaults().removePersistentDomain(forName: suite) }
+        var known: Set<String>? = ["gdrive", "box"]
+        var pending: [String: Date] = [:]
+
+        /// One reconcile, as `FileProviderBridge.performReconcile` runs it.
+        func sync(_ remotes: [String], registered: Set<String> = ["box"], disabled: Set<String> = [],
+                  failedRemovals: Set<String> = [], at now: Date) -> FileProviderDomainPlan {
+            let plan = FileProviderDomainReconciler.plan(
+                remotes: remotes, registered: registered, disabled: disabled, known: known,
+                pendingStale: pending, addNewRemotesToFinder: true,
+                assigned: Set(DriveAssignments.all(defaults: defaults).keys), now: now
+            )
+            for id in FileProviderDomainReconciler.forgotten(plan: plan, failedRemovals: failedRemovals) {
+                DriveAssignments.forget(id, defaults: defaults)
+            }
+            let saved = FileProviderDomainReconciler.finalized(
+                plan: plan, liveKnown: [], previousPendingStale: pending, failedRemovals: failedRemovals, now: now
+            )
+            known = saved.known
+            pending = saved.pendingStale
+            return plan
+        }
+
+        func waits(_ name: String) -> Bool {
+            DriveAssignments.blockingReason(for: name, listed: false, defaults: defaults,
+                                            isMounted: { _ in false }) != nil
+        }
+    }
+
+    private func install() -> Install {
+        let install = Install()
+        DriveAssignments.assign("gdrive", to: drive, defaults: install.defaults)
+        return install
+    }
+
+    @Test func deletedInNimbusIsForgottenAtOnce() {
+        let install = install()
+        DriveAssignments.forget("gdrive", defaults: install.defaults)
+        // Added again under the same name before any sync.
+        #expect(!install.waits("gdrive"))
+        #expect(install.sync(["box", "gdrive"], at: start).toAdd == ["gdrive"])
+    }
+
+    @Test func missingOnceIsKept() {
+        let install = install()
+        _ = install.sync(["box"], at: start)
+        #expect(install.waits("gdrive"))
+        // Two syncs right after each other read the same partial list.
+        _ = install.sync(["box"], at: start.addingTimeInterval(1))
+        #expect(install.waits("gdrive"))
+        // Back again: the wait starts over.
+        _ = install.sync(["box", "gdrive"], at: start.addingTimeInterval(70))
+        _ = install.sync(["box"], at: start.addingTimeInterval(80))
+        #expect(install.waits("gdrive"))
+    }
+
+    @Test func missingPastTheSafeguardIsForgotten() {
+        let install = install()
+        _ = install.sync(["box"], at: start)
+        let plan = install.sync(["box"], at: start.addingTimeInterval(61))
+        #expect(plan.confirmedGone == ["gdrive"])
+        #expect(!install.waits("gdrive"))
+        #expect(install.pending.isEmpty)
+        #expect(install.known == ["box"])
+    }
+
+    @Test func anAssignmentOfAnUnknownCloudIsForgottenToo() {
+        let install = install()
+        install.known = ["box"]
+        _ = install.sync(["box"], at: start)
+        #expect(install.waits("gdrive"))
+        _ = install.sync(["box"], at: start.addingTimeInterval(61))
+        #expect(!install.waits("gdrive"))
+    }
+
+    @Test func aRenamedOrReaddedCloudIsNotBlocked() {
+        let install = install()
+        _ = install.sync(["box", "photos"], at: start)
+        _ = install.sync(["box", "photos"], registered: ["box", "photos"], at: start.addingTimeInterval(61))
+        #expect(!install.waits("photos"))
+        // The old name, added anew.
+        let plan = install.sync(["box", "photos", "gdrive"], registered: ["box", "photos"],
+                                at: start.addingTimeInterval(120))
+        #expect(plan.toAdd == ["gdrive"])
+        #expect(!install.waits("gdrive"))
+    }
+
+    @Test func aHiddenCloudKeepsItsDrive() {
+        let install = install()
+        _ = install.sync(["box", "gdrive"], disabled: ["gdrive"], at: start)
+        _ = install.sync(["box", "gdrive"], disabled: ["gdrive"], at: start.addingTimeInterval(120))
+        #expect(install.waits("gdrive"))
+    }
+
+    @Test func aDomainThatCouldNotBeRemovedKeepsItsDrive() {
+        let install = install()
+        _ = install.sync(["box"], registered: ["box", "gdrive"], at: start)
+        let plan = install.sync(["box"], registered: ["box", "gdrive"], failedRemovals: ["gdrive"],
+                                at: start.addingTimeInterval(61))
+        #expect(plan.toRemove == ["gdrive"])
+        #expect(install.waits("gdrive"))
+        _ = install.sync(["box"], registered: ["box", "gdrive"], at: start.addingTimeInterval(122))
+        #expect(!install.waits("gdrive"))
+    }
+
+    /// With "Show new clouds in Finder" off, a cloud kept on a drive isn't new.
+    @Test func anAssignedCloudIsNotNew() {
+        let plan = FileProviderDomainReconciler.plan(
+            remotes: ["gdrive"], registered: [], disabled: [], known: [], pendingStale: [:],
+            addNewRemotesToFinder: false, assigned: ["gdrive"], now: start
+        )
+        #expect(plan.newlyDisabled.isEmpty)
+    }
+}
+
 @Suite("Storage location")
 @MainActor
 struct StorageLocationTests {

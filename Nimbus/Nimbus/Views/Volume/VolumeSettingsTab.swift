@@ -9,6 +9,8 @@ struct VolumeSettingsTab: View {
 
     @Environment(RcloneDaemon.self) private var daemon
     @Environment(RemoteStatusService.self) private var statusService
+    /// Optional: previews and tests show the tab without one.
+    @Environment(FileProviderBridge.self) private var fileProviderBridge: FileProviderBridge?
     @State private var confirmRemove = false
     @State private var isRemoving = false
 
@@ -76,7 +78,9 @@ struct VolumeSettingsTab: View {
         isRemoving = true
         defer { isRemoving = false }
         let viewModel = RemotesViewModel(client: daemon.client)
-        await viewModel.deleteRemote(name: remote.name)
+        if await viewModel.deleteRemote(name: remote.name) {
+            fileProviderBridge?.forgetDrive(of: remote.name)
+        }
         statusService.clear(remote.name)
         NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
     }

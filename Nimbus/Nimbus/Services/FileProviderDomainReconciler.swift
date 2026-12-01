@@ -6,7 +6,8 @@ struct FileProviderDomainPlan: Equatable {
     var newlyDisabled: Set<String>
     var nextKnown: Set<String>
     var nextPendingStale: [String: Date]
-    /// Missing for the whole interval: dropped from known and pending.
+    /// Missing for the whole interval: dropped from known and pending, and
+    /// any drive kept for it is forgotten (`DriveAssignments`).
     var confirmedGone: Set<String>
 }
 
@@ -23,6 +24,7 @@ enum FileProviderDomainReconciler {
         known: Set<String>?,
         pendingStale: [String: Date],
         addNewRemotesToFinder: Bool,
+        assigned: Set<String> = [],
         now: Date
     ) -> FileProviderDomainPlan {
         let remoteSet = Set(remotes)
@@ -35,7 +37,7 @@ enum FileProviderDomainReconciler {
         // only unseen, unregistered remotes count as new.
         var newlyDisabled: Set<String> = []
         if !addNewRemotesToFinder {
-            for name in remotes where !baseKnown.contains(name) && !registered.contains(name) {
+            for name in remotes where !baseKnown.contains(name) && !registered.contains(name) && !assigned.contains(name) {
                 newlyDisabled.insert(name)
             }
         }
@@ -47,7 +49,10 @@ enum FileProviderDomainReconciler {
         // A single listremotes can be transiently partial while rclone rewrites
         // rclone.conf, and removing a domain destroys Finder's local copy. Only
         // confirm a remote gone once it has stayed missing across the interval.
-        let missing = registered.union(baseKnown).subtracting(remoteSet)
+        // `assigned`: kept on a drive that may be away, so not registered. The
+        // same wait applies: forgetting its drive on one partial list would
+        // add the cloud on this Mac and hide the edits on the drive.
+        let missing = registered.union(baseKnown).union(assigned).subtracting(remoteSet)
         var nextPendingStale: [String: Date] = [:]
         var confirmedGone: Set<String> = []
         var toRemove: [String] = []
@@ -93,13 +98,19 @@ enum FileProviderDomainReconciler {
         failedRemovals: Set<String>,
         now: Date
     ) -> (known: Set<String>, pendingStale: [String: Date]) {
-        let gone = plan.confirmedGone.subtracting(failedRemovals)
+        let gone = forgotten(plan: plan, failedRemovals: failedRemovals)
         let known = plan.nextKnown.union(liveKnown).subtracting(gone).union(failedRemovals)
         var pending = plan.nextPendingStale
         for id in failedRemovals {
             pending[id] = previousPendingStale[id] ?? now
         }
         return (known, pending)
+    }
+
+    /// The clouds whose drive and failed adds are forgotten: confirmed
+    /// deleted, except one whose domain is still there to be removed.
+    static func forgotten(plan: FileProviderDomainPlan, failedRemovals: Set<String>) -> Set<String> {
+        plan.confirmedGone.subtracting(failedRemovals)
     }
 
     /// The old format (names flagged on the previous sync) becomes
