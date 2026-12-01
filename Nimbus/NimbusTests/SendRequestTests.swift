@@ -106,6 +106,45 @@ struct SendRequestTests {
         #expect(SendRequest(items: [item("a"), item("b")]).nameList == "a, b")
     }
 
+    @Test(arguments: [
+        (1, "f1"), (2, "f1, f2"), (3, "f1, f2, f3"),
+        (4, "f1, f2, f3 and 1 more"), (5, "f1, f2, f3 and 2 more"),
+    ])
+    func nameListInEnglish(count: Int, text: String) {
+        #expect(SendRequest(items: (1...count).map { item("f\($0)") }).nameList == text)
+    }
+
+    @Test(arguments: [
+        (1, "f1"), (2, "f1, f2"), (3, "f1, f2, f3"),
+        (5, "f1, f2, f3, f4, f5"), (6, "f1, f2, f3, f4, f5…"),
+    ])
+    func clashNamesInEnglish(count: Int, text: String) {
+        #expect(SendToNimbusSheet.clashNames((1...count).map { "f\($0)" }) == text)
+    }
+
+    // MARK: NameList
+
+    @Test(arguments: ["en", "en_US", "en_GB", "en_CA", "en_IN", "en_ES"])
+    func completeListIsTheSameInEveryEnglish(identifier: String) {
+        let locale = Locale(identifier: identifier)
+        #expect(NameList.complete([], locale: locale) == "")
+        #expect(NameList.complete(["a"], locale: locale) == "a")
+        #expect(NameList.complete(["a", "b"], locale: locale) == "a, b")
+        #expect(NameList.complete(["a", "b", "c"], locale: locale) == "a, b, c")
+    }
+
+    @Test func completeListFollowsTheLanguage() {
+        #expect(NameList.complete(["a", "b", "c"], locale: Locale(identifier: "ja")) == "a、b、c")
+        #expect(NameList.complete(["a", "b", "c"], locale: Locale(identifier: "es")) == "a, b y c")
+    }
+
+    @Test func cutShortListUsesTheJoiningText() {
+        #expect(NameList.cutShort([]) == "")
+        #expect(NameList.cutShort(["a"]) == "a")
+        #expect(NameList.cutShort(["a", "b", "c"]) == "a, b, c")
+        #expect(NameList.cutShort(["a", "b", "c"], joining: { "\($0)、\($1)" }) == "a、b、c")
+    }
+
     // MARK: SendPlan
 
     @Test func clashesIgnoreCase() {

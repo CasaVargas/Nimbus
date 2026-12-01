@@ -83,7 +83,7 @@ struct BackupStatus: Equatable {
     }
 
     static func accessibilityLabel(job: BackupJob, status: BackupStatus, scheduleLine: String) -> String {
-        "\(job.name), \(status.sentence), \(scheduleLine)"
+        CloudSummaryBuilder.joined(CloudSummaryBuilder.joined(job.name, status.sentence), scheduleLine)
     }
 
     /// "2 hours ago", "yesterday". Never the future: `now` comes from a

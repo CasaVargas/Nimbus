@@ -115,12 +115,19 @@ struct SendToNimbusSheet: View {
                       comment: "Sheet for sending files to a folder. The number is how many of the files being sent are already there.")
     }
 
+    /// The names that clash: all of them, or the first five.
+    static func clashNames(_ clashes: [String]) -> String {
+        guard clashes.count > 5 else { return NameList.complete(clashes) }
+        return String(localized: "File names cut short", defaultValue: "\(NameList.cutShort(clashes.prefix(5)))…",
+                      comment: "The names of the first five files that are already in a folder; the … says there are more. The text is the names.")
+    }
+
     private var clashes: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
             Text(verbatim: Self.clashHeadline(model.clashes))
                 .font(DesignSystem.Typography.bodyEmphasized)
             if model.clashes.count > 1 {
-                Text(model.clashes.prefix(5).joined(separator: ", ") + (model.clashes.count > 5 ? "…" : ""))
+                Text(verbatim: Self.clashNames(model.clashes))
                     .font(DesignSystem.Typography.callout)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .lineLimit(2)

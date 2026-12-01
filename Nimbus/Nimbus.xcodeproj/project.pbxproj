@@ -336,6 +336,7 @@
 		C3DEE6872DBD3FFAABD20F73 /* OrphanProcessesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87E1D05D7B107C60104AD79E /* OrphanProcessesTests.swift */; };
 		C43A4C8EACB4C847D12E4E31 /* Lints.swift in Sources */ = {isa = PBXBuildFile; fileRef = A21CD08F98A42ACB20E40A27 /* Lints.swift */; };
 		C4C1CE457BC2536A447DE1BB /* SheetChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6C3E0E28CB14B1FC1F0F666 /* SheetChrome.swift */; };
+		C5050587BCB603765FE184D0 /* NameList.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEC0687AEC13655B6111DF0 /* NameList.swift */; };
 		C6CA6A911FF7130164568629 /* TransferRuntimeSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0BC5A8FE5E4FF067F76206A /* TransferRuntimeSettingsTests.swift */; };
 		C7B27E5AF77A7C931A7A8075 /* CombineCloudsSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630FD6BBD717EDE4B19A7050 /* CombineCloudsSetupTests.swift */; };
 		C832B7F1A2C419718F2395DF /* RemoteChangeDiff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D6574FED65369AF72456E6 /* RemoteChangeDiff.swift */; };
@@ -770,6 +771,7 @@
 		ADA1580276A631B918461D24 /* TransferRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferRow.swift; sourceTree = "<group>"; };
 		ADEDCF3F309AB2843957D1B7 /* QuickLookHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookHostTests.swift; sourceTree = "<group>"; };
 		AE522DECA1DB3736E2408FCA /* ItemBadges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemBadges.swift; sourceTree = "<group>"; };
+		AEEC0687AEC13655B6111DF0 /* NameList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameList.swift; sourceTree = "<group>"; };
 		AF7DD3A807EA1EDFB8319331 /* MountDefaultsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountDefaultsTests.swift; sourceTree = "<group>"; };
 		B07A2E84E597DE37C122A15B /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		B07CFC4EA5E09B550DC18B2C /* SendRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendRequest.swift; sourceTree = "<group>"; };
@@ -1191,6 +1193,7 @@
 				77AACFF20BB53E0BD3D25B80 /* CombineClouds.swift */,
 				916A92A1094C044C04A03BB1 /* Conditional.swift */,
 				200EAEC6F89B9468B9807785 /* FileIcon.swift */,
+				AEEC0687AEC13655B6111DF0 /* NameList.swift */,
 				AC6333630F2E2BF0455B8D1D /* Notifications.swift */,
 				6EFB6DB3EF366558FF0BAF07 /* RcloneConfParser.swift */,
 				4C1AE0A3CD21726ED616FD57 /* RemoteEdit.swift */,
@@ -2004,6 +2007,7 @@
 				D717CF81D7DB9C05536E61BB /* MountRow.swift in Sources */,
 				644721DAEC63D8209964147C /* MountsView.swift in Sources */,
 				61DC667EF5CFBE0C7BA170C2 /* MountsViewModel.swift in Sources */,
+				C5050587BCB603765FE184D0 /* NameList.swift in Sources */,
 				868A767D68F2BE6D9372BA77 /* NewRemoteIntegration.swift in Sources */,
 				278E2D760830C431C685CF0B /* NimbusApp.swift in Sources */,
 				B00080307FD8EA793F2CEAD7 /* NimbusError.swift in Sources */,

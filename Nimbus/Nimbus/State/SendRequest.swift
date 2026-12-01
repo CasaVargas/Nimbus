@@ -60,12 +60,12 @@ struct SendRequest: Identifiable, Equatable, Sendable {
 
     /// "a.pdf, b.png, c.txt and 4 more".
     var nameList: String {
-        let shown = items.prefix(3).map(\.name).joined(separator: ", ")
-        let rest = items.count - 3
+        let names = items.map(\.name)
+        let rest = names.count - 3
         return rest > 0
-            ? String(localized: "\(shown) and \(rest) more",
+            ? String(localized: "\(NameList.cutShort(names.prefix(3))) and \(rest) more",
                      comment: "The names of the first three items being sent, then how many more there are. First: the names, separated by commas. Second: how many more.")
-            : shown
+            : NameList.complete(names)
     }
 }
 

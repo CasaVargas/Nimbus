@@ -241,7 +241,7 @@ private struct ProviderTile: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityLabel(Text(verbatim: [entry.title, entry.hint].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: entry.hint.map { CloudSummaryBuilder.joined(entry.title, $0) } ?? entry.title))
     }
 }
 

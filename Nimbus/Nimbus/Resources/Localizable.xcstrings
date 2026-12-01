@@ -123,7 +123,7 @@
       }
     },
     "%@ has uploads that haven't finished. Resolve them before turning this off." : {
-      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads, which failed or are still to be sent."
+      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads that failed and haven't gone through since."
     },
     "%@ hasn't run in %lld days" : {
       "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.",
@@ -2874,9 +2874,6 @@
     "Edit" : {
 
     },
-    "Edit %@" : {
-      "comment" : "Title of the sheet that edits a combine. The text is the combine's name."
-    },
     "Edit Backup" : {
 
     },
@@ -2900,6 +2897,18 @@
     },
     "Edit advanced config" : {
 
+    },
+    "Edit combine title" : {
+      "comment" : "Title of the sheet that edits a combine. The text is the combine's name. Edit is a verb.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit %@"
+          }
+        }
+      }
     },
     "Edit…" : {
 
@@ -3033,6 +3042,18 @@
     },
     "File name encryption" : {
       "comment" : "Label of the rclone option `filename_encryption` on a setup or edit page."
+    },
+    "File names cut short" : {
+      "comment" : "The names of the first five files that are already in a folder; the … says there are more. The text is the names.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@…"
+          }
+        }
+      }
     },
     "Files" : {
       "comment" : "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."
@@ -3325,6 +3346,18 @@
     },
     "Job failed" : {
       "comment" : "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason."
+    },
+    "Joined file names" : {
+      "comment" : "Joins file names in a list that goes on, such as a.pdf, b.png, c.txt and 4 more. First: the names so far. Second: the next name. Not the last one, so no word for and.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
     },
     "Karaoke from the music you already own, on your TV." : {
       "comment" : "One line about Beltr, a karaoke app made by the same studio, in About. Beltr is the app's name and stays as it is."
