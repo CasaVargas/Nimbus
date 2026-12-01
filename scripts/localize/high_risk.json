@@ -33,7 +33,7 @@
     "Approve and Back Up Now",
     "At least %lld characters",
     "Back Up Now",
-    "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.",
+    "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then.",
     "Choose an empty or new folder, or one you encrypted before with Nimbus or rclone.",
     "Confirm Password",
     "Copy mode",

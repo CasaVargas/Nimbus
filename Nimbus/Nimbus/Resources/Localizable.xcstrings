@@ -2012,14 +2012,14 @@
         }
       }
     },
-    "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again." : {
-      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. What may have been erased is the drive."
+    "Can't put this cloud on %@: macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again." : {
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive, which is connected."
     },
     "Can't put this cloud on %@: the drive isn't connected." : {
       "comment" : "Why a cloud can't be shown in Finder. The text is the name of the drive."
     },
-    "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud." : {
-      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive."
+    "Can't put this cloud on %@: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then." : {
+      "comment" : "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. Erased, or no longer had, is the drive. Changes are edits to files on the drive, lost by turning the cloud off and on."
     },
     "Can't reach this server right now" : {
       "comment" : "Status of a cloud whose server could not be reached at all (no network, wrong address). The person should check the network, not a setting."

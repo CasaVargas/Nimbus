@@ -37,7 +37,7 @@ struct DriveAssignmentsTests {
         #expect(blocked?.volumeName == "Photos SSD")
         #expect(blocked?.cause == .waitingForDrive)
         #expect(blocked?.errorDescription
-            == "Can't put this cloud on Photos SSD: the drive isn't connected. Connect it to use this cloud.")
+            == "Can't put this cloud on Photos SSD: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then.")
     }
 
     @Test func aCloudWhoseDriveIsBackButNotYetListedStillWaits() {
@@ -47,7 +47,8 @@ struct DriveAssignmentsTests {
                                                       mounted: { $0 })
         #expect(blocked?.cause == .notFoundOnDrive)
         #expect(blocked?.errorDescription
-            == "Can't put this cloud on Photos SSD: macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.")
+            == "Can't put this cloud on Photos SSD: macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again.")
+        #expect(blocked?.errorDescription?.contains("turn the cloud off") == false)
     }
 
     @Test func listedOrUnassignedCloudsAreNotBlocked() {

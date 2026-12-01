@@ -89,9 +89,10 @@ enum ExternalStorage {
         enum Cause: Equatable {
             /// The drive chosen for Finder drives isn't plugged in.
             case notConnected
-            /// The drive this cloud lives on isn't plugged in (`DriveAssignments`).
+            /// The drive this cloud lives on isn't plugged in, or was erased,
+            /// which gives it another UUID (`DriveAssignments`).
             case waitingForDrive
-            /// That drive is plugged in, but macOS doesn't list the cloud on it.
+            /// That very drive is plugged in, so it wasn't erased, but macOS doesn't list the cloud on it.
             case notFoundOnDrive
             /// Nimbus can't read which clouds live on a drive, so this one may.
             case unreadableRecords
@@ -119,11 +120,11 @@ enum ExternalStorage {
                 String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected.",
                        comment: "Why a cloud can't be shown in Finder. The text is the name of the drive.")
             case .waitingForDrive:
-                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected. Connect it to use this cloud.",
-                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive.")
+                String(localized: "Can't put this cloud on \(volumeName): the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. Erased, or no longer had, is the drive. Changes are edits to files on the drive, lost by turning the cloud off and on.")
             case .notFoundOnDrive:
-                String(localized: "Can't put this cloud on \(volumeName): macOS hasn't found this cloud on the drive yet. If it was erased, turn the cloud off in Finder and on again.",
-                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive. What may have been erased is the drive.")
+                String(localized: "Can't put this cloud on \(volumeName): macOS hasn't found this cloud on the drive yet. Wait a moment, or disconnect the drive and connect it again.",
+                       comment: "Why a cloud can't be shown in Finder: its files are kept on an external drive. The text is the name of the drive, which is connected.")
             case .unreadableRecords:
                 String(localized: "Nimbus can't read which clouds are kept on a drive, so it doesn't add this one. If it isn't kept on one, turn the cloud off in Finder and on again. Changes on a drive that weren't uploaded may be lost.",
                        comment: "Why a cloud can't be shown in Finder. The drive is an external disk. The changes are edits to this cloud's files on it, if it is kept on one after all.")
