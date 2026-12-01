@@ -1,3 +1,4 @@
+import AppKit
 import FileProvider
 import Foundation
 import Observation
@@ -115,6 +116,11 @@ final class MountManager {
     /// dies twice stays down until the user intervenes, instead of looping.
     private var remountAttempted: Set<String> = []
 
+    /// Network volumes waiting for the drive their cache lives on. Mounted
+    /// when a drive appears; kept for the next launch.
+    private(set) var waitingIDs: Set<String> = []
+    private var volumeObservers: [NSObjectProtocol] = []
+
     /// True while `restoreMounts` is replaying launch mounts. Suppresses
     /// `persistLastActiveIDs` so a transient restore failure (network not up
     /// yet at login) doesn't erase the mount from the next launch's intent.
@@ -124,7 +130,7 @@ final class MountManager {
     nonisolated private static let nfsHost = "localhost"
     private static let lastActiveIDsKey = "lastActiveMountIDs"
 
-    func mount(remote: String, mountPoint: String, readOnly: Bool) async throws {
+    func mount(remote: String, mountPoint: String, readOnly: Bool, cacheDirectory: String? = nil) async throws {
         try validateMountPoint(mountPoint)
         try validateRemote(remote)
 
@@ -141,7 +147,8 @@ final class MountManager {
             binaryPath: rcloneBinaryPath,
             remote: remote,
             port: nfsPort,
-            readOnly: readOnly
+            readOnly: readOnly,
+            cacheDirectory: cacheDirectory
         )
 
         try nfsProcess.run()
@@ -193,11 +200,13 @@ final class MountManager {
         remote: String,
         port: Int,
         readOnly: Bool,
+        cacheDirectory: String? = nil,
         baseEnvironment: [String: String] = ProcessInfo.processInfo.environment
     ) -> Process {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: binaryPath)
-        process.arguments = nfsArguments(remote: remote, port: port, readOnly: readOnly)
+        process.arguments = nfsArguments(remote: remote, port: port, readOnly: readOnly,
+                                         cacheDirectory: cacheDirectory)
         process.environment = RcloneEnvironment.childEnvironment(base: baseEnvironment)
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
@@ -205,9 +214,13 @@ final class MountManager {
         return process
     }
 
-    nonisolated static func nfsArguments(remote: String, port: Int, readOnly: Bool) -> [String] {
-        ["serve", "nfs", remote, "--addr", "\(nfsHost):\(port)"]
+    nonisolated static func nfsArguments(
+        remote: String, port: Int, readOnly: Bool, cacheDirectory: String? = nil
+    ) -> [String] {
+        var args = ["serve", "nfs", remote, "--addr", "\(nfsHost):\(port)"]
             + (readOnly ? ["--read-only"] : ["--vfs-cache-mode", "writes"])
+        if !readOnly, let cacheDirectory { args += ["--cache-dir", cacheDirectory] }
+        return args
     }
 
     func unmount(mountPoint: String) async throws {
@@ -251,11 +264,27 @@ final class MountManager {
         inFlight.insert(config.id)
         errors[config.id] = nil
         do {
+            var cacheDirectory: String?
+            switch NetworkVolumeCache.plan(for: config, installID: FinderDomains.installID()) {
+            case .thisMac, .readOnly:
+                break
+            case .drive(let directory):
+                try NetworkVolumeCache.prepare(directory)
+                cacheDirectory = directory
+            case .waiting(let name):
+                // Never on this Mac instead: its cache, with any edits not
+                // yet uploaded, is on the drive.
+                waitingIDs.insert(config.id)
+                persistLastActiveIDs()
+                throw MountError.driveNotConnected(name)
+            }
             try await mount(
                 remote: config.remote,
                 mountPoint: config.mountPoint,
-                readOnly: config.vfsMode == .readOnly
+                readOnly: config.vfsMode == .readOnly,
+                cacheDirectory: cacheDirectory
             )
+            waitingIDs.remove(config.id)
             mountedIDs.insert(config.id)
             lastMounted[config.id] = Date()
             persistLastActiveIDs()
@@ -273,6 +302,12 @@ final class MountManager {
         inFlight.insert(config.id)
         errors[config.id] = nil
         do {
+            // Waiting only: there is nothing mounted to take down.
+            if waitingIDs.remove(config.id) != nil, !mountedIDs.contains(config.id) {
+                persistLastActiveIDs()
+                inFlight.remove(config.id)
+                return
+            }
             try await unmount(mountPoint: config.mountPoint)
             mountedIDs.remove(config.id)
             persistLastActiveIDs()
@@ -316,7 +351,8 @@ final class MountManager {
 
     private func persistLastActiveIDs() {
         guard !isRestoring else { return }
-        UserDefaults.standard.set(Array(mountedIDs).sorted(), forKey: Self.lastActiveIDsKey)
+        UserDefaults.standard.set(NetworkVolumeCache.idsToRestore(mounted: mountedIDs, waiting: waitingIDs),
+                                  forKey: Self.lastActiveIDsKey)
     }
 
     func refreshAll() async {
@@ -350,6 +386,7 @@ final class MountManager {
     var configs: [MountConfig] = []
 
     func startHealthMonitor() {
+        observeDrives()
         healthTask = Task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(10))
@@ -475,6 +512,14 @@ final class MountManager {
             // after that the error badge stands until the user acts.
             guard let config = configs.first(where: { $0.mountPoint == mountPoint }) else { continue }
             mountedIDs.remove(config.id)
+            // The drive with its cache went away: wait for it, without using
+            // up the one automatic remount.
+            if case .waiting(let name) = NetworkVolumeCache.plan(for: config, installID: FinderDomains.installID()) {
+                waitingIDs.insert(config.id)
+                errors[config.id] = MountError.driveNotConnected(name).errorDescription
+                persistLastActiveIDs()
+                continue
+            }
             errors[config.id] = String(localized: "NFS server exited unexpectedly")
             if !remountAttempted.contains(config.id) {
                 remountAttempted.insert(config.id)
@@ -482,6 +527,53 @@ final class MountManager {
                 Task { try? await self.mountConfig(config) }
             }
         }
+    }
+
+    /// A drive appearing mounts the volumes waiting for it. A drive that is
+    /// ejected or pulled loses the volumes whose cache is on it, and they wait
+    /// for it from then on. rclone keeps running without its cache and only
+    /// fails writes, so `checkHealth` wouldn't notice. A pulled drive may post
+    /// only `didUnmount`, so both notifications release.
+    private func observeDrives() {
+        guard volumeObservers.isEmpty else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        volumeObservers.append(center.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in await self?.mountWaiting() }
+        })
+        for name in [NSWorkspace.willUnmountNotification, NSWorkspace.didUnmountNotification] {
+            volumeObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+                let drive = volume.map(DriveAssignments.drive(at:))
+                Task { @MainActor in await self?.releaseVolumes(on: drive) }
+            })
+        }
+    }
+
+    func mountWaiting() async {
+        for config in configs where waitingIDs.contains(config.id) && !inFlight.contains(config.id) {
+            try? await mountConfig(config)
+        }
+    }
+
+    private func releaseVolumes(on drive: DriveAssignments.Drive?) async {
+        guard let drive else { return }
+        for config in configs where mountedIDs.contains(config.id) {
+            guard let own = config.cacheDrive, Self.isSameDrive(own, drive) else { continue }
+            logger.info("Drive \(drive.path) went away; unmounting \(config.id)")
+            try? await unmount(mountPoint: config.mountPoint)
+            mountedIDs.remove(config.id)
+            waitingIDs.insert(config.id)
+            errors[config.id] = MountError.driveNotConnected(own.name).errorDescription
+            persistLastActiveIDs()
+        }
+    }
+
+    /// By UUID when both have one, else by path.
+    nonisolated static func isSameDrive(_ a: DriveAssignments.Drive, _ b: DriveAssignments.Drive) -> Bool {
+        if let ua = a.volumeUUID, let ub = b.volumeUUID { return ua.caseInsensitiveCompare(ub) == .orderedSame }
+        return a.path == b.path
     }
 
     private func validateMountPoint(_ path: String) throws {
@@ -595,9 +687,14 @@ enum MountError: Error, LocalizedError {
     case mountFailed(String)
     /// The mount tool's output couldn't be read; there is no tool text.
     case mountFailedUnknown
+    /// The drive a volume's cache is on isn't connected (#206).
+    case driveNotConnected(String)
 
     var errorDescription: String? {
         switch self {
+        case .driveNotConnected(let name):
+            String(localized: "Waiting for \(name). This network drive keeps its cache there and mounts when you connect it.",
+                   comment: "Shown on a network drive whose cache is on an external drive that isn't connected. The placeholder is the drive's name.")
         case .invalidMountPoint(.notAbsolute):
             String(localized: "Invalid mount point: Must be an absolute path",
                    comment: "Error shown when the folder chosen for a network drive isn't a full path")

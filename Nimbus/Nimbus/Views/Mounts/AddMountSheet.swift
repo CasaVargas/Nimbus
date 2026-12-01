@@ -165,7 +165,11 @@ struct AddMountSheet: View {
             mountPoint: expandTilde(mountPoint),
             vfsMode: vfsMode,
             autoMount: autoMount,
-            backend: backend
+            backend: backend,
+            // Fixed when the volume is added; an edit keeps it (#206).
+            cacheDrive: backend == .nfs
+                ? (editing?.cacheDrive ?? (editing == nil ? NetworkVolumeCache.driveForNewVolume(readOnly: vfsMode == .readOnly) : nil))
+                : nil
         )
         if let editing {
             configStore.removeConfig(id: editing.id)

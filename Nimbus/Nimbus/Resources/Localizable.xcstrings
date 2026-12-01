@@ -23590,6 +23590,9 @@
         }
       }
     },
+    "Waiting for %@. This network drive keeps its cache there and mounts when you connect it." : {
+      "comment" : "Shown on a network drive whose cache is on an external drive that isn't connected. The placeholder is the drive's name."
+    },
     "Waiting for another backup to finish" : {
       "comment" : "Status of a backup that waits its turn.",
       "localizations" : {
