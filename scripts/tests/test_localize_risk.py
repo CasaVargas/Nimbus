@@ -206,10 +206,13 @@ class CheckTests(unittest.TestCase):
         pair = ("Delete", unit("Delete"), unit("Borrar"))
         for verdict in (False, None, 1, "true", "yes", [True], {"same_meaning": True}):
             with self.subTest(verdict):
-                self.assertFalse(self.check(Judge(verdicts=lambda i: {i[0]["key"]: verdict}), pair)["Delete"].ok)
+                result = self.check(Judge(verdicts=lambda i: {i[0]["key"]: verdict}), pair)["Delete"]
+                # Only a real "no" is a lost meaning; the rest is no verdict.
+                self.assertEqual((result.ok, result.lost), (False, verdict is False))
         for answer in ({}, None, [True], {"other": True}, True):
             with self.subTest(answer):
-                self.assertFalse(self.check(Judge(verdicts=lambda _: answer), pair)["Delete"].ok)
+                result = self.check(Judge(verdicts=lambda _: answer), pair)["Delete"]
+                self.assertEqual((result.ok, result.lost), (False, False))
         self.assertTrue(self.check(Judge(verdicts=lambda i: {i[0]["key"]: True}), pair)["Delete"].ok)
 
     def test_a_missing_or_malformed_back_translation_fails_unjudged(self):
@@ -220,7 +223,7 @@ class CheckTests(unittest.TestCase):
             with self.subTest(back):
                 fake = Judge(backs=lambda items: {items[0]["key"]: back})
                 result = self.check(fake, ("a", plural(one="One", other="%lld"), translation))["a"]
-                self.assertEqual((result.ok, result.back_translation), (False, None))
+                self.assertEqual((result.ok, result.lost, result.back_translation), (False, False, None))
                 self.assertEqual(fake.judge_items, [])
         for answer in ({}, None, []):
             self.assertFalse(self.check(Judge(backs=lambda _: answer), ("a", unit("x"), unit("y")))["a"].ok)
@@ -279,17 +282,87 @@ class GateTests(RepoCase):
         self.assertEqual(self.es("Delete"), stated("Delete."))
         self.assertTrue(self.drafts().is_draft(MAIN, "Delete", "es", unit("Delete.")))
 
-    def test_a_missing_verdict_holds(self):
-        self.run_es(Judge(verdicts=lambda _: {}))
-        self.assertIsNone(self.es("Delete"))
-        self.assertTrue(self.held())
+    def unchecked(self):
+        """Engines whose check gives no answer for "Delete"."""
+        return {
+            "refused back-translation": Judge(backs=lambda _: {}),
+            "refused judge": Judge(verdicts=lambda _: {}),
+            "malformed back-translation": Judge(backs=lambda i: {i[0]["key"]: unit("")}),
+            "malformed verdict": Judge(verdicts=lambda i: {i[0]["key"]: "false"}),
+            "malformed answer": Judge(verdicts=lambda _: [False]),
+        }
 
-    def test_a_high_risk_draft_without_a_result_is_held(self):
+    def test_an_unchecked_draft_is_left_missing_and_retried(self):
+        for name, fake in self.unchecked().items():
+            with self.subTest(name):
+                self.put(MAIN, {"Delete": {}})
+                self.classify(high={MAIN: ["Delete"]})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                report = self.run_es(fake)
+                self.assertIsNone(self.es("Delete"))
+                self.assertEqual(self.drafts().records, {})
+                self.assertEqual((report.translated, report.held), (0, []))
+                self.assertEqual([u[:3] for u in report.unchecked], [(MAIN, "es", "Delete")])
+                self.assertIn("unchecked, will be retried", report.unchecked[0][3])
+                self.assertEqual(coverage.report(self.repo)["es"]["missing"], [(MAIN, "Delete")])
+                report = self.run_es(Judge())
+                self.assertEqual((report.translated, report.unchecked), (1, []))
+                self.assertEqual(self.es("Delete"), stated("Delete."))
+                self.assertTrue(self.drafts().is_draft(MAIN, "Delete", "es", unit("Delete.")))
+
+    def test_a_partial_answer_leaves_only_the_rest_unchecked(self):
+        self.put(MAIN, {"Delete": {}, "Erase": {}, "Remove": {}})
+        self.classify(high={MAIN: ["Delete", "Erase", "Remove"]})
+        report = self.run_es(Judge(verdicts=lambda i: {i[0]["key"]: True, i[1]["key"]: False}))
+        self.assertEqual(self.es("Delete"), stated("Delete."))
+        self.assertEqual([h[2] for h in report.held], ["Erase"])
+        self.assertEqual([u[2] for u in report.unchecked], ["Remove"])
+        self.assertEqual((self.held("Erase"), self.held("Remove")), (True, False))
+        self.run_es(Judge())
+        self.assertEqual([i["key"] for i in self.engine.items], ["Remove"])
+        self.assertEqual(self.es("Remove"), stated("Remove."))
+
+    def test_an_unchecked_redraft_reads_as_missing_and_is_retried(self):
+        for name, fake in self.unchecked().items():
+            with self.subTest(name):
+                self.put(MAIN, {"Delete": {}})
+                self.classify(high={MAIN: ["Delete"]})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                self.run_es(Judge())
+                self.english("Delete", "Delete it")
+                report = self.run_es(fake)
+                self.assertIsNone(self.es("Delete"))
+                self.assertFalse(self.held())
+                self.assertIn("old draft was removed", report.unchecked[0][3])
+                report = self.run_es(Judge())
+                self.assertEqual((report.translated, report.source_changed), (1, []))
+                self.assertEqual(self.es("Delete"), stated("Delete it."))
+                self.assertNotIn("seen", json.dumps(self.drafts().records))
+
+    def test_an_interrupted_unchecked_redraft_is_drafted_again(self):
+        self.run_es(Judge())
+        self.english("Delete", "Delete it")
+        with mock.patch.object(project, "write_text", mock.Mock(side_effect=OSError("disk full"))), \
+                self.assertRaises(OSError):
+            self.run_es(Judge(verdicts=lambda _: {}))
+        self.assertTrue(self.drafts().is_draft(MAIN, "Delete", "es", catalog.content(self.strings()["Delete"], "es")))
+        self.assertEqual(self.run_es(Judge()).translated, 1)
+        self.assertEqual(self.es("Delete"), stated("Delete it."))
+
+    def test_the_command_lists_unchecked_strings(self):
+        out = io.StringIO()
+        with mock.patch.object(localize, "ClaudeEngine", lambda **_: Judge(verdicts=lambda _: {})), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(localize.main(["--locale", "es", "--repo", str(self.repo)]), 0)
+        self.assertIn("UNCHECKED", out.getvalue())
+        self.assertNotIn("HELD", out.getvalue())
+
+    def test_a_high_risk_draft_without_a_result_is_unchecked(self):
         with mock.patch.object(risk, "check", lambda *_: {}):
             report = self.run_es(Judge())
         self.assertIsNone(self.es("Delete"))
-        self.assertTrue(self.held())
-        self.assertEqual(report.held, [(MAIN, "es", "Delete", "not checked")])
+        self.assertFalse(self.held())
+        self.assertEqual([u[2] for u in report.unchecked], ["Delete"])
 
     def test_a_rejected_draft_is_not_checked_or_held(self):
         self.run_es(fake := Judge({"Delete": unit("%@")}))
@@ -407,6 +480,14 @@ class ReportTests(RepoCase):
         self.assertIn(MAIN, self.report())
         self.assertNotIn("Save", self.report())
 
+    def test_an_unchecked_string_is_marked_until_it_is_checked(self):
+        self.put(MAIN, {"Delete": {}})
+        self.classify(high={MAIN: ["Delete"]})
+        self.run_es(Judge(verdicts=lambda _: {}))
+        self.assertEqual(self.row("Delete"), ["| Delete | (missing) |  | unchecked, will be retried |"])
+        self.run_es(Judge())
+        self.assertEqual(self.row("Delete"), ["| Delete | Delete. | Delete. |  |"])
+
     def test_a_second_run_keeps_the_back_translations(self):
         self.put(MAIN, {"Delete": {}, "Erase": {}})
         self.classify(high={MAIN: ["Delete", "Erase"]})
@@ -513,8 +594,18 @@ class VerifyTests(RepoCase):
         self.assertEqual(self.verify(Judge()), 1)
         self.assertIn("placeholders", self.out.getvalue())
 
-    def test_a_missing_verdict_fails(self):
-        self.assertEqual(self.verify(Judge(verdicts=lambda _: {})), 1)
+    def test_a_value_that_could_not_be_checked_is_unchecked_not_failed(self):
+        for fake in (Judge(verdicts=lambda _: {}), Judge(backs=lambda _: {}), Judge(verdicts=lambda i: {i[0]["key"]: 1})):
+            before = self.snapshot()
+            self.assertEqual(self.verify(fake), 1)
+            self.assertIn("UNCHECKED", self.out.getvalue())
+            self.assertNotIn("FAILED", self.out.getvalue())
+            self.assertEqual(self.snapshot(), before)
+        odd = {"variations": {"device": {"mac": stated("Eliminar")}}}
+        self.put(MAIN, {"Delete": {"localizations": {"es": odd}}})
+        self.classify(high={MAIN: ["Delete"]})
+        self.assertEqual(self.verify(Judge()), 1)
+        self.assertIn("UNCHECKED", self.out.getvalue())
 
     def test_batches(self):
         fake = Judge()

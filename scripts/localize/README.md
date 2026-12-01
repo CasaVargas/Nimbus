@@ -10,7 +10,7 @@ Run from `scripts/`:
 |---|---|
 | `python3 -m localize.localize --locale es --dry-run` | Counts the entries a run would send. Writes nothing and needs no key. |
 | `python3 -m localize.localize --locale es` | Drafts them. Needs `pip install anthropic` and `ANTHROPIC_API_KEY`. `--batch-size` and `--concurrency` tune the requests. |
-| `python3 -m localize.verify --locale es` | Checks the high-risk strings in the catalogs now, such as a contributor's. Writes nothing, needs the key, exits 1 on a failure. |
+| `python3 -m localize.verify --locale es` | Checks the high-risk strings in the catalogs now, such as a contributor's. Writes nothing, needs the key, exits 1 when one is `FAILED` or `UNCHECKED` (no usable answer). |
 | `python3 -m localize.coverage [--require es]` | Counts missing, held, `needs_review` and `translated` per language. With `--require`, exits 1 when a string that isn't held is missing. |
 | `python3 -m unittest discover -s tests` | The tests. No network. |
 
@@ -62,8 +62,11 @@ harmless. If in doubt, high.
 
 A high-risk draft is translated back by a call that sees neither the English
 nor the key, and a third call judges whether the meaning survived. Only a clear
-yes is written. Anything else, a missing answer included, is held; an API error
-stops the run instead. Values a person wrote are not checked here: run
+yes is written. A clear no is held. A missing, duplicate or malformed answer is
+neither: the string is left missing without a record, listed as
+`UNCHECKED … unchecked, will be retried`, and the next run tries it again. If
+it had a draft of older English, that draft is already removed. An API error
+stops the run. Values a person wrote are not checked here: run
 `localize.verify`. Each run writes `docs/localization/high-risk-<locale>.md`,
 for the language's pull request.
 

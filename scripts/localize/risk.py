@@ -113,6 +113,8 @@ def is_high(key: str, rel: str | None = None, repo=project.REPO) -> bool:
     return any(lists.is_high(r, key) for r in ([rel] if rel else lists.high))
 
 
+UNCHECKED = "unchecked, will be retried"
+
 # --- the check ---------------------------------------------------------------
 
 
@@ -121,6 +123,7 @@ class RiskResult:
     ok: bool
     back_translation: dict | None  # None when there was no usable one
     reason: str = ""
+    lost: bool = False  # judged, and the meaning didn't survive; else not ok is unchecked
 
 
 _SUBSTITUTION = re.compile(r"%#@(\w+)@")
@@ -157,7 +160,8 @@ def check(engine, locale: str, items: list[dict]) -> dict[str, RiskResult]:
     """Translate back without the source, then judge what came back.
 
     items: {"key", "source": content, "translation": content}. Only a clear yes
-    passes. An engine error is raised, not counted as a failure.
+    passes, only a clear no is a lost meaning, and the rest is unchecked. An
+    engine error is raised.
     """
     results, sent = {}, {}
     for n, item in enumerate(items):
@@ -183,7 +187,7 @@ def check(engine, locale: str, items: list[dict]) -> dict[str, RiskResult]:
         for n, back in backs.items():
             verdict = verdicts.get(n)
             reason = "" if verdict is True else "the meaning changed" if verdict is False else "no usable verdict"
-            results[sent[n][0]["key"]] = RiskResult(verdict is True, back, reason)
+            results[sent[n][0]["key"]] = RiskResult(verdict is True, back, reason, lost=verdict is False)
     return results
 
 
@@ -209,7 +213,7 @@ def _text(value: dict) -> str:
     return "\n".join(lines or catalog.texts(value))
 
 
-def _row(rel: str, key: str, entry: dict, locale: str, drafts: Drafts) -> str:
+def _row(rel: str, key: str, entry: dict, locale: str, drafts: Drafts, unchecked: bool) -> str:
     en, value = catalog.english(key, entry), catalog.content(entry, locale)
     held = value is None and drafts.is_held(rel, key, locale, en)
     draft, back = drafts.checked(rel, key, locale, en, value)
@@ -218,13 +222,14 @@ def _row(rel: str, key: str, entry: dict, locale: str, drafts: Drafts) -> str:
         _text(en),
         _text(shown) if shown else "(missing)",
         _text(back) if back else "(not checked)" if shown else "",
-        "held" if held else "",
+        "held" if held else UNCHECKED if unchecked and not shown else "",
     ]
     return "| " + " | ".join(map(_cell, cells)) + " |"
 
 
-def write_report(repo, locale: str) -> None:
+def write_report(repo, locale: str, unchecked=frozenset()) -> None:
     """docs/localization/high-risk-<locale>.md, from the catalogs and drafts.json.
+    `unchecked` is the (catalog, key)s this run had no verdict for.
 
     Nothing is written while no key is high-risk."""
     repo = Path(repo)
@@ -232,7 +237,7 @@ def write_report(repo, locale: str) -> None:
     for rel, strings in _catalogs(repo).items():
         keys = [k for k in sorted(strings) if lists.is_high(rel, k) and catalog.translatable(k, strings[k])]
         if keys:
-            rows = [_row(rel, k, strings[k], locale, drafts) for k in keys]
+            rows = [_row(rel, k, strings[k], locale, drafts, (rel, k) in unchecked) for k in keys]
             head = ["| English | Translation | Back-translation | Held |", "|---|---|---|---|"]
             sections.append("\n".join([f"## {rel}", "", *head, *rows]))
     if not sections:
@@ -240,7 +245,8 @@ def write_report(repo, locale: str) -> None:
     title = (
         f"# High-risk strings: {locale}\n\n"
         "Written by `python3 -m localize.localize`. A held string stays in English; its row shows the draft that "
-        "failed.\n\"(not checked)\" is a person's value, or a draft from before its key was high-risk: run "
+        "failed.\n\"unchecked, will be retried\" had no answer from the check: nothing is written, an outdated draft is "
+        "removed, and the next run tries again.\n\"(not checked)\" is a person's value, or a draft from before its key was high-risk: run "
         f"`python3 -m localize.verify --locale {locale}`."
     )
     text = "\n\n".join([title, *sections]) + "\n"

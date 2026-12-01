@@ -2,7 +2,7 @@
 
   cd scripts && python3 -m localize.verify --locale es   # needs ANTHROPIC_API_KEY
 
-Exits 0, or 1 when a string fails or the check couldn't be made.
+Exits 0, or 1 when a string fails or couldn't be checked.
 """
 from __future__ import annotations
 
@@ -14,20 +14,23 @@ from . import catalog, project, risk
 from .engine import ClaudeEngine, EngineError
 
 
-def run(repo, locale: str, engine, batch_size: int = 40) -> tuple[int, list]:
-    """(how many were checked, [(catalog, key, reason, back-translation)] of the failures)"""
+def run(repo, locale: str, engine, batch_size: int = 40) -> tuple[int, list, list]:
+    """(how many values there are, the failures, those that couldn't be checked),
+    the last two as [(catalog, key, reason, back-translation)]"""
     project.check_locales([locale])
     lists = risk.ready(repo)
-    checked, failures = 0, []
+    total, failures, unchecked = 0, [], []
     for rel in project.CATALOGS:
         items = []
         for key, entry in catalog.load(Path(repo) / rel)["strings"].items():
             value = catalog.content(entry, locale)
             if value is None or not lists.is_high(rel, key) or not catalog.translatable(key, entry):
                 continue
-            checked += 1
+            total += 1
             en = catalog.english(key, entry)
-            reason = catalog.validate(en, value, locale)
+            # A shape the check can't send is unchecked below, not rejected here.
+            sendable = None not in (catalog.kind(en), catalog.kind(value))
+            reason = catalog.validate(en, value, locale) if sendable else None
             if reason:
                 failures.append((rel, key, reason, None))
             else:
@@ -38,9 +41,9 @@ def run(repo, locale: str, engine, batch_size: int = 40) -> tuple[int, list]:
             for item in batch:
                 result = results.get(item["key"])
                 if result is None or not result.ok:
-                    reason, back = (result.reason, result.back_translation) if result else ("not checked", None)
-                    failures.append((rel, item["key"], reason, back))
-    return checked, failures
+                    reason, back = (result.reason, result.back_translation) if result else ("no result", None)
+                    (failures if result and result.lost else unchecked).append((rel, item["key"], reason, back))
+    return total, failures, unchecked
 
 
 def main(argv=None) -> int:
@@ -54,13 +57,14 @@ def main(argv=None) -> int:
     try:
         engine = ClaudeEngine(repo=args.repo)
         for locale in args.locale:
-            checked, failures = run(args.repo, locale, engine, args.batch_size)
-            failed = failed or bool(failures)
-            print(f"{locale}: {checked} high-risk strings checked, {len(failures)} failed")
-            for rel, key, reason, back in failures:
-                print(f"  FAILED {rel} [{locale}] {key!r}: {reason}")
-                if back:
-                    print(f"    back-translation: {' / '.join(catalog.texts(back))}")
+            total, failures, unchecked = run(args.repo, locale, engine, args.batch_size)
+            failed = failed or bool(failures or unchecked)
+            print(f"{locale}: {total} high-risk strings, {len(failures)} failed, {len(unchecked)} unchecked")
+            for word, rows in (("FAILED", failures), ("UNCHECKED", unchecked)):
+                for rel, key, reason, back in rows:
+                    print(f"  {word} {rel} [{locale}] {key!r}: {reason}")
+                    if back:
+                        print(f"    back-translation: {' / '.join(catalog.texts(back))}")
     except (EngineError, OSError, risk.ListsError) as error:
         print(f"stopped: {error}", file=sys.stderr)
         return 1

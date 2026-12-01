@@ -1,6 +1,7 @@
 """Translation engines. The pipeline knows only the `Engine` protocol."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -155,6 +156,15 @@ def _incoming(source: dict, answer: dict, categories: list[str]) -> dict:
     return out
 
 
+def _contents(answers: dict, items: list, field: str, categories: list) -> dict:
+    """The answers by key; a malformed one is no answer."""
+    out = {}
+    for n, answer in answers.items():
+        with contextlib.suppress(AttributeError, KeyError, TypeError):
+            out[items[n]["key"]] = _incoming(items[n][field], answer, categories[n])
+    return out
+
+
 def _categories_of(content: dict) -> list[str]:
     found = set(catalog.forms(content))
     for sub in content.get("substitutions", {}).values():
@@ -187,9 +197,7 @@ class ClaudeEngine:
         ]
         prompt = system_prompt(locale, project.glossary(self.repo, locale))
         answers = self._ask(f"{locale} batch", prompt, payload, _TEXTS_SCHEMA, "translations")
-        return {
-            items[n]["key"]: _incoming(items[n]["source"], a, items[n]["categories"]) for n, a in answers.items()
-        }
+        return _contents(answers, items, "source", [item["categories"] for item in items])
 
     def back_translate(self, locale, items):
         categories = [_categories_of(item["translation"]) for item in items]
@@ -197,7 +205,7 @@ class ClaudeEngine:
             {"id": n, "categories": categories[n], **_outgoing(item["translation"])} for n, item in enumerate(items)
         ]
         answers = self._ask(f"{locale} back-translation", _back_prompt(locale), payload, _TEXTS_SCHEMA, "translations")
-        return {items[n]["key"]: _incoming(items[n]["translation"], a, categories[n]) for n, a in answers.items()}
+        return _contents(answers, items, "translation", categories)
 
     def judge(self, items):
         payload = [
@@ -205,7 +213,8 @@ class ClaudeEngine:
             for n, item in enumerate(items)
         ]
         answers = self._ask("judge batch", _JUDGE_PROMPT, payload, _JUDGE_SCHEMA, "results")
-        return {items[n]["key"]: a.get("same_meaning") is True for n, a in answers.items()}
+        # Anything but a boolean is no answer, not a no.
+        return {items[n]["key"]: a["same_meaning"] for n, a in answers.items() if type(a.get("same_meaning")) is bool}
 
     def _ask(self, what: str, system: str, payload: list, schema: dict, field: str) -> dict[int, dict]:
         """The answers by item number. A refusal, a cut-off or an unreadable
@@ -232,7 +241,9 @@ class ClaudeEngine:
         if text is None:
             return dropped("no text in the answer")
         try:
-            found = [a for a in json.loads(text)[field] if 0 <= a["id"] < len(payload)]
+            found = [
+                a for a in json.loads(text)[field] if type(a["id"]) is int and 0 <= a["id"] < len(payload)
+            ]
             # Two answers to one item are no answer: they could contradict each other.
             times = Counter(a["id"] for a in found)
             return {a["id"]: a for a in found if times[a["id"]] == 1}

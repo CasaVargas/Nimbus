@@ -638,6 +638,44 @@ class ClaudeEngineTests(RepoCase):
         items = [{"key": k, "source": unit("x"), "back_translation": unit("y")} for k in ("a", "b")]
         self.assertEqual(claude.judge(items), {"b": True})
 
+    def test_a_malformed_verdict_is_no_answer(self):
+        items = [{"key": k, "source": unit("x"), "back_translation": unit("y")} for k in ("a", "b")]
+        for bad in ({"id": 0}, {"id": 0, "same_meaning": "no"}, {"id": 0, "same_meaning": 0},
+                    {"id": True, "same_meaning": False}, {"id": 0.0, "same_meaning": False}):
+            with self.subTest(bad):
+                rest = {"id": 1, "same_meaning": True}
+                if bad["id"] is True:
+                    self.assertEqual(self.claude(answer({"results": [bad]})).judge(items), {})
+                else:
+                    self.assertEqual(self.claude(answer({"results": [bad, rest]})).judge(items), {"b": True})
+
+    def test_malformed_texts_are_no_answer(self):
+        forms = plural(one="a", many="b", other="c")
+        subs = {**unit("%#@s1@"), "substitutions": {"s1": {"argNum": 1, "formatSpecifier": "lld", **forms}}}
+        items = [{"key": "p", "translation": forms}, {"key": "s", "translation": subs}, {"key": "t", "translation": unit("x")}]
+        bad = [{"id": 0, "forms": None}, {"id": 1, "text": "x", "substitutions": [{"forms": {}}]}, {"id": 2, "text": "X"}]
+        self.assertEqual(self.claude(answer({"translations": bad})).back_translate("es", items), {"t": unit("X")})
+
+    def test_a_refused_duplicate_or_malformed_judge_call_is_retried_not_held(self):
+        good = answer({"translations": [{"id": 0, "text": "Borrar"}]})
+        back = answer({"translations": [{"id": 0, "text": "Delete"}]})
+        yes, no = {"id": 0, "same_meaning": True}, {"id": 0, "same_meaning": False}
+        for judged in (answer("", "refusal"), answer('{"resul', "max_tokens"), answer({"results": []}),
+                       answer({"results": [no, yes]}), answer({"results": [{"id": 0}]})):
+            with self.subTest(judged):
+                self.put(MAIN, {"Delete": {}})
+                self.classify(high={MAIN: ["Delete"]})
+                (self.repo / project.DRAFTS).unlink(missing_ok=True)
+                report = self.run_es(self.claude(good, back, judged))
+                self.assertEqual((len(report.unchecked), report.held, self.es("Delete")), (1, [], None))
+                self.run_es(self.claude(good, back, answer({"results": [yes]})))
+                self.assertEqual(self.es("Delete"), stated("Borrar"))
+        for backs in (answer("", "refusal"), answer({"translations": [{"id": 0}]})):
+            self.put(MAIN, {"Delete": {}})
+            (self.repo / project.DRAFTS).unlink(missing_ok=True)
+            report = self.run_es(self.claude(good, backs))
+            self.assertEqual((len(report.unchecked), report.held), (1, []))
+
     def test_refusals_and_odd_stops_leave_keys_missing(self):
         for response in (answer("", "refusal"), answer('{"translations": [', "max_tokens"), answer("not json"),
                          answer({"other": 1}), answer({"translations": [{"text": "x"}, "y"]}),

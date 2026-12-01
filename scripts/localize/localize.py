@@ -50,7 +50,8 @@ class Report:
     translated: int = 0  # entries written
     would_translate: int = 0  # dry run: entries a real run would send
     rejected: list = field(default_factory=list)  # (catalog, locale, key, reason)
-    held: list = field(default_factory=list)  # (catalog, locale, key, reason), failed the high-risk check
+    held: list = field(default_factory=list)  # (catalog, locale, key, reason), judged to have lost the meaning
+    unchecked: list = field(default_factory=list)  # (catalog, locale, key, reason), no verdict: tried again next run
     source_changed: list = field(default_factory=list)  # (catalog, locale, key), a person's value
     warnings: list = field(default_factory=list)  # (catalog, locale, key, warning)
 
@@ -108,7 +109,7 @@ def _apply(
     # Both files are read again: someone may have edited them while the engine worked.
     path = repo / rel
     data, drafts = catalog.load(path), Drafts.load(repo / project.DRAFTS)
-    accepted, held = [], []
+    accepted, held, unchecked = [], [], []
     for item in items:
         key, en = item["key"], item["source"]
         entry = data["strings"].get(key)
@@ -128,25 +129,35 @@ def _apply(
             report.rejected.append((rel, locale, key, reason))
             continue
         result = results.get(key)
-        if key in high and not (result and result.ok):
-            held.append((key, entry, en, answer, result))
+        row = (key, entry, en, answer, result)
+        if key not in high or (result and result.ok):
+            accepted.append(row)
+        elif result and result.lost:
+            held.append(row)
         else:
-            accepted.append((key, entry, en, answer, result))
-    if not accepted and not held:
-        return
+            unchecked.append(row)
     # Wherever this is interrupted, an entry reads as missing or as the old
     # draft with its old record, never as a value that matches no record: that
     # would pass for a person's. So an old draft goes before its record changes,
-    # and a new value comes after it. A held one gets no new value.
-    if any([_remove(entry, locale) for _, entry, _, _, _ in accepted + held]):
+    # and a new value comes after it. A held one gets no new value, an
+    # unchecked one no new record either.
+    removed = {key for key, entry, *_ in accepted + held + unchecked if _remove(entry, locale)}
+    if removed:
         catalog.save(path, data)
+    for key, _, _, _, result in unchecked:
+        reason = f"{risk.UNCHECKED}: {result.reason if result else 'no result'}"
+        if key in removed:
+            reason += "; the old draft was removed, so it reads as missing"
+        report.unchecked.append((rel, locale, key, reason))
+    if not accepted and not held:
+        return
     for key, _, en, answer, result in held:
-        drafts.hold(rel, key, locale, en, answer, result and result.back_translation)
+        drafts.hold(rel, key, locale, en, answer, result.back_translation)
     for key, entry, en, answer, result in accepted:
         catalog.write(entry, locale, answer)
         drafts.record(rel, key, locale, en, catalog.content(entry, locale), result and result.back_translation)
     drafts.save()
-    report.held += [(rel, locale, key, result.reason if result else "not checked") for key, _, _, _, result in held]
+    report.held += [(rel, locale, key, result.reason) for key, _, _, _, result in held]
     if accepted:
         catalog.save(path, data)
     report.translated += len(accepted)
@@ -179,10 +190,14 @@ def _run(repo: Path, locales, engine, dry_run: bool, batch_size: int, concurrenc
             # What was saved is reported; the error matters more than the report.
             if not dry_run:
                 with contextlib.suppress(Exception):
-                    risk.write_report(repo, locale)
+                    _write_report(repo, locale, report)
             raise
         if not dry_run:
-            risk.write_report(repo, locale)
+            _write_report(repo, locale, report)
+
+
+def _write_report(repo: Path, locale: str, report: Report) -> None:
+    risk.write_report(repo, locale, {(rel, key) for rel, of, key, _ in report.unchecked if of == locale})
 
 
 def _run_locale(repo: Path, locale: str, engine, dry_run: bool, batch_size: int, concurrency: int, report: Report) -> None:
@@ -249,12 +264,15 @@ def _run_batches(repo, rel, locale, batches, engine, high, terms, report, concur
 def _print(report: Report) -> None:
     print(
         f"translated {report.translated}, rejected {len(report.rejected)}, held {len(report.held)}, "
+        f"unchecked {len(report.unchecked)}, "
         f"English changed under a person's value {len(report.source_changed)}, warnings {len(report.warnings)}"
     )
     for rel, locale, key, reason in report.rejected:
         print(f"  REJECTED {rel} [{locale}] {key!r}: {reason}")
     for rel, locale, key, reason in report.held:
         print(f"  HELD {rel} [{locale}] {key!r}: {reason}")
+    for rel, locale, key, reason in report.unchecked:
+        print(f"  UNCHECKED {rel} [{locale}] {key!r}: {reason}")
     for rel, locale, key in report.source_changed:
         print(f"  ENGLISH CHANGED {rel} [{locale}] {key!r}")
     for rel, locale, key, warning in report.warnings:
