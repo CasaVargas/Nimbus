@@ -425,7 +425,7 @@ struct CombineCloudsSheet: View {
             }
             Button("Cancel") { dismiss() }
                 .keyboardShortcut(.cancelAction)
-                .disabled(model.isBusy)
+                .disabled(model.isBusy || isSubmitting)
             if !isFailed(model) {
                 Button(model.mode.isEdit ? "Save" : "Create") {
                     handleSubmitTap(model)
