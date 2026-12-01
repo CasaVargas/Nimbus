@@ -120,6 +120,7 @@ struct EncryptedFolderSheet: View {
             Text(verbatim: problem)
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.statusError)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
