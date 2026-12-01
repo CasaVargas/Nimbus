@@ -5,12 +5,12 @@ import UniformTypeIdentifiers
 /// **Keep Downloaded**: the same as Finder's action and the inspector's
 /// switch.
 struct KeepDownloadedIntent: AppIntent {
-    static let title: LocalizedStringResource = "Keep Downloaded"
+    static let title: LocalizedStringResource = LocalizedStringResource("Keep Downloaded", comment: "Name of an action: files or folders stay downloaded to this Mac.")
     static let description = IntentDescription(
         "Keeps files or folders in your clouds downloaded on this Mac, so they open offline.",
-        categoryName: "Offline")
+        categoryName: LocalizedStringResource("Offline", comment: "Category of Shortcuts actions that keep files on this Mac. Adjective: available without a connection."))
 
-    @Parameter(title: "Files", supportedContentTypes: [.item])
+    @Parameter(title: LocalizedStringResource("Files", comment: "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."), supportedContentTypes: [.item])
     var files: [IntentFile]
 
     static var parameterSummary: some ParameterSummary {
@@ -27,12 +27,12 @@ struct KeepDownloadedIntent: AppIntent {
 /// **Allow Removing Download**: undoes Keep Downloaded; macOS may then free
 /// the space when it needs to.
 struct AllowRemovingDownloadIntent: AppIntent {
-    static let title: LocalizedStringResource = "Allow Removing Download"
+    static let title: LocalizedStringResource = LocalizedStringResource("Allow Removing Download", comment: "Name of an action, the opposite of Keep Downloaded: macOS may again remove the downloaded copy from this Mac. The file stays in the cloud.")
     static let description = IntentDescription(
         "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space.",
-        categoryName: "Offline")
+        categoryName: LocalizedStringResource("Offline", comment: "Category of Shortcuts actions that keep files on this Mac. Adjective: available without a connection."))
 
-    @Parameter(title: "Files", supportedContentTypes: [.item])
+    @Parameter(title: LocalizedStringResource("Files", comment: "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."), supportedContentTypes: [.item])
     var files: [IntentFile]
 
     static var parameterSummary: some ParameterSummary {

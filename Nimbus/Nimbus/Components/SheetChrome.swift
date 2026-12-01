@@ -10,7 +10,7 @@ import SwiftUI
 /// Stratosphere sheet surface: an opaque gradient, so a sheet reads as a
 /// layer above the window. Minimum width 460pt; height grows to content.
 struct SheetChrome<BodyContent: View, Actions: View>: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let subtitle: LocalizedStringKey?
     @ViewBuilder let bodyContent: () -> BodyContent
     @ViewBuilder let actions: () -> Actions
@@ -18,7 +18,7 @@ struct SheetChrome<BodyContent: View, Actions: View>: View {
     @Environment(\.stratosphere) private var palette
 
     init(
-        title: LocalizedStringKey,
+        title: LocalizedStringResource,
         subtitle: LocalizedStringKey?,
         @ViewBuilder body: @escaping () -> BodyContent,
         @ViewBuilder actions: @escaping () -> Actions

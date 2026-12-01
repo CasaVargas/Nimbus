@@ -90,9 +90,9 @@ struct OnboardingView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 460)
             HStack(spacing: DesignSystem.Spacing.s) {
-                Chip(text: Text("Shows up in Finder"), systemImage: "folder")
-                Chip(text: Text("Copies cloud to cloud"), systemImage: "arrow.left.arrow.right")
-                Chip(text: Text("Backs up your folders"), systemImage: "checkmark.shield")
+                Chip(text: Text("Shows up in Finder", comment: "Short feature in the welcome window: your clouds appear in Finder."), systemImage: "folder")
+                Chip(text: Text("Copies cloud to cloud", comment: "Short feature in the welcome window: Nimbus copies files from one cloud to another. A verb."), systemImage: "arrow.left.arrow.right")
+                Chip(text: Text("Backs up your folders", comment: "Short feature in the welcome window: Nimbus backs up your folders. A verb."), systemImage: "checkmark.shield")
             }
             .padding(.top, DesignSystem.Spacing.xs)
             Label("Private by design · Powered by macOS File Provider", systemImage: "checkmark.shield")
@@ -204,7 +204,7 @@ struct OnboardingView: View {
                 perform: { Task { await downloadRclone() } }
             ),
             secondaryAction: installer.phase.isBusy ? nil : .init(
-                label: "Installed it with Homebrew? Check again",
+                label: LocalizedStringResource("Installed it with Homebrew? Check again", comment: "Button. It is rclone; Check again looks for it on this Mac again."),
                 perform: { Task { await recheckRclone() } }
             )
         )
@@ -215,7 +215,7 @@ struct OnboardingView: View {
         case .idle, .installed, .upToDate:
             return Text("Nimbus uses rclone to reach your clouds, and this Mac doesn't have it yet. Nimbus can download the official build from rclone.org (about 30 MB) and check it against rclone's published checksums. Or run `brew install rclone`.")
         case .checking: return Text("Checking rclone.org for the latest version…")
-        case .downloading(let version): return Text("Downloading rclone \(version)…")
+        case .downloading(let version): return Text("Downloading rclone \(version)…", comment: "Status while rclone downloads. The text is the version number, such as 1.76.0.")
         case .verifying: return Text("Checking the download against rclone's published checksums…")
         case .installing: return Text("Installing rclone…")
         case .failed(let failure): return Text(verbatim: failure.message)
@@ -232,8 +232,8 @@ struct OnboardingView: View {
 
     private var daemonCardMessage: Text {
         switch daemon.status {
-        case .idle, .asleep: return Text("Waiting to start…")
-        case .starting: return Text("Starting…")
+        case .idle, .asleep: return Text("Waiting to start…", comment: "Status of the connection engine in the welcome window, before it starts.")
+        case .starting: return Text("Starting…", comment: "Status: the connection engine, a copy or a sync is starting.")
         case .connected: return Text("Ready to connect to your clouds.")
         case .error(let message): return Text(verbatim: message)
         }
@@ -252,11 +252,11 @@ struct OnboardingView: View {
             icon: "cloud",
             title: "Add a Cloud",
             message: hasRemotes
-                ? remotes.first.map { Text("Connected to \($0).") }
+                ? remotes.first.map { Text("Connected to \($0).", comment: "Step in the welcome window, done. The text is the name of the cloud.") }
                     ?? Text("Connected to your provider.")
                 : Text("Choose from Google Drive, OneDrive, S3, Dropbox, and more."),
             primaryAction: hasRemotes ? nil : .init(label: "Add Cloud", perform: { showAddRemote = true }),
-            secondaryAction: hasRemotes ? .init(label: "Show it in Finder", perform: { showAddMount = true }) : nil
+            secondaryAction: hasRemotes ? .init(label: LocalizedStringResource("Show it in Finder", comment: "Button in the welcome steps: adds the cloud just connected to Finder."), perform: { showAddMount = true }) : nil
         )
     }
 
@@ -264,11 +264,11 @@ struct OnboardingView: View {
         OnboardingCard(
             state: hasMounts ? .complete : .actionRequired,
             icon: "macwindow.badge.plus",
-            title: "Add It to Finder",
+            title: LocalizedStringResource("Add It to Finder", comment: "Title of a step in the welcome window: add the cloud just connected to Finder."),
             message: hasMounts
                 ? (firstMountPath.isEmpty
                     ? Text("Your cloud is available as a Finder location.")
-                    : Text("Available at \(firstMountPath)."))
+                    : Text("Available at \(firstMountPath).", comment: "Step in the welcome window, done: the cloud is in Finder. The text is the path of its folder."))
                 : Text("Browse cloud files beside iCloud Drive. macOS downloads them on demand."),
             primaryAction: hasMounts ? nil : .init(label: "Add to Finder", perform: { showAddMount = true }),
             secondaryAction: hasMounts ? .init(label: "Open Nimbus →", perform: { finish() }) : nil
@@ -281,7 +281,7 @@ struct OnboardingView: View {
             icon: "checkmark.seal.fill",
             title: "You're All Set",
             message: "Your cloud is connected and ready in Finder.",
-            primaryAction: .init(label: "Start Browsing", perform: { finish() }),
+            primaryAction: .init(label: LocalizedStringResource("Start Browsing", comment: "Button that ends the welcome window and opens Nimbus, to look through the files in the clouds."), perform: { finish() }),
             secondaryAction: nil
         )
     }

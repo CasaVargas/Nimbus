@@ -71,14 +71,14 @@ struct RemotesSidebarSection: View {
                     }
                 }
                 .confirmationDialog(
-                    "Remove \(deletingRemote?.name ?? "") from Nimbus?",
+                    String(localized: "Remove \(deletingRemote?.name ?? "") from Nimbus?", comment: "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."),
                     isPresented: Binding(
                         get: { deletingRemote != nil },
                         set: { if !$0 { deletingRemote = nil } }
                     ),
                     titleVisibility: .visible
                 ) {
-                    Button("Remove", role: .destructive) {
+                    Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files are deleted."), role: .destructive) {
                         if let remote = deletingRemote {
                             let name = remote.name
                             Task {

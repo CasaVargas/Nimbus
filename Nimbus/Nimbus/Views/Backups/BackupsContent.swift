@@ -180,7 +180,7 @@ struct BackupsContent: View {
                 .foregroundStyle(palette.textPrimary.color)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button("Show in Finder", action: actions.showFileInFinder)
+            Button(String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS."), action: actions.showFileInFinder)
                 .buttonStyle(.glassCapsule)
         }
         .padding(.horizontal, DesignSystem.Spacing.xl)
@@ -254,7 +254,7 @@ struct BackupRow: View {
                     .fixedSize()
                     .foregroundStyle(palette.textSecondary.color)
                     .help("More actions")
-                    .accessibilityLabel("More actions for \(row.job.name)")
+                    .accessibilityLabel(String(localized: "More actions for \(row.job.name)", comment: "VoiceOver label of a backup's More button. The text is the backup's name."))
                 }
             }
         }
@@ -274,12 +274,12 @@ struct BackupRow: View {
         let id = row.job.id
         Button("Edit…") { actions.edit(id) }
             .disabled(!isWritable || row.isRunning)
-        Button("Preview…") { actions.preview(id) }
+        Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { actions.preview(id) }
             .disabled(!isWritable || row.isRunning)
         if row.isRunning {
-            Button("Stop") { actions.stop(id) }
+            Button(String(localized: "Stop", comment: "Button that stops a running backup or folder comparison.")) { actions.stop(id) }
         } else if row.isQueued {
-            Button("Cancel Backup") { actions.stop(id) }
+            Button(String(localized: "Cancel Backup", comment: "Menu item: takes a backup out of the queue before it has started.")) { actions.stop(id) }
         } else {
             Button("Back Up Now") { actions.backUpNow(id) }
                 .disabled(!isWritable || !row.job.isApproved)
@@ -288,11 +288,11 @@ struct BackupRow: View {
         Button("Show Versions") { actions.showVersions(id) }
             .disabled(VersionsReveal.target(for: row.job, versionsFolderExists: false) == .unavailable)
         Button("Show History") { actions.showHistory(id) }
-        Button("Copy rclone Command") { actions.copyCommand(id) }
-        Button("Duplicate") { actions.duplicate(id) }
+        Button(String(localized: "Copy rclone Command", comment: "Menu item: puts the rclone command a backup runs on the clipboard.")) { actions.copyCommand(id) }
+        Button(String(localized: "Duplicate", comment: "Menu item that makes a second backup with the same settings. A verb.")) { actions.duplicate(id) }
             .disabled(!isWritable)
         Divider()
-        Button("Delete…", role: .destructive) { actions.delete(id) }
+        Button(String(localized: "Delete…", comment: "Menu item that asks before deleting a saved backup. The files it backed up stay where they are."), role: .destructive) { actions.delete(id) }
             .disabled(!isWritable || row.isRunning)
     }
 
@@ -309,11 +309,11 @@ struct BackupRow: View {
     private var trailingButton: some View {
         let id = row.job.id
         if row.isRunning {
-            Button("Stop") { actions.stop(id) }
+            Button(String(localized: "Stop", comment: "Button that stops a running backup or folder comparison.")) { actions.stop(id) }
         } else if row.isQueued {
             Button("Cancel") { actions.stop(id) }
         } else if !row.job.isApproved {
-            Button("Preview…") { actions.preview(id) }
+            Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { actions.preview(id) }
         } else {
             Button("Back Up Now") { actions.backUpNow(id) }
         }

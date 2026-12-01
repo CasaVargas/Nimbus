@@ -18,7 +18,7 @@ struct FileContextMenu: View {
     var allowsModifying = true
 
     var body: some View {
-        Button("Open") { onAction(.open) }
+        Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
         if file.isDir {
             Button {
                 onAction(.bookmark)
@@ -33,14 +33,14 @@ struct FileContextMenu: View {
             Button {
                 onAction(.share)
             } label: {
-                Label("Share…", systemImage: "square.and.arrow.up")
+                Label(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb."), systemImage: "square.and.arrow.up")
             }
         }
         if allowsModifying {
             Divider()
             Button("Rename") { onAction(.rename) }
             Divider()
-            Button("Delete", role: .destructive) { onAction(.delete) }
+            Button(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in."), role: .destructive) { onAction(.delete) }
         }
     }
 }

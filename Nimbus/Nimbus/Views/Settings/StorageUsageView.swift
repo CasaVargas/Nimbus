@@ -152,12 +152,12 @@ struct FinderChangeRecordsRow: View {
 
     var body: some View {
         FormRow(
-            label: "Finder change records",
+            labelText: String(localized: "Finder change records", comment: "Label in Settings: what Nimbus remembers Finder has already seen of each folder."),
             help: "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched."
         ) {
             HStack(spacing: DesignSystem.Spacing.s) {
                 usageValue
-                Button("Reset…", role: .destructive) {
+                Button(String(localized: "Reset…", comment: "Button that asks before clearing Finder change records. No files are touched."), role: .destructive) {
                     showingResetConfirmation = true
                 }
                 .controlSize(.small)
@@ -171,7 +171,7 @@ struct FinderChangeRecordsRow: View {
             isPresented: $showingResetConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Reset", role: .destructive) {
+            Button(String(localized: "Reset", comment: "Button that confirms clearing Finder change records. No files are touched."), role: .destructive) {
                 Task { await model.clearCache() }
             }
             Button("Cancel", role: .cancel) {}
@@ -206,7 +206,7 @@ struct FinderChangeRecordsRow: View {
             .font(DesignSystem.Stratosphere.Typography.detail)
             .foregroundStyle(DesignSystem.Color.semantic.statusError)
             .frame(maxWidth: 240, alignment: .trailing)
-            .accessibilityLabel("Finder change records unavailable: \(error)")
+            .accessibilityLabel(String(localized: "Finder change records unavailable: \(error)", comment: "VoiceOver label when the size of Finder change records can't be read. The text is the reason."))
         }
     }
 

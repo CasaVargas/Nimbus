@@ -108,7 +108,7 @@ struct FolderBrowserSheet: View {
     private var footer: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Will select")
+                Text("Will select", comment: "Label above the path of the folder the Select button would choose.")
                     .font(.caption2)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 Text(verbatim: "\(remote):\(currentPath)")

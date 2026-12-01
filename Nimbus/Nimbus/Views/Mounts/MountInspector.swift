@@ -9,12 +9,12 @@ struct MountInspector: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             detail(label: "Mount Point", value: Self.mountPointText(config.mountPoint))
-            detail(label: "Remote", value: config.remote)
-            detail(label: "Backend", value: config.backend.displayName)
-            detail(label: "VFS Mode", value: config.vfsMode.displayName)
-            detail(label: "Mount at Launch", value: Self.autoMountText(config.autoMount))
+            detail(label: LocalizedStringResource("Remote", comment: "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud."), value: config.remote)
+            detail(label: LocalizedStringResource("Backend", comment: "Label of the way Nimbus shows a cloud in Finder: macOS's File Provider or a network drive."), value: config.backend.displayName)
+            detail(label: LocalizedStringResource("VFS Mode", comment: "Label of how a network drive handles changes. VFS (virtual file system) is rclone's term."), value: config.vfsMode.displayName)
+            detail(label: LocalizedStringResource("Mount at Launch", comment: "Label of a setting that is on or off: the network drive is connected when Nimbus starts."), value: Self.autoMountText(config.autoMount))
             if let date = lastMountedAt {
-                detail(label: "Last Mounted", value: Self.formatter.string(from: date))
+                detail(label: LocalizedStringResource("Last Mounted", comment: "Label before the date a cloud was last shown in Finder or connected as a network drive."), value: Self.formatter.string(from: date))
             }
         }
         .padding(DesignSystem.Spacing.m)
@@ -38,7 +38,7 @@ struct MountInspector: View {
            : String(localized: "Off", comment: "The state of a switch or setting: off")
     }
 
-    private func detail(label: LocalizedStringKey, value: String) -> some View {
+    private func detail(label: LocalizedStringResource, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.m) {
             Text(label)
                 .font(DesignSystem.Typography.caption)

@@ -44,12 +44,12 @@ struct MountRow: View {
             }
             Button("Edit Settings…") { onEdit() }
             Divider()
-            Button("Delete", role: .destructive) { onDelete() }
+            Button(String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted."), role: .destructive) { onDelete() }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: "Edit") { onEdit() }
-        .accessibilityAction(named: "Delete") { onDelete() }
+        .accessibilityAction(named: String(localized: "Delete mount", defaultValue: "Delete", comment: "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted.")) { onDelete() }
     }
 
     private var displayName: String { MountRowText.title(for: config, inCloudPane: inCloudPane) }
@@ -89,7 +89,7 @@ enum MountRowText {
     static func title(for config: MountConfig, inCloudPane: Bool) -> String {
         if inCloudPane {
             switch config.backend {
-            case .fileProvider: return String(localized: "Show in Finder")
+            case .fileProvider: return String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder.")
             case .nfs: return String(localized: "Mount as a network volume")
             }
         }
@@ -112,12 +112,12 @@ enum MountRowText {
         }
         switch config.backend {
         case .fileProvider:
-            return String(localized: "Under Locations in the Finder sidebar. Files download when you open them.")
+            return String(localized: "Under Locations in the Finder sidebar. Files download when you open them.", comment: "Second line of a cloud shown in Finder: where to find it. Locations is the heading in the Finder sidebar.")
         case .nfs:
             let path = (config.mountPoint as NSString).abbreviatingWithTildeInPath
             return path.isEmpty
-                ? String(localized: "A disk any app can open")
-                : String(localized: "A disk any app can open, at \(path)")
+                ? String(localized: "A disk any app can open", comment: "Second line of a network drive.")
+                : String(localized: "A disk any app can open, at \(path)", comment: "Second line of a network drive. The text is the path of its folder.")
         }
     }
 }

@@ -20,21 +20,21 @@ struct BackupStatus: Equatable {
             return BackupStatus(sentence: sentence, tint: .info, progress: progress)
         }
         if isQueued {
-            return BackupStatus(sentence: String(localized: "Waiting for another backup to finish"), tint: .secondary, progress: nil)
+            return BackupStatus(sentence: String(localized: "Waiting for another backup to finish", comment: "Status of a backup that waits its turn."), tint: .secondary, progress: nil)
         }
         if !job.isApproved {
-            return BackupStatus(sentence: String(localized: "Preview needed before it can run"), tint: .warning, progress: nil)
+            return BackupStatus(sentence: String(localized: "Preview needed before it can run", comment: "Status of a backup. It is the backup; the person has to look at its preview first."), tint: .warning, progress: nil)
         }
         if job.isPaused {
-            return BackupStatus(sentence: String(localized: "Paused"), tint: .secondary, progress: nil)
+            return BackupStatus(sentence: String(localized: "Paused", comment: "Status of a backup that is paused."), tint: .secondary, progress: nil)
         }
         guard let lastRun = job.lastRun else {
-            return BackupStatus(sentence: String(localized: "Not run yet"), tint: .secondary, progress: nil)
+            return BackupStatus(sentence: String(localized: "Not run yet", comment: "Status of a backup that has never run."), tint: .secondary, progress: nil)
         }
         let when = relative(lastRun.finishedAt, now: now)
         switch lastRun.outcome {
         case .failed(let message):
-            return BackupStatus(sentence: String(localized: "Failed \(when): \(message)"), tint: .error, progress: nil)
+            return BackupStatus(sentence: String(localized: "Failed \(when): \(message)", comment: "Status of a backup that failed. First: when, such as 2 hours ago. Second: the reason."), tint: .error, progress: nil)
         case .limitHit:
             let limit = job.removalLimit ?? 0
             return BackupStatus(
@@ -43,7 +43,7 @@ struct BackupStatus: Equatable {
                 tint: .warning, progress: nil
             )
         case .cancelled:
-            return BackupStatus(sentence: String(localized: "Stopped \(when)"), tint: .secondary, progress: nil)
+            return BackupStatus(sentence: String(localized: "Stopped \(when)", comment: "Status of a backup the person stopped. The text is when, such as 2 hours ago."), tint: .secondary, progress: nil)
         case .completed:
             let sentence = lastRun.copied == 0
                 ? String(localized: "Backed up \(when), no changes",
@@ -64,22 +64,22 @@ struct BackupStatus: Equatable {
         let base: String
         switch job.schedule {
         case .manual:
-            return String(localized: "Manual")
+            return String(localized: "Manual", comment: "A backup's schedule: it has none and runs only when the person starts it.")
         case .hourly:
             base = String(localized: "Every hour")
         case .daily(let hour, let minute):
-            base = String(localized: "Every day at \(at(hour, minute))")
+            base = String(localized: "Every day at \(at(hour, minute))", comment: "A backup's schedule. The text is a time, such as 2:00 PM.")
         case .weekly(let weekday, let hour, let minute):
             let symbols = calendar.weekdaySymbols
             let day = symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
-            base = String(localized: "Every \(day) at \(at(hour, minute))")
+            base = String(localized: "Every \(day) at \(at(hour, minute))", comment: "A backup's schedule. First: a weekday, such as Monday. Second: a time, such as 2:00 PM.")
         }
         // The planner is the one source of truth for when the job runs. No
         // "next" when it won't run on its schedule (unapproved, paused, stopped
         // at its removal limit) or is overdue and waiting for catch-up.
         guard let next = BackupSchedulePlanner(calendar: calendar).eligibleNextRun(for: job),
               next > now else { return base }
-        return base + " · " + String(localized: "next \(nextText(next, now: now, calendar: calendar))")
+        return base + " · " + String(localized: "next \(nextText(next, now: now, calendar: calendar))", comment: "The end of a backup's schedule line, after a dot: when it runs next. The text is such as today at 2:00 PM, tomorrow at 2:00 PM, or Dec 3, 2026 at 2:00 PM.")
     }
 
     static func accessibilityLabel(job: BackupJob, status: BackupStatus, scheduleLine: String) -> String {
@@ -120,14 +120,14 @@ struct BackupStatus: Equatable {
 
     private static func nextText(_ date: Date, now: Date, calendar: Calendar) -> String {
         let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: calendar.timeZone))
-        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "today at \(time)") }
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "today at \(time)", comment: "When a backup runs next, put after the word next. The text is a time, such as 2:00 PM.") }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
            calendar.isDate(date, inSameDayAs: tomorrow) {
-            return String(localized: "tomorrow at \(time)")
+            return String(localized: "tomorrow at \(time)", comment: "When a backup runs next, put after the word next. The text is a time, such as 2:00 PM.")
         }
         var style = Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: calendar.timeZone)
         style.calendar = calendar
-        return String(localized: "\(date.formatted(style)) at \(time)")
+        return String(localized: "\(date.formatted(style)) at \(time)", comment: "When a backup runs next, put after the word next. First: a date, such as Dec 3, 2026. Second: a time, such as 2:00 PM.")
     }
 }
 

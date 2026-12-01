@@ -12,12 +12,12 @@ enum OnboardingCardState: Equatable, Sendable {
 struct OnboardingCard: View {
     let state: OnboardingCardState
     let icon: String
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let message: Text
     let primaryAction: ActionConfig?
     let secondaryAction: ActionConfig?
 
-    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: LocalizedStringKey,
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringResource, message: LocalizedStringKey,
          primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
         self.init(state: state, icon: icon, title: title, message: Text(message),
                   primaryAction: primaryAction, secondaryAction: secondaryAction)
@@ -25,7 +25,7 @@ struct OnboardingCard: View {
 
     /// For a message that is already text, such as a failure's wording: it is
     /// shown as it is, not looked up as a key a second time.
-    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: Text,
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringResource, message: Text,
          primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
         self.state = state
         self.icon = icon
@@ -38,7 +38,7 @@ struct OnboardingCard: View {
     @Environment(\.stratosphere) private var palette
 
     struct ActionConfig {
-        let label: LocalizedStringKey
+        let label: LocalizedStringResource
         let perform: @MainActor () -> Void
     }
 
@@ -145,7 +145,7 @@ struct OnboardingCard: View {
             state: .complete,
             icon: "checkmark.seal.fill",
             title: "You're All Set",
-            message: "Nimbus is ready to manage your cloud storage.",
+            message: Text(verbatim: "Nimbus is ready to manage your cloud storage."),
             primaryAction: .init(label: "Done", perform: {}),
             secondaryAction: nil
         )
@@ -153,23 +153,23 @@ struct OnboardingCard: View {
             state: .actionRequired,
             icon: "cloud",
             title: "Add a Cloud",
-            message: "Connect a cloud service to get started.",
-            primaryAction: .init(label: "Add Remote", perform: {}),
+            message: Text(verbatim: "Connect a cloud service to get started."),
+            primaryAction: .init(label: "Add Cloud", perform: {}),
             secondaryAction: nil
         )
         OnboardingCard(
             state: .complete,
             icon: "cloud",
             title: "Add a Cloud",
-            message: "Connected to Personal.",
+            message: Text(verbatim: "Connected to Personal."),
             primaryAction: nil,
-            secondaryAction: .init(label: "Mount it for Finder →", perform: {})
+            secondaryAction: .init(label: "Show it in Finder", perform: {})
         )
         OnboardingCard(
             state: .pending,
             icon: "externaldrive",
             title: "Add It to Finder",
-            message: "Show your cloud beside iCloud Drive in Finder.",
+            message: Text(verbatim: "Show your cloud beside iCloud Drive in Finder."),
             primaryAction: nil,
             secondaryAction: nil
         )

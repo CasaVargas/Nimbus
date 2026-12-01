@@ -36,7 +36,7 @@ struct TransferDrawer: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Transfers, \(active.count) active")
+                .accessibilityLabel(String(localized: "Transfers, \(active.count) active", comment: "VoiceOver label of the transfer list's heading. The number is how many transfers are running now."))
                 .accessibilityHint(collapsed ? "Expands the transfer list" : "Collapses the transfer list")
 
                 if !collapsed {
@@ -46,7 +46,7 @@ struct TransferDrawer: View {
                                 .padding(.horizontal, DesignSystem.Spacing.l)
                         }
                         if active.count > Self.maxRows {
-                            Button("\(active.count - Self.maxRows) more…", action: onShowAll)
+                            Button(String(localized: "\(active.count - Self.maxRows) more…", comment: "Button under the running transfers that shows the rest of them. The number is how many more there are."), action: onShowAll)
                                 .buttonStyle(.plain)
                                 .font(DesignSystem.Typography.caption)
                                 .foregroundStyle(DesignSystem.Color.semantic.accent)

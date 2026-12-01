@@ -48,6 +48,7 @@
       }
     },
     "%@ at %@" : {
+      "comment" : "When a backup runs next, put after the word next. First: a date, such as Dec 3, 2026. Second: a time, such as 2:00 PM.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -58,16 +59,16 @@
       }
     },
     "%@ can't be reached" : {
-
+      "comment" : "Home and menu bar status. The text is the name of a cloud."
     },
     "%@ copy" : {
-
+      "comment" : "Suggested name of a duplicated backup. The text is the original's name."
     },
     "%@ ended the session. Files already on this Mac are safe; new changes wait until you sign in." : {
       "comment" : "Home banner text. The text is the name of the service, such as Google Drive."
     },
     "%@ ended the session. New changes wait until you sign in." : {
-
+      "comment" : "Menu bar text. The text is the name of the service, such as Google Drive."
     },
     "%@ failed %lld days ago" : {
       "comment" : "Home suggestion title: a backup's last run failed some days ago. First: the backup's name. Second: the number of days.",
@@ -108,7 +109,7 @@
       "comment" : "How much space is left in a cloud. The text is the amount, such as 400 GB."
     },
     "%@ full" : {
-
+      "comment" : "How full a cloud is. The text is a percentage, such as 64%."
     },
     "%@ has been unreachable since %@" : {
       "comment" : "Home banner title. First: the name of the cloud. Second: a date such as Friday, November 28.",
@@ -191,16 +192,16 @@
       }
     },
     "%@ needs a preview before it runs again." : {
-
+      "comment" : "Notification text. The text is the name of a backup."
     },
     "%@ needs more than a sign-in to reconnect. Open it and choose Edit to update its settings." : {
       "comment" : "Shown in the sign-in-again sheet. The text is the name of a cloud. Edit is a button name in the app."
     },
     "%@ needs you to sign in" : {
-
+      "comment" : "Menu bar status. The text is the name of a cloud."
     },
     "%@ needs you to sign in again" : {
-
+      "comment" : "Home banner title. The text is the name of a cloud."
     },
     "%@ of %@" : {
       "comment" : "A cloud's usage. First: space used, such as 400 GB. Second: total space, such as 1 TB.",
@@ -484,7 +485,7 @@
       }
     },
     "%@, always skipped: versions are kept here" : {
-
+      "comment" : "VoiceOver label of a row in the list of files a backup skips. The text is the pattern of the versions folder."
     },
     "%@, billed by use" : {
       "comment" : "Storage that has no limit and is paid for by what it holds"
@@ -502,16 +503,6 @@
     },
     "%@/s" : {
       "comment" : "Transfer speed under a progress bar. The text is a size such as 1.5 MB; /s means per second."
-    },
-    "%@:%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@:%2$@"
-          }
-        }
-      }
     },
     "%lld are running now." : {
       "comment" : "Part of the Backups screen's headline. The number is how many backups are running right now.",
@@ -606,6 +597,7 @@
       }
     },
     "%lld configured" : {
+      "comment" : "Beside the heading Finder Locations. The number is how many of them are set up.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1189,6 +1181,7 @@
       }
     },
     "%lld more…" : {
+      "comment" : "Button under the running transfers that shows the rest of them. The number is how many more there are.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1491,7 +1484,7 @@
       "comment" : "Menu bar progress line. The number is the percent of the transfer that is done."
     },
     "%lld." : {
-
+      "comment" : "The number of a step in a list, as in 1."
     },
     "%lldh %lldm" : {
       "comment" : "Time left under a progress bar, short. First: hours (h). Second: minutes (m).",
@@ -1558,7 +1551,7 @@
 
     },
     "A" : {
-
+      "comment" : "Compare Folders: heading of the first of the two folders. The second is B."
     },
     "A backup is running. If you quit, it stops and runs again the next time Nimbus opens." : {
       "comment" : "Alert when quitting while a scheduled backup is running: it will run again at the next launch."
@@ -1576,10 +1569,10 @@
 
     },
     "A disk any app can open" : {
-
+      "comment" : "Second line of a network drive."
     },
     "A disk any app can open, at %@" : {
-
+      "comment" : "Second line of a network drive. The text is the path of its folder."
     },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
 
@@ -1594,16 +1587,16 @@
       "comment" : "Explains the answer \"A shared drive\". The person chooses which shared drive on the next step."
     },
     "About" : {
-
+      "comment" : "Heading in Settings above Nimbus's version and links: about the app."
     },
     "About %@ to copy" : {
-
+      "comment" : "In a backup's preview: roughly how much it would copy. The text is a size."
     },
     "About %@ to upload" : {
-
+      "comment" : "In a backup's preview: roughly how much it would upload. The text is a size."
     },
     "Access" : {
-
+      "comment" : "Label of a menu: whether a network drive can be changed or only read. A noun."
     },
     "Access control" : {
       "comment" : "Label of the rclone option `acl` on a setup or edit page: the access control list (ACL) applied to objects Nimbus uploads to an S3-style service, such as private or public-read."
@@ -1647,7 +1640,7 @@
       "comment" : "VoiceOver hint of a setup step that needs the user"
     },
     "Active" : {
-
+      "comment" : "Transfers screen, beside a count: the transfers running now."
     },
     "Add Cloud" : {
 
@@ -1656,16 +1649,13 @@
 
     },
     "Add It to Finder" : {
-
+      "comment" : "Title of a step in the welcome window: add the cloud just connected to Finder."
     },
     "Add Pattern" : {
-
+      "comment" : "Button that adds a file name pattern such as *.tmp to the list of files a backup skips."
     },
     "Add Preset" : {
-
-    },
-    "Add Remote" : {
-
+      "comment" : "Menu of ready-made sets of file name patterns to add to the list of files a backup skips."
     },
     "Add a Cloud" : {
 
@@ -1680,10 +1670,10 @@
 
     },
     "Add one to see it here and in Finder." : {
-
+      "comment" : "Menu bar text when there are no clouds. One is a cloud."
     },
     "Add only" : {
-
+      "comment" : "Mode of a backup: new and changed files are copied and nothing is removed from the destination. Next to Mirror."
     },
     "Add to Bookmarks" : {
 
@@ -1695,7 +1685,7 @@
 
     },
     "Advanced" : {
-
+      "comment" : "Heading above a cloud's advanced options."
     },
     "Advanced. Connects the remote as a traditional network volume." : {
 
@@ -1713,7 +1703,7 @@
 
     },
     "After every copy" : {
-
+      "comment" : "Choice in the Notify me menu: a notification after each copy of files that finishes. Copy is a noun, not a backup."
     },
     "All" : {
       "comment" : "Transfers filter: show every transfer"
@@ -1742,10 +1732,10 @@
       }
     },
     "All clouds: %@" : {
-
+      "comment" : "VoiceOver label of the storage total in the sidebar. The text is such as 400 GB free, or 2 TB used."
     },
     "All drives" : {
-
+      "comment" : "Row in Settings > Storage: the total for every cloud shown in Finder."
     },
     "All services" : {
       "comment" : "Heading above the full list of every service rclone supports when adding a cloud."
@@ -1757,7 +1747,7 @@
 
     },
     "Allow Removing Download" : {
-
+      "comment" : "Name of an action, the opposite of Keep Downloaded: macOS may again remove the downloaded copy from this Mac. The file stays in the cloud."
     },
     "Allow removing download of ${files}" : {
 
@@ -1772,7 +1762,7 @@
       "comment" : "Notification text after copying a share link. The text is the file's name."
     },
     "Appearance" : {
-
+      "comment" : "Setting: light, dark, or the same as macOS."
     },
     "Application key" : {
       "comment" : "Label of the rclone option `key` on a setup or edit page. Several backends have an option with this name; the written label fits Backblaze B2, where it is the application key. It holds a secret."
@@ -1781,7 +1771,7 @@
 
     },
     "Approve" : {
-
+      "comment" : "Button that accepts what a backup's preview showed, so the backup may run. It may remove or replace files."
     },
     "Approve and Back Up Now" : {
 
@@ -1796,28 +1786,28 @@
       "comment" : "Status of the connection engine: Nimbus stopped it because nothing was using it."
     },
     "At" : {
-
+      "comment" : "Label of a time field in a backup's schedule, as in: at 2:00 PM."
     },
     "At least %lld characters" : {
 
     },
     "Available at %@." : {
-
+      "comment" : "Step in the welcome window, done: the cloud is in Finder. The text is the path of its folder."
     },
     "B" : {
-
+      "comment" : "Compare Folders: heading of the second of the two folders. The first is A."
     },
     "Back" : {
-
+      "comment" : "Button or menu item: goes back to the previous step or folder."
     },
     "Back (⌘[)" : {
-
+      "comment" : "Tooltip of the toolbar button that goes back to the previous folder. ⌘[ is its keyboard shortcut."
     },
     "Back Up Now" : {
 
     },
     "Back up" : {
-
+      "comment" : "Label of the folder a backup copies from, above the label To. A verb: back up this folder."
     },
     "Back up a folder automatically" : {
 
@@ -1852,7 +1842,7 @@
       "comment" : "Status of a backup that finished and had nothing to copy. The placeholder is when it finished, such as 2 hours ago."
     },
     "Backend" : {
-
+      "comment" : "Label of the way Nimbus shows a cloud in Finder: macOS's File Provider or a network drive."
     },
     "Backing up %@" : {
       "comment" : "The reason Nimbus gives macOS for keeping the Mac awake while a backup runs. The placeholder is the backup's name."
@@ -1861,10 +1851,10 @@
 
     },
     "Backs up your folders" : {
-
+      "comment" : "Short feature in the welcome window: Nimbus backs up your folders. A verb."
     },
     "Backup" : {
-
+      "comment" : "What Shortcuts calls one saved backup, also the label of the action's parameter. A noun."
     },
     "Backup %@ failed" : {
       "comment" : "Recent activity: a backup failed. The text is the backup's name."
@@ -1879,7 +1869,7 @@
 
     },
     "Backups can run once it has started again. Open Home to restart it." : {
-
+      "comment" : "Alert text under the title Nimbus's connection engine isn't running. It is the connection engine."
     },
     "Backups…" : {
 
@@ -1894,7 +1884,7 @@
       "comment" : "How Beltr is sold: one purchase, no subscription."
     },
     "Bring a Cloud into Finder" : {
-
+      "comment" : "Title of an empty screen: the person can show one of their clouds in Finder."
     },
     "Browse cloud files beside iCloud Drive. macOS downloads them on demand." : {
 
@@ -1903,7 +1893,7 @@
 
     },
     "Browse folders in %@" : {
-
+      "comment" : "VoiceOver label of the button that lists a cloud's folders. The text is the cloud's name."
     },
     "Browse, copy and back up across Google Drive, OneDrive, Dropbox and dozens more." : {
 
@@ -1944,25 +1934,25 @@
 
     },
     "Cancel Backup" : {
-
+      "comment" : "Menu item: takes a backup out of the queue before it has started."
     },
     "Cancel Transfer" : {
 
     },
     "Changed on one side" : {
-
+      "comment" : "Under the tile Different in the folder comparison: its files were changed in one of the two folders."
     },
     "Changes" : {
-
+      "comment" : "VoiceOver label of the tabs of a backup's preview: what it would copy, replace and remove. A noun."
     },
     "Change…" : {
-
+      "comment" : "Button that chooses another folder in place of the one shown. A verb."
     },
     "Check Again" : {
-
+      "comment" : "Menu item that checks again whether a cloud can be reached and is signed in."
     },
     "Check Now" : {
-
+      "comment" : "Button that checks for a new version of Nimbus."
     },
     "Check for Update" : {
 
@@ -1977,10 +1967,10 @@
 
     },
     "Check its schedule or back up now." : {
-
+      "comment" : "Home suggestion text. Its is a backup's, one that has missed its runs."
     },
     "Check these files" : {
-
+      "comment" : "Under the tile Couldn't Read in the folder comparison: the person should look at these files."
     },
     "Checking rclone.org for the latest version…" : {
 
@@ -1995,7 +1985,7 @@
 
     },
     "Checksum" : {
-
+      "comment" : "Way to compare two folders: by the files' size and checksum. Next to Size Only."
     },
     "Checksum mismatch" : {
       "comment" : "Badge on a failed transfer: a copied file's checksum didn't match the original's"
@@ -2016,13 +2006,13 @@
 
     },
     "Choose a folder for this version of “%@”." : {
-
+      "comment" : "Message of the panel for saving an earlier version of a file. The text is the file's name."
     },
     "Choose a folder for versions." : {
 
     },
     "Choose a place" : {
-
+      "comment" : "Shown where a cloud or a folder on this Mac is still to be chosen."
     },
     "Choose a service" : {
       "comment" : "First step of adding a cloud, in the progress strip at the top: pick which service. Kept short."
@@ -2046,7 +2036,7 @@
 
     },
     "Clear Completed" : {
-
+      "comment" : "Toolbar button: clears the finished transfers from the list. No files are deleted."
     },
     "Click to mount" : {
 
@@ -2055,19 +2045,19 @@
 
     },
     "Client ID" : {
-
+      "comment" : "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."
     },
     "Client secret" : {
-
+      "comment" : "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."
     },
     "Close" : {
 
     },
     "Cloud" : {
-
+      "comment" : "Heading or label for one of the person's clouds, an account in Nimbus."
     },
     "Cloud Location" : {
-
+      "comment" : "Heading above the choice of which cloud to show in Finder."
     },
     "Cloud and folder" : {
       "comment" : "Label of the rclone option `remote` on a setup or edit page: for an encrypted folder, the cloud and folder whose files it encrypts (rclone calls this the underlying remote)."
@@ -2115,7 +2105,7 @@
       }
     },
     "Cloud sections" : {
-
+      "comment" : "VoiceOver label of the tabs of a cloud's page: Files, Transfers, Finder, Settings."
     },
     "Clouds" : {
 
@@ -2130,13 +2120,13 @@
 
     },
     "Compare" : {
-
+      "comment" : "Button that starts comparing the two folders."
     },
     "Compare Folders" : {
 
     },
     "Compare by" : {
-
+      "comment" : "VoiceOver label of the two ways to compare folders: Checksum or Size Only."
     },
     "Compare two folders" : {
 
@@ -2177,7 +2167,7 @@
       "comment" : "VoiceOver hint of a finished setup step"
     },
     "Completed" : {
-
+      "comment" : "Transfers screen, beside a count: the transfers that have finished."
     },
     "Configuration" : {
 
@@ -2185,20 +2175,14 @@
     "Confirm Password" : {
 
     },
-    "Connect a cloud service to get started." : {
-
-    },
     "Connect at Login" : {
-
+      "comment" : "Setting: the network drive is connected when the person logs in to the Mac."
     },
     "Connect new network drives at login" : {
 
     },
     "Connected to %@." : {
-
-    },
-    "Connected to Personal." : {
-
+      "comment" : "Step in the welcome window, done. The text is the name of the cloud."
     },
     "Connected to your provider." : {
 
@@ -2227,22 +2211,22 @@
       }
     },
     "Copied system information." : {
-
+      "comment" : "Shown after system information was put on the clipboard."
     },
     "Copies and moves between clouds show up here." : {
-
+      "comment" : "Text in place of Home's recent activity. Copies and moves are nouns."
     },
     "Copies and syncs that touch this volume appear here." : {
-
+      "comment" : "Text on a cloud's empty Transfers tab. Copies and syncs are nouns; this volume is this cloud."
     },
     "Copies at once" : {
-
+      "comment" : "Setting: how many files are copied at the same time. Copies is a noun."
     },
     "Copies between clouds appear here." : {
-
+      "comment" : "Text on an empty Transfers screen. Copies is a noun."
     },
     "Copies cloud to cloud" : {
-
+      "comment" : "Short feature in the welcome window: Nimbus copies files from one cloud to another. A verb."
     },
     "Copy" : {
       "comment" : "Button that puts text on the clipboard"
@@ -2271,28 +2255,28 @@
       }
     },
     "Copy (%lld)" : {
-
+      "comment" : "Tab of a backup's preview, beside Replace and Remove: the files the backup would copy. The number is how many."
     },
     "Copy Between Clouds" : {
-
+      "comment" : "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."
     },
     "Copy Between Clouds…" : {
-
+      "comment" : "Menu item that opens the Copy Between Clouds screen. Copy is a verb."
     },
     "Copy Path" : {
-
+      "comment" : "Menu item: puts a file's path on the clipboard. A verb."
     },
     "Copy Share Link" : {
-
+      "comment" : "Name of an action and a button: makes a share link and puts it on the clipboard. Copy is a verb."
     },
     "Copy To…" : {
-
+      "comment" : "Button that opens Copy Between Clouds with this cloud as the source. A verb."
     },
     "Copy a folder on this Mac or in one cloud to another cloud on a schedule. You see what will change before anything runs." : {
 
     },
     "Copy between clouds" : {
-
+      "comment" : "Title of the Copy Between Clouds screen when it copies. Copy is a verb."
     },
     "Copy confirmation items" : {
       "comment" : "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.",
@@ -2340,19 +2324,19 @@
       }
     },
     "Copy rclone Command" : {
-
+      "comment" : "Menu item: puts the rclone command a backup runs on the clipboard."
     },
     "Copy share link for ${file}" : {
 
     },
     "Copy system information" : {
-
+      "comment" : "VoiceOver label of a button that puts system information on the clipboard. Copy is a verb."
     },
     "Copy the rclone command line setting" : {
-
+      "comment" : "VoiceOver label of a button that puts the setting on the clipboard. Copy is a verb."
     },
     "Copy to…" : {
-
+      "comment" : "Button that copies a file to another cloud or folder, after asking where. A verb."
     },
     "Copy transfer completed." : {
       "comment" : "Notification text: a copy between two places finished"
@@ -2361,7 +2345,7 @@
       "comment" : "Notification text: a copy between two places failed"
     },
     "Copying" : {
-
+      "comment" : "Heading in Settings above what happens when files are copied. A noun."
     },
     "Copying %lld items" : {
       "comment" : "Menu bar and Home status, when the items go to more than one cloud. The number is the count of items.",
@@ -2428,7 +2412,7 @@
 
     },
     "Couldn't Read" : {
-
+      "comment" : "Title of a tile in the folder comparison: the files Nimbus couldn't read."
     },
     "Couldn't Read, %lld files" : {
       "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files Nimbus couldn't read.",
@@ -2561,7 +2545,7 @@
       }
     },
     "Couldn't start" : {
-
+      "comment" : "Title of an error: a copy or sync between clouds couldn't start."
     },
     "Couldn't stop sharing: %@" : {
       "comment" : "Why taking back a share link failed. The text is the reason."
@@ -2587,10 +2571,10 @@
 
     },
     "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON." : {
-
+      "comment" : "A setup step in the Google Cloud console. Create credentials, OAuth client ID, Desktop app and Download JSON are names there."
     },
     "Create project" : {
-
+      "comment" : "Link to the page of the Google Cloud console where a project is created. A verb."
     },
     "Creating…" : {
 
@@ -2605,12 +2589,9 @@
       "comment" : "Choice in the speed limit menu that lets the person type their own limit."
     },
     "Dark" : {
-
+      "comment" : "Choice in the Appearance menu: the dark appearance."
     },
     "Date Modified" : {
-
-    },
-    "Debug" : {
 
     },
     "Default choice" : {
@@ -2626,31 +2607,43 @@
       }
     },
     "Delete" : {
-
+      "comment" : "Menu item that deletes files or folders from the cloud they are in."
     },
     "Delete Backup" : {
-
+      "comment" : "Button that confirms deleting a saved backup. The files it backed up stay where they are."
     },
     "Delete files permanently" : {
       "comment" : "Label of the rclone option `hard_delete` on a setup or edit page."
     },
+    "Delete mount" : {
+      "comment" : "Button that makes Nimbus forget a Finder location or network drive it set up. No files are deleted.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
     "Delete the backup “%@”?" : {
-
+      "comment" : "Title of the question before deleting a saved backup. The text is its name. The files it backed up stay where they are."
     },
     "Delete this mount?" : {
-
+      "comment" : "Title of the question before Nimbus forgets a Finder location or network drive it set up. No files are deleted."
     },
     "Delete…" : {
-
+      "comment" : "Menu item that asks before deleting a saved backup. The files it backed up stay where they are."
     },
     "Destination" : {
       "comment" : "The side files are copied to, in Copy Between Clouds. A Sync deletes from this side. Also the heading above the folder on this Mac where a network drive appears."
     },
     "Developer folders" : {
-
+      "comment" : "A ready-made set of patterns a backup can skip: folders that programming tools fill, such as node_modules."
     },
     "Different" : {
-
+      "comment" : "Title of a tile in the folder comparison: the files that are in both folders but differ."
     },
     "Different, %lld files" : {
       "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files differ between the two folders.",
@@ -2676,13 +2669,13 @@
       }
     },
     "Disconnect when idle" : {
-
+      "comment" : "Label of a menu: after how long without use Nimbus stops its connection engine. Followed by a choice such as After 5 minutes."
     },
     "Disconnect your network drives first." : {
 
     },
     "Dismiss" : {
-
+      "comment" : "Button that puts away an error message."
     },
     "Dismiss suggestion" : {
 
@@ -2694,7 +2687,7 @@
 
     },
     "Done" : {
-
+      "comment" : "Button that closes a sheet once the person is finished with it."
     },
     "Download rclone" : {
 
@@ -2770,16 +2763,16 @@
       "comment" : "VoiceOver label of a file being downloaded. The number is the percent done."
     },
     "Downloading rclone %@…" : {
-
+      "comment" : "Status while rclone downloads. The text is the version number, such as 1.76.0."
     },
     "Downloading “%@”. Follow it in Transfers." : {
       "comment" : "Shown after saving an earlier copy of a file to this Mac. The text is the file's name."
     },
     "Downloads when you open it. macOS can remove the download to free space." : {
-
+      "comment" : "Under the Keep on this Mac switch, when off: what happens to the file or folder shown. Downloads is a verb at the start and the download is the copy on this Mac."
     },
     "Download…" : {
-
+      "comment" : "Button that saves an earlier version of a file on this Mac, after asking where. A verb."
     },
     "Drop files here or use ⌘N to create a folder." : {
 
@@ -2794,10 +2787,10 @@
       "comment" : "Transfers filter: files the user dragged from one cloud to another"
     },
     "Duplicate" : {
-
+      "comment" : "Menu item that makes a second backup with the same settings. A verb."
     },
     "Duplicate check unavailable" : {
-
+      "comment" : "Title of a warning: Nimbus couldn't check whether a name is already used by another cloud."
     },
     "Earlier copies the service kept of this file." : {
 
@@ -2832,14 +2825,11 @@
     "Email and password" : {
       "comment" : "Hint under the MEGA tile when adding a cloud: you sign in with an email address and a password."
     },
-    "Empty" : {
-
-    },
     "Empty Folder" : {
-
+      "comment" : "Title shown in place of the files when a folder has none. Empty is an adjective."
     },
     "Enable the Google Drive API for it." : {
-
+      "comment" : "A setup step. It is the project made in the step before."
     },
     "Encrypt folder names" : {
       "comment" : "Label of the rclone option `directory_name_encryption` on a setup or edit page."
@@ -2878,6 +2868,7 @@
       "comment" : "VoiceOver label when something went wrong. The text is the reason."
     },
     "Every %@ at %@" : {
+      "comment" : "A backup's schedule. First: a weekday, such as Monday. Second: a time, such as 2:00 PM.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2900,7 +2891,7 @@
 
     },
     "Every day at %@" : {
-
+      "comment" : "A backup's schedule. The text is a time, such as 2:00 PM."
     },
     "Every hour" : {
 
@@ -2930,9 +2921,10 @@
 
     },
     "Expires" : {
-
+      "comment" : "Label of a menu, read with its choice, as in: expires 7 days. It is when a share link stops working."
     },
     "Failed %@: %@" : {
+      "comment" : "Status of a backup that failed. First: when, such as 2 hours ago. Second: the reason.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2949,7 +2941,7 @@
       "comment" : "Why the connection engine did not start. The text after the colon is the reason the system gave."
     },
     "File" : {
-
+      "comment" : "Shortcuts parameter: the file to share."
     },
     "File Provider" : {
       "comment" : "The way Nimbus shows a cloud in Finder, using macOS's own file provider support"
@@ -2958,7 +2950,7 @@
       "comment" : "Label of the rclone option `filename_encryption` on a setup or edit page."
     },
     "Files" : {
-
+      "comment" : "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."
     },
     "Files already backed up stay where they are." : {
 
@@ -2976,7 +2968,7 @@
 
     },
     "Filter" : {
-
+      "comment" : "Toolbar menu that chooses which transfers the list shows."
     },
     "Finder" : {
 
@@ -2994,7 +2986,7 @@
 
     },
     "Finder change records" : {
-
+      "comment" : "Label in Settings: what Nimbus remembers Finder has already seen of each folder."
     },
     "Finder change records empty" : {
       "comment" : "Size shown beside Finder change records when there are none to reset.",
@@ -3009,7 +3001,7 @@
       }
     },
     "Finder change records unavailable: %@" : {
-
+      "comment" : "VoiceOver label when the size of Finder change records can't be read. The text is the reason."
     },
     "Finder checks every folder again the next time you open it. Files in your clouds and on this Mac aren't touched." : {
 
@@ -3021,10 +3013,10 @@
 
     },
     "Folder A" : {
-
+      "comment" : "Compare Folders: VoiceOver label of the first of the two folders, whose heading is A."
     },
     "Folder B" : {
-
+      "comment" : "Compare Folders: VoiceOver label of the second of the two folders, whose heading is B."
     },
     "Folder name" : {
 
@@ -3033,13 +3025,13 @@
 
     },
     "Forever" : {
-
+      "comment" : "Choice in a menu of how long to keep something: the replaced and removed files of a backup, or the list of past activity."
     },
     "Forward" : {
-
+      "comment" : "Toolbar button and menu item: goes forward to the folder the person came back from, the opposite of Back."
     },
     "Forward (⌘])" : {
-
+      "comment" : "Tooltip of the toolbar button that goes forward again, the opposite of Back. ⌘] is its keyboard shortcut."
     },
     "Free" : {
       "comment" : "Legend of the storage ring: the part not used"
@@ -3054,10 +3046,10 @@
 
     },
     "Getting ready…" : {
-
+      "comment" : "Status while Nimbus prepares to sign in to a cloud again."
     },
     "Go" : {
-
+      "comment" : "Title of the menu bar menu that moves between places in Nimbus, like the Finder's Go menu."
     },
     "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page." : {
       "comment" : "Home, when no cloud is set up. The number is how many more services Nimbus supports beyond the four named.",
@@ -3086,19 +3078,19 @@
       "comment" : "Home, when no cloud is set up."
     },
     "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes." : {
-
+      "comment" : "Home suggestion text. It is the shared Google sign-in a cloud uses."
     },
     "Help improve this translation" : {
       "comment" : "Link in About, shown only when Nimbus runs in a language other than English. Opens a form on GitHub to report a translation that reads wrong."
     },
     "Hide" : {
-
+      "comment" : "Tooltip of the eye button beside a secret value: hides it again."
     },
     "Hide value" : {
 
     },
     "Home" : {
-
+      "comment" : "The name of Nimbus's first screen."
     },
     "Hotspots and Low Data Mode" : {
 
@@ -3107,7 +3099,7 @@
 
     },
     "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users." : {
-
+      "comment" : "A hint under the setup steps. Access blocked, Testing and Test users are Google's words."
     },
     "If Nimbus isn't running, it opens in the menu bar so your Finder drives work." : {
 
@@ -3119,7 +3111,7 @@
 
     },
     "If it's on your home network, it reconnects when you're back." : {
-
+      "comment" : "Under a cloud that can't be reached. It is the cloud."
     },
     "If you forget this password, nobody can recover these files. Not even Nimbus." : {
 
@@ -3140,13 +3132,13 @@
 
     },
     "In Finder" : {
-
+      "comment" : "Small badge on a cloud that is shown in Finder."
     },
     "In another folder" : {
-
+      "comment" : "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder the person chooses."
     },
     "In both places" : {
-
+      "comment" : "Under the tile Same in the folder comparison: its files are in both folders."
     },
     "In cloud" : {
       "comment" : "A file in the On this Mac column that is only in the cloud"
@@ -3155,22 +3147,22 @@
       "comment" : "VoiceOver hint of a setup step under way"
     },
     "Inside the destination" : {
-
+      "comment" : "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder inside the destination."
     },
     "Inspector" : {
 
     },
     "Installed it with Homebrew? Check again" : {
-
+      "comment" : "Button. It is rclone; Check again looks for it on this Mac again."
     },
     "Installing rclone…" : {
 
     },
     "Installing…" : {
-
+      "comment" : "Status while the rclone update is installed."
     },
     "Integration" : {
-
+      "comment" : "Heading above the choice of how a cloud is shown in Finder: by macOS's File Provider or as a network drive."
     },
     "Invalid mount point: Must be an absolute path" : {
       "comment" : "Error shown when the folder chosen for a network drive isn't a full path"
@@ -3188,10 +3180,10 @@
 
     },
     "It would have removed more files than its limit allows. Review it, then approve it to continue." : {
-
+      "comment" : "Home suggestion text. It is a backup that stopped."
     },
     "It would have removed more files than the limit allows. Open Nimbus to preview it." : {
-
+      "comment" : "Notification text. It is a backup that stopped."
     },
     "It would have removed more than %lld files. Open Nimbus to preview it." : {
       "comment" : "Notification text. The number is the backup's removal limit, as a count of files.",
@@ -3220,7 +3212,7 @@
       "comment" : "Label of a row that says how many items there are"
     },
     "Job failed" : {
-
+      "comment" : "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason."
     },
     "Karaoke from the music you already own, on your TV." : {
       "comment" : "One line about Beltr, a karaoke app made by the same studio, in About. Beltr is the app's name and stays as it is."
@@ -3229,28 +3221,28 @@
 
     },
     "Keep Both" : {
-
+      "comment" : "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name."
     },
     "Keep Downloaded" : {
-
+      "comment" : "Name of an action: files or folders stay downloaded to this Mac."
     },
     "Keep activity for" : {
-
+      "comment" : "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."
     },
     "Keep for" : {
-
+      "comment" : "Label of the menu of how long a backup keeps replaced and removed files, followed by a choice such as 30 days."
     },
     "Keep on this Mac" : {
-
+      "comment" : "Switch on a file or folder of a cloud: it stays downloaded to this Mac."
     },
     "Keep replaced and removed files" : {
 
     },
     "Keep them" : {
-
+      "comment" : "Label before two choices of where a backup keeps replaced and removed files: Inside the destination, or In another folder."
     },
     "Keep two places in sync" : {
-
+      "comment" : "Title of the Copy Between Clouds screen when it syncs: the destination is made the same as the source, and files there can be deleted."
     },
     "Keeping %lld items downloaded." : {
       "comment" : "Shown after the Keep Downloaded action. The number is how many files or folders.",
@@ -3279,10 +3271,10 @@
 
     },
     "Kept because a folder it's in is kept on this Mac." : {
-
+      "comment" : "Under the Keep on this Mac switch: why the file or folder shown is kept."
     },
     "Kept on this Mac" : {
-
+      "comment" : "Status of a file or folder that stays downloaded to this Mac."
     },
     "Keychain refused to save the password." : {
 
@@ -3303,7 +3295,7 @@
       "comment" : "Label of the rclone option `known_hosts_file` on a setup or edit page."
     },
     "Last Mounted" : {
-
+      "comment" : "Label before the date a cloud was last shown in Finder or connected as a network drive."
     },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
@@ -3312,7 +3304,7 @@
 
     },
     "Light" : {
-
+      "comment" : "Choice in the Appearance menu: the light appearance, not weight."
     },
     "Link copied." : {
 
@@ -3327,7 +3319,7 @@
 
     },
     "Link expires after" : {
-
+      "comment" : "VoiceOver label of the menu of how long a share link works, such as 7 days."
     },
     "Loading folder contents" : {
 
@@ -3351,19 +3343,19 @@
 
     },
     "Lock with Keychain" : {
-
+      "comment" : "Setting: the sign-ins in rclone.conf are encrypted with a key kept in the Keychain."
     },
     "Locking rclone.conf. The connection engine restarts…" : {
 
     },
     "Logs" : {
-
+      "comment" : "Label of the row with the button that opens Nimbus's logs. A noun."
     },
     "Looking for earlier versions…" : {
 
     },
     "Mac junk" : {
-
+      "comment" : "A ready-made set of file name patterns a backup can skip: hidden files macOS leaves in folders, such as .DS_Store."
     },
     "Make this version the current file" : {
 
@@ -3372,37 +3364,37 @@
 
     },
     "Manual" : {
-
+      "comment" : "A backup's schedule: it has none and runs only when the person starts it."
     },
     "Manual Copies" : {
       "comment" : "Transfers filter: single copies the user started by hand"
     },
     "Manual only" : {
-
+      "comment" : "Choice in a backup's schedule menu: it runs only when the person starts it."
     },
     "Measuring Finder change records" : {
 
     },
     "Measuring…" : {
-
+      "comment" : "Status while Nimbus adds up how much space downloaded files take."
     },
     "Mirror" : {
-
+      "comment" : "Mode of a backup: the destination is made to match the source, so files deleted here are removed there too. Next to Add only."
     },
     "Mode" : {
 
     },
     "Modified" : {
-
+      "comment" : "When a file was last changed: a way to sort, and a label before the date."
     },
     "More" : {
-
+      "comment" : "VoiceOver label of the menu bar panel's gear menu: more commands."
     },
     "More actions" : {
 
     },
     "More actions for %@" : {
-
+      "comment" : "VoiceOver label of a backup's More button. The text is the backup's name."
     },
     "More is faster on a fast connection; fewer is gentler on your Mac and network." : {
 
@@ -3414,10 +3406,10 @@
 
     },
     "Mount at Launch" : {
-
+      "comment" : "Label of a setting that is on or off: the network drive is connected when Nimbus starts."
     },
     "Mount error" : {
-
+      "comment" : "Title of an alert: showing a cloud in Finder or connecting a network drive failed."
     },
     "Mount error: %@" : {
       "comment" : "Tooltip of a mount switch when mounting failed. The text is the reason."
@@ -3427,9 +3419,6 @@
     },
     "Mount failed: unknown error" : {
       "comment" : "Error shown when mounting a network drive fails and the mount tool's message can't be read"
-    },
-    "Mount it for Finder →" : {
-
     },
     "Mount switch on" : {
       "comment" : "VoiceOver label of a cloud's mount switch when the cloud is mounted in Finder. Not the word for the day of the week.",
@@ -3548,7 +3537,7 @@
 
     },
     "New clouds" : {
-
+      "comment" : "Heading in Settings above what happens with clouds added from now on."
     },
     "New folders can't be created at the top level of this cloud. Open one of its folders first." : {
 
@@ -3560,7 +3549,7 @@
 
     },
     "Nimbus can't connect to %@" : {
-
+      "comment" : "Home and menu bar status. The text is the name of a cloud."
     },
     "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks." : {
 
@@ -3581,7 +3570,7 @@
 
     },
     "Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected." : {
-
+      "comment" : "Under the question Delete this mount? It is the Finder location or network drive."
     },
     "Nimbus downloaded this rclone from rclone.org. It only checks for a newer one when you ask." : {
 
@@ -3590,10 +3579,7 @@
 
     },
     "Nimbus is free. These two pay for it." : {
-
-    },
-    "Nimbus is ready to manage your cloud storage." : {
-
+      "comment" : "Heading in About. These two are apps by the same studio, listed below it."
     },
     "Nimbus isn't ready yet. Open Nimbus and try again." : {
 
@@ -3656,7 +3642,7 @@
       "comment" : "Why the connection engine did not start. The text after “range” is the first and last port number, such as 5572...5580."
     },
     "No changes." : {
-
+      "comment" : "Notification text: a backup finished and had nothing to copy or remove."
     },
     "No clouds are in Finder." : {
 
@@ -3680,28 +3666,28 @@
 
     },
     "No services match “%@”." : {
-
+      "comment" : "Shown when searching for a service while adding a cloud. The text is what the person typed."
     },
     "No subfolders" : {
 
     },
     "None" : {
-
+      "comment" : "Shown in place of a list of files in the folder comparison: no files in this group."
     },
     "Not in Finder" : {
-
+      "comment" : "Status of a cloud that isn't shown in Finder."
     },
     "Not in Finder Yet" : {
-
+      "comment" : "Title of an empty screen: this cloud isn't shown in Finder yet."
     },
     "Not run yet" : {
-
+      "comment" : "Status of a backup that has never run."
     },
     "Not selected" : {
       "comment" : "Shown where a folder would be named, before one is chosen"
     },
     "Nothing" : {
-
+      "comment" : "Shown in place of a list of files in a backup's preview: no files would be copied, replaced or removed, whichever tab is open."
     },
     "Notifications and activity" : {
 
@@ -3710,7 +3696,7 @@
 
     },
     "Notify me" : {
-
+      "comment" : "Label of a menu, followed by its choice: When something fails, After every copy, or Never."
     },
     "OAuth client ID option" : {
       "comment" : "Label of the rclone option `client_id` on a setup or edit page: the OAuth client ID of the person's own app registration with the service (Google, Microsoft, Dropbox and others). Optional; left blank, Nimbus uses its own.",
@@ -3743,13 +3729,13 @@
       "comment" : "The state of a switch or setting: off"
     },
     "Offline" : {
-
+      "comment" : "Category of Shortcuts actions that keep files on this Mac. Adjective: available without a connection."
     },
     "On" : {
-
+      "comment" : "Label of a weekday menu in a backup's schedule, as in: on Monday."
     },
     "On this Mac" : {
-
+      "comment" : "Column heading: whether each file is downloaded to this Mac."
     },
     "One client ID works for all your Google Drive clouds. Also use it for:" : {
 
@@ -3758,7 +3744,7 @@
       "comment" : "Title of a sign-in question when the service gave no text for it. The question's answers or a field follow."
     },
     "Only in A" : {
-
+      "comment" : "Title of a tile in the folder comparison: the files found only in folder A."
     },
     "Only in A, %lld files" : {
       "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder A.",
@@ -3784,7 +3770,7 @@
       }
     },
     "Only in B" : {
-
+      "comment" : "Title of a tile in the folder comparison: the files found only in folder B."
     },
     "Only in B, %lld files" : {
       "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder B.",
@@ -3810,22 +3796,19 @@
       }
     },
     "Open" : {
-
+      "comment" : "Menu item that opens a file or folder. A verb."
     },
     "Open %@" : {
       "comment" : "Button on a Home suggestion. The text is the name of a cloud."
     },
     "Open %@ Sign-In" : {
-
+      "comment" : "Button that opens a service's sign-in page in the browser. The text is the name of the service, such as Google Drive."
     },
     "Open Backups" : {
 
     },
-    "Open Bench" : {
-
-    },
     "Open Drive API" : {
-
+      "comment" : "Link to the Google Drive API's page in the Google Cloud console."
     },
     "Open Login Items" : {
 
@@ -3840,28 +3823,28 @@
 
     },
     "Open at Login" : {
-
+      "comment" : "Setting: Nimbus opens when the person logs in to the Mac."
     },
     "Open at Login error: %@" : {
-
+      "comment" : "VoiceOver label of the error under the Open at Login setting. The text is the error."
     },
     "Open consent screen" : {
-
+      "comment" : "Link to the OAuth consent screen page in the Google Cloud console. A verb."
     },
     "Open credentials" : {
-
+      "comment" : "Link to the Credentials page in the Google Cloud console. A verb."
     },
     "Open in Console" : {
-
+      "comment" : "Button that opens Nimbus's logs in macOS's Console app."
     },
     "Open in Finder" : {
 
     },
     "Open it to see what went wrong." : {
-
+      "comment" : "Under a cloud that Nimbus can't connect to. It is the cloud."
     },
     "Open logs in Console" : {
-
+      "comment" : "VoiceOver label of the button that opens Nimbus's logs in macOS's Console app."
     },
     "Optional for most users." : {
 
@@ -3870,7 +3853,7 @@
 
     },
     "Overwrite" : {
-
+      "comment" : "Choice for when a file already exists at the destination: it is replaced by the one being copied."
     },
     "Password" : {
 
@@ -3897,10 +3880,10 @@
 
     },
     "Pattern" : {
-
+      "comment" : "Placeholder of a text field: a file name pattern such as *.tmp, whose files a backup skips."
     },
     "Paused" : {
-
+      "comment" : "Status of a backup that is paused."
     },
     "Pending" : {
       "comment" : "VoiceOver hint of a setup step that hasn't started"
@@ -3924,16 +3907,16 @@
       }
     },
     "Preview" : {
-
+      "comment" : "Title of the sheet that shows what a backup, copy or sync would change. A noun."
     },
     "Preview needed before it can run" : {
-
+      "comment" : "Status of a backup. It is the backup; the person has to look at its preview first."
     },
     "Preview this backup once in Nimbus before it can run." : {
 
     },
     "Preview…" : {
-
+      "comment" : "Button that shows what a backup, copy or sync would change. A verb."
     },
     "Private by design · Powered by macOS File Provider" : {
 
@@ -4025,7 +4008,7 @@
 
     },
     "Recent" : {
-
+      "comment" : "Heading above the transfers that finished recently."
     },
     "Recent activity" : {
 
@@ -4049,61 +4032,73 @@
       }
     },
     "Remote" : {
-
+      "comment" : "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud."
     },
     "Removal limit" : {
-
+      "comment" : "VoiceOver label of the number of files after which a backup stops removing."
     },
     "Remove" : {
-
+      "comment" : "Button that makes Nimbus forget a cloud. No files are deleted."
     },
     "Remove %@" : {
-
+      "comment" : "VoiceOver label of the button that takes a pattern off the list of files a backup skips. The text is the pattern, such as *.tmp."
     },
     "Remove %@ from Nimbus?" : {
-
+      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."
     },
     "Remove %@?" : {
-
+      "comment" : "Title of the question before Nimbus forgets a cloud. The text is the cloud's name. No files are deleted."
     },
     "Remove (%lld)" : {
-
+      "comment" : "Tab of a backup's preview, beside Copy and Replace: the files the backup would remove from its destination. The number is how many."
     },
     "Remove All Downloads…" : {
-
+      "comment" : "Button that asks before removing every downloaded copy from this Mac. The files stay in the clouds."
     },
     "Remove Bookmark" : {
 
     },
     "Remove Cloud…" : {
-
+      "comment" : "Button that asks before making Nimbus forget a cloud. No files are deleted."
     },
     "Remove Downloads" : {
-
+      "comment" : "Button that confirms removing downloaded copies from this Mac. The files stay in the clouds."
     },
     "Remove Downloads…" : {
-
+      "comment" : "Button that asks before removing the downloaded copies of one cloud's files from this Mac. The files stay in the cloud."
     },
     "Remove all downloaded files?" : {
-
+      "comment" : "Title of the question before removing every downloaded copy from this Mac. The files stay in the clouds."
+    },
+    "Remove cloud heading" : {
+      "comment" : "Heading in a cloud's settings above the button that makes Nimbus forget the cloud. No files are deleted.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove"
+          }
+        }
+      }
     },
     "Remove downloaded files from %@?" : {
-
+      "comment" : "Title of the question before removing one cloud's downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name."
     },
     "Remove downloads from %@" : {
-
+      "comment" : "VoiceOver label of a button that removes downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name."
     },
     "Remove from List" : {
-
+      "comment" : "Menu item: takes one finished transfer off the list. No files are deleted."
     },
     "Remove…" : {
-
+      "comment" : "Menu item that asks before making Nimbus forget a cloud. No files are deleted."
     },
     "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed." : {
 
     },
     "Removing downloads from %@" : {
-
+      "comment" : "VoiceOver label while downloaded copies are removed from this Mac; the files stay in the cloud. The text is the cloud's name."
     },
     "Rename" : {
 
@@ -4124,13 +4119,13 @@
 
     },
     "Replace" : {
-
+      "comment" : "Choice or button for when a file already exists at the destination: it is replaced by the new one."
     },
     "Replace (%lld)" : {
-
+      "comment" : "Tab of a backup's preview, beside Copy and Remove: the files in the destination the backup would replace. The number is how many."
     },
     "Replaced and removed files are kept in %@." : {
-
+      "comment" : "In a backup's preview. The text is the versions folder."
     },
     "Request failed (%lld): %@" : {
       "comment" : "Error text. First: the HTTP status number, such as 500. Second: the message from rclone, shown as it is.",
@@ -4144,7 +4139,7 @@
       }
     },
     "Reset" : {
-
+      "comment" : "Button that confirms clearing Finder change records. No files are touched."
     },
     "Reset Finder change records" : {
 
@@ -4153,10 +4148,10 @@
 
     },
     "Reset…" : {
-
+      "comment" : "Button that asks before clearing Finder change records. No files are touched."
     },
     "Restart" : {
-
+      "comment" : "Button that restarts the connection engine."
     },
     "Restart Now" : {
       "comment" : "Button that restarts the connection engine so it uses the rclone the person chose."
@@ -4165,13 +4160,13 @@
 
     },
     "Restore" : {
-
+      "comment" : "Button that confirms making an earlier version of a file the current one."
     },
     "Restore the version saved %@?" : {
       "comment" : "Question before restoring an earlier copy of a file. The text is the date and time it was saved."
     },
     "Restore…" : {
-
+      "comment" : "Button that asks before making an earlier version of a file the current one."
     },
     "Restoring. Follow it in Transfers." : {
 
@@ -4183,25 +4178,25 @@
 
     },
     "Reveal" : {
-
+      "comment" : "Button that shows the rclone program in Finder."
     },
     "Reveal in Finder" : {
 
     },
     "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it." : {
-
+      "comment" : "Explanation under a title that names a cloud. It is that cloud; your own is your own ID."
     },
     "Root folder ID" : {
       "comment" : "Label of the rclone option `root_folder_id` on a setup or edit page."
     },
     "Run" : {
-
+      "comment" : "Label of a backup's schedule menu: the backup runs every day, every week, only by hand and so on. A verb."
     },
     "Run ${backup}" : {
 
     },
     "Run Backup" : {
-
+      "comment" : "Name of an action that runs a saved backup. Run is a verb."
     },
     "Run Backups When Nimbus Is Closed" : {
       "comment" : "A switch that lets scheduled backups run in the background while the Nimbus app is not open"
@@ -4213,13 +4208,13 @@
       "comment" : "Status of the connection engine: it is up."
     },
     "Safety" : {
-
+      "comment" : "Heading in the backup editor above the limit on how many files a run may remove."
     },
     "Salt password" : {
       "comment" : "Label of the rclone option `password2` on a setup or edit page. It holds a secret: a second password (a salt) that strengthens an encrypted folder's password."
     },
     "Same" : {
-
+      "comment" : "Title of a tile in the folder comparison: the files that are the same in both folders."
     },
     "Same, %lld files" : {
       "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files are the same in both folders.",
@@ -4260,7 +4255,7 @@
 
     },
     "Save as Backup…" : {
-
+      "comment" : "Button that makes a saved backup with the places and mode chosen on the Copy Between Clouds screen."
     },
     "Saved sign-ins" : {
 
@@ -4269,7 +4264,7 @@
 
     },
     "Schedule" : {
-
+      "comment" : "Heading in the backup editor above when the backup runs. A noun."
     },
     "Scheduled backups run while Nimbus is open, including from the menu bar." : {
 
@@ -4278,7 +4273,7 @@
 
     },
     "Search" : {
-
+      "comment" : "Title of the search results. A noun."
     },
     "Search %lld services" : {
       "comment" : "Placeholder of the search field when adding a cloud. The number is how many services can be searched.",
@@ -4325,7 +4320,7 @@
       "comment" : "Button that opens the Beltr web page. Beltr is the app's name."
     },
     "See what went wrong and run it again." : {
-
+      "comment" : "Home suggestion text. It is a backup that failed."
     },
     "See what's the same, what's different, and what's only on one side. Nothing is copied or changed." : {
 
@@ -4364,13 +4359,13 @@
       "comment" : "Label of the rclone option `service_account_file` on a setup or edit page."
     },
     "Set Up…" : {
-
+      "comment" : "Button that opens the steps for setting up the person's own Google sign-in. A verb."
     },
     "Set up" : {
       "comment" : "Third step of adding a cloud (a service that needs a short form), in the progress strip. A short phrase for the step, not a button. Kept short."
     },
     "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
-
+      "comment" : "A setup step in the Google Cloud console. External and Testing are choices there."
     },
     "Setting on" : {
       "comment" : "The state of a switch or setting: on",
@@ -4427,7 +4422,7 @@
       }
     },
     "Settings sections" : {
-
+      "comment" : "VoiceOver label of the tabs of the Settings window."
     },
     "Settings storage tab" : {
       "comment" : "Name of the Settings tab that shows how much space downloaded files take on this Mac.",
@@ -4466,10 +4461,10 @@
       "comment" : "Label of the rclone option `team_drive` on a setup or edit page."
     },
     "Share…" : {
-
+      "comment" : "Menu item or button that opens macOS's share menu for files. A verb."
     },
     "Sharing" : {
-
+      "comment" : "Category of Shortcuts actions that make share links. A noun."
     },
     "Sharing stopped. The old link no longer works." : {
 
@@ -4478,13 +4473,13 @@
       "comment" : "What a cloud is called when it only points at a folder of another cloud"
     },
     "Show" : {
-
+      "comment" : "Tooltip of the eye button beside a secret value: shows it."
     },
     "Show Details" : {
 
     },
     "Show Files Using" : {
-
+      "comment" : "Label of the choice of how a cloud is shown in Finder: Finder (Recommended) or Network Drive (NFS)."
     },
     "Show History" : {
 
@@ -4501,20 +4496,32 @@
     "Show all options" : {
 
     },
+    "Show file in Finder" : {
+      "comment" : "Button or menu item that opens the Finder with a file selected, as in macOS.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
     "Show in Dock" : {
 
     },
     "Show in Finder" : {
-
+      "comment" : "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder."
     },
     "Show in Nimbus" : {
 
     },
     "Show it in Finder" : {
-
+      "comment" : "Button in the welcome steps: adds the cloud just connected to Finder."
     },
     "Show it under Locations so you can open its files from any app." : {
-
+      "comment" : "Home suggestion text. It is a cloud; Locations is the heading in the Finder sidebar."
     },
     "Show new clouds in Finder" : {
 
@@ -4532,9 +4539,6 @@
 
     },
     "Show value" : {
-
-    },
-    "Show your cloud beside iCloud Drive in Finder." : {
 
     },
     "Showing %lld of %lld" : {
@@ -4571,13 +4575,13 @@
       }
     },
     "Shown in Finder" : {
-
+      "comment" : "Status of a cloud that is shown in Finder."
     },
     "Shown in the sidebar and Finder" : {
-
+      "comment" : "Placeholder of the Name field: the name is shown there."
     },
     "Shows up in Finder" : {
-
+      "comment" : "Short feature in the welcome window: your clouds appear in Finder."
     },
     "Sign In" : {
 
@@ -4589,7 +4593,7 @@
       "comment" : "Button on Home's banner. The text is the name of the service, such as Google Drive."
     },
     "Sign In to %@…" : {
-
+      "comment" : "Menu item. The text is the name of the service, such as Google Drive."
     },
     "Sign in" : {
       "comment" : "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A short phrase for the step, not a button. Kept short."
@@ -4631,7 +4635,7 @@
       "comment" : "Explanation under the Lock with Keychain switch. “rclone config encryption remove” is a command the person types in Terminal and stays as it is."
     },
     "Signed in" : {
-
+      "comment" : "Status: the person has signed in to the cloud."
     },
     "Signing in didn't finish." : {
 
@@ -4640,7 +4644,7 @@
 
     },
     "Size Only" : {
-
+      "comment" : "Way to compare two folders: by the files' size alone. Next to Checksum."
     },
     "Size checked" : {
       "comment" : "Badge on a finished transfer: the two places share no checksum type, so only file sizes were compared"
@@ -4649,10 +4653,22 @@
       "comment" : "Inspector row: the size of the files in the open folder"
     },
     "Skip" : {
-
+      "comment" : "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is."
+    },
+    "Skip in backups" : {
+      "comment" : "Heading in the backup editor above the patterns of files and folders the backup leaves out. A verb.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Skip"
+          }
+        }
+      }
     },
     "Sort" : {
-
+      "comment" : "Toolbar button that opens a menu of ways to sort the files. A verb."
     },
     "Sort By" : {
 
@@ -4682,28 +4698,28 @@
 
     },
     "Start" : {
-
+      "comment" : "Button: starts the connection engine, or the copy or sync being previewed."
     },
     "Start Browsing" : {
-
+      "comment" : "Button that ends the welcome window and opens Nimbus, to look through the files in the clouds."
     },
     "Start Copy" : {
-
+      "comment" : "Button that starts copying files between two places. Copy is a noun here, and isn't a backup."
     },
     "Start Over" : {
 
     },
     "Start Sync" : {
-
+      "comment" : "Button that starts making the destination the same as the source, which can delete files there. Sync is a noun here."
     },
     "Start it to reach your clouds." : {
-
+      "comment" : "Under the connection engine's status. It is the connection engine."
     },
     "Started “%@”." : {
       "comment" : "Shown by the Run Backup action. The text is the name of the backup."
     },
     "Starting…" : {
-
+      "comment" : "Status: the connection engine, a copy or a sync is starting."
     },
     "Starts a saved Nimbus backup now. If another backup is running, it starts after that one." : {
 
@@ -4712,7 +4728,7 @@
       "comment" : "VoiceOver label for a cloud whose connection Nimbus is still checking."
     },
     "Stays downloaded and up to date." : {
-
+      "comment" : "Under the Keep on this Mac switch: what happens to the file shown."
     },
     "Step %lld of %lld, %@" : {
       "comment" : "VoiceOver label of a guided flow's progress strip. In order: this step's number, how many steps there are, this step's title.",
@@ -4735,19 +4751,19 @@
 
     },
     "Stop" : {
-
+      "comment" : "Button that stops a running backup or folder comparison."
     },
     "Stop Sharing" : {
 
     },
     "Stop a run that would remove more than" : {
-
+      "comment" : "Switch in the backup editor, followed by a number field and the word files. A run is one time the backup runs."
     },
     "Stopped" : {
       "comment" : "Status of the connection engine: it is not running."
     },
     "Stopped %@" : {
-
+      "comment" : "Status of a backup the person stopped. The text is when, such as 2 hours ago."
     },
     "Stopped %@: would remove more than %lld files" : {
       "comment" : "Status of a backup stopped at its removal limit. First: when it stopped, such as 2 hours ago. Second: the removal limit, as a count of files.",
@@ -4773,10 +4789,10 @@
       }
     },
     "Stopped while unused. It starts again when you use Nimbus or a drive in Finder." : {
-
+      "comment" : "Under the connection engine's status. The connection engine stopped because nothing used it."
     },
     "Stops waiting and discards the partial remote." : {
-
+      "comment" : "VoiceOver hint of the Cancel button while signing in: the half-added cloud is dropped. Remote is rclone's word for a cloud."
     },
     "Storage class" : {
       "comment" : "Label of the rclone option `storage_class` on a setup or edit page."
@@ -4788,6 +4804,7 @@
       "comment" : "Heading above the chips for servers and storage the person runs or rents themselves (S3, SFTP, WebDAV) when adding a cloud."
     },
     "Storage: %@ used of %@" : {
+      "comment" : "VoiceOver label of a cloud's usage. First: space used, such as 400 GB. Second: total space.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4824,7 +4841,7 @@
       }
     },
     "System" : {
-
+      "comment" : "Choice in the Appearance menu: the same appearance as macOS."
     },
     "System information" : {
 
@@ -4833,7 +4850,7 @@
 
     },
     "Target" : {
-
+      "comment" : "Row in the question before a copy: the cloud and folder the files are copied to. The row above it is Source."
     },
     "Temporary files" : {
 
@@ -4845,10 +4862,10 @@
       "comment" : "Error under the client ID field. The text is the ending every Google client ID has, which is not translated."
     },
     "That file is for a Web application client. Create one with application type Desktop app." : {
-
+      "comment" : "Error for a file from the Google Cloud console. Web application and Desktop app are names there."
     },
     "That isn't the file Google's Download JSON button gives you for an OAuth client." : {
-
+      "comment" : "Error for a file that isn't Google's. Download JSON is the name of a button in the Google Cloud console."
     },
     "The destination becomes an exact mirror of the source." : {
 
@@ -4934,7 +4951,7 @@
 
     },
     "The whole cloud" : {
-
+      "comment" : "Shown in place of a folder's path: the top of the cloud, with everything in it."
     },
     "There were no files to send." : {
       "comment" : "Shown by macOS when Send to Nimbus is chosen from the Services menu with nothing to send."
@@ -4955,7 +4972,7 @@
 
     },
     "They run when your Mac is off the hotspot or Low Data Mode. Back Up Now always runs right away." : {
-
+      "comment" : "Under the switch Scheduled backups wait for a regular network. They are those backups; Back Up Now is a button."
     },
     "This Mac" : {
 
@@ -5072,7 +5089,7 @@
 
     },
     "Top level" : {
-
+      "comment" : "Where a file is when it's in no folder of its cloud; also the placeholder for the folder to send files to."
     },
     "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them." : {
 
@@ -5126,12 +5143,13 @@
       }
     },
     "Transfer setting error: %@" : {
-
+      "comment" : "VoiceOver label of an error under a transfer setting. The text is the error."
     },
     "Transfers" : {
 
     },
     "Transfers, %lld active" : {
+      "comment" : "VoiceOver label of the transfer list's heading. The number is how many transfers are running now.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -5166,22 +5184,22 @@
 
     },
     "Turn On…" : {
-
+      "comment" : "Link to System Settings, where the person can allow Nimbus's notifications."
     },
     "Turn off this item's share link" : {
 
     },
     "Type" : {
-
+      "comment" : "Label in a cloud's settings: what kind of service it is. A noun."
     },
     "Type at least two letters to search file and folder names." : {
 
     },
     "Type it again" : {
-
+      "comment" : "Placeholder of a field: the person types the password a second time."
     },
     "Under Locations in the Finder sidebar. Files download when you open them." : {
-
+      "comment" : "Second line of a cloud shown in Finder: where to find it. Locations is the heading in the Finder sidebar."
     },
     "Unknown rclone version" : {
       "comment" : "Shown as the rclone version in Settings > Advanced when it can't be read, such as while the engine is stopped.",
@@ -5217,13 +5235,13 @@
       }
     },
     "Until Nimbus quits" : {
-
+      "comment" : "Choice in the Keep activity for menu: the list of past activity is kept until Nimbus quits."
     },
     "Updated to %@." : {
       "comment" : "Status after rclone was updated. The text is the new version number, such as 1.76.0."
     },
     "Updates" : {
-
+      "comment" : "Heading or label above what checks for new versions, of Nimbus or of rclone. A noun."
     },
     "Uploading %lld items" : {
       "comment" : "Status of a cloud: how many items are being sent to it. The number is the count of items.",
@@ -5267,7 +5285,7 @@
       "comment" : "Label of the rclone option `key_use_agent` on a setup or edit page."
     },
     "Use your own Google sign-in for %@" : {
-
+      "comment" : "Title of a sheet. The text is the name of a cloud."
     },
     "User name" : {
       "comment" : "Label of the rclone option `user` on a setup or edit page."
@@ -5276,13 +5294,13 @@
       "comment" : "Hint under the iCloud Drive tile when adding a cloud: it uses the person's Apple Account. \"Apple Account\" is Apple's current name for an Apple ID."
     },
     "VFS Mode" : {
-
+      "comment" : "Label of how a network drive handles changes. VFS (virtual file system) is rclone's term."
     },
     "Verified" : {
       "comment" : "Badge on a finished transfer: rclone compared checksums on both sides and they matched"
     },
     "Verifying…" : {
-
+      "comment" : "Status while the rclone update is checked against its checksum."
     },
     "Version" : {
 
@@ -5326,31 +5344,28 @@
 
     },
     "View" : {
-
+      "comment" : "Name of the toolbar control that shows the files as a list, a grid or a gallery. A noun."
     },
     "View in the App Store" : {
       "comment" : "Button that opens OneScribe's page in the App Store."
-    },
-    "Volumes" : {
-
     },
     "Wait for transfers and backups to finish." : {
 
     },
     "Waiting for another backup to finish" : {
-
+      "comment" : "Status of a backup that waits its turn."
     },
     "Waiting for your browser…" : {
 
     },
     "Waiting to start…" : {
-
+      "comment" : "Status of the connection engine in the welcome window, before it starts."
     },
     "Website" : {
 
     },
     "When something fails" : {
-
+      "comment" : "Choice in the Notify me menu."
     },
     "When this is off, Nimbus lives in the menu bar only." : {
 
@@ -5365,16 +5380,16 @@
 
     },
     "Will select" : {
-
+      "comment" : "Label above the path of the folder the Select button would choose."
     },
     "Working in the background" : {
-
+      "comment" : "Beside the counts on the Transfers screen while transfers run: Nimbus is working in the background."
     },
     "Working…" : {
       "comment" : "Shown while a share link is being made or removed"
     },
     "Worth a look" : {
-
+      "comment" : "Home heading above suggestions: things the person may want to look at."
     },
     "Yes answer" : {
       "comment" : "The \"yes\" answer to a yes/no question in setup.",
@@ -5474,22 +5489,22 @@
       }
     },
     "as Gallery" : {
-
+      "comment" : "Item in the View menu, like the Finder's: shows the files as a gallery."
     },
     "as Grid" : {
-
+      "comment" : "Item in the View menu, like the Finder's: shows the files as a grid."
     },
     "as List" : {
-
+      "comment" : "Item in the View menu, like the Finder's: shows the files as a list."
     },
     "checking…" : {
       "comment" : "Legend of the storage ring, beside a cloud being checked"
     },
     "e.g. 2M" : {
-
+      "comment" : "Placeholder of the custom speed limit field. 2M (two megabytes per second) is what the person types and stays as it is."
     },
     "e.g. gdrive" : {
-
+      "comment" : "Placeholder of the name field when adding a cloud. gdrive is an example name."
     },
     "files" : {
       "comment" : "A unit after the number field for the removal limit, read together with the switch before it: Stop a run that would remove more than [number] files"
@@ -5527,7 +5542,7 @@
       }
     },
     "next %@" : {
-
+      "comment" : "The end of a backup's schedule line, after a dot: when it runs next. The text is such as today at 2:00 PM, tomorrow at 2:00 PM, or Dec 3, 2026 at 2:00 PM."
     },
     "not reachable" : {
       "comment" : "Legend of the storage ring, beside a cloud that can't be reached"
@@ -5562,7 +5577,7 @@
       "comment" : "VoiceOver hint on a service in the long list when adding a cloud. The text is rclone's technical name for it, such as sftp or s3. rclone is a product name."
     },
     "rclone compared %@ checksums on both sides. A file the service stores without a checksum is checked by size only." : {
-
+      "comment" : "Tooltip of a verified transfer. The text is the kind of checksum, such as MD5."
     },
     "rclone couldn't change rclone.conf." : {
 
@@ -5592,10 +5607,10 @@
       "comment" : "Legend of the storage ring, beside a cloud that doesn't say how much it holds"
     },
     "today at %@" : {
-
+      "comment" : "When a backup runs next, put after the word next. The text is a time, such as 2:00 PM."
     },
     "tomorrow at %@" : {
-
+      "comment" : "When a backup runs next, put after the word next. The text is a time, such as 2:00 PM."
     },
     "© 2026 CasaVargas LLC" : {
 
@@ -5650,7 +5665,7 @@
       "comment" : "Sheet for sending files to a folder. The name is the one file that is already there."
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
-
+      "comment" : "Question before restoring an earlier version of a file. The text is the file's name."
     },
     "“%@” isn't in a Nimbus cloud in Finder." : {
       "comment" : "Shown by a Shortcuts action. The text is the name of a file or folder."
@@ -5659,6 +5674,7 @@
       "comment" : "Shown by the Run Backup action. The text is the name of the backup."
     },
     "• %@ (%@)" : {
+      "comment" : "A line in the list of files to copy. First: the file's name. Second: its size.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

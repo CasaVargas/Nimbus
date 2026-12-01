@@ -3,7 +3,7 @@ import Foundation
 
 /// A saved backup, as Shortcuts lists it.
 struct BackupEntity: AppEntity, Identifiable, Sendable {
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Backup"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("Backup", comment: "What Shortcuts calls one saved backup, also the label of the action's parameter. A noun."))
     static let defaultQuery = BackupEntityQuery()
 
     let id: UUID

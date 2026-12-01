@@ -44,7 +44,7 @@ struct StorageSettingsView: View {
             titleVisibility: .visible,
             presenting: confirmation
         ) { target in
-            Button("Remove Downloads", role: .destructive) {
+            Button(String(localized: "Remove Downloads", comment: "Button that confirms removing downloaded copies from this Mac. The files stay in the clouds."), role: .destructive) {
                 Task {
                     switch target {
                     case .drive(let remote): await model.removeDownloads(remote: remote)
@@ -63,7 +63,7 @@ struct StorageSettingsView: View {
         if model.state != .loaded && model.drives.isEmpty {
             HStack(spacing: DesignSystem.Spacing.s) {
                 ProgressView().controlSize(.small)
-                Text("Measuring…")
+                Text("Measuring…", comment: "Status while Nimbus adds up how much space downloaded files take.")
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(.themeText(.secondary))
             }
@@ -74,10 +74,10 @@ struct StorageSettingsView: View {
                 .foregroundStyle(.themeText(.secondary))
                 .padding(.vertical, DesignSystem.Spacing.xs)
         } else {
-            FormRow(label: "All drives", help: nil) {
+            FormRow(labelText: String(localized: "All drives", comment: "Row in Settings > Storage: the total for every cloud shown in Finder."), help: nil) {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     sizeText(model.totalBytes)
-                    Button("Remove All Downloads…", role: .destructive) { confirmation = .all }
+                    Button(String(localized: "Remove All Downloads…", comment: "Button that asks before removing every downloaded copy from this Mac. The files stay in the clouds."), role: .destructive) { confirmation = .all }
                         .controlSize(.small)
                         .disabled(model.totalBytes == 0 || model.isRemoving)
                 }
@@ -92,8 +92,8 @@ struct StorageSettingsView: View {
 
     private var confirmationTitle: String {
         switch confirmation {
-        case .drive(let remote): String(localized: "Remove downloaded files from \(remote)?")
-        case .all, nil: String(localized: "Remove all downloaded files?")
+        case .drive(let remote): String(localized: "Remove downloaded files from \(remote)?", comment: "Title of the question before removing one cloud's downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name.")
+        case .all, nil: String(localized: "Remove all downloaded files?", comment: "Title of the question before removing every downloaded copy from this Mac. The files stay in the clouds.")
         }
     }
 
@@ -116,16 +116,16 @@ private struct DriveRow: View {
             HStack(spacing: DesignSystem.Spacing.s) {
                 if isRemoving {
                     ProgressView().controlSize(.small)
-                        .accessibilityLabel("Removing downloads from \(drive.remote)")
+                        .accessibilityLabel(String(localized: "Removing downloads from \(drive.remote)", comment: "VoiceOver label while downloaded copies are removed from this Mac; the files stay in the cloud. The text is the cloud's name."))
                 }
                 Text(verbatim: DownloadedFilesText.sizeText(drive.bytes))
                     .font(DesignSystem.Typography.body)
                     .monospacedDigit()
                     .foregroundStyle(.themeText(.secondary))
-                Button("Remove Downloads…", action: remove)
+                Button(String(localized: "Remove Downloads…", comment: "Button that asks before removing the downloaded copies of one cloud's files from this Mac. The files stay in the cloud."), action: remove)
                     .controlSize(.small)
                     .disabled(drive.fileCount == 0 || isRemoving)
-                    .accessibilityLabel("Remove downloads from \(drive.remote)")
+                    .accessibilityLabel(String(localized: "Remove downloads from \(drive.remote)", comment: "VoiceOver label of a button that removes downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name."))
             }
         }
     }

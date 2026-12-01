@@ -16,16 +16,16 @@ struct BrowserToolbar: ViewModifier {
             ToolbarItemGroup(placement: .navigation) {
                 ControlGroup {
                     Button(action: onBack) {
-                        Label("Back", systemImage: "chevron.left")
+                        Label(String(localized: "Back", comment: "Button or menu item: goes back to the previous step or folder."), systemImage: "chevron.left")
                     }
                     .disabled(!canGoBack)
-                    .help("Back (⌘[)")
+                    .help(String(localized: "Back (⌘[)", comment: "Tooltip of the toolbar button that goes back to the previous folder. ⌘[ is its keyboard shortcut."))
 
                     Button(action: onForward) {
-                        Label("Forward", systemImage: "chevron.right")
+                        Label(String(localized: "Forward", comment: "Toolbar button and menu item: goes forward to the folder the person came back from, the opposite of Back."), systemImage: "chevron.right")
                     }
                     .disabled(!canGoForward)
-                    .help("Forward (⌘])")
+                    .help(String(localized: "Forward (⌘])", comment: "Tooltip of the toolbar button that goes forward again, the opposite of Back. ⌘] is its keyboard shortcut."))
                 }
                 .controlGroupStyle(.navigation)
             }
@@ -42,7 +42,7 @@ struct BrowserToolbar: ViewModifier {
                 }
                 .help("Refresh")
 
-                Picker("View", selection: $viewMode) {
+                Picker(String(localized: "View", comment: "Name of the toolbar control that shows the files as a list, a grid or a gallery. A noun."), selection: $viewMode) {
                     Image(systemName: "list.bullet").tag(ViewMode.list)
                     Image(systemName: "square.grid.2x2").tag(ViewMode.grid)
                     Image(systemName: "squares.below.rectangle").tag(ViewMode.gallery)
@@ -56,7 +56,7 @@ struct BrowserToolbar: ViewModifier {
                         }
                     }
                 } label: {
-                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                    Label(String(localized: "Sort", comment: "Toolbar button that opens a menu of ways to sort the files. A verb."), systemImage: "arrow.up.arrow.down")
                 }
                 .help("Sort items")
             }

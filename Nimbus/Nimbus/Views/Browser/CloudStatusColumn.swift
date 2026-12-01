@@ -37,8 +37,8 @@ struct CloudStatusColumn: View {
                 Image(systemName: "pin.fill")
                     .font(DesignSystem.Typography.caption2)
                     .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
-                    .help("Kept on this Mac")
-                    .accessibilityLabel("Kept on this Mac")
+                    .help(String(localized: "Kept on this Mac", comment: "Status of a file or folder that stays downloaded to this Mac."))
+                    .accessibilityLabel(String(localized: "Kept on this Mac", comment: "Status of a file or folder that stays downloaded to this Mac."))
             }
             StatusBadge(state: state, style: style)
             if showsLabel {
@@ -131,7 +131,7 @@ enum CloudStatusLabel {
                           comment: "Progress of a file coming down to this Mac. The number is a percentage.")
         }
         if case .error = state { return String(localized: "Problem", comment: "A file in the On this Mac column that has a problem") }
-        if isKept { return String(localized: "Kept on this Mac") }
+        if isKept { return String(localized: "Kept on this Mac", comment: "Status of a file or folder that stays downloaded to this Mac.") }
         if isDirectory { return "--" }
         switch state {
         case .local: return String(localized: "Downloaded", comment: "A file in the On this Mac column that is on this Mac")

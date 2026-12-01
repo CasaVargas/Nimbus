@@ -70,7 +70,8 @@ struct ConfigFieldView: View {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
                 }
                 .buttonStyle(.borderless)
-                .help(isRevealed ? "Hide" : "Show")
+                .help(isRevealed ? String(localized: "Hide", comment: "Tooltip of the eye button beside a secret value: hides it again.")
+                                 : String(localized: "Show", comment: "Tooltip of the eye button beside a secret value: shows it."))
                 .accessibilityLabel(isRevealed ? "Hide value" : "Show value")
             }
             .frame(maxWidth: 240)

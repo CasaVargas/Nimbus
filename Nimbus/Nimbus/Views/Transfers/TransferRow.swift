@@ -98,7 +98,7 @@ struct TransferRow: View {
 
     static func verifiedHelp(hash: String) -> String {
         let name = TransferVerification.displayName(ofHash: hash)
-        return String(localized: "rclone compared \(name) checksums on both sides. A file the service stores without a checksum is checked by size only.")
+        return String(localized: "rclone compared \(name) checksums on both sides. A file the service stores without a checksum is checked by size only.", comment: "Tooltip of a verified transfer. The text is the kind of checksum, such as MD5.")
     }
 
     static let sizeOnlyHelp = String(localized: "These two locations have no checksum type in common, so rclone confirmed file sizes only.")

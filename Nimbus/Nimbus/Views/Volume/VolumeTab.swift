@@ -11,7 +11,7 @@ enum VolumeTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .files: String(localized: "Files")
+        case .files: String(localized: "Files", comment: "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter.")
         case .transfers: String(localized: "Transfers")
         case .finder: String(localized: "Finder")
         case .settings: String(localized: "Settings")

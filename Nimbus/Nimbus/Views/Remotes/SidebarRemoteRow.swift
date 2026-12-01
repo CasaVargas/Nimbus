@@ -49,26 +49,26 @@ struct SidebarRemoteRow: View {
         .contextMenu {
             Button("Edit…", action: onEdit)
             if case .authNeeded = status {
-                Button("Check Again", action: onReconnect)
+                Button(String(localized: "Check Again", comment: "Menu item that checks again whether a cloud can be reached and is signed in."), action: onReconnect)
             }
             Divider()
-            Button("Remove…", role: .destructive, action: onDelete)
+            Button(String(localized: "Remove…", comment: "Menu item that asks before making Nimbus forget a cloud. No files are deleted."), role: .destructive, action: onDelete)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(remote.name), \(status.accessibilityLabel)")
         .accessibilityActions {
             Button("Edit", action: onEdit)
             if case .authNeeded = status {
-                Button("Check Again", action: onReconnect)
+                Button(String(localized: "Check Again", comment: "Menu item that checks again whether a cloud can be reached and is signed in."), action: onReconnect)
             }
-            Button("Remove", action: onDelete)
+            Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files are deleted."), action: onDelete)
         }
     }
 }
 
 #Preview {
     List {
-        Section("Volumes") {
+        Section {
             SidebarRemoteRow(remote: Remote(name: "gdrive", type: "drive", config: [:]),
                              status: .connected,
                              quota: StorageQuota(used: 1_280_000_000_000, total: 2_000_000_000_000),
@@ -77,6 +77,8 @@ struct SidebarRemoteRow: View {
                              status: .authNeeded, onEdit: {}, onDelete: {}, onReconnect: {})
             SidebarRemoteRow(remote: Remote(name: "archive", type: "b2", config: [:]),
                              status: .unknown, onEdit: {}, onDelete: {}, onReconnect: {})
+        } header: {
+            Text(verbatim: "Volumes")
         }
     }
     .listStyle(.sidebar)

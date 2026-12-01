@@ -16,7 +16,7 @@ struct AddRemoteSheet: View {
     /// that says the add can still proceed. Same principle as `trimmedName`
     /// being the one place "trimmed" is defined (C6 round 2).
     private struct SheetAlert: Equatable {
-        let title: LocalizedStringKey
+        let title: String
         let message: String
     }
 
@@ -74,7 +74,7 @@ struct AddRemoteSheet: View {
             }
         }
         .alert(
-            alert?.title ?? "Couldn't add cloud",
+            alert?.title ?? String(localized: "Couldn't add cloud"),
             isPresented: Binding(
                 get: { alert != nil },
                 set: { if !$0 { alert = nil } }
@@ -150,9 +150,9 @@ struct AddRemoteSheet: View {
 
             switch flow.phase {
             case .naming:
-                FormSection(title: "Cloud", footer: nameFooter(flow)) {
+                FormSection(title: LocalizedStringResource("Cloud", comment: "Heading or label for one of the person's clouds, an account in Nimbus."), footer: nameFooter(flow)) {
                     FormRow(label: "Name", help: "The name you'll see in Nimbus and in Finder.") {
-                        TextField("e.g. gdrive", text: Binding(
+                        TextField(String(localized: "e.g. gdrive", comment: "Placeholder of the name field when adding a cloud. gdrive is an example name."), text: Binding(
                             get: { flow.name },
                             set: { flow.name = $0 }
                         ))
@@ -281,7 +281,7 @@ struct AddRemoteSheet: View {
         if let flow {
             switch flow.phase {
             case .naming, .loading, .page, .failed:
-                Button("Back") {
+                Button(String(localized: "Back", comment: "Button or menu item: goes back to the previous step or folder.")) {
                     Task { await flow.cancel(); self.flow = nil }
                 }
                 .buttonStyle(.glassCapsule)
@@ -399,7 +399,7 @@ struct AddRemoteSheet: View {
             // Fatal to this sheet: with no providers, there is nothing to
             // pick, so "Couldn't add remote" is an accurate title.
             alert = SheetAlert(
-                title: "Couldn't add cloud",
+                title: String(localized: "Couldn't add cloud"),
                 message: NimbusError.classify(error).message
             )
             loadingProviders = false
@@ -417,7 +417,7 @@ struct AddRemoteSheet: View {
             // could still proceed (C6 round 2).
             existingNames = []
             alert = SheetAlert(
-                title: "Duplicate check unavailable",
+                title: String(localized: "Duplicate check unavailable", comment: "Title of a warning: Nimbus couldn't check whether a name is already used by another cloud."),
                 message: String(localized: "Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue.",
                                 comment: "Warning when Nimbus couldn't read the cloud names already in use, so it can't warn about a duplicate name early. Adding a cloud still works.")
             )

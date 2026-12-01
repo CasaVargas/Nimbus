@@ -45,9 +45,9 @@ struct TransfersView: View {
                 EmptyState(
                     icon: "arrow.up.arrow.down",
                     title: remoteFilter == nil ? "No Transfers" : "No Transfers Yet",
-                    message: remoteFilter == nil
-                        ? "Copies between clouds appear here."
-                        : "Copies and syncs that touch this volume appear here.",
+                    messageVerbatim: remoteFilter == nil
+                        ? String(localized: "Copies between clouds appear here.", comment: "Text on an empty Transfers screen. Copies is a noun.")
+                        : String(localized: "Copies and syncs that touch this volume appear here.", comment: "Text on a cloud's empty Transfers tab. Copies and syncs are nouns; this volume is this cloud."),
                     action: nil
                 )
             } else {
@@ -62,20 +62,20 @@ struct TransfersView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Picker("Filter", selection: $filter) {
+                    Picker(String(localized: "Filter", comment: "Toolbar menu that chooses which transfers the list shows."), selection: $filter) {
                         ForEach(TransferFilter.allCases) { f in
                             Text(verbatim: f.displayName).tag(f)
                         }
                     }
                 } label: {
-                    Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    Label(String(localized: "Filter", comment: "Toolbar menu that chooses which transfers the list shows."), systemImage: "line.3.horizontal.decrease.circle")
                 }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(role: .destructive) {
                     Task { await transferStore.clearCompleted() }
                 } label: {
-                    Label("Clear Completed", systemImage: "trash")
+                    Label(String(localized: "Clear Completed", comment: "Toolbar button: clears the finished transfers from the list. No files are deleted."), systemImage: "trash")
                 }
                 .disabled(filteredCompleted.isEmpty)
             }
@@ -84,12 +84,12 @@ struct TransfersView: View {
 
     private var activityHeader: some View {
         HStack(spacing: DesignSystem.Spacing.l) {
-            metric(value: filteredActive.count, label: "Active", tint: DesignSystem.Color.semantic.statusInfo)
+            metric(value: filteredActive.count, label: LocalizedStringResource("Active", comment: "Transfers screen, beside a count: the transfers running now."), tint: DesignSystem.Color.semantic.statusInfo)
             Divider().frame(height: 28)
-            metric(value: transferStore.completedTransfers.count, label: "Completed", tint: DesignSystem.Color.semantic.statusOK)
+            metric(value: transferStore.completedTransfers.count, label: LocalizedStringResource("Completed", comment: "Transfers screen, beside a count: the transfers that have finished."), tint: DesignSystem.Color.semantic.statusOK)
             Spacer()
             if !filteredActive.isEmpty {
-                Label("Working in the background", systemImage: "bolt.horizontal.circle")
+                Label(String(localized: "Working in the background", comment: "Beside the counts on the Transfers screen while transfers run: Nimbus is working in the background."), systemImage: "bolt.horizontal.circle")
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
@@ -99,7 +99,7 @@ struct TransfersView: View {
         .background(DesignSystem.Color.semantic.surfaceSubtle.opacity(0.45))
     }
 
-    private func metric(value: Int, label: LocalizedStringKey, tint: Color) -> some View {
+    private func metric(value: Int, label: LocalizedStringResource, tint: Color) -> some View {
         HStack(spacing: DesignSystem.Spacing.s) {
             Text(verbatim: "\(value)")
                 .font(DesignSystem.Typography.titleEmphasized)
@@ -127,7 +127,7 @@ struct TransfersView: View {
                             }
                     }
                 } header: {
-                    sectionHeader("Active", count: filteredActive.count)
+                    sectionHeader(LocalizedStringResource("Active", comment: "Transfers screen, beside a count: the transfers running now."), count: filteredActive.count)
                 }
             }
             if !filteredCompleted.isEmpty {
@@ -136,7 +136,7 @@ struct TransfersView: View {
                         ForEach(Array(filteredCompleted.prefix(50))) { transfer in
                             TransferRow(transfer: transfer)
                                 .contextMenu {
-                                    Button("Remove from List", systemImage: "trash") {
+                                    Button(String(localized: "Remove from List", comment: "Menu item: takes one finished transfer off the list. No files are deleted."), systemImage: "trash") {
                                         Task { await transferStore.remove(id: transfer.id) }
                                     }
                                 }
@@ -149,7 +149,7 @@ struct TransfersView: View {
                     Button {
                         withAnimation(DesignSystem.Motion.snappy) { showRecent.toggle() }
                     } label: {
-                        sectionHeader("Recent", count: filteredCompleted.count, disclosure: showRecent)
+                        sectionHeader(LocalizedStringResource("Recent", comment: "Heading above the transfers that finished recently."), count: filteredCompleted.count, disclosure: showRecent)
                     }
                     .buttonStyle(.plain)
                 }
@@ -158,7 +158,7 @@ struct TransfersView: View {
         .listStyle(.inset)
     }
 
-    private func sectionHeader(_ title: LocalizedStringKey, count: Int, disclosure: Bool? = nil) -> some View {
+    private func sectionHeader(_ title: LocalizedStringResource, count: Int, disclosure: Bool? = nil) -> some View {
         HStack {
             Text(title)
                 .font(DesignSystem.Typography.captionEmphasized)

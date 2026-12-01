@@ -93,11 +93,11 @@ struct AdvancedSettingsView: View {
         case .starting:
             nil
         case .idle, .asleep:
-            String(localized: "Start")
+            String(localized: "Start", comment: "Button: starts the connection engine, or the copy or sync being previewed.")
         case .connected:
             daemon.restartRequired(for: settings.rcloneBinaryPath)
                 ? String(localized: "Restart Now", comment: "Button that restarts the connection engine so it uses the rclone the person chose.")
-                : String(localized: "Restart")
+                : String(localized: "Restart", comment: "Button that restarts the connection engine.")
         case .error:
             String(localized: "Retry")
         }
@@ -168,7 +168,7 @@ struct AdvancedSettingsView: View {
         let text = diagnosticsService.systemInformation(daemon: daemon)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        diagnosticsMessage = String(localized: "Copied system information.")
+        diagnosticsMessage = String(localized: "Copied system information.", comment: "Shown after system information was put on the clipboard.")
     }
 }
 
@@ -232,7 +232,7 @@ private struct RcloneSettingsSection: View {
                         .textSelection(.enabled)
                     Button("Choose…", action: showFilePicker)
                         .controlSize(.small)
-                    Button("Reveal", action: revealBinary)
+                    Button(String(localized: "Reveal", comment: "Button that shows the rclone program in Finder."), action: revealBinary)
                         .controlSize(.small)
                 }
                 .frame(maxWidth: 380, alignment: .trailing)
@@ -260,7 +260,7 @@ struct RcloneUpdateRow: View {
     let model: Model
 
     var body: some View {
-        FormRow(label: "Updates", help: nil) {
+        FormRow(labelText: String(localized: "Updates", comment: "Heading or label above what checks for new versions, of Nimbus or of rclone. A noun."), help: nil) {
             HStack(spacing: DesignSystem.Spacing.s) {
                 if model.phase.isBusy {
                     ProgressView().controlSize(.small)
@@ -291,9 +291,9 @@ struct RcloneUpdateRow: View {
             String(localized: "Downloading \(version)…",
                    comment: "Status while the rclone update downloads. The text is the version number, such as 1.76.0.")
         case .verifying:
-            String(localized: "Verifying…")
+            String(localized: "Verifying…", comment: "Status while the rclone update is checked against its checksum.")
         case .installing:
-            String(localized: "Installing…")
+            String(localized: "Installing…", comment: "Status while the rclone update is installed.")
         case .installed(let version):
             String(localized: "Updated to \(version).",
                    comment: "Status after rclone was updated. The text is the new version number, such as 1.76.0.")
@@ -350,7 +350,7 @@ private struct DaemonSettingsSection: View {
         switch status {
         case .idle: String(localized: "Stopped", comment: "Status of the connection engine: it is not running.")
         case .asleep: String(localized: "Asleep", comment: "Status of the connection engine: Nimbus stopped it because nothing was using it.")
-        case .starting: String(localized: "Starting…")
+        case .starting: String(localized: "Starting…", comment: "Status: the connection engine, a copy or a sync is starting.")
         case .connected: String(localized: "Running", comment: "Status of the connection engine: it is up.")
         case .error(let message): message
         }
@@ -363,8 +363,8 @@ private struct DaemonSettingsSection: View {
             return RcloneVersionText.detail(version: version, port: port, connected: true)
         case .starting:
             return RcloneVersionText.detail(version: version, port: port, connected: false)
-        case .idle: return String(localized: "Start it to reach your clouds.")
-        case .asleep: return String(localized: "Stopped while unused. It starts again when you use Nimbus or a drive in Finder.")
+        case .idle: return String(localized: "Start it to reach your clouds.", comment: "Under the connection engine's status. It is the connection engine.")
+        case .asleep: return String(localized: "Stopped while unused. It starts again when you use Nimbus or a drive in Finder.", comment: "Under the connection engine's status. The connection engine stopped because nothing used it.")
         case .error: return String(localized: "Try again, or choose a different rclone below.")
         }
     }
@@ -401,7 +401,7 @@ private struct SavedSignInsSection: View {
 
     var body: some View {
         FormSection(title: "Saved sign-ins", footer: nil) {
-            FormRow(label: "Lock with Keychain", help: nil) {
+            FormRow(labelText: String(localized: "Lock with Keychain", comment: "Setting: the sign-ins in rclone.conf are encrypted with a key kept in the Keychain."), help: nil) {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     if model.activity != .idle {
                         ProgressView().controlSize(.small)
@@ -431,7 +431,7 @@ private struct SavedSignInsSection: View {
                         Spacer(minLength: 0)
                         Button(action: copyExportLine) { Text("Copy", comment: "Button that puts text on the clipboard") }
                             .controlSize(.small)
-                            .accessibilityLabel("Copy the rclone command line setting")
+                            .accessibilityLabel(String(localized: "Copy the rclone command line setting", comment: "VoiceOver label of a button that puts the setting on the clipboard. Copy is a verb."))
                     }
                 }
                 if let note {
@@ -520,16 +520,16 @@ private struct DiagnosticsSettingsSection: View {
             footer: "System information leaves out cloud names, passwords, and file paths."
         ) {
             FinderChangeRecordsRow(model: storageModel)
-            FormRow(label: "Logs", help: nil) {
-                Button("Open in Console", action: openLogs)
+            FormRow(labelText: String(localized: "Logs", comment: "Label of the row with the button that opens Nimbus's logs. A noun."), help: nil) {
+                Button(String(localized: "Open in Console", comment: "Button that opens Nimbus's logs in macOS's Console app."), action: openLogs)
                     .controlSize(.small)
-                    .accessibilityLabel("Open logs in Console")
+                    .accessibilityLabel(String(localized: "Open logs in Console", comment: "VoiceOver label of the button that opens Nimbus's logs in macOS's Console app."))
             }
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(label: "System information", help: nil) {
                     Button(action: copySystemInformation) { Text("Copy", comment: "Button that puts text on the clipboard") }
                         .controlSize(.small)
-                        .accessibilityLabel("Copy system information")
+                        .accessibilityLabel(String(localized: "Copy system information", comment: "VoiceOver label of a button that puts system information on the clipboard. Copy is a verb."))
                 }
                 if let message {
                     Text(verbatim: message)

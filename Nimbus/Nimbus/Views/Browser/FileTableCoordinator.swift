@@ -277,14 +277,14 @@ extension FileTableCoordinator: FileTableKeyResponding {
             item.representedObject = ContextPayload(file: f, action: action)
             menu.addItem(item)
         }
-        add(String(localized: "Open"), .open)
+        add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         if allowsModifying {
             menu.addItem(.separator())
             add(String(localized: "Rename"), .rename)
-            add(String(localized: "Delete"), .delete)
+            add(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in."), .delete)
         }
         return menu
     }

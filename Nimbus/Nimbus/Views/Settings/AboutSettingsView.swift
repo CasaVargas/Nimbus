@@ -68,7 +68,7 @@ struct AboutSettingsSection: View {
     private var versionLine: String { Self.versionLine(version: version, build: build) }
 
     var body: some View {
-        FormSection(title: "About", footer: nil) {
+        FormSection(title: LocalizedStringResource("About", comment: "Heading in Settings above Nimbus's version and links: about the app."), footer: nil) {
             HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
@@ -152,7 +152,7 @@ struct StudioApp: Identifiable, Equatable {
 struct StudioAppsSection: View {
     var body: some View {
         FormSection(
-            title: "Nimbus is free. These two pay for it.",
+            title: LocalizedStringResource("Nimbus is free. These two pay for it.", comment: "Heading in About. These two are apps by the same studio, listed below it."),
             footer: "Nimbus costs nothing and never will. If it's useful to you, these are how to say thanks."
         ) {
             HStack(alignment: .top, spacing: DesignSystem.Spacing.m) {

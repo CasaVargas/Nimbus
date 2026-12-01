@@ -87,7 +87,7 @@ final class ShareViewController: NSViewController {
             return fail(String(localized: "That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead."))
         } catch {
             ShareInbox.remove(id: id, in: container)
-            return fail(String(localized: "Nimbus couldn't prepare these items: \(error.localizedDescription)"))
+            return fail(String(localized: "Nimbus couldn't prepare these items: \(error.localizedDescription)", comment: "Error in the share sheet. The text is the reason, from macOS."))
         }
 
         NSWorkspace.shared.open(ShareInbox.handoffURL(id: id))

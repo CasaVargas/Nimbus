@@ -56,7 +56,7 @@ struct BrowserView: View {
                     } else if viewModel.files.isEmpty {
                         EmptyState(
                             icon: "folder",
-                            title: "Empty Folder",
+                            title: LocalizedStringResource("Empty Folder", comment: "Title shown in place of the files when a folder has none. Empty is an adjective."),
                             message: viewModel.protectsTopLevel ? nil : "Drop files here or use ⌘N to create a folder.",
                             action: viewModel.protectsTopLevel
                                 ? nil

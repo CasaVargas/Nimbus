@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "Nimbus couldn't prepare these items: %@" : {
-
+      "comment" : "Error in the share sheet. The text is the reason, from macOS."
     },
     "Nimbus couldn't reach its shared folder." : {
 

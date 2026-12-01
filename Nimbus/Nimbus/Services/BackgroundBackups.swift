@@ -68,7 +68,7 @@ enum BackupReviewNotices {
         TransferNotificationRequest(
             identifier: "backup-review-\(key(for: job))",
             title: String(localized: "Backup needs a preview"),
-            body: String(localized: "\(job.name) needs a preview before it runs again."),
+            body: String(localized: "\(job.name) needs a preview before it runs again.", comment: "Notification text. The text is the name of a backup."),
             backupID: job.id
         )
     }

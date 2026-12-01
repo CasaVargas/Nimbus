@@ -21,7 +21,7 @@ struct ConfigQuestionCopy: Equatable {
     /// Empty for a question that needs typing rather than choosing.
     let choices: [Choice]
     /// The line above the title: where the user is in the sign-in.
-    var status: String = String(localized: "Signed in")
+    var status: String = String(localized: "Signed in", comment: "Status: the person has signed in to the cloud.")
     /// Whether "You can change this later" applies. Not to a one-time code.
     var isChangeableLater: Bool = true
 

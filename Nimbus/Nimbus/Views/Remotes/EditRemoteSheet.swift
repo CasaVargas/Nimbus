@@ -26,7 +26,7 @@ struct EditRemoteSheet: View {
                     // here — the remote name is the identifier and can't be changed. Render
                     // a custom locked-name section + the configuration-only fields below.
                     VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
-                        FormSection(title: "Cloud", footer: "A cloud's name can't be changed after it's added.") {
+                        FormSection(title: LocalizedStringResource("Cloud", comment: "Heading or label for one of the person's clouds, an account in Nimbus."), footer: "A cloud's name can't be changed after it's added.") {
                             FormRow(label: "Name", help: nil) {
                                 Text(remote.name)
                                     .font(DesignSystem.Typography.body)
@@ -104,7 +104,7 @@ struct EditRemoteSheet: View {
             }
         }
         if !advanced.isEmpty {
-            FormSection(title: "Advanced", footer: "Optional for most users.") {
+            FormSection(title: LocalizedStringResource("Advanced", comment: "Heading above a cloud's advanced options."), footer: "Optional for most users.") {
                 ForEach(advanced) { option in
                     formRow(for: option)
                 }

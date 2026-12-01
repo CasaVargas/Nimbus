@@ -75,11 +75,11 @@ struct CompareView: View {
             }
             Spacer(minLength: 0)
             GlassSegmented(
-                options: [.init(value: CheckRequest.Method.checksum, title: String(localized: "Checksum")),
-                          .init(value: CheckRequest.Method.sizeOnly, title: String(localized: "Size Only"))],
+                options: [.init(value: CheckRequest.Method.checksum, title: String(localized: "Checksum", comment: "Way to compare two folders: by the files' size and checksum. Next to Size Only.")),
+                          .init(value: CheckRequest.Method.sizeOnly, title: String(localized: "Size Only", comment: "Way to compare two folders: by the files' size alone. Next to Checksum."))],
                 selection: $method
             )
-            .accessibilityLabel("Compare by")
+            .accessibilityLabel(String(localized: "Compare by", comment: "VoiceOver label of the two ways to compare folders: Checksum or Size Only."))
             .help(method == .checksum
                   ? String(localized: "Compares size and content wherever both places share a checksum.")
                   : String(localized: "Compares sizes only. Faster, but misses edits that keep the size."))
@@ -88,10 +88,10 @@ struct CompareView: View {
 
     private var wells: some View {
         HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
-            EndpointWell(title: "A", label: "Folder A", remoteNames: viewModel?.remoteNames ?? [],
+            EndpointWell(title: LocalizedStringResource("A", comment: "Compare Folders: heading of the first of the two folders. The second is B."), label: LocalizedStringResource("Folder A", comment: "Compare Folders: VoiceOver label of the first of the two folders, whose heading is A."), remoteNames: viewModel?.remoteNames ?? [],
                          client: daemon.client, endpoint: $a)
             WellConnector(systemImage: "arrow.left.arrow.right")
-            EndpointWell(title: "B", label: "Folder B", remoteNames: viewModel?.remoteNames ?? [],
+            EndpointWell(title: LocalizedStringResource("B", comment: "Compare Folders: heading of the second of the two folders. The first is A."), label: LocalizedStringResource("Folder B", comment: "Compare Folders: VoiceOver label of the second of the two folders, whose heading is B."), remoteNames: viewModel?.remoteNames ?? [],
                          client: daemon.client, endpoint: $b)
         }
     }
@@ -106,7 +106,7 @@ struct CompareView: View {
                     .monospacedDigit()
                     .foregroundStyle(palette.textSecondary.color)
                 Spacer()
-                Button("Stop") {
+                Button(String(localized: "Stop", comment: "Button that stops a running backup or folder comparison.")) {
                     compareTask?.cancel()
                     Task { await viewModel?.stop() }
                 }
@@ -119,7 +119,7 @@ struct CompareView: View {
                         .foregroundStyle(palette.textSecondary.color)
                 }
                 Spacer()
-                Button("Compare") { start() }
+                Button(String(localized: "Compare", comment: "Button that starts comparing the two folders.")) { start() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill)
                     .disabled(!isValid || viewModel == nil)
@@ -141,7 +141,7 @@ struct CompareView: View {
                 icon: "exclamationmark.triangle",
                 title: "Couldn't compare",
                 messageVerbatim: message,
-                action: .init(label: "Dismiss", perform: { viewModel?.reset() })
+                action: .init(label: LocalizedStringResource("Dismiss", comment: "Button that puts away an error message."), perform: { viewModel?.reset() })
             )
             .frame(maxHeight: 160)
         case .idle, .running, nil:

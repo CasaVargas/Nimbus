@@ -61,7 +61,7 @@ struct FileInspector: View {
         keyValues([
             (String(localized: "Kind", comment: "Inspector row: what sort of file this is, such as PDF document"), Self.kind(of: file)),
             (String(localized: "Size"), file.isDir ? "--" : FileRowView.formatSize(file.size)),
-            (String(localized: "Modified"),
+            (String(localized: "Modified", comment: "When a file was last changed: a way to sort, and a label before the date."),
              file.modTime.map { Self.dateFormatter.string(from: $0) } ?? "--"),
             (String(localized: "Location"), location(of: file)),
         ])
@@ -69,10 +69,10 @@ struct FileInspector: View {
             if !file.isDir {
                 Button("Quick Look") { onQuickLook([file]) }
                     .frame(maxWidth: .infinity)
-                Button("Share…") { onShare([file]) }
+                Button(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb.")) { onShare([file]) }
                     .frame(maxWidth: .infinity)
             }
-            Button("Copy to…") { onCopy(file) }
+            Button(String(localized: "Copy to…", comment: "Button that copies a file to another cloud or folder, after asking where. A verb.")) { onCopy(file) }
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
@@ -87,7 +87,7 @@ struct FileInspector: View {
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
         let total = items.filter { !$0.isDir }.map(\.size).reduce(0, +)
         keyValues([
-            (String(localized: "Files"), "\(items.filter { !$0.isDir }.count)"),
+            (String(localized: "Files", comment: "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."), "\(items.filter { !$0.isDir }.count)"),
             (String(localized: "Folders"), "\(items.filter(\.isDir).count)"),
             (String(localized: "Total size", comment: "Inspector row: the size of everything selected"), FileRowView.formatSize(total)),
         ])
@@ -95,7 +95,7 @@ struct FileInspector: View {
             .buttonStyle(.bordered)
             .frame(maxWidth: .infinity)
             .disabled(items.allSatisfy(\.isDir))
-        Button("Share…") { onShare(items.filter { !$0.isDir }) }
+        Button(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb.")) { onShare(items.filter { !$0.isDir }) }
             .buttonStyle(.bordered)
             .frame(maxWidth: .infinity)
             .disabled(items.allSatisfy(\.isDir))
@@ -211,7 +211,7 @@ struct KeepOnThisMacRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
             Toggle(isOn: Binding(get: { isPinned || isKeptByFolder }, set: { set($0) })) {
-                Text("Keep on this Mac")
+                Text("Keep on this Mac", comment: "Switch on a file or folder of a cloud: it stays downloaded to this Mac.")
                     .font(DesignSystem.Typography.callout)
                     .lineLimit(2)
             }
@@ -236,12 +236,12 @@ struct KeepOnThisMacRow: View {
     private var caption: String {
         if let error { return error }
         if !inFinder { return String(localized: "Show this cloud in Finder to keep files on this Mac.") }
-        if isKeptByFolder { return String(localized: "Kept because a folder it's in is kept on this Mac.") }
+        if isKeptByFolder { return String(localized: "Kept because a folder it's in is kept on this Mac.", comment: "Under the Keep on this Mac switch: why the file or folder shown is kept.") }
         if isPinned {
             return file.isDir ? String(localized: "Everything in this folder stays downloaded and up to date.")
-                              : String(localized: "Stays downloaded and up to date.")
+                              : String(localized: "Stays downloaded and up to date.", comment: "Under the Keep on this Mac switch: what happens to the file shown.")
         }
-        return String(localized: "Downloads when you open it. macOS can remove the download to free space.")
+        return String(localized: "Downloads when you open it. macOS can remove the download to free space.", comment: "Under the Keep on this Mac switch, when off: what happens to the file or folder shown. Downloads is a verb at the start and the download is the copy on this Mac.")
     }
 
     private func reload() {
@@ -305,16 +305,16 @@ struct ShareLinkRow: View {
             Button {
                 copy()
             } label: {
-                Label("Copy Share Link", systemImage: "link")
+                Label(String(localized: "Copy Share Link", comment: "Name of an action and a button: makes a share link and puts it on the clipboard. Copy is a verb."), systemImage: "link")
             }
             .controlSize(.small)
             .disabled(!canShare || state == .working)
             if canShare, let expiry {
                 HStack(spacing: DesignSystem.Spacing.xs) {
-                    Text("Expires")
+                    Text("Expires", comment: "Label of a menu, read with its choice, as in: expires 7 days. It is when a share link stops working.")
                         .font(DesignSystem.Typography.caption)
                         .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
-                    Picker("Expires", selection: Binding(get: { expiry }, set: { chosenExpiry = $0 })) {
+                    Picker(String(localized: "Expires", comment: "Label of a menu, read with its choice, as in: expires 7 days. It is when a share link stops working."), selection: Binding(get: { expiry }, set: { chosenExpiry = $0 })) {
                         ForEach(support.expiryChoices) { choice in
                             Text(choice.title).tag(choice)
                         }
@@ -323,7 +323,7 @@ struct ShareLinkRow: View {
                     .labelsHidden()
                     .fixedSize()
                     .controlSize(.small)
-                    .accessibilityLabel("Link expires after")
+                    .accessibilityLabel(String(localized: "Link expires after", comment: "VoiceOver label of the menu of how long a share link works, such as 7 days."))
                 }
             }
             Text(verbatim: caption)

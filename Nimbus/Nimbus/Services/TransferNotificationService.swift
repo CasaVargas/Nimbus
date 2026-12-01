@@ -144,7 +144,7 @@ extension TransferNotificationService {
                 body = String(localized: "It would have removed more than \(limit) files. Open Nimbus to preview it.",
                               comment: "Notification text. The number is the backup's removal limit, as a count of files.")
             } else {
-                body = String(localized: "It would have removed more files than the limit allows. Open Nimbus to preview it.")
+                body = String(localized: "It would have removed more files than the limit allows. Open Nimbus to preview it.", comment: "Notification text. It is a backup that stopped.")
             }
         default:
             if case .failed(let jobError) = record.outcome {
@@ -175,7 +175,7 @@ extension TransferNotificationService {
         let gone = versions ? replaced + removed : removed
         switch (backedUp > 0, gone > 0, versions) {
         case (false, false, _):
-            return String(localized: "No changes.")
+            return String(localized: "No changes.", comment: "Notification text: a backup finished and had nothing to copy or remove.")
         case (true, false, _):
             return String(localized: "\(backedUp) files backed up.",
                           comment: "Notification text. The number is how many files were backed up.")

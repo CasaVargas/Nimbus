@@ -55,7 +55,7 @@ struct OAuthStep: View {
                 }
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.glassCapsule)
-                    .accessibilityHint("Stops waiting and discards the partial remote.")
+                    .accessibilityHint(String(localized: "Stops waiting and discards the partial remote.", comment: "VoiceOver hint of the Cancel button while signing in: the half-added cloud is dropped. Remote is rclone's word for a cloud."))
             } else {
                 Button("Sign In", action: onSignIn)
                     .buttonStyle(.primaryPill)

@@ -158,7 +158,7 @@ struct CompareResultsView: View {
         .frame(minHeight: 260)
         .overlay {
             if paths.isEmpty {
-                Text("None")
+                Text("None", comment: "Shown in place of a list of files in the folder comparison: no files in this group.")
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textTertiary.color)
             }
@@ -167,7 +167,7 @@ struct CompareResultsView: View {
     }
 
     struct Style {
-        let title: LocalizedStringKey
+        let title: LocalizedStringResource
         let detail: String
         let symbol: String
         let color: DesignSystem.Stratosphere.CloudColor
@@ -176,17 +176,17 @@ struct CompareResultsView: View {
     static func style(for group: Group, nameA: String, nameB: String) -> Style {
         switch group {
         case .differ:
-            Style(title: "Different", detail: String(localized: "Changed on one side"),
+            Style(title: LocalizedStringResource("Different", comment: "Title of a tile in the folder comparison: the files that are in both folders but differ."), detail: String(localized: "Changed on one side", comment: "Under the tile Different in the folder comparison: its files were changed in one of the two folders."),
                   symbol: "notequal", color: S.CloudColors.nearlyFull)
         case .onlyInA:
-            Style(title: "Only in A", detail: nameA, symbol: "a.circle", color: S.CloudColors.home)
+            Style(title: LocalizedStringResource("Only in A", comment: "Title of a tile in the folder comparison: the files found only in folder A."), detail: nameA, symbol: "a.circle", color: S.CloudColors.home)
         case .onlyInB:
-            Style(title: "Only in B", detail: nameB, symbol: "b.circle", color: S.CloudColors.copy)
+            Style(title: LocalizedStringResource("Only in B", comment: "Title of a tile in the folder comparison: the files found only in folder B."), detail: nameB, symbol: "b.circle", color: S.CloudColors.copy)
         case .errors:
-            Style(title: "Couldn't Read", detail: String(localized: "Check these files"),
+            Style(title: LocalizedStringResource("Couldn't Read", comment: "Title of a tile in the folder comparison: the files Nimbus couldn't read."), detail: String(localized: "Check these files", comment: "Under the tile Couldn't Read in the folder comparison: the person should look at these files."),
                   symbol: "exclamationmark", color: S.CloudColors.sequence[2])
         case .same:
-            Style(title: "Same", detail: String(localized: "In both places"),
+            Style(title: LocalizedStringResource("Same", comment: "Title of a tile in the folder comparison: the files that are the same in both folders."), detail: String(localized: "In both places", comment: "Under the tile Same in the folder comparison: its files are in both folders."),
                   symbol: "equal", color: S.CloudColors.backups)
         }
     }
