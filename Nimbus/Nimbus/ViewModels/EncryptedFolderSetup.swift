@@ -170,7 +170,7 @@ final class EncryptedFolderSetup {
         do {
             return try await client.entryNames(fs: fs)
         } catch {
-            if error.localizedDescription.lowercased().contains("directory not found") { return nil }
+            if ErrorSignals.isDirectoryNotFound(error) { return nil }
             throw error
         }
     }

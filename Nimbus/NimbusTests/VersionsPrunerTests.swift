@@ -374,6 +374,14 @@ struct VersionsPrunerTests {
         #expect(client.purges.isEmpty)
     }
 
+    @Test func displayTextAloneIsNotNothingToPrune() async {
+        struct Words: LocalizedError { var errorDescription: String? { "directory not found" } }
+        let client = MockBackupClient()
+        client.failLists(with: Words())
+        let outcome = await VersionsPruner.prune(job: Self.job(), client: client, now: Self.now, timeZone: Self.newYork)
+        #expect(outcome == .failed("directory not found"))
+    }
+
     @Test func otherListingFailureStillFails() async {
         let client = MockBackupClient()
         client.failLists(with: RcloneError.requestFailed(status: 500, message: "couldn't list: permission denied"))

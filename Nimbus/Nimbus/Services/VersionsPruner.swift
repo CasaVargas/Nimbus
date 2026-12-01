@@ -115,9 +115,8 @@ enum VersionsPruner {
         do {
             listing = try await client.listFiles(fs: folder.fs, remote: folder.remote)
         } catch {
-            let message = NimbusError.classify(error).message
-            if message.lowercased().contains("directory not found") { return .noVersionsYet }
-            return .failed(message)
+            if ErrorSignals.isDirectoryNotFound(error) { return .noVersionsYet }
+            return .failed(NimbusError.classify(error).message)
         }
         let names = listing.filter(\.isDir).map(\.name)
         var pruned: [String] = []

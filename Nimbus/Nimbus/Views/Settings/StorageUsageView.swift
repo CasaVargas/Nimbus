@@ -66,7 +66,7 @@ struct FileProviderSyncCacheStore: LocalCacheManaging {
     }
 }
 
-private enum CacheStoreError: LocalizedError {
+enum CacheStoreError: LocalizedError {
     case unavailable
     case notDirectory
 

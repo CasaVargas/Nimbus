@@ -159,7 +159,7 @@ final class RemoteStatusService {
                 return .authNeeded
             }
         }
-        let message = error.localizedDescription.lowercased()
+        let message = ErrorSignals.rcloneText(error)?.lowercased() ?? ""
         let authSignals = ["oauth", "token", "unauthorized", "forbidden", "sign in", "401", "403"]
         if authSignals.contains(where: { message.contains($0) }) {
             return .authNeeded
@@ -170,6 +170,9 @@ final class RemoteStatusService {
         if let urlError = error as? URLError,
            [.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
             .networkConnectionLost].contains(urlError.code) {
+            return .unreachable(reason: error.localizedDescription)
+        }
+        if ErrorSignals.hasPOSIXCode(error, [.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN]) {
             return .unreachable(reason: error.localizedDescription)
         }
         let unreachableSignals = [

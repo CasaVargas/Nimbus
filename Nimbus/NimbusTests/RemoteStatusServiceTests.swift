@@ -128,6 +128,32 @@ struct RemoteStatusServiceTests {
         }
     }
 
+    @Test(arguments: [POSIXErrorCode.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN])
+    func classifyMapsHostLevelPOSIXToUnreachable(code: POSIXErrorCode) {
+        for err in [POSIXError(code) as Error, NSError(domain: NSPOSIXErrorDomain, code: Int(code.rawValue))] {
+            if case .unreachable = RemoteStatusService.classify(err) {} else {
+                Issue.record("expected .unreachable for \(code), got \(RemoteStatusService.classify(err))")
+            }
+        }
+    }
+
+    @Test func classifyKeepsOtherPOSIXAsError() {
+        if case .error = RemoteStatusService.classify(POSIXError(.EACCES)) {} else {
+            Issue.record("expected .error")
+        }
+    }
+
+    @Test func classifyReadsRcloneTextNotDisplayText() {
+        struct Localized: LocalizedError { var errorDescription: String? { "connection refused, token, 401" } }
+        if case .error = RemoteStatusService.classify(Localized()) {} else {
+            Issue.record("display text decided")
+        }
+        let mount = MountError.mountFailed("Network is unreachable")
+        if case .unreachable = RemoteStatusService.classify(mount) {} else {
+            Issue.record("expected .unreachable for mount text")
+        }
+    }
+
     @Test func successfulProbeRecordsAndPersistsLastConnected() async throws {
         let defaults = ScratchDefaults.make("RemoteStatus")
         let stamp = Date(timeIntervalSince1970: 1_800_000_000)
