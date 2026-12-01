@@ -1,0 +1,39 @@
+# Text that is deliberately not localized. One `path:literal  # reason` per line,
+# sorted; the literal is as written in source (a multi-line one joined by \n).
+# Stale lines fail scripts/lint-unlocalized.py. Anything user-visible belongs in
+# a String Catalog, or in lint-unlocalized-baseline.txt until it is moved.
+Nimbus/FileProviderExtension/RetrySupport.swift:Application Support  # file-location label in a developer-only log line
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Architecture: \(info.architecture)  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Asleep (idle)  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Port: \(daemon.port)  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Daemon Status: \(safeDaemonStatus(daemon.status))  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Nimbus Version: \(info.nimbusVersion) (\(info.buildNumber))  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/DiagnosticsService.swift:Not running  # support report text, kept in English so reports are readable by anyone
+Nimbus/Nimbus/Services/OrphanProcesses.swift:NFS parameters:   # token matched in mount output, never shown
+Nimbus/Nimbus/ViewModels/CopySyncViewModel.swift:CopySyncViewModel does not support .move  # assertion message, developer-only
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Desktop to B2  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Documents to B2  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:New backup  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Photos to Drive  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Backups/BackupsContent.swift:Work to Dropbox  # BackupsFixtures sample data, only used by #Preview
+Nimbus/Nimbus/Views/Browser/FileRowHostingCell.swift:FileRowHostingCell.configure called without env objects — FileTableCoordinator must set transferStore/fileProviderBridge first  # assertion message, developer-only
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Backblaze B2  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Can't reach this server right now  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Copied Yosemite 2026 to Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Couldn't copy Client Work to Dropbox  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Google Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Home NAS  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Microsoft OneDrive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Needs sign-in  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Home/HomeContent.swift:Uploading 3 items, 2 min left  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Amazon S3 Compliant Storage Providers  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Backblaze B2  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Encrypt/Decrypt a remote  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Google Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Microsoft OneDrive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Remotes/ProviderPicker.swift:Proton Drive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Budget 2026.xlsx  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Home NAS  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Photo Archive  # preview sample data inside #if DEBUG
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Yosemite 2026.heic  # preview sample data inside #if DEBUG

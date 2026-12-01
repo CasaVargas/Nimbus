@@ -86,6 +86,9 @@ jobs:
       - name: Script tests
         run: python3 -m unittest discover -s scripts/tests
 
+      - name: Check for text outside the String Catalogs
+        run: python3 scripts/lint-unlocalized.py
+
       # Release drops #if DEBUG code; a preview that still uses it compiled in
       # Debug and crashed the Release compiler (CompareView, before 1.0).
       - name: Build (Release, unsigned)
