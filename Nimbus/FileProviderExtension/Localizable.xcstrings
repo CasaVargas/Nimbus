@@ -5,6 +5,12 @@
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen des Geladenen erlauben"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -17,6 +23,12 @@
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freigabelink kopieren"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -29,6 +41,12 @@
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml). macOS looks the action name up in this catalog.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden und behalten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -41,6 +59,12 @@
       "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads behalten"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -53,6 +77,12 @@
       "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übertragen"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -63,6 +93,12 @@
     },
     "The service didn't return a link." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dienst hat keinen Link geliefert."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",

@@ -5,6 +5,12 @@
       "comment" : "Finder's Services menu (NSServices > NSMenuItem in Config/Nimbus-Info.plist). macOS reads it from ServicesMenu.strings.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Nimbus senden …"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",

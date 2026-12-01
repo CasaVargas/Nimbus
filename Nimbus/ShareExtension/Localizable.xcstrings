@@ -4,6 +4,12 @@
     "Nimbus couldn't prepare these items: %@" : {
       "comment" : "Error in the share sheet. The text is the reason, from macOS.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus konnte diese Objekte nicht vorbereiten: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -14,6 +20,12 @@
     },
     "Nimbus couldn't reach its shared folder." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus konnte seinen gemeinsamen Ordner nicht erreichen."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -24,6 +36,12 @@
     },
     "Opening Nimbus…" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus wird geöffnet …"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -34,6 +52,12 @@
     },
     "That's more than 2 GB to copy. Use Services > Send to Nimbus… in Finder instead." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind mehr als 2 GB zum Kopieren. Verwende stattdessen im Finder „Dienste > An Nimbus senden …“."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -44,6 +68,12 @@
     },
     "There was nothing here Nimbus can send." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier war nichts, was Nimbus senden kann."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
