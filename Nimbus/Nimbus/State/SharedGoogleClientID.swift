@@ -29,9 +29,11 @@ enum SharedGoogleClientID {
 
         var message: String {
             switch self {
-            case .missingID: "Paste the client ID."
-            case .missingSecret: "Paste the client secret."
-            case .notAGoogleID: "That doesn't look like a Google client ID. It ends in \(clientIDSuffix)."
+            case .missingID: String(localized: "Paste the client ID.")
+            case .missingSecret: String(localized: "Paste the client secret.")
+            case .notAGoogleID:
+                String(localized: "That doesn't look like a Google client ID. It ends in \(clientIDSuffix).",
+                       comment: "Error under the client ID field. The text is the ending every Google client ID has, which is not translated.")
             }
         }
     }
@@ -58,9 +60,9 @@ extension SharedGoogleClientID {
         var message: String {
             switch self {
             case .unreadable:
-                "That isn't the file Google's Download JSON button gives you for an OAuth client."
+                String(localized: "That isn't the file Google's Download JSON button gives you for an OAuth client.")
             case .webClient:
-                "That file is for a Web application client. Create one with application type Desktop app."
+                String(localized: "That file is for a Web application client. Create one with application type Desktop app.")
             }
         }
     }

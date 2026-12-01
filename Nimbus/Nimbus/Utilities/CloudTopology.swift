@@ -163,20 +163,62 @@ enum CloudTopology {
         return true
     }
 
+    /// How many member clouds a combine or union sums: all of them, or
+    /// "3 of 4" when some don't report their size, and whether other storage
+    /// (local folders, on-the-fly backends, missing remotes, cycles) is left out.
+    struct CloudsNote: Equatable {
+        let reporting: Int
+        let members: Int
+        let hasOtherStorage: Bool
+
+        /// "4 clouds", "3 of 4 clouds", "1 cloud", "0 of 1 cloud", with
+        /// " + other storage" when `hasOtherStorage`. Four whole strings,
+        /// so "other storage" is never tacked onto a phrase. Where two counts
+        /// print, the unit agrees with `members`.
+        var text: String {
+            switch (reporting == members, hasOtherStorage) {
+            case (true, false):
+                String(localized: "\(members) clouds",
+                       comment: "How many clouds a combined cloud is made of. The number is how many.")
+            case (true, true):
+                String(localized: "\(members) clouds + other storage",
+                       comment: "How many clouds a combined cloud is made of, plus storage that is not a cloud, such as a folder on this Mac. The number is how many clouds.")
+            case (false, false):
+                String(localized: "\(reporting) of \(members) clouds",
+                       comment: "How many of a combined cloud's clouds report their size. First: how many report. Second: how many clouds there are.")
+            case (false, true):
+                String(localized: "\(reporting) of \(members) clouds + other storage",
+                       comment: "How many of a combined cloud's clouds report their size, plus storage that is not a cloud. First: how many report. Second: how many clouds there are.")
+            }
+        }
+
+        /// "5 GB used across 3 of 4 clouds": the whole sentence for each note.
+        func usedAcross(_ used: String) -> String {
+            switch (reporting == members, hasOtherStorage) {
+            case (true, false):
+                String(localized: "\(used) used across \(members) clouds",
+                       comment: "Hover text on a combined cloud. First: how much space is used, such as 5 GB. Second: how many clouds it adds up.")
+            case (true, true):
+                String(localized: "\(used) used across \(members) clouds + other storage",
+                       comment: "Hover text on a combined cloud that also includes storage that is not a cloud. First: how much space is used. Second: how many clouds.")
+            case (false, false):
+                String(localized: "\(used) used across \(reporting) of \(members) clouds",
+                       comment: "Hover text on a combined cloud where only some clouds report their size. First: how much space is used. Second: how many report. Third: how many clouds there are.")
+            case (false, true):
+                String(localized: "\(used) used across \(reporting) of \(members) clouds + other storage",
+                       comment: "Hover text on a combined cloud where only some clouds report their size and which also includes storage that is not a cloud. First: how much space is used. Second: how many report. Third: how many clouds there are.")
+            }
+        }
+    }
+
     struct CombinedQuota: Equatable {
         let quota: StorageQuota?
         let reporting: Int
         let members: Int
         let hasOtherStorage: Bool
 
-        /// "4 clouds", "3 of 4 clouds", or singular "1 cloud" / "0 of 1 cloud";
-        /// appends " + other storage" when `hasOtherStorage` is true (local
-        /// folders, on-the-fly backends, missing remotes, or cycles left out).
-        var cloudsText: String {
-            let unit = members == 1 ? "cloud" : "clouds"
-            let base = reporting == members ? "\(members) \(unit)" : "\(reporting) of \(members) \(unit)"
-            return hasOtherStorage ? "\(base) + other storage" : base
-        }
+        var note: CloudsNote { CloudsNote(reporting: reporting, members: members, hasOtherStorage: hasOtherStorage) }
+        var cloudsText: String { note.text }
     }
 
     /// For combine/union only (nil otherwise, when `status.isFailure`, or with no

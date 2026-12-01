@@ -4,7 +4,8 @@
 A finding is a Swift string literal of two or more words (an interpolation
 counts as one, and one must be a plain word of 2+ letters) that is not a key
 of any String Catalog. Literals in comments, logger/print calls, arguments of
-contains/hasPrefix/hasSuffix/range (matching machine text), date-format
+contains/hasPrefix/hasSuffix/range (matching machine text), the `comment:`
+argument of String(localized:) (a note to translators), date-format
 patterns, JSON fixtures, #Preview bodies, Views/Debug and Perf are not scanned.
 
   scripts/lint-unlocalized.py [--root DIR] [--write-baseline]
@@ -48,6 +49,7 @@ DATE_FIELDS = re.compile(r"yyyy|MM|dd|HH|mm")
 JSON_KEY = re.compile(r'"\w+"\s*:\s')
 CALLEE_BEFORE_PAREN = re.compile(r"(\.?#?[A-Za-z_]\w*(?:\s*[?!]?\.[A-Za-z_]\w*)*)\s*[?!]?\s*$")
 IDENT_CHAR = re.compile(r"[A-Za-z0-9_]")
+COMMENT_LABEL = re.compile(r"\bcomment:\s*$")
 SPEC = r"(?:\$\{\w+\}|%(?:\d+\$)?[-+# 0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[@dDiuUxXoOfeEgGaAcCsSpF])"
 PUNCT = ".,:;!?…“”\"'()[]"
 INTERP = "\x00"  # stands for one \(...) in decoded text
@@ -202,7 +204,8 @@ class Scanner:
         raw, marked = "".join(raw), "".join(marked)
         if multi:
             raw, marked = dedent(raw, s, body_start, end_pos), dedent(marked, s, body_start, end_pos)
-        if not self.skipping():
+        # `comment:` is a note to translators, never shown.
+        if not self.skipping() and not COMMENT_LABEL.search(s[max(0, start - 20):start]):
             self.literals.append(Literal(self.line_at(start), raw.replace("\n", "\\n"), marked))
 
 
@@ -272,7 +275,7 @@ class Catalogs:
         if INTERP not in text:
             return text in self.plain or text.replace("%", "%%") in self.plain
         pattern = re.compile(
-            "".join(SPEC if p == INTERP else re.escape(p) for p in re.split(f"({INTERP})", text) if p)
+            "".join(SPEC if p == INTERP else re.escape(p.replace("%", "%%")) for p in re.split(f"({INTERP})", text) if p)
         )
         return any(pattern.fullmatch(k) for k in self.formatted)
 

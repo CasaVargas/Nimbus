@@ -118,10 +118,10 @@ struct CloudSummaryTests {
     }
 
     @Test func etaWording() {
-        #expect(CloudSummaryBuilder.etaText(20) == "less than a minute")
-        #expect(CloudSummaryBuilder.etaText(70) == "1 min")
-        #expect(CloudSummaryBuilder.etaText(600) == "10 min")
-        #expect(CloudSummaryBuilder.etaText(5400) == "about 2 hours")
+        #expect(CloudSummaryBuilder.timeLeftText(20) == "less than a minute left")
+        #expect(CloudSummaryBuilder.timeLeftText(70) == "1 min left")
+        #expect(CloudSummaryBuilder.timeLeftText(600) == "10 min left")
+        #expect(CloudSummaryBuilder.timeLeftText(5400) == "about 2 hours left")
     }
 
     // MARK: Overall + attention
@@ -345,8 +345,8 @@ struct CloudSummaryTests {
     @Test func overdueReadsInHoursUnderADayAndSingularForms() {
         let hourly = job(.hourly, lastRun: (at(7, 8, 30), .completed))
         #expect(suggestions([hourly], now: at(7, 12, 30)) == ["Documents to B2 hasn't run in 4 hours"])
-        #expect(BackupSuggestions.elapsed(since: at(7, 8), now: at(7, 9, 10), calendar: cal) == "1 hour")
-        #expect(BackupSuggestions.elapsed(since: at(6, 8), now: at(7, 9, 10), calendar: cal) == "1 day")
+        #expect(BackupSuggestions.elapsed(since: at(7, 8), now: at(7, 9, 10), calendar: cal) == .hours(1))
+        #expect(BackupSuggestions.elapsed(since: at(6, 8), now: at(7, 9, 10), calendar: cal) == .days(1))
     }
 
     @Test func neverRunJobCountsFromItsAnchor() {
@@ -371,11 +371,11 @@ struct CloudSummaryTests {
 
     @Test func lastNightRunsFromSixPMToSixAM() {
         let now = at(7, 9)
-        #expect(BackupSuggestions.when(at(6, 18), now: now, calendar: cal) == "last night")
-        #expect(BackupSuggestions.when(at(6, 17, 59), now: now, calendar: cal) == "yesterday")
-        #expect(BackupSuggestions.when(at(7, 5, 59), now: now, calendar: cal) == "last night")
-        #expect(BackupSuggestions.when(at(7, 6), now: now, calendar: cal) == "today")
-        #expect(BackupSuggestions.when(at(4, 20), now: now, calendar: cal) == "3 days ago")
+        #expect(BackupSuggestions.when(at(6, 18), now: now, calendar: cal) == .lastNight)
+        #expect(BackupSuggestions.when(at(6, 17, 59), now: now, calendar: cal) == .yesterday)
+        #expect(BackupSuggestions.when(at(7, 5, 59), now: now, calendar: cal) == .lastNight)
+        #expect(BackupSuggestions.when(at(7, 6), now: now, calendar: cal) == .today)
+        #expect(BackupSuggestions.when(at(4, 20), now: now, calendar: cal) == .daysAgo(3))
     }
 
     @Test func failedRunStopsBeingSuggestedAfterSevenDays() {
@@ -519,7 +519,7 @@ struct CloudSummaryTests {
         )
         let row = s.rows[3]
         #expect(row.quota == StorageQuota(used: 600, total: nil))
-        #expect(row.storageNote == "2 of 3 clouds")
+        #expect(row.storageNote?.text == "2 of 3 clouds")
         #expect(!row.countsTowardTotals)
         #expect(HomeHeadline.sentence(for: s) == "\(ByteText.format(600)) used across 3 clouds. Everything is ready.")
     }

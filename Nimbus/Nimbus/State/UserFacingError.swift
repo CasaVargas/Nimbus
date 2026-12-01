@@ -10,8 +10,8 @@ enum UserFacingError {
         switch error {
         case let e as RcloneError: return rcloneText(e)
         case let e as RcloneJobLostError:
-            // %lld: rclone's numeric job id
-            return String(localized: "rclone job \(e.jobID) no longer exists")
+            return String(localized: "rclone job \(e.jobID) no longer exists",
+                          comment: "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated.")
         default:
             return error.localizedDescription
         }
@@ -29,13 +29,13 @@ enum UserFacingError {
             return String(localized: "Rclone daemon is not running")
         case .requestFailed(let status, let message):
             let detail = payload(message)
-            // %lld: HTTP status; %@: rclone's message, verbatim
-            return String(localized: "Request failed (\(status)): \(detail)")
+            return String(localized: "Request failed (\(status)): \(detail)",
+                          comment: "Error text. First: the HTTP status number, such as 500. Second: the message from rclone, shown as it is.")
         case .invalidResponse:
             return String(localized: "Invalid response from rclone")
         case .decodingError(let detail):
-            // %@: the decoder's own detail
-            return String(localized: "Failed to decode response: \(detail)")
+            return String(localized: "Failed to decode response: \(detail)",
+                          comment: "Error text. The text is the technical detail from the decoder, shown as it is.")
         }
     }
 

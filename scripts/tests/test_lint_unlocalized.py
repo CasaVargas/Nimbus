@@ -161,6 +161,19 @@ class LintUnlocalizedTests(unittest.TestCase):
                          'let r = line.range(of: "NFS parameters: ")\n'
                          'x.localizedCaseInsensitiveContains("doesn\'t support about")\n')
 
+    def test_translator_comments_are_skipped(self):
+        self.assertClean('let a = String(localized: "Done", comment: "Button that closes the sheet")\n'
+                         'let b = String(localized: "Done", comment:\n    "Spread over two lines")\n')
+
+    def test_a_percent_sign_beside_an_interpolation_matches_its_escaped_key(self):
+        self.write_catalog(["%lld%% done"])
+        self.assertClean('let a = "\\(n)% done"\n')
+
+    def test_a_literal_after_comment_label_only_is_skipped(self):
+        self.write_swift('let a = String(localized: "Close the big sheet")\n')
+        r = self.run_lint()
+        self.assertEqual(r.returncode, 1)
+
     def test_date_format_patterns_are_skipped(self):
         self.assertClean('f.dateFormat = "yyyy-MM-dd HHmmss"\n')
         self.write_swift('let a = "days ago"\n')
