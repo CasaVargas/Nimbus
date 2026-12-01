@@ -89,7 +89,10 @@ scripts/sync-catalogs.sh DerivedData
 ```
 
 `scripts/sync-catalogs.sh --check DerivedData` reports differences without
-writing. Translations are kept; a removed key that has one is marked `stale`
+writing. `scripts/lint-unlocalized.py` (also run in CI) fails on visible text
+that bypasses the catalogs; text that is meant to stay English goes in
+`scripts/lint-unlocalized-allow.txt`, one line with a reason. Text that exists
+only under `#if DEBUG` is written `Text(verbatim:)`. Translations are kept; a removed key that has one is marked `stale`
 rather than deleted.
 
 Merge conflict in a catalog: take either side's version, add back the other
@@ -106,8 +109,16 @@ the most useful reviewer there is.
   **Report a translation** issue form. Settings > About links to it when
   Nimbus runs in a language other than English.
 - To fix it yourself, edit the catalog: in Xcode's String Catalog editor, or
-  directly as JSON in `Nimbus/Nimbus/Resources/Localizable.xcstrings`. Change
-  only the values of your language, and set their state to `translated`.
+  directly as JSON. There are six catalogs: `Nimbus/Nimbus/Resources/Localizable.xcstrings`
+  (the app), `Nimbus/FileProviderExtension/Localizable.xcstrings`,
+  `Nimbus/ShareExtension/Localizable.xcstrings`,
+  `Nimbus/Nimbus/Resources/AppShortcuts.xcstrings` (Shortcuts),
+  `Nimbus/Nimbus/Resources/ServicesMenu.xcstrings` (Services) and
+  `Nimbus/Nimbus/Resources/InfoPlist.xcstrings`. Change only the values of your
+  language, set their state to `translated`, and copy only the values you edited.
+  A catalog edited by hand must keep Xcode's layout: CI compares the bytes, and
+  the script test (`python3 -m unittest discover -s scripts/tests`) names the
+  file that differs.
 - If you work with a translation tool, XLIFF can carry the text. Export in a
   separate clone, because exporting rewrites the catalogs in place:
 
