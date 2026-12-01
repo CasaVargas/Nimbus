@@ -81,8 +81,8 @@ struct CompareView: View {
             )
             .accessibilityLabel("Compare by")
             .help(method == .checksum
-                  ? "Compares size and content wherever both places share a checksum."
-                  : "Compares sizes only. Faster, but misses edits that keep the size.")
+                  ? String(localized: "Compares size and content wherever both places share a checksum.")
+                  : String(localized: "Compares sizes only. Faster, but misses edits that keep the size."))
         }
     }
 
@@ -101,7 +101,7 @@ struct CompareView: View {
             if case .running(let checked) = viewModel?.state {
                 ProgressView()
                     .controlSize(.small)
-                Text(checked > 0 ? "Comparing… \(checked) files checked" : "Comparing…")
+                Text(verbatim: Self.progressText(checked: checked))
                     .font(S.Typography.detail)
                     .monospacedDigit()
                     .foregroundStyle(palette.textSecondary.color)
@@ -168,6 +168,13 @@ struct CompareView: View {
             viewModel.reset()
             self.compared = nil
         }
+    }
+
+    static func progressText(checked: Int) -> String {
+        checked > 0
+            ? String(localized: "Comparing… \(checked) files checked",
+                     comment: "Progress while two folders are compared. The number is how many files have been checked so far.")
+            : String(localized: "Comparing…")
     }
 
     static func describe(_ endpoint: TransferEndpoint) -> String {

@@ -151,7 +151,7 @@ struct BackupPreviewContent: View {
             Text("Checking what would change…")
                 .font(DesignSystem.Typography.headline)
             if case .checking(let listed) = state, listed > 0 {
-                Text("\(listed) items checked")
+                Text(verbatim: Self.checkedText(listed))
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .monospacedDigit()
@@ -191,7 +191,7 @@ struct BackupPreviewContent: View {
         .accessibilityElement(children: .combine)
 
         if preview.limitHit {
-            DestructiveCallout(message: "This would remove more than \(BackupStatus.fileCount(context.removalLimit ?? 0)), so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.")
+            DestructiveCallout(verbatim: Self.limitWarning(context.removalLimit ?? 0))
         }
         if !preview.errors.isEmpty {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
@@ -284,11 +284,27 @@ struct BackupPreviewContent: View {
 
     private var confirmationTitle: String {
         guard let count = pendingConfirmation?.preview.willRemove.count else { return "" }
-        let number = count.formatted()
-        if context.versionsDescription != nil {
-            return String(localized: "This backup will move \(number) files out of \(context.destinationDescription) into versions.")
+        return Self.confirmationTitle(count: count, destination: context.destinationDescription,
+                                      movesToVersions: context.versionsDescription != nil)
+    }
+
+    static func confirmationTitle(count: Int, destination: String, movesToVersions: Bool) -> String {
+        if movesToVersions {
+            return String(localized: "This backup will move \(count) files out of \(destination) into versions.",
+                          comment: "Question asking the user to confirm. First: how many files. Second: the backup's destination, a cloud and folder.")
         }
-        return String(localized: "This backup will permanently delete \(number) files from \(context.destinationDescription).")
+        return String(localized: "This backup will permanently delete \(count) files from \(destination).",
+                      comment: "Question asking the user to confirm. First: how many files. Second: the backup's destination, a cloud and folder.")
+    }
+
+    static func checkedText(_ listed: Int) -> String {
+        String(localized: "\(listed) items checked",
+               comment: "Progress while a backup is previewed. The number is how many items have been checked so far.")
+    }
+
+    static func limitWarning(_ limit: Int) -> String {
+        String(localized: "This would remove more than \(limit) files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.",
+               comment: "Warning in a backup's preview. The number is the backup's removal limit, as a count of files.")
     }
 
     private func paths(for tab: Tab, in preview: BackupPreview) -> [String] {
@@ -303,17 +319,14 @@ struct BackupPreviewContent: View {
         if preview.isEmpty {
             return String(localized: "Everything is already backed up.")
         }
-        let copy = Self.files(preview.willCopy.count)
-        let replace = preview.willReplace.count.formatted()
+        let copy = preview.willCopy.count
+        let replace = preview.willReplace.count
         if context.isMirror {
-            let remove = preview.willRemove.count.formatted()
-            return String(localized: "\(copy) will be copied, \(replace) replaced and \(remove) removed.")
+            return String(localized: "\(copy) files will be copied, \(replace) replaced and \(preview.willRemove.count) removed.",
+                          comment: "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.")
         }
-        return String(localized: "\(copy) will be copied and \(replace) replaced.")
-    }
-
-    private static func files(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 file") : String(localized: "\(count.formatted()) files")
+        return String(localized: "\(copy) files will be copied and \(replace) replaced.",
+                      comment: "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.")
     }
 
     private func sizeLine(_ bytes: Int64) -> String {

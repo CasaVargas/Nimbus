@@ -52,7 +52,7 @@ struct CompareResultsView: View {
                 Text("These folders match")
                     .font(S.Typography.sectionTitle)
                     .foregroundStyle(palette.textPrimary.color)
-                Text("\(result.same.count) files are the same in both places.")
+                Text(verbatim: Self.matchSentence(count: result.same.count))
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
             }
@@ -61,6 +61,27 @@ struct CompareResultsView: View {
         .padding(DesignSystem.Spacing.m)
         .glassSurface(radius: S.Radius.card, tint: S.CloudColors.backups)
         .accessibilityElement(children: .combine)
+    }
+
+    static func matchSentence(count: Int) -> String {
+        String(localized: "\(count) files are the same in both places.",
+               comment: "Shown under \"These folders match\". The number is how many files are the same in both folders.")
+    }
+
+    /// The tile read aloud: the group's name, then how many files are in it.
+    static func accessibilityLabel(for group: Group, count: Int) -> String {
+        switch group {
+        case .differ:
+            String(localized: "Different, \(count) files", comment: "VoiceOver label of a tile in the folder comparison. The number is how many files differ between the two folders.")
+        case .onlyInA:
+            String(localized: "Only in A, \(count) files", comment: "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder A.")
+        case .onlyInB:
+            String(localized: "Only in B, \(count) files", comment: "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder B.")
+        case .errors:
+            String(localized: "Couldn't Read, \(count) files", comment: "VoiceOver label of a tile in the folder comparison. The number is how many files Nimbus couldn't read.")
+        case .same:
+            String(localized: "Same, \(count) files", comment: "VoiceOver label of a tile in the folder comparison. The number is how many files are the same in both folders.")
+        }
     }
 
     private var visibleGroups: [Group] {
@@ -100,6 +121,7 @@ struct CompareResultsView: View {
                         .foregroundStyle(palette.textSecondary.color)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .help(style.detail)
                 }
             }
             .padding(DesignSystem.Spacing.m)
@@ -112,7 +134,7 @@ struct CompareResultsView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(style.title), \(count) files"))
+        .accessibilityLabel(Text(verbatim: Self.accessibilityLabel(for: item, count: count)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

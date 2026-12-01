@@ -87,7 +87,7 @@ private struct RunBackupsWhenClosedRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            FormRow(label: LocalizedStringKey(OpenAtLoginNote.runsWhenClosedLabel),
+            FormRow(label: "Run Backups When Nimbus Is Closed",
                     help: "Every 15 minutes, if Nimbus is closed, it opens in the background, runs any backups that are due, then quits.") {
                 Toggle("", isOn: backgroundBackups.enabledBinding)
                     .settingsSwitch()

@@ -45,36 +45,54 @@ struct TransferRow: View {
             completedPill
         case .failed(let message):
             if transfer.verification == .mismatch {
-                statusPill(text: "Checksum mismatch", systemImage: "exclamationmark.triangle.fill",
-                           tint: DesignSystem.Color.semantic.statusError)
+                statusPill(systemImage: "exclamationmark.triangle.fill", tint: DesignSystem.Color.semantic.statusError)
                     .help(Self.mismatchHelp(message))
             } else {
-                statusPill(text: "Error", systemImage: "exclamationmark.triangle.fill",
-                           tint: DesignSystem.Color.semantic.statusError)
+                statusPill(systemImage: "exclamationmark.triangle.fill", tint: DesignSystem.Color.semantic.statusError)
                     .help(message)
             }
         case .cancelled:
-            statusPill(text: "Cancelled", systemImage: "slash.circle",
-                       tint: DesignSystem.Color.semantic.textTertiary)
+            statusPill(systemImage: "slash.circle", tint: DesignSystem.Color.semantic.textTertiary)
         }
     }
 
+    /// The pill's word, or nil for a running transfer (it shows progress).
     /// #75: the pill says which check rclone ran. Positive states appear
     /// only on success, and an unknown check keeps plain "Done".
+    static func pillText(for transfer: Transfer) -> String? {
+        switch transfer.status {
+        case .active:
+            return nil
+        case .completed:
+            switch transfer.verification {
+            case .verified:
+                return String(localized: "Verified", comment: "Badge on a finished transfer: rclone compared checksums on both sides and they matched")
+            case .sizeOnly:
+                return String(localized: "Size checked", comment: "Badge on a finished transfer: the two places share no checksum type, so only file sizes were compared")
+            case .mismatch, nil:
+                return String(localized: "Transfer done", defaultValue: "Done", comment: "Badge on a finished transfer")
+            }
+        case .failed:
+            if transfer.verification == .mismatch {
+                return String(localized: "Checksum mismatch", comment: "Badge on a failed transfer: a copied file's checksum didn't match the original's")
+            }
+            return String(localized: "Transfer error", defaultValue: "Error", comment: "Badge on a transfer that failed")
+        case .cancelled:
+            return String(localized: "Transfer cancelled", defaultValue: "Cancelled", comment: "Badge on a transfer the user stopped")
+        }
+    }
+
     @ViewBuilder
     private var completedPill: some View {
         switch transfer.verification {
         case .verified(let hash):
-            statusPill(text: "Verified", systemImage: "checkmark.seal.fill",
-                       tint: DesignSystem.Color.semantic.statusOK)
+            statusPill(systemImage: "checkmark.seal.fill", tint: DesignSystem.Color.semantic.statusOK)
                 .help(Self.verifiedHelp(hash: hash))
         case .sizeOnly:
-            statusPill(text: "Size checked", systemImage: "checkmark.circle",
-                       tint: DesignSystem.Color.semantic.textSecondary)
+            statusPill(systemImage: "checkmark.circle", tint: DesignSystem.Color.semantic.textSecondary)
                 .help(Self.sizeOnlyHelp)
         case .mismatch, nil:
-            statusPill(text: "Done", systemImage: "checkmark.circle.fill",
-                       tint: DesignSystem.Color.semantic.statusOK)
+            statusPill(systemImage: "checkmark.circle.fill", tint: DesignSystem.Color.semantic.statusOK)
         }
     }
 
@@ -89,8 +107,8 @@ struct TransferRow: View {
         String(localized: "A copied file didn't match the original's checksum, so rclone removed the bad copy. Try the transfer again.") + "\n\n" + message
     }
 
-    private func statusPill(text: String, systemImage: String, tint: Color) -> some View {
-        Label(text, systemImage: systemImage)
+    private func statusPill(systemImage: String, tint: Color) -> some View {
+        Label { Text(verbatim: Self.pillText(for: transfer) ?? "") } icon: { Image(systemName: systemImage) }
             .font(DesignSystem.Typography.caption.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

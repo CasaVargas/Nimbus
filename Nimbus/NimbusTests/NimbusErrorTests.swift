@@ -104,9 +104,9 @@ struct NimbusErrorTests {
         let errors: [Error] = [
             BrowserActionError.fixedTopLevelDelete, BrowserActionError.fixedTopLevelRename,
             BrowserActionError.fixedTopLevelCreate,
-            MountError.invalidMountPoint("Must be an absolute path"),
-            MountError.invalidMountPoint("Must not contain '..'"),
-            MountError.invalidMountPoint("Must be under home directory"),
+            MountError.invalidMountPoint(.notAbsolute),
+            MountError.invalidMountPoint(.containsDotDot),
+            MountError.invalidMountPoint(.outsideHome),
             MountError.noAvailablePort, MountError.serverStartTimeout,
             ConfigEncryptionError.keychain(""), ConfigEncryptionError.configNotFound,
             ConfigEncryptionError.rclone(""), ConfigEncryptionError.notApplied,

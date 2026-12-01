@@ -170,9 +170,9 @@ final class MountManager {
 
         if mountProcess.terminationStatus != 0 {
             let errorData = pipe.fileHandleForReading.readDataToEndOfFile()
-            let errorMessage = String(data: errorData, encoding: .utf8) ?? "unknown error"
+            let errorMessage = String(data: errorData, encoding: .utf8)
             nfsProcess.terminate()
-            throw MountError.mountFailed(errorMessage)
+            throw errorMessage.map(MountError.mountFailed) ?? MountError.mountFailedUnknown
         }
 
         let mount = ActiveMount(
@@ -475,7 +475,7 @@ final class MountManager {
             // after that the error badge stands until the user acts.
             guard let config = configs.first(where: { $0.mountPoint == mountPoint }) else { continue }
             mountedIDs.remove(config.id)
-            errors[config.id] = "NFS server exited unexpectedly"
+            errors[config.id] = String(localized: "NFS server exited unexpectedly")
             if !remountAttempted.contains(config.id) {
                 remountAttempted.insert(config.id)
                 logger.info("Attempting automatic remount of \(config.id)")
@@ -486,21 +486,21 @@ final class MountManager {
 
     private func validateMountPoint(_ path: String) throws {
         guard path.hasPrefix("/") else {
-            throw MountError.invalidMountPoint("Must be an absolute path")
+            throw MountError.invalidMountPoint(.notAbsolute)
         }
         guard !path.contains("..") else {
-            throw MountError.invalidMountPoint("Must not contain '..'")
+            throw MountError.invalidMountPoint(.containsDotDot)
         }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         guard path.hasPrefix(home) else {
-            throw MountError.invalidMountPoint("Must be under home directory")
+            throw MountError.invalidMountPoint(.outsideHome)
         }
     }
 
     private func validateRemote(_ remote: String) throws {
         let pattern = /^[\w\s-]+:.*$/
         guard remote.wholeMatch(of: pattern) != nil else {
-            throw MountError.invalidRemote("Invalid remote format: \(remote)")
+            throw MountError.invalidRemote(remote)
         }
     }
 
@@ -581,19 +581,43 @@ final class MountManager {
 }
 
 enum MountError: Error, LocalizedError {
-    case invalidMountPoint(String)
+    /// Why a mount point is refused.
+    enum MountPointProblem: Equatable, Sendable {
+        case notAbsolute, containsDotDot, outsideHome
+    }
+
+    case invalidMountPoint(MountPointProblem)
+    /// The remote name that didn't parse.
     case invalidRemote(String)
     case noAvailablePort
     case serverStartTimeout
+    /// The text the mount tool or rclone printed, shown as it came.
     case mountFailed(String)
+    /// The mount tool's output couldn't be read; there is no tool text.
+    case mountFailedUnknown
 
     var errorDescription: String? {
         switch self {
-        case .invalidMountPoint(let msg): "Invalid mount point: \(msg)"
-        case .invalidRemote(let msg): "Invalid remote: \(msg)"
-        case .noAvailablePort: "No available NFS port"
-        case .serverStartTimeout: "NFS server failed to start within timeout"
-        case .mountFailed(let msg): "Mount failed: \(msg)"
+        case .invalidMountPoint(.notAbsolute):
+            String(localized: "Invalid mount point: Must be an absolute path",
+                   comment: "Error shown when the folder chosen for a network drive isn't a full path")
+        case .invalidMountPoint(.containsDotDot):
+            String(localized: "Invalid mount point: Must not contain '..'",
+                   comment: "Error shown when the folder chosen for a network drive contains '..', which stands for the parent folder")
+        case .invalidMountPoint(.outsideHome):
+            String(localized: "Invalid mount point: Must be under home directory",
+                   comment: "Error shown when the folder chosen for a network drive isn't inside the user's home folder")
+        case .invalidRemote(let remote):
+            String(localized: "Invalid remote: Invalid remote format: \(remote)",
+                   comment: "Error shown when a cloud's name can't be used to connect a network drive. The placeholder is the name.")
+        case .noAvailablePort: String(localized: "No available NFS port")
+        case .serverStartTimeout: String(localized: "NFS server failed to start within timeout")
+        case .mountFailedUnknown:
+            String(localized: "Mount failed: unknown error",
+                   comment: "Error shown when mounting a network drive fails and the mount tool's message can't be read")
+        case .mountFailed(let msg):
+            String(localized: "Mount failed: \(msg)",
+                   comment: "Error shown when mounting a network drive fails. The placeholder is the tool's own message, shown as it came.")
         }
     }
 }
