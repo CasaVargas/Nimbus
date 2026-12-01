@@ -64,6 +64,278 @@ struct CloudMonitorTests {
         _ = await (a, b)
         #expect(loads == 1)
     }
+
+    /// Probe client whose `about(fs:)` blocks until `release()` is called.
+    private final class BlockingProbeClient: RemoteProbeClient, @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuations: [CheckedContinuation<Void, Never>] = []
+        private var released = false
+        private(set) var probedCount = 0
+
+        func about(fs: String) async throws -> AboutResponse {
+            let shouldWait: Bool = lock.withLock {
+                probedCount += 1
+                return !released
+            }
+            if shouldWait {
+                await withCheckedContinuation { cont in
+                    let resumeNow: Bool = lock.withLock {
+                        if released { return true }
+                        continuations.append(cont)
+                        return false
+                    }
+                    if resumeNow { cont.resume() }
+                }
+            }
+            return MockRcloneClient.emptyAbout()
+        }
+
+        func listFiles(fs: String, remote: String) async throws -> [FileItem] { [] }
+
+        func release() {
+            let pending: [CheckedContinuation<Void, Never>] = lock.withLock {
+                released = true
+                let list = continuations
+                continuations.removeAll()
+                return list
+            }
+            for cont in pending { cont.resume() }
+        }
+    }
+
+    @Test func reloadAfterWriteReturnsWithoutWaitingForSlowProbe() async {
+        let client = BlockingProbeClient()
+        defer { client.release() }
+        let status = RemoteStatusService(client: client, defaults: ScratchDefaults.make("CloudMonitorReload"))
+        var afterLoadSeen: [String] = []
+        let monitor = CloudMonitor(
+            loadRemotes: { [Remote(name: "Clouds", type: "combine", config: ["upstreams": "a=A:"])] },
+            status: status,
+            afterLoad: { remotes in afterLoadSeen = remotes.map(\.name) }
+        )
+
+        let started = ContinuousClock.now
+        await monitor.reloadAfterWrite()
+        let elapsed = ContinuousClock.now - started
+
+        #expect(elapsed < .seconds(2))
+        #expect(monitor.hasLoaded)
+        #expect(monitor.remotes.map(\.name) == ["Clouds"])
+        #expect(afterLoadSeen == ["Clouds"])
+    }
+
+    @Test func reloadAfterWriteDoesNotJoinStaleRefreshAndPreventsOverwrite() async {
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorStale"))
+        var loadCall = 0
+        var releaseFirstLoad: CheckedContinuation<[Remote]?, Never>?
+        var afterLoadHistory: [[String]] = []
+
+        let monitor = CloudMonitor(
+            loadRemotes: {
+                loadCall += 1
+                if loadCall == 1 {
+                    return await withCheckedContinuation { cont in
+                        releaseFirstLoad = cont
+                    }
+                }
+                return [
+                    Remote(name: "A", type: "drive", config: [:]),
+                    Remote(name: "Clouds", type: "combine", config: ["upstreams": "a=A:"]),
+                ]
+            },
+            status: status,
+            afterLoad: { remotes in afterLoadHistory.append(remotes.map(\.name)) }
+        )
+
+        let staleRefresh = Task { await monitor.refresh() }
+        while releaseFirstLoad == nil {
+            await Task.yield()
+        }
+
+        // Write happened while staleRefresh was in flight: reloadAfterWrite must
+        // start its own load and apply the newer list immediately.
+        await monitor.reloadAfterWrite()
+        #expect(loadCall == 2)
+        #expect(monitor.remotes.map(\.name) == ["A", "Clouds"])
+        #expect(afterLoadHistory == [["A", "Clouds"]])
+
+        // Now the stale refresh finishes with an older list; it must not overwrite
+        // `remotes` or re-run `afterLoad`.
+        releaseFirstLoad?.resume(returning: [Remote(name: "A", type: "drive", config: [:])])
+        await staleRefresh.value
+
+        #expect(monitor.remotes.map(\.name) == ["A", "Clouds"])
+        #expect(afterLoadHistory == [["A", "Clouds"]])
+    }
+
+    @Test func reloadAfterWriteWaitsForSupersedingRefreshToApply() async {
+        let probeClient = BlockingProbeClient()
+        defer { probeClient.release() }
+        let status = RemoteStatusService(client: probeClient, defaults: ScratchDefaults.make("CloudMonitorSupersede"))
+        var loadCall = 0
+        var releaseFirst: CheckedContinuation<[Remote]?, Never>?
+        var releaseSecond: CheckedContinuation<[Remote]?, Never>?
+        var afterLoadApplied: [[String]] = []
+
+        let monitor = CloudMonitor(
+            loadRemotes: {
+                loadCall += 1
+                let call = loadCall
+                return await withCheckedContinuation { cont in
+                    if call == 1 { releaseFirst = cont } else { releaseSecond = cont }
+                }
+            },
+            status: status,
+            afterLoad: { remotes in afterLoadApplied.append(remotes.map(\.name)) }
+        )
+
+        var reloadReturned = false
+        let reloadTask = Task {
+            await monitor.reloadAfterWrite()
+            reloadReturned = true
+        }
+        while releaseFirst == nil { await Task.yield() }
+
+        let refreshTask = Task { await monitor.refresh() }
+        while releaseSecond == nil { await Task.yield() }
+
+        // First (reloadAfterWrite) finishes loading after refresh started: superseded,
+        // so reloadAfterWrite must wait until refresh's list + afterLoad are applied.
+        releaseFirst?.resume(returning: [Remote(name: "FromReload", type: "drive", config: [:])])
+        for _ in 0..<5 { await Task.yield() }
+        #expect(!reloadReturned)
+        #expect(afterLoadApplied.isEmpty)
+
+        // Refresh finishes loading and runs afterLoad (probe blocks, shouldn't block reloadAfterWrite).
+        releaseSecond?.resume(returning: [Remote(name: "FromRefresh", type: "drive", config: [:])])
+        await reloadTask.value
+
+        #expect(reloadReturned)
+        #expect(monitor.remotes.map(\.name) == ["FromRefresh"])
+        #expect(afterLoadApplied == [["FromRefresh"]])
+
+        probeClient.release()
+        await refreshTask.value
+    }
+
+    @Test func afterLoadRunsSeriallyAndSkipsSupersededLoads() async {
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorAfterLoad"))
+        var loadCall = 0
+        var afterLoadCall = 0
+        var releaseSecondLoad: CheckedContinuation<[Remote]?, Never>?
+        var releaseThirdLoad: CheckedContinuation<[Remote]?, Never>?
+        var releaseFirstAfterLoad: CheckedContinuation<Void, Never>?
+        var recordedAfterLoads: [[String]] = []
+        var activeAfterLoads = 0
+        var maxConcurrentAfterLoads = 0
+
+        let monitor = CloudMonitor(
+            loadRemotes: {
+                loadCall += 1
+                switch loadCall {
+                case 1:
+                    return [Remote(name: "One", type: "drive", config: [:])]
+                case 2:
+                    return await withCheckedContinuation { cont in releaseSecondLoad = cont }
+                default:
+                    return await withCheckedContinuation { cont in releaseThirdLoad = cont }
+                }
+            },
+            status: status,
+            afterLoad: { remotes in
+                afterLoadCall += 1
+                activeAfterLoads += 1
+                maxConcurrentAfterLoads = max(maxConcurrentAfterLoads, activeAfterLoads)
+                defer { activeAfterLoads -= 1 }
+                if afterLoadCall == 1 {
+                    await withCheckedContinuation { cont in releaseFirstAfterLoad = cont }
+                }
+                recordedAfterLoads.append(remotes.map(\.name))
+            }
+        )
+
+        // Load 1 enters afterLoad and suspends.
+        let first = Task { await monitor.reloadAfterWrite() }
+        while releaseFirstAfterLoad == nil { await Task.yield() }
+
+        // Load 2 completes loadRemotes and queues behind Load 1's afterLoad.
+        let second = Task { await monitor.reloadAfterWrite() }
+        while releaseSecondLoad == nil { await Task.yield() }
+        releaseSecondLoad?.resume(returning: [Remote(name: "Two", type: "drive", config: [:])])
+        while monitor.remotes.map(\.name) != ["Two"] { await Task.yield() }
+
+        // Load 3 starts and supersedes Load 2 before Load 1's afterLoad finishes.
+        let third = Task { await monitor.reloadAfterWrite() }
+        while releaseThirdLoad == nil { await Task.yield() }
+        releaseThirdLoad?.resume(returning: [Remote(name: "Three", type: "drive", config: [:])])
+        while monitor.remotes.map(\.name) != ["Three"] { await Task.yield() }
+
+        releaseFirstAfterLoad?.resume()
+        await first.value
+        await second.value
+        await third.value
+
+        #expect(maxConcurrentAfterLoads == 1)
+        // Load 2 was superseded while waiting in the queue and skipped; Load 3 ran last.
+        #expect(recordedAfterLoads == [["One"], ["Three"]])
+        #expect(monitor.remotes.map(\.name) == ["Three"])
+    }
+}
+
+extension CloudMonitorTests {
+    @Test func afterLoadStillRunsWhenASupersedingLoadFails() async {
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorFailedSupersede"))
+        var loadCall = 0
+        var afterLoadCall = 0
+        var releaseSecondLoad: CheckedContinuation<[Remote]?, Never>?
+        var releaseThirdLoad: CheckedContinuation<[Remote]?, Never>?
+        var releaseFirstAfterLoad: CheckedContinuation<Void, Never>?
+        var recordedAfterLoads: [[String]] = []
+
+        let monitor = CloudMonitor(
+            loadRemotes: {
+                loadCall += 1
+                switch loadCall {
+                case 1:
+                    return [Remote(name: "One", type: "drive", config: [:])]
+                case 2:
+                    return await withCheckedContinuation { cont in releaseSecondLoad = cont }
+                default:
+                    return await withCheckedContinuation { cont in releaseThirdLoad = cont }
+                }
+            },
+            status: status,
+            afterLoad: { remotes in
+                afterLoadCall += 1
+                if afterLoadCall == 1 {
+                    await withCheckedContinuation { cont in releaseFirstAfterLoad = cont }
+                }
+                recordedAfterLoads.append(remotes.map(\.name))
+            }
+        )
+
+        let first = Task { await monitor.reloadAfterWrite() }
+        while releaseFirstAfterLoad == nil { await Task.yield() }
+
+        // Load 2 installs its list and queues its afterLoad behind Load 1's.
+        let second = Task { await monitor.reloadAfterWrite() }
+        while releaseSecondLoad == nil { await Task.yield() }
+        releaseSecondLoad?.resume(returning: [Remote(name: "Two", type: "drive", config: [:])])
+        while monitor.remotes.map(\.name) != ["Two"] { await Task.yield() }
+
+        // Load 3 starts, then fails: Load 2's list stays installed, so its afterLoad must run.
+        let third = Task { await monitor.reloadAfterWrite() }
+        while releaseThirdLoad == nil { await Task.yield() }
+        releaseThirdLoad?.resume(returning: nil)
+        await third.value
+
+        releaseFirstAfterLoad?.resume()
+        await first.value
+        await second.value
+
+        #expect(recordedAfterLoads == [["One"], ["Two"]])
+        #expect(monitor.remotes.map(\.name) == ["Two"])
+    }
 }
 
 @Suite("AppRouter")

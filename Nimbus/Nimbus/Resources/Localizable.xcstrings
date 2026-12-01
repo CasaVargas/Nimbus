@@ -117,6 +117,9 @@
         }
       }
     },
+    "%@ has uploads that haven't finished. Resolve them before turning this off." : {
+
+    },
     "%@ hasn't run in %lld days" : {
       "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.",
       "localizations" : {
@@ -257,6 +260,16 @@
     },
     "%@ stored" : {
       "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
+    },
+    "%@ then appears only inside %@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ then appears only inside %2$@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud."
+          }
+        }
+      }
     },
     "%@ used" : {
       "comment" : "How much space is used. The text is the amount, such as 400 GB."
@@ -923,6 +936,9 @@
     "%llds" : {
       "comment" : "Time left under a progress bar, short. The number is the seconds; s means seconds."
     },
+    "(+%lld more)" : {
+
+    },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
 
     },
@@ -1120,8 +1136,14 @@
     "Allow removing download of ${files}" : {
 
     },
+    "Also shown separately" : {
+
+    },
     "Amazon S3 and compatible" : {
       "comment" : "A chip when adding a cloud: Amazon S3 and the many services that work the same way (Wasabi, MinIO and others). Amazon S3 is a product name."
+    },
+    "Another cloud already uses that folder name." : {
+
     },
     "Anyone with the link can open it." : {
 
@@ -1315,6 +1337,9 @@
     "Check these files" : {
 
     },
+    "Checking folders…" : {
+
+    },
     "Checking rclone.org for the latest version…" : {
 
     },
@@ -1454,6 +1479,12 @@
 
     },
     "Column headers" : {
+
+    },
+    "Combine Clouds" : {
+
+    },
+    "Combine Clouds…" : {
 
     },
     "Compare" : {
@@ -1707,6 +1738,9 @@
     "Copying %lld%%" : {
       "comment" : "Progress of a file coming down to this Mac. The number is a percentage."
     },
+    "Couldn't Combine Clouds" : {
+
+    },
     "Couldn't Complete Action" : {
 
     },
@@ -1726,6 +1760,9 @@
 
     },
     "Couldn't Rename" : {
+
+    },
+    "Couldn't Save Changes" : {
 
     },
     "Couldn't add cloud" : {
@@ -1900,6 +1937,12 @@
     "Different" : {
 
     },
+    "Discard & Save" : {
+
+    },
+    "Discard Failed Uploads?" : {
+
+    },
     "Disconnect when idle" : {
 
     },
@@ -2006,6 +2049,9 @@
     "Edit" : {
 
     },
+    "Edit %@" : {
+
+    },
     "Edit Backup" : {
 
     },
@@ -2019,6 +2065,9 @@
 
     },
     "Edit Finder Location" : {
+
+    },
+    "Edit Raw Settings…" : {
 
     },
     "Edit Settings…" : {
@@ -2059,6 +2108,9 @@
           }
         }
       }
+    },
+    "Enter a folder name." : {
+
     },
     "Enter a name." : {
 
@@ -2201,6 +2253,18 @@
 
     },
     "Folder name" : {
+
+    },
+    "Folder name can't contain /, =, :, \" or `." : {
+
+    },
+    "Folder name can't contain a line break." : {
+
+    },
+    "Folder name can't start with a period." : {
+
+    },
+    "Folder name is too long." : {
 
     },
     "Folders" : {
@@ -2352,6 +2416,9 @@
     "Items" : {
       "comment" : "Label of a row that says how many items there are"
     },
+    "Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud." : {
+
+    },
     "Job failed" : {
 
     },
@@ -2497,6 +2564,16 @@
     },
     "Mirror" : {
 
+    },
+    "Missing cloud: %@ (shown as \"%@\")" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Missing cloud: %1$@ (shown as \"%2$@\")"
+          }
+        }
+      }
     },
     "Mode" : {
 
@@ -3052,6 +3129,9 @@
     "Remove all downloaded files?" : {
 
     },
+    "Remove cloud" : {
+
+    },
     "Remove downloaded files from %@?" : {
 
     },
@@ -3059,6 +3139,9 @@
 
     },
     "Remove from List" : {
+
+    },
+    "Remove this cloud before saving." : {
 
     },
     "Remove…" : {
@@ -3074,6 +3157,9 @@
 
     },
     "Rename to:" : {
+
+    },
+    "Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac." : {
 
     },
     "Replace" : {
@@ -3413,6 +3499,9 @@
     "Shown in the sidebar and Finder" : {
 
     },
+    "Shows several clouds as folders of one place, in Nimbus and in Finder." : {
+
+    },
     "Shows up in Finder" : {
 
     },
@@ -3600,6 +3689,9 @@
         }
       }
     },
+    "Subfolder can't contain a line break." : {
+
+    },
     "Sync" : {
       "comment" : "Mode of the Copy Between Clouds screen: make two places the same"
     },
@@ -3668,6 +3760,16 @@
     "The files in your own Google account." : {
       "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account."
     },
+    "The folder \"%@\" was used for %@ until now. Use a different name, or remove it and save first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The folder \"%1$@\" was used for %2$@ until now. Use a different name, or remove it and save first."
+          }
+        }
+      }
+    },
     "The name you'll see in Nimbus and in Finder." : {
 
     },
@@ -3703,6 +3805,9 @@
         }
       }
     },
+    "The rest of %@ leaves Finder too." : {
+
+    },
     "The service didn't return a link." : {
 
     },
@@ -3728,6 +3833,9 @@
 
     },
     "These backups were saved by a newer version of Nimbus. Update Nimbus to change them." : {
+
+    },
+    "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
 
     },
     "These folders match" : {
@@ -3775,6 +3883,9 @@
 
     },
     "This cloud is already in Finder." : {
+
+    },
+    "This combine" : {
 
     },
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
@@ -3862,6 +3973,16 @@
     "Turn off this item's share link" : {
 
     },
+    "Turn on %@ first, or %@ would leave Finder entirely." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn on %1$@ first, or %2$@ would leave Finder entirely."
+          }
+        }
+      }
+    },
     "Type" : {
 
     },
@@ -3896,6 +4017,9 @@
 
     },
     "Updates" : {
+
+    },
+    "Updating Finder…" : {
 
     },
     "Uploading %lld items" : {
@@ -4035,6 +4159,9 @@
           }
         }
       }
+    },
+    "You already have a cloud called “%@”. Names that differ only in capitals clash in Finder." : {
+
     },
     "You already have a cloud with that name." : {
 
@@ -4275,7 +4402,13 @@
         }
       }
     },
+    "“%@” is a file, not a folder. Choose a folder instead." : {
+
+    },
     "“%@” is already in that folder." : {
+
+    },
+    "“%@” is no longer configured. Remove it or pick another cloud." : {
 
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {

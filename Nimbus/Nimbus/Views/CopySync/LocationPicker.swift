@@ -13,6 +13,8 @@ struct LocationPicker: View {
     /// `.row` is a labelled form row (the backup editor). `.stacked` puts
     /// the menu above the path, for a narrow column (Copy Between Clouds).
     var layout: Layout = .row
+    /// False hides the "This Mac…" choice so only configured clouds can be picked.
+    var allowsThisMac: Bool = true
 
     enum Layout { case row, stacked }
 
@@ -56,9 +58,13 @@ struct LocationPicker: View {
 
     private var menu: some View {
         Picker("", selection: menuSelection) {
-            Text("Choose…").tag("")
-            Text("This Mac…").tag(Self.thisMacTag)
-            if !remoteNames.isEmpty { Divider() }
+            if endpoint == nil {
+                Text("Choose…").tag("")
+            }
+            if allowsThisMac {
+                Text("This Mac…").tag(Self.thisMacTag)
+            }
+            if !remoteNames.isEmpty && (endpoint == nil || allowsThisMac) { Divider() }
             ForEach(remoteNames, id: \.self) { name in
                 Text(verbatim: name).tag(name)
             }
@@ -119,8 +125,8 @@ struct LocationPicker: View {
             },
             set: { newValue in
                 switch newValue {
-                case "": endpoint = nil
-                case Self.thisMacTag: chooseMacFolder()
+                case "": break
+                case Self.thisMacTag: if allowsThisMac { chooseMacFolder() }
                 default:
                     if endpoint?.cloudName != newValue {
                         endpoint = .cloud(remote: newValue, path: "")

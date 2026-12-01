@@ -56,6 +56,26 @@ enum CloudTopology {
         return false
     }
 
+    /// True when `remote` is a `combine` or `union`, or any wrapper chain
+    /// (`alias`, `crypt`, `chunker`, `compress`, `hasher`, `cache`) whose
+    /// `remote` target—at its root or a subfolder—leads to one. Cycle-safe.
+    static func reachesMultiUpstream(_ remote: Remote, in remotes: [Remote]) -> Bool {
+        let byName = remoteMap(remotes)
+        var visited: Set<String> = []
+        var current = remote
+        while visited.insert(current.name).inserted {
+            if multiTypes.contains(current.type) { return true }
+            guard wrapperTypes.contains(current.type),
+                  let target = current.config["remote"],
+                  let nextName = CombineUpstreams.remoteName(ofTarget: target),
+                  let next = byName[nextName] else {
+                return false
+            }
+            current = next
+        }
+        return false
+    }
+
     struct StorageRoots: Equatable {
         /// Configured clouds holding the data, in first-seen order, no duplicates.
         var clouds: [String]
