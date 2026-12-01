@@ -907,6 +907,33 @@ extension CombineCloudsSetupTests {
     }
 }
 
+@Suite("CombineClouds text")
+@MainActor
+struct CombineCloudsTextTests {
+    @Test(arguments: [
+        (1, "Work: f1"),
+        (2, "Work: f1, f2"),
+        (5, "Work: f1, f2, f3, f4, f5"),
+        (6, "Work: f1, f2, f3, f4, f5 (+1 more)"),
+        (7, "Work: f1, f2, f3, f4, f5 (+2 more)"),
+    ])
+    func discardMessageListsFiveFilesThenACount(files: Int, line: String) {
+        let work = CombineCloudsSetup.PendingDiscard(folder: "Work", files: (1...files).map { "f\($0)" })
+        let home = CombineCloudsSetup.PendingDiscard(folder: "Home", files: ["a.txt"])
+        #expect(CombineCloudsSheet.discardMessage(for: [work, home]) == """
+            These folders have changes that haven't finished uploading and will be discarded when you save:
+
+            \(line)
+            Home: a.txt
+            """)
+    }
+
+    /// Names written to rclone's config are English whatever the app's language.
+    @Test func defaultNamesAreWrittenInEnglish() {
+        #expect(CombineClouds.defaultFolderName(cloud: "::", subfolder: "", taken: []) == "Folder")
+    }
+}
+
 @Suite("CombineCloudsFinderSteps")
 @MainActor
 struct CombineCloudsFinderStepsTests {

@@ -118,7 +118,7 @@
       }
     },
     "%@ has uploads that haven't finished. Resolve them before turning this off." : {
-
+      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads, which failed or are still to be sent."
     },
     "%@ hasn't run in %lld days" : {
       "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.",
@@ -262,6 +262,7 @@
       "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
     },
     "%@ then appears only inside %@. Its downloaded files, and changes not yet uploaded, are removed from this Mac; set Keep Downloaded again in the combine. Nothing changes in the cloud." : {
+      "comment" : "Warning when the switch that shows a cloud in Finder is turned off. First: the cloud's name. Second: the combine's name. Its is the first cloud. Changes not yet uploaded are lost. Keep Downloaded is an action's name in Finder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -530,6 +531,29 @@
     },
     "%@/s" : {
       "comment" : "Transfer speed under a progress bar. The text is a size such as 1.5 MB; /s means per second."
+    },
+    "%@: %@ (+%lld more)" : {
+      "comment" : "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its first five files, separated by commas. Third: how many more files there are.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$@ (+%3$lld more)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@: %2$@ (+%3$lld more)"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%@:%@" : {
       "localizations" : {
@@ -936,9 +960,6 @@
     "%llds" : {
       "comment" : "Time left under a progress bar, short. The number is the seconds; s means seconds."
     },
-    "(+%lld more)" : {
-
-    },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
 
     },
@@ -1079,6 +1100,18 @@
     "Add a cloud. Right-click to import from rclone.conf." : {
 
     },
+    "Add cloud to combine" : {
+      "comment" : "Button under the list of clouds in a combine: adds a row to pick one more of the person's clouds. It doesn't set up a new cloud.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add Cloud"
+          }
+        }
+      }
+    },
     "Add one to see it here and in Finder." : {
 
     },
@@ -1137,13 +1170,13 @@
 
     },
     "Also shown separately" : {
-
+      "comment" : "Heading in the Show in Finder section, above one switch for each cloud in the combine: the cloud also has its own place in Finder, beside the combine."
     },
     "Amazon S3 and compatible" : {
       "comment" : "A chip when adding a cloud: Amazon S3 and the many services that work the same way (Wasabi, MinIO and others). Amazon S3 is a product name."
     },
     "Another cloud already uses that folder name." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine: two clouds in it can't show as folders of the same name."
     },
     "Anyone with the link can open it." : {
 
@@ -1338,7 +1371,7 @@
 
     },
     "Checking folders…" : {
-
+      "comment" : "Progress while Nimbus checks that the folders of a combine exist in their clouds."
     },
     "Checking rclone.org for the latest version…" : {
 
@@ -1482,10 +1515,10 @@
 
     },
     "Combine Clouds" : {
-
+      "comment" : "Title of the sheet that shows several clouds as folders of one place. Combine is a verb."
     },
     "Combine Clouds…" : {
-
+      "comment" : "Button and menu item that opens the sheet to show several clouds as folders of one place. Combine is a verb."
     },
     "Compare" : {
 
@@ -1739,7 +1772,7 @@
       "comment" : "Progress of a file coming down to this Mac. The number is a percentage."
     },
     "Couldn't Combine Clouds" : {
-
+      "comment" : "Title when a combine couldn't be created. The reason is below."
     },
     "Couldn't Complete Action" : {
 
@@ -1763,7 +1796,7 @@
 
     },
     "Couldn't Save Changes" : {
-
+      "comment" : "Title when changes to a combine couldn't be saved. The reason is below."
     },
     "Couldn't add cloud" : {
 
@@ -1938,10 +1971,10 @@
 
     },
     "Discard & Save" : {
-
+      "comment" : "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine."
     },
     "Discard Failed Uploads?" : {
-
+      "comment" : "Alert title when saving a combine: changes on this Mac that couldn't be uploaded to a cloud would be lost. Discard is a verb."
     },
     "Disconnect when idle" : {
 
@@ -2050,7 +2083,7 @@
 
     },
     "Edit %@" : {
-
+      "comment" : "Title of the sheet that edits a combine. The text is the combine's name."
     },
     "Edit Backup" : {
 
@@ -2068,7 +2101,7 @@
 
     },
     "Edit Raw Settings…" : {
-
+      "comment" : "Link that opens a combine in the plain form of rclone options in place of this sheet. Raw means as rclone stores them."
     },
     "Edit Settings…" : {
 
@@ -2110,10 +2143,10 @@
       }
     },
     "Enter a folder name." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine, when it is empty."
     },
     "Enter a name." : {
-
+      "comment" : "Problem under a Name field left empty when adding an encrypted folder or a combine."
     },
     "Enter the verification code sent by text message" : {
       "comment" : "Title of a sign-in step for iCloud Drive: the person types the code Apple sent them in a text message."
@@ -2252,20 +2285,32 @@
     "Folder B" : {
 
     },
+    "Folder and its files" : {
+      "comment" : "A line in the alert Discard Failed Uploads? First: a folder's name. Second: its files, separated by commas.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "Folder name" : {
 
     },
     "Folder name can't contain /, =, :, \" or `." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine. Keep the characters / = : \" ` as they are; the last one is a backtick, followed by the full stop of the sentence."
     },
     "Folder name can't contain a line break." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine."
     },
     "Folder name can't start with a period." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine. A period is the character . at the start of the name."
     },
     "Folder name is too long." : {
-
+      "comment" : "Problem under the folder name of a cloud in a combine."
     },
     "Folders" : {
 
@@ -2417,7 +2462,7 @@
       "comment" : "Label of a row that says how many items there are"
     },
     "Its downloaded files, and changes not yet uploaded, are removed from this Mac. Nothing changes in the cloud." : {
-
+      "comment" : "Warning when the switch that shows a combine in Finder is turned off. Its is the combine. Changes not yet uploaded are lost."
     },
     "Job failed" : {
 
@@ -2566,6 +2611,7 @@
 
     },
     "Missing cloud: %@ (shown as \"%@\")" : {
+      "comment" : "A row in a combine whose cloud no longer exists in Nimbus. First: the cloud's name. Second: the folder name the combine shows it as.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3130,7 +3176,7 @@
 
     },
     "Remove cloud" : {
-
+      "comment" : "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted."
     },
     "Remove downloaded files from %@?" : {
 
@@ -3142,7 +3188,7 @@
 
     },
     "Remove this cloud before saving." : {
-
+      "comment" : "Problem under a cloud in a combine that no longer exists in Nimbus: take it out of the list. Nothing in the cloud is deleted."
     },
     "Remove…" : {
 
@@ -3160,7 +3206,7 @@
 
     },
     "Renaming or removing a folder removes its downloaded files, and changes not yet uploaded, from this Mac." : {
-
+      "comment" : "Note under the list of clouds while editing a combine. A folder is how the combine shows one cloud. Changes not yet uploaded are lost; nothing in the cloud is deleted."
     },
     "Replace" : {
 
@@ -3500,7 +3546,7 @@
 
     },
     "Shows several clouds as folders of one place, in Nimbus and in Finder." : {
-
+      "comment" : "Explains Combine Clouds at the top of its sheet. The subject is the combine, the new cloud made of the others."
     },
     "Shows up in Finder" : {
 
@@ -3690,7 +3736,7 @@
       }
     },
     "Subfolder can't contain a line break." : {
-
+      "comment" : "Problem under a path field: the folder inside a cloud that a combine shows."
     },
     "Sync" : {
       "comment" : "Mode of the Copy Between Clouds screen: make two places the same"
@@ -3761,6 +3807,7 @@
       "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account."
     },
     "The folder \"%@\" was used for %@ until now. Use a different name, or remove it and save first." : {
+      "comment" : "Problem under the folder name of a cloud in a combine. First: the folder name. Second: the cloud or folder of a cloud it showed before, such as gdrive/Work. It is the cloud's row in the list of the combine; nothing in the cloud is deleted.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3806,7 +3853,7 @@
       }
     },
     "The rest of %@ leaves Finder too." : {
-
+      "comment" : "Warning when the switch that shows a cloud in Finder is turned off and only a folder of it is in the combine. The text is the cloud's name. Its files stay in the cloud."
     },
     "The service didn't return a link." : {
 
@@ -3836,7 +3883,7 @@
 
     },
     "These folders have changes that haven't finished uploading and will be discarded when you save:\n\n%@" : {
-
+      "comment" : "Text of the alert Discard Failed Uploads? The text is one line for each folder: its name, then its files. The changes are lost for good; discarded means thrown away."
     },
     "These folders match" : {
 
@@ -3886,7 +3933,7 @@
 
     },
     "This combine" : {
-
+      "comment" : "Under the combine's own name, beside the switch that shows it in Finder. A combine is several clouds shown as folders of one place; a noun."
     },
     "This folder already has files, and none of them open with that password. Check the password, or choose an empty folder." : {
 
@@ -3974,6 +4021,7 @@
 
     },
     "Turn on %@ first, or %@ would leave Finder entirely." : {
+      "comment" : "Why a switch that shows a cloud in Finder can't be turned off. First: the name of the combine, whose own switch is above. Second: the name of the cloud.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4020,7 +4068,7 @@
 
     },
     "Updating Finder…" : {
-
+      "comment" : "Progress while Nimbus adds a combine and its clouds to Finder or removes them from it."
     },
     "Uploading %lld items" : {
       "comment" : "Status of a cloud: how many items are being sent to it. The number is the count of items.",
@@ -4058,7 +4106,7 @@
       "comment" : "Label of the rclone option `explicit_tls` on a setup or edit page."
     },
     "Use letters, numbers, spaces and _ . + @ - only." : {
-
+      "comment" : "Problem under a Name field: the only characters a cloud's name may hold. Keep the characters _ . + @ - as they are."
     },
     "Use the SSH agent" : {
       "comment" : "Label of the rclone option `key_use_agent` on a setup or edit page."
@@ -4161,10 +4209,10 @@
       }
     },
     "You already have a cloud called “%@”. Names that differ only in capitals clash in Finder." : {
-
+      "comment" : "Problem under a Name field. The text is the name of one of the person's clouds, which differs from the new one only in capital letters."
     },
     "You already have a cloud with that name." : {
-
+      "comment" : "Problem under a Name field: one of the person's clouds already has exactly this name."
     },
     "You can change this later in the cloud's settings." : {
 
@@ -4403,13 +4451,13 @@
       }
     },
     "“%@” is a file, not a folder. Choose a folder instead." : {
-
+      "comment" : "Why a combine couldn't be saved. The text is a path in a cloud, such as gdrive:notes.txt."
     },
     "“%@” is already in that folder." : {
 
     },
     "“%@” is no longer configured. Remove it or pick another cloud." : {
-
+      "comment" : "Why a combine couldn't be saved. The text is the name of a cloud that was removed from Nimbus. Remove it means take it out of the list of the combine."
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
 

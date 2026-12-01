@@ -59,7 +59,7 @@ struct ProviderPicker: View {
                             ProviderChip(title: String(localized: "New Encrypted Folder…"), prefix: "crypt", onPick: onEncryptedFolder)
                         }
                         if let onCombineClouds {
-                            ProviderChip(title: "Combine Clouds…", prefix: "combine", onPick: onCombineClouds)
+                            ProviderChip(title: String(localized: "Combine Clouds…", comment: "Button and menu item that opens the sheet to show several clouds as folders of one place. Combine is a verb."), prefix: "combine", onPick: onCombineClouds)
                         }
                     }
                 }

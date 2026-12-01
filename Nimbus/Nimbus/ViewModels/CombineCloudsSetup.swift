@@ -355,6 +355,7 @@ final class CombineCloudsSetup {
 
     // MARK: - Combine name
 
+    /// Stays English: the name is written to rclone's config.
     private var defaultCombineName: String {
         RemoteNameRules.uniqueName(base: "Clouds", taken: existingNames)
     }
@@ -400,7 +401,7 @@ final class CombineCloudsSetup {
 
     func rowProblem(for row: Row) -> String? {
         if row.isMissing {
-            return String(localized: "Remove this cloud before saving.")
+            return String(localized: "Remove this cloud before saving.", comment: "Problem under a cloud in a combine that no longer exists in Nimbus: take it out of the list. Nothing in the cloud is deleted.")
         }
         guard row.endpoint != nil else { return nil }
         if let subProblem = CombineClouds.subfolderProblem(row.subfolder) {
@@ -547,9 +548,9 @@ final class CombineCloudsSetup {
             let refusalReason: String?
             if initiallyShown && effectiveOn && !canHide {
                 if !combineInFinder {
-                    refusalReason = String(localized: "Turn on \(combineName) first, or \(cloud) would leave Finder entirely.")
+                    refusalReason = String(localized: "Turn on \(combineName) first, or \(cloud) would leave Finder entirely.", comment: "Why a switch that shows a cloud in Finder can't be turned off. First: the name of the combine, whose own switch is above. Second: the name of the cloud.")
                 } else {
-                    refusalReason = String(localized: "\(cloud) has uploads that haven't finished. Resolve them before turning this off.")
+                    refusalReason = String(localized: "\(cloud) has uploads that haven't finished. Resolve them before turning this off.", comment: "Why a switch that shows a cloud in Finder can't be turned off. The text is the cloud's name. This is the switch; them is the uploads, which failed or are still to be sent.")
                 }
             } else {
                 refusalReason = nil
@@ -658,7 +659,7 @@ final class CombineCloudsSetup {
             for row in rows {
                 guard let cloud = row.endpoint?.cloudName else { continue }
                 if !liveRemotes.contains(cloud) {
-                    phase = .failed(String(localized: "“\(cloud)” is no longer configured. Remove it or pick another cloud."))
+                    phase = .failed(String(localized: "“\(cloud)” is no longer configured. Remove it or pick another cloud.", comment: "Why a combine couldn't be saved. The text is the name of a cloud that was removed from Nimbus. Remove it means take it out of the list of the combine."))
                     return
                 }
             }
@@ -681,7 +682,7 @@ final class CombineCloudsSetup {
                 case .missing:
                     try await client.mkdir(fs: target, remote: "")
                 case .isFile:
-                    phase = .failed(String(localized: "“\(target)” is a file, not a folder. Choose a folder instead."))
+                    phase = .failed(String(localized: "“\(target)” is a file, not a folder. Choose a folder instead.", comment: "Why a combine couldn't be saved. The text is a path in a cloud, such as gdrive:notes.txt."))
                     return
                 }
             }

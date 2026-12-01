@@ -19,14 +19,14 @@ enum RemoteNameRules {
     /// The validation message for a candidate remote name, or nil when valid.
     static func problem(for raw: String, existingNames: Set<String>, allowEmpty: Bool = false) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return allowEmpty ? nil : String(localized: "Enter a name.") }
+        if trimmed.isEmpty { return allowEmpty ? nil : String(localized: "Enter a name.", comment: "Problem under a Name field left empty when adding an encrypted folder or a combine.") }
         if let clash = existingName(matching: trimmed, in: existingNames) {
             return clash == trimmed
-                ? String(localized: "You already have a cloud with that name.")
-                : String(localized: "You already have a cloud called “\(clash)”. Names that differ only in capitals clash in Finder.")
+                ? String(localized: "You already have a cloud with that name.", comment: "Problem under a Name field: one of the person's clouds already has exactly this name.")
+                : String(localized: "You already have a cloud called “\(clash)”. Names that differ only in capitals clash in Finder.", comment: "Problem under a Name field. The text is the name of one of the person's clouds, which differs from the new one only in capital letters.")
         }
         if !isValidRemoteName(trimmed) {
-            return String(localized: "Use letters, numbers, spaces and _ . + @ - only.")
+            return String(localized: "Use letters, numbers, spaces and _ . + @ - only.", comment: "Problem under a Name field: the only characters a cloud's name may hold. Keep the characters _ . + @ - as they are.")
         }
         return nil
     }
