@@ -24,7 +24,7 @@
 
     },
     "%@ ended the session. Files already on this Mac are safe; new changes wait until you sign in." : {
-
+      "comment" : "Home banner text. The text is the name of the service, such as Google Drive."
     },
     "%@ ended the session. New changes wait until you sign in." : {
 
@@ -39,15 +39,37 @@
         }
       }
     },
-    "%@ failed %@" : {
+    "%@ failed %lld days ago" : {
+      "comment" : "Home suggestion title: a backup's last run failed some days ago. First: the backup's name. Second: the number of days.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ failed %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ failed %2$lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ failed %2$lld days ago"
+                }
+              }
+            }
           }
         }
       }
+    },
+    "%@ failed last night" : {
+      "comment" : "Home suggestion title: a backup's last run failed, between 6 PM yesterday and 6 AM today. The text is the backup's name."
+    },
+    "%@ failed today" : {
+      "comment" : "Home suggestion title: a backup's last run failed earlier today. The text is the backup's name."
+    },
+    "%@ failed yesterday" : {
+      "comment" : "Home suggestion title: a backup's last run failed yesterday. The text is the backup's name."
     },
     "%@ files" : {
 
@@ -59,6 +81,7 @@
 
     },
     "%@ has been unreachable since %@" : {
+      "comment" : "Home banner title. First: the name of the cloud. Second: a date such as Friday, November 28.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -68,29 +91,66 @@
         }
       }
     },
-    "%@ hasn't run in %@" : {
+    "%@ hasn't run in %lld days" : {
+      "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ hasn't run in %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ hasn't run in %2$lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ hasn't run in %2$lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ hasn't run in %lld hours" : {
+      "comment" : "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of hours since it last ran.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ hasn't run in %2$lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ hasn't run in %2$lld hours"
+                }
+              }
+            }
           }
         }
       }
     },
     "%@ is almost full" : {
-
+      "comment" : "Home suggestion title. The text is the name of a cloud."
     },
     "%@ is ready again." : {
-
+      "comment" : "Shown after signing in again. The text is the name of a cloud."
     },
     "%@ isn't in Finder yet" : {
-
+      "comment" : "Home suggestion title. The text is the name of a cloud."
     },
     "%@ left" : {
 
     },
     "%@ left of %@." : {
+      "comment" : "Home suggestion text. First: free space, such as 50 GB. Second: total space, such as 1 TB.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -104,7 +164,7 @@
 
     },
     "%@ needs more than a sign-in to reconnect. Open it and choose Edit to update its settings." : {
-
+      "comment" : "Shown in the sign-in-again sheet. The text is the name of a cloud. Edit is a button name in the app."
     },
     "%@ needs you to sign in" : {
 
@@ -113,6 +173,7 @@
 
     },
     "%@ of %@" : {
+      "comment" : "A cloud's usage. First: space used, such as 400 GB. Second: total space, such as 1 TB.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -123,6 +184,7 @@
       }
     },
     "%@ of %@ used" : {
+      "comment" : "VoiceOver label of the storage ring. First: space used, such as 2 TB. Second: total space.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -133,35 +195,94 @@
       }
     },
     "%@ per second" : {
-
+      "comment" : "VoiceOver value of a progress bar: the transfer speed. The text is a size such as 1.5 MB."
     },
-    "%@ stopped %@" : {
+    "%@ stopped %lld days ago" : {
+      "comment" : "Home suggestion title: a backup stopped some days ago because it would have removed too many files. First: the backup's name. Second: the number of days.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ stopped %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ stopped %2$lld day ago"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ stopped %2$lld days ago"
+                }
+              }
+            }
           }
         }
       }
     },
+    "%@ stopped last night" : {
+      "comment" : "Home suggestion title: a backup stopped because it would have removed too many files, between 6 PM yesterday and 6 AM today. The text is the backup's name."
+    },
+    "%@ stopped today" : {
+      "comment" : "Home suggestion title: a backup stopped today because it would have removed too many files. The text is the backup's name."
+    },
+    "%@ stopped yesterday" : {
+      "comment" : "Home suggestion title: a backup stopped yesterday because it would have removed too many files. The text is the backup's name."
+    },
     "%@ stored" : {
-
+      "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
     },
     "%@ used" : {
-
+      "comment" : "Storage on the card of a combined cloud. The text is the space used, such as 400 GB."
     },
-    "%@ used across %@" : {
+    "%@ used across %lld clouds" : {
+      "comment" : "Hover text on a combined cloud. First: how much space is used, such as 5 GB. Second: how many clouds it adds up.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ used across %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld cloud"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld clouds"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ used across %lld clouds + other storage" : {
+      "comment" : "Hover text on a combined cloud that also includes storage that is not a cloud. First: how much space is used. Second: how many clouds.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld cloud + other storage"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ used across %2$lld clouds + other storage"
+                }
+              }
+            }
           }
         }
       }
     },
     "%@ used across %lld clouds." : {
+      "comment" : "Home headline sentence. First: how much space is used, such as 2 TB. Second: how many clouds it is spread over.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -183,10 +304,77 @@
         }
       }
     },
+    "%@ used across %lld of %lld clouds" : {
+      "comment" : "Hover text on a combined cloud where only some clouds report their size. First: how much space is used. Second: how many report. Third: how many clouds there are.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ used across %2$lld of %#@clouds@"
+          },
+          "substitutions" : {
+            "clouds" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cloud"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg clouds"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ used across %lld of %lld clouds + other storage" : {
+      "comment" : "Hover text on a combined cloud where only some clouds report their size and which also includes storage that is not a cloud. First: how much space is used. Second: how many report. Third: how many clouds there are.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ used across %2$lld of %#@clouds@ + other storage"
+          },
+          "substitutions" : {
+            "clouds" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cloud"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg clouds"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ uses a shared Google sign-in" : {
-
+      "comment" : "Home suggestion title. The text is the name of a cloud."
     },
     "%@ was signed out by %@. Your browser opens %@'s sign-in page; come back here when you're done. Nimbus never sees your password." : {
+      "comment" : "Explanation in the sign-in-again sheet. First: the name of the cloud. Second and third: the name of its service, such as Google Drive.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -217,6 +405,7 @@
       }
     },
     "%@, %@" : {
+      "comment" : "Two pieces of text joined by a comma. Used for a status sentence and its time-left clause, such as Uploading 3 items, 2 min left, and for a cloud's name and its status line in VoiceOver.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -227,6 +416,7 @@
       }
     },
     "%@, %@, %@, %@" : {
+      "comment" : "VoiceOver label of a cloud's card on Home. In order: the cloud's name, its service, its status, then its usage. Used when the cloud is not shown in Finder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -237,6 +427,7 @@
       }
     },
     "%@, %@, %@, in Finder, %@" : {
+      "comment" : "VoiceOver label of a cloud's card on Home. In order: the cloud's name, its service, its status, then its usage. Used when the cloud is shown in Finder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -257,6 +448,7 @@
       }
     },
     "%@, Ready, %@" : {
+      "comment" : "VoiceOver label of a cloud in the menu bar. First: the cloud's name. Second: its usage line. Ready means it is working.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -273,6 +465,7 @@
       "comment" : "Storage that has no limit and is paid for by what it holds"
     },
     "%@. Last connected %@." : {
+      "comment" : "Status of a cloud that can't be reached. First: a status sentence such as Can't reach this server right now. Second: when it last connected, such as 2 days ago.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -283,7 +476,7 @@
       }
     },
     "%@/s" : {
-      "comment" : "Transfer speed: a size such as 1.5 MB, then per second"
+      "comment" : "Transfer speed under a progress bar. The text is a size such as 1.5 MB; /s means per second."
     },
     "%@:%@" : {
       "localizations" : {
@@ -299,6 +492,7 @@
 
     },
     "%lld clouds" : {
+      "comment" : "How many clouds a combined cloud is made of. The number is how many.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -321,6 +515,7 @@
       }
     },
     "%lld clouds + other storage" : {
+      "comment" : "How many clouds a combined cloud is made of, plus storage that is not a cloud, such as a folder on this Mac. The number is how many clouds.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -343,6 +538,7 @@
       }
     },
     "%lld clouds, nothing waiting on you." : {
+      "comment" : "Menu bar, when everything is fine. The number is how many clouds there are.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -367,52 +563,6 @@
     "%lld configured" : {
 
     },
-    "%lld days" : {
-      "comment" : "A span of whole days",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld day"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld days"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld days ago" : {
-      "comment" : "When a backup ran",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld day ago"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld days ago"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld files" : {
 
     },
@@ -422,37 +572,14 @@
     "%lld files backed up" : {
 
     },
-    "%lld hours" : {
-      "comment" : "A span of whole hours",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld hour"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld hours"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items checked" : {
 
     },
     "%lld items selected" : {
 
     },
-    "%lld min" : {
-      "comment" : "Minutes left: the number, then the short unit",
+    "%lld min left" : {
+      "comment" : "Time left on a transfer, in minutes. The number is the minutes; min is short for minutes.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -460,13 +587,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld min"
+                  "value" : "%lld min left"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld min"
+                  "value" : "%lld min left"
                 }
               }
             }
@@ -481,6 +608,7 @@
 
     },
     "%lld of %lld clouds" : {
+      "comment" : "How many of a combined cloud's clouds report their size. First: how many report. Second: how many clouds there are.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -513,6 +641,7 @@
       }
     },
     "%lld of %lld clouds + other storage" : {
+      "comment" : "How many of a combined cloud's clouds report their size, plus storage that is not a cloud. First: how many report. Second: how many clouds there are.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -554,6 +683,7 @@
 
     },
     "%lld seconds remaining" : {
+      "comment" : "VoiceOver value of a progress bar: time left. The number is the seconds.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -576,22 +706,13 @@
       }
     },
     "%lld%% done" : {
-
-    },
-    "%lld%% done, about %@ left" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld%% done, about %2$@ left"
-          }
-        }
-      }
+      "comment" : "Menu bar progress line. The number is the percent of the transfer that is done."
     },
     "%lld." : {
 
     },
     "%lldh %lldm" : {
+      "comment" : "Time left under a progress bar, short. First: hours (h). Second: minutes (m).",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -602,6 +723,7 @@
       }
     },
     "%lldm %llds" : {
+      "comment" : "Time left under a progress bar, short. First: minutes (m). Second: seconds (s).",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -612,7 +734,7 @@
       }
     },
     "%llds" : {
-
+      "comment" : "Time left under a progress bar, short. The number is the seconds; s means seconds."
     },
     "* matches within a name, ** matches across folders, a leading / means the top of the backed-up folder." : {
 
@@ -678,6 +800,7 @@
 
     },
     "Across %lld clouds." : {
+      "comment" : "Home headline sentence. The number is how many clouds the storage is spread over.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -832,7 +955,7 @@
 
     },
     "Backed up %@" : {
-
+      "comment" : "Recent activity: a backup finished. The text is the backup's name."
     },
     "Backed up %@, %@" : {
       "localizations" : {
@@ -857,10 +980,10 @@
 
     },
     "Backup %@ failed" : {
-
+      "comment" : "Recent activity: a backup failed. The text is the backup's name."
     },
     "Backup %@ stopped" : {
-
+      "comment" : "Recent activity: a backup stopped before finishing because it would have removed too many files. The text is the backup's name."
     },
     "Backup needs a preview" : {
 
@@ -1014,16 +1137,28 @@
 
     },
     "Cloud" : {
-      "comment" : "Badge: the file is only in the cloud"
+
     },
     "Cloud Location" : {
 
+    },
+    "Cloud badge" : {
+      "comment" : "Small badge on a file that exists only in the cloud. Not the Cloud heading or picker.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cloud"
+          }
+        }
+      }
     },
     "Cloud files appear in Finder and download only when you open them." : {
 
     },
     "Cloud only" : {
-      "comment" : "VoiceOver label: the file is only in the cloud"
+      "comment" : "VoiceOver label of a file that exists only in the cloud"
     },
     "Cloud sections" : {
 
@@ -1104,6 +1239,7 @@
 
     },
     "Copied %@ to %@" : {
+      "comment" : "Recent activity. First: a file or folder name. Second: the name of the cloud it was copied to.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1184,6 +1320,7 @@
 
     },
     "Copying %lld items" : {
+      "comment" : "Menu bar and Home status, when the items go to more than one cloud. The number is the count of items.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1206,6 +1343,7 @@
       }
     },
     "Copying %lld items to %@" : {
+      "comment" : "Menu bar and Home status. First: the count of items. Second: the name of the cloud they go to.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1246,6 +1384,7 @@
 
     },
     "Couldn't copy %@ to %@" : {
+      "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1259,6 +1398,7 @@
 
     },
     "Couldn't move %@ to %@" : {
+      "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1272,6 +1412,7 @@
 
     },
     "Couldn't save it for %@: %@" : {
+      "comment" : "Error under the Google client ID fields. First: the name of the cloud. Second: why it failed.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1285,6 +1426,7 @@
 
     },
     "Couldn't sync %@ to %@" : {
+      "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1373,6 +1515,7 @@
 
     },
     "Downloading %lld items" : {
+      "comment" : "Status of a cloud: how many items are being fetched from it. The number is the count of items.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1395,6 +1538,7 @@
       }
     },
     "Downloading %lld items to this Mac" : {
+      "comment" : "Menu bar and Home status. The number is the count of items.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1416,30 +1560,8 @@
         }
       }
     },
-    "Downloading %lld items, %@ left" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Downloading %1$lld item, %2$@ left"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Downloading %1$lld items, %2$@ left"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Downloading %lld percent" : {
-
+      "comment" : "VoiceOver label of a file being downloaded. The number is the percent done."
     },
     "Downloading rclone %@…" : {
 
@@ -1505,7 +1627,7 @@
       "comment" : "Badge: something went wrong with this file"
     },
     "Error: %@" : {
-
+      "comment" : "VoiceOver label when something went wrong. The text is the reason."
     },
     "Every %@ at %@" : {
       "localizations" : {
@@ -1548,7 +1670,7 @@
       "comment" : "Badge: the local copy was removed to save space"
     },
     "Evicted from local cache" : {
-
+      "comment" : "VoiceOver label of a file whose copy on this Mac was removed to save space"
     },
     "Existing destination files are preserved unless they share a name." : {
 
@@ -1570,7 +1692,7 @@
       }
     },
     "Failed to decode response: %@" : {
-
+      "comment" : "Error text. The text is the technical detail from the decoder, shown as it is."
     },
     "File" : {
 
@@ -1654,6 +1776,7 @@
 
     },
     "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page." : {
+      "comment" : "Home, when no cloud is set up. The number is how many more services Nimbus supports beyond the four named.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1676,7 +1799,7 @@
       }
     },
     "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page." : {
-
+      "comment" : "Home, when no cloud is set up."
     },
     "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes." : {
 
@@ -1892,18 +2015,31 @@
 
     },
     "Mount error: %@" : {
-
+      "comment" : "Tooltip of a mount switch when mounting failed. The text is the reason."
     },
     "Mount it for Finder →" : {
 
     },
+    "Mount switch on" : {
+      "comment" : "VoiceOver label of a cloud's mount switch when the cloud is mounted in Finder. Not the word for the day of the week.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "Mounting" : {
-      "comment" : "VoiceOver label of a mount switch that is switching on"
+      "comment" : "VoiceOver label of a mount switch while its cloud is being mounted in Finder"
     },
     "Mounting, please wait" : {
 
     },
     "Moved %@ to %@" : {
+      "comment" : "Recent activity. First: a file or folder name. Second: the name of the cloud it was moved to.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2073,13 +2209,13 @@
 
     },
     "Off" : {
-      "comment" : "VoiceOver label of a mount switch"
+      "comment" : "The state of a switch or setting: off"
     },
     "Offline" : {
 
     },
     "On" : {
-      "comment" : "VoiceOver label of a mount switch"
+
     },
     "On this Mac" : {
 
@@ -2097,7 +2233,7 @@
 
     },
     "Open %@" : {
-
+      "comment" : "Button on a Home suggestion. The text is the name of a cloud."
     },
     "Open %@ Sign-In" : {
 
@@ -2301,6 +2437,7 @@
 
     },
     "Request failed (%lld): %@" : {
+      "comment" : "Error text. First: the HTTP status number, such as 500. Second: the message from rclone, shown as it is.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2537,13 +2674,13 @@
 
     },
     "Sign In to %@" : {
-
+      "comment" : "Button on Home's banner. The text is the name of the service, such as Google Drive."
     },
     "Sign In to %@…" : {
 
     },
     "Sign in to %@ again" : {
-
+      "comment" : "Title of the sign-in-again sheet. The text is the name of the service, such as Google Drive."
     },
     "Signed in" : {
 
@@ -2612,6 +2749,7 @@
 
     },
     "Step %lld of %lld, %@" : {
+      "comment" : "VoiceOver label of a guided flow's progress strip. In order: this step's number, how many steps there are, this step's title.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2666,6 +2804,7 @@
 
     },
     "Synced %@ to %@" : {
+      "comment" : "Recent activity. First: a file or folder name. Second: the name of the cloud it was synced to.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2688,7 +2827,7 @@
 
     },
     "That doesn't look like a Google client ID. It ends in %@." : {
-
+      "comment" : "Error under the client ID field. The text is the ending every Google client ID has, which is not translated."
     },
     "That file is for a Web application client. Create one with application type Desktop app." : {
 
@@ -2849,7 +2988,7 @@
 
     },
     "Unmounting" : {
-      "comment" : "VoiceOver label of a mount switch that is switching off"
+      "comment" : "VoiceOver label of a mount switch while its cloud is being unmounted from Finder"
     },
     "Unmounting, please wait" : {
 
@@ -2861,6 +3000,7 @@
 
     },
     "Uploading %lld items" : {
+      "comment" : "Status of a cloud: how many items are being sent to it. The number is the count of items.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -2875,28 +3015,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Uploading %lld items"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Uploading %lld items, %@ left" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Uploading %1$lld item, %2$@ left"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Uploading %1$lld items, %2$@ left"
                 }
               }
             }
@@ -2993,10 +3111,10 @@
 
     },
     "You'll sign in to Google again next, once for each cloud." : {
-
+      "comment" : "Note beside the Save button when several clouds will get the client ID."
     },
     "You'll sign in to Google again next." : {
-
+      "comment" : "Note beside the Save button when one cloud will get the client ID."
     },
     "You're All Set" : {
 
@@ -3029,8 +3147,8 @@
         }
       }
     },
-    "about %lld hours" : {
-      "comment" : "Hours left, rounded",
+    "about %lld hours left" : {
+      "comment" : "Approximate time left on a transfer, in hours. The number is the hours.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -3038,13 +3156,36 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "about %lld hour"
+                  "value" : "about %lld hour left"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "about %lld hours"
+                  "value" : "about %lld hours left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "about %lld min left" : {
+      "comment" : "Approximate time left on a transfer, in minutes. The number is the minutes; min is short for minutes.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "about %lld min left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "about %lld min left"
                 }
               }
             }
@@ -3073,14 +3214,8 @@
     "files" : {
 
     },
-    "last night" : {
-      "comment" : "When a backup ran: between 6 PM yesterday and 6 AM today"
-    },
-    "less than a minute" : {
-
-    },
     "less than a minute left" : {
-
+      "comment" : "Time left on a transfer"
     },
     "macOS doesn't allow this drive." : {
 
@@ -3098,7 +3233,7 @@
       "comment" : "Legend of the storage ring, beside a cloud that can't be reached"
     },
     "of %@" : {
-
+      "comment" : "Inside the storage ring, under the percent used. The text is the total space, such as 5.7 TB."
     },
     "rclone" : {
 
@@ -3110,7 +3245,7 @@
 
     },
     "rclone job %lld no longer exists" : {
-
+      "comment" : "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated."
     },
     "rclone version %@" : {
 
@@ -3124,17 +3259,11 @@
     "the drive isn't connected." : {
 
     },
-    "today" : {
-      "comment" : "When a backup ran"
-    },
     "today at %@" : {
 
     },
     "tomorrow at %@" : {
 
-    },
-    "yesterday" : {
-      "comment" : "When a backup ran"
     },
     "© 2026 CasaVargas LLC" : {
 

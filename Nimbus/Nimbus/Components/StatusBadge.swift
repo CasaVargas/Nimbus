@@ -24,10 +24,10 @@ struct StatusBadge: View {
     var accessibilityLabelString: String {
         switch state {
         case .local:                      return String(localized: "Local", comment: "The file is on this Mac")
-        case .cloud:                      return String(localized: "Cloud only", comment: "VoiceOver label: the file is only in the cloud")
-        case .downloading(let p):         return String(localized: "Downloading \(Int((p * 100).rounded())) percent")
-        case .evicted:                    return String(localized: "Evicted from local cache")
-        case .error(let reason):          return String(localized: "Error: \(reason)")
+        case .cloud:                      return String(localized: "Cloud only", comment: "VoiceOver label of a file that exists only in the cloud")
+        case .downloading(let p):         return String(localized: "Downloading \(Int((p * 100).rounded())) percent", comment: "VoiceOver label of a file being downloaded. The number is the percent done.")
+        case .evicted:                    return String(localized: "Evicted from local cache", comment: "VoiceOver label of a file whose copy on this Mac was removed to save space")
+        case .error(let reason):          return String(localized: "Error: \(reason)", comment: "VoiceOver label when something went wrong. The text is the reason.")
         }
     }
 
@@ -48,7 +48,7 @@ struct StatusBadge: View {
             switch state {
             case .local:              pill(text: String(localized: "Local", comment: "The file is on this Mac"), systemImage: "checkmark.circle.fill",
                                            tint: DesignSystem.Color.semantic.statusOK,       muted: false)
-            case .cloud:              pill(text: String(localized: "Cloud", comment: "Badge: the file is only in the cloud"), systemImage: "cloud",
+            case .cloud:              pill(text: String(localized: "Cloud badge", defaultValue: "Cloud", comment: "Small badge on a file that exists only in the cloud. Not the Cloud heading or picker."), systemImage: "cloud",
                                            tint: DesignSystem.Color.semantic.textSecondary,  muted: true)
             case .downloading(let p): ring(progress: p)
             case .evicted:            pill(text: String(localized: "Evicted", comment: "Badge: the local copy was removed to save space"), systemImage: "icloud.slash",

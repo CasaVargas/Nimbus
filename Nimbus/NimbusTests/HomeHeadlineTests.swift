@@ -80,7 +80,7 @@ struct HomeTextTests {
     }
 
     private func cloudRow(_ health: CloudSummary.Health = .ready, sentence: String = "Ready",
-                          quota: StorageQuota? = nil, note: String? = nil,
+                          quota: StorageQuota? = nil, note: CloudTopology.CloudsNote? = nil,
                           inFinder: Bool = true, last: Date? = nil, detail: String? = nil) -> CloudSummary.Row {
         .init(id: "Work", providerType: "onedrive", providerName: "OneDrive", health: health, sentence: sentence,
               quota: quota, isInFinder: inFinder, tint: 0, lastConnected: last, errorDetail: detail,
@@ -135,35 +135,59 @@ struct HomeTextTests {
 
     // MARK: Durations
 
-    @Test func etaTextForEveryUnitAndCount() {
-        #expect(CloudSummaryBuilder.etaText(0) == "less than a minute")
-        #expect(CloudSummaryBuilder.etaText(60) == "1 min")
-        #expect(CloudSummaryBuilder.etaText(120) == "2 min")
-        #expect(CloudSummaryBuilder.etaText(3600) == "about 1 hour")
-        #expect(CloudSummaryBuilder.etaText(7200) == "about 2 hours")
+    @Test func timeLeftIsItsOwnClauseForEveryUnitAndCount() {
+        #expect(CloudSummaryBuilder.timeLeftText(0) == "less than a minute left")
+        #expect(CloudSummaryBuilder.timeLeftText(60) == "1 min left")
+        #expect(CloudSummaryBuilder.timeLeftText(120) == "2 min left")
+        #expect(CloudSummaryBuilder.timeLeftText(3600) == "about 1 hour left")
+        #expect(CloudSummaryBuilder.timeLeftText(7200) == "about 2 hours left")
+        #expect(CloudSummaryBuilder.roughTimeLeftText(0) == "less than a minute left")
+        #expect(CloudSummaryBuilder.roughTimeLeftText(60) == "about 1 min left")
+        #expect(CloudSummaryBuilder.roughTimeLeftText(120) == "about 2 min left")
+        #expect(CloudSummaryBuilder.roughTimeLeftText(3600) == "about 1 hour left")
+        #expect(CloudSummaryBuilder.roughTimeLeftText(7200) == "about 2 hours left")
     }
 
-    @Test func elapsedTimeForEveryUnitAndCount() {
+    @Test func backupNotesAreWholeSentencesForEveryTime() {
+        let n = "Docs"
+        #expect(BackupSuggestions.failedSentence(n, .lastNight) == "Docs failed last night")
+        #expect(BackupSuggestions.failedSentence(n, .today) == "Docs failed today")
+        #expect(BackupSuggestions.failedSentence(n, .yesterday) == "Docs failed yesterday")
+        #expect(BackupSuggestions.failedSentence(n, .daysAgo(0)) == "Docs failed 0 days ago")
+        #expect(BackupSuggestions.failedSentence(n, .daysAgo(1)) == "Docs failed 1 day ago")
+        #expect(BackupSuggestions.failedSentence(n, .daysAgo(2)) == "Docs failed 2 days ago")
+        #expect(BackupSuggestions.stoppedSentence(n, .lastNight) == "Docs stopped last night")
+        #expect(BackupSuggestions.stoppedSentence(n, .today) == "Docs stopped today")
+        #expect(BackupSuggestions.stoppedSentence(n, .yesterday) == "Docs stopped yesterday")
+        #expect(BackupSuggestions.stoppedSentence(n, .daysAgo(2)) == "Docs stopped 2 days ago")
+        #expect(BackupSuggestions.stoppedSentence(n, .daysAgo(1)) == "Docs stopped 1 day ago")
+        #expect(BackupSuggestions.hasntRunSentence(n, .hours(0)) == "Docs hasn't run in 0 hours")
+        #expect(BackupSuggestions.hasntRunSentence(n, .hours(1)) == "Docs hasn't run in 1 hour")
+        #expect(BackupSuggestions.hasntRunSentence(n, .hours(2)) == "Docs hasn't run in 2 hours")
+        #expect(BackupSuggestions.hasntRunSentence(n, .days(1)) == "Docs hasn't run in 1 day")
+        #expect(BackupSuggestions.hasntRunSentence(n, .days(2)) == "Docs hasn't run in 2 days")
+    }
+
+    @Test func elapsedTimeCountsHoursThenDays() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
         let base = Date(timeIntervalSince1970: 1_800_000_000)
-        func later(_ seconds: TimeInterval) -> String {
+        func later(_ seconds: TimeInterval) -> BackupSuggestions.Span {
             BackupSuggestions.elapsed(since: base, now: base.addingTimeInterval(seconds), calendar: cal)
         }
-        #expect(later(600) == "0 hours")
-        #expect(later(3_600) == "1 hour")
-        #expect(later(7_200) == "2 hours")
-        #expect(later(86_400) == "1 day")
-        #expect(later(2 * 86_400) == "2 days")
+        #expect(later(600) == .hours(0))
+        #expect(later(3_600) == .hours(1))
+        #expect(later(7_200) == .hours(2))
+        #expect(later(86_400) == .days(1))
+        #expect(later(2 * 86_400) == .days(2))
     }
 
-    @Test func relativeDaysReadAsAgo() {
+    @Test func relativeDaysReadAsDaysAgo() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
         let today = Date(timeIntervalSince1970: 1_800_000_000 + 12 * 3_600)
-        let twoDays = today.addingTimeInterval(-2 * 86_400)
-        #expect(BackupSuggestions.when(twoDays, now: today, calendar: cal) == "2 days ago")
-        #expect(BackupSuggestions.when(today, now: today, calendar: cal) == "today")
+        #expect(BackupSuggestions.when(today.addingTimeInterval(-2 * 86_400), now: today, calendar: cal) == .daysAgo(2))
+        #expect(BackupSuggestions.when(today, now: today, calendar: cal) == .today)
     }
 
     // MARK: Cloud counts
@@ -188,8 +212,9 @@ struct HomeTextTests {
 
     @Test func menuBarProgressLine() {
         #expect(CompanionContent.progressLine(progress: 0.34, eta: nil) == "34% done")
-        #expect(CompanionContent.progressLine(progress: 0.5, eta: 20) == "50% done, about less than a minute left")
+        #expect(CompanionContent.progressLine(progress: 0.5, eta: 20) == "50% done, less than a minute left")
         #expect(CompanionContent.progressLine(progress: 0.5, eta: 130) == "50% done, about 2 min left")
+        #expect(CompanionContent.progressLine(progress: 0.5, eta: 7200) == "50% done, about 2 hours left")
     }
 
     // MARK: Activity
@@ -279,7 +304,8 @@ struct HomeTextTests {
         #expect(capped.usageText == "\(ByteText.format(400)) of \(ByteText.format(1_000))")
         let payAsYouGo = HomeCloudCard(row: cloudRow(quota: StorageQuota(used: 400, total: nil)))
         #expect(payAsYouGo.usageText == "\(ByteText.format(400)), billed by use")
-        let combined = HomeCloudCard(row: cloudRow(quota: StorageQuota(used: 400, total: nil), note: "3 of 4 clouds"))
+        let combined = HomeCloudCard(row: cloudRow(quota: StorageQuota(used: 400, total: nil),
+                                                   note: .init(reporting: 3, members: 4, hasOtherStorage: false)))
         #expect(combined.usageText == "\(ByteText.format(400)) used")
         #expect(combined.usageFullText == "\(ByteText.format(400)) used across 3 of 4 clouds")
         let gone = HomeCloudCard(row: cloudRow(.unreachable, sentence: "Can't reach this server right now",
@@ -306,6 +332,21 @@ struct HomeTextTests {
                 == "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page.")
         #expect(HomeContent.noCloudsMessage(providerCount: 72)
                 == "Google Drive, Dropbox, OneDrive, your own server and 68 more services. You sign in on each service's own page.")
+    }
+
+    @Test func usedAcrossIsAWholeSentenceForEveryNote() {
+        func said(_ reporting: Int, _ members: Int, other: Bool) -> String {
+            CloudTopology.CloudsNote(reporting: reporting, members: members, hasOtherStorage: other).usedAcross("5 GB")
+        }
+        #expect(said(1, 1, other: false) == "5 GB used across 1 cloud")
+        #expect(said(2, 2, other: false) == "5 GB used across 2 clouds")
+        #expect(said(0, 0, other: false) == "5 GB used across 0 clouds")
+        #expect(said(1, 1, other: true) == "5 GB used across 1 cloud + other storage")
+        #expect(said(2, 2, other: true) == "5 GB used across 2 clouds + other storage")
+        #expect(said(0, 1, other: false) == "5 GB used across 0 of 1 cloud")
+        #expect(said(3, 4, other: false) == "5 GB used across 3 of 4 clouds")
+        #expect(said(2, 3, other: true) == "5 GB used across 2 of 3 clouds + other storage")
+        #expect(said(0, 1, other: true) == "5 GB used across 0 of 1 cloud + other storage")
     }
 
     @Test func companionRowsReadStatus() {

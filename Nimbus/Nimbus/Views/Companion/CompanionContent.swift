@@ -245,7 +245,7 @@ struct CompanionContent: View {
     private var readyLine: String { Self.readyLine(cloudCount: summary.rows.count) }
 
     static func readyLine(cloudCount: Int) -> String {
-        String(localized: "\(cloudCount) clouds, nothing waiting on you.")
+        String(localized: "\(cloudCount) clouds, nothing waiting on you.", comment: "Menu bar, when everything is fine. The number is how many clouds there are.")
     }
 
     private func progressLine(_ busy: CloudSummary.Busy) -> String {
@@ -254,9 +254,9 @@ struct CompanionContent: View {
 
     static func progressLine(progress: Double, eta: TimeInterval?) -> String {
         let percent = Int((progress * 100).rounded())
-        guard let eta else { return String(localized: "\(percent)% done") }
-        // %lld: percent done; %@: time left, such as "2 min"
-        return String(localized: "\(percent)% done, about \(CloudSummaryBuilder.etaText(eta)) left")
+        let done = String(localized: "\(percent)% done", comment: "Menu bar progress line. The number is the percent of the transfer that is done.")
+        guard let eta else { return done }
+        return CloudSummaryBuilder.joined(done, CloudSummaryBuilder.roughTimeLeftText(eta))
     }
 
     private func attentionLine(_ row: CloudSummary.Row) -> String { Self.attentionLine(row) }
@@ -336,8 +336,8 @@ struct CompanionCloudRow: View {
 
     var detail: String {
         if row.health == .ready, let quota = row.quota, let used = quota.usedText {
-            if let total = quota.totalText { return String(localized: "\(used) of \(total)") }
-            return String(localized: "\(used) stored")
+            if let total = quota.totalText { return String(localized: "\(used) of \(total)", comment: "A cloud's usage. First: space used, such as 400 GB. Second: total space, such as 1 TB.") }
+            return String(localized: "\(used) stored", comment: "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB.")
         }
         return row.sentence
     }
@@ -374,10 +374,11 @@ struct CompanionCloudRow: View {
     }
 
     var accessibilityText: String {
-        // %@: the cloud's name, then its status line
         row.health == .ready
-            ? String(localized: "\(row.name), Ready, \(detail)")
-            : String(localized: "\(row.name), \(detail)")
+            ? String(localized: "\(row.name), Ready, \(detail)",
+                     comment: "VoiceOver label of a cloud in the menu bar. First: the cloud's name. Second: its usage line. Ready means it is working.")
+            : String(localized: "\(row.name), \(detail)",
+                     comment: "Two pieces of text joined by a comma. Used for a status sentence and its time-left clause, such as Uploading 3 items, 2 min left, and for a cloud's name and its status line in VoiceOver.")
     }
 
     @ViewBuilder

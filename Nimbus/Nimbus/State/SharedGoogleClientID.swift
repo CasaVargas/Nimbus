@@ -32,8 +32,8 @@ enum SharedGoogleClientID {
             case .missingID: String(localized: "Paste the client ID.")
             case .missingSecret: String(localized: "Paste the client secret.")
             case .notAGoogleID:
-                // %@: the ending every Google client ID has, ".apps.googleusercontent.com"
-                String(localized: "That doesn't look like a Google client ID. It ends in \(clientIDSuffix).")
+                String(localized: "That doesn't look like a Google client ID. It ends in \(clientIDSuffix).",
+                       comment: "Error under the client ID field. The text is the ending every Google client ID has, which is not translated.")
             }
         }
     }

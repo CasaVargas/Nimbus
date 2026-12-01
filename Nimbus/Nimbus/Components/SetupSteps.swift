@@ -29,8 +29,8 @@ struct SetupSteps: View {
     }
 
     static func accessibilityText(titles: [String], current: Int) -> String {
-        // %lld: this step's number; %lld: how many steps; %@: this step's title
-        String(localized: "Step \(current + 1) of \(titles.count), \(titles[min(current, titles.count - 1)])")
+        String(localized: "Step \(current + 1) of \(titles.count), \(titles[min(current, titles.count - 1)])",
+               comment: "VoiceOver label of a guided flow's progress strip. In order: this step's number, how many steps there are, this step's title.")
     }
 
     private func foreground(_ index: Int) -> Color {

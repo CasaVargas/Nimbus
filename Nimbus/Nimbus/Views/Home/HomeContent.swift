@@ -178,10 +178,11 @@ struct HomeContent: View {
     static func noCloudsMessage(providerCount: Int) -> String {
         // Two whole sentences: the list never gets a clause tacked on.
         if providerCount > 4 {
-            // %lld: how many more services there are
-            return String(localized: "Google Drive, Dropbox, OneDrive, your own server and \(providerCount - 4) more services. You sign in on each service's own page.")
+            return String(localized: "Google Drive, Dropbox, OneDrive, your own server and \(providerCount - 4) more services. You sign in on each service's own page.",
+                          comment: "Home, when no cloud is set up. The number is how many more services Nimbus supports beyond the four named.")
         }
-        return String(localized: "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page.")
+        return String(localized: "Google Drive, Dropbox, OneDrive, your own server. You sign in on each service's own page.",
+                      comment: "Home, when no cloud is set up.")
     }
 }
 

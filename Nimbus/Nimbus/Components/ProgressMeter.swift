@@ -20,7 +20,7 @@ struct ProgressMeter: View {
             if speed != nil || eta != nil {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     if let speed {
-                        Text(verbatim: String(localized: "\(formatBytes(speed))/s", comment: "Transfer speed: a size such as 1.5 MB, then per second"))
+                        Text(verbatim: String(localized: "\(formatBytes(speed))/s", comment: "Transfer speed under a progress bar. The text is a size such as 1.5 MB; /s means per second."))
                     }
                     if let eta {
                         Text(verbatim: formatETA(eta))
@@ -37,9 +37,14 @@ struct ProgressMeter: View {
 
     var accessibilityValue: String {
         var pieces: [String] = []
-        // %@: a size such as "1.5 MB"
-        if let speed { pieces.append(String(localized: "\(formatBytes(speed)) per second")) }
-        if let eta { pieces.append(String(localized: "\(Int(eta)) seconds remaining")) }
+        if let speed {
+            pieces.append(String(localized: "\(formatBytes(speed)) per second",
+                                 comment: "VoiceOver value of a progress bar: the transfer speed. The text is a size such as 1.5 MB."))
+        }
+        if let eta {
+            pieces.append(String(localized: "\(Int(eta)) seconds remaining",
+                                 comment: "VoiceOver value of a progress bar: time left. The number is the seconds."))
+        }
         return pieces.joined(separator: ", ")
     }
 
@@ -50,12 +55,16 @@ struct ProgressMeter: View {
     }
 
     private func formatETA(_ seconds: TimeInterval) -> String {
-        // Time left, short: s, m and h stand for seconds, minutes and hours.
-        if seconds < 60 { return String(localized: "\(Int(seconds))s") }
-        if seconds < 3600 {
-            return String(localized: "\(Int(seconds / 60))m \(Int(seconds.truncatingRemainder(dividingBy: 60)))s")
+        if seconds < 60 {
+            return String(localized: "\(Int(seconds))s",
+                          comment: "Time left under a progress bar, short. The number is the seconds; s means seconds.")
         }
-        return String(localized: "\(Int(seconds / 3600))h \(Int((seconds.truncatingRemainder(dividingBy: 3600)) / 60))m")
+        if seconds < 3600 {
+            return String(localized: "\(Int(seconds / 60))m \(Int(seconds.truncatingRemainder(dividingBy: 60)))s",
+                          comment: "Time left under a progress bar, short. First: minutes (m). Second: seconds (s).")
+        }
+        return String(localized: "\(Int(seconds / 3600))h \(Int((seconds.truncatingRemainder(dividingBy: 3600)) / 60))m",
+                      comment: "Time left under a progress bar, short. First: hours (h). Second: minutes (m).")
     }
 }
 

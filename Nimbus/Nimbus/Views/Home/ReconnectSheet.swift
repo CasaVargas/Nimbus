@@ -16,7 +16,7 @@ struct ReconnectSheet: View {
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.l) {
             ProviderBadge(provider: row.providerType, size: 48)
-            Text("Sign in to \(row.providerName) again")
+            Text("Sign in to \(row.providerName) again", comment: "Title of the sign-in-again sheet. The text is the name of the service, such as Google Drive.")
                 .font(DesignSystem.Typography.titleEmphasized)
                 .multilineTextAlignment(.center)
             content
@@ -32,8 +32,8 @@ struct ReconnectSheet: View {
     private var content: some View {
         switch flow?.phase ?? .ready {
         case .ready:
-            // %@: the cloud's name, then its service (twice)
-            message(String(localized: "\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password."))
+            message(String(localized: "\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password.",
+                           comment: "Explanation in the sign-in-again sheet. First: the name of the cloud. Second and third: the name of its service, such as Google Drive."))
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -54,14 +54,14 @@ struct ReconnectSheet: View {
             Label("Signed in", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(DesignSystem.Color.semantic.statusOK)
                 .font(DesignSystem.Typography.headline)
-            message(String(localized: "\(row.name) is ready again."))
+            message(String(localized: "\(row.name) is ready again.", comment: "Shown after signing in again. The text is the name of a cloud."))
             actions {
                 Button("Done") { onFinished(); dismiss() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
             }
         case .needsSettings:
-            message(String(localized: "\(row.name) needs more than a sign-in to reconnect. Open it and choose Edit to update its settings."))
+            message(String(localized: "\(row.name) needs more than a sign-in to reconnect. Open it and choose Edit to update its settings.", comment: "Shown in the sign-in-again sheet. The text is the name of a cloud. Edit is a button name in the app."))
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)

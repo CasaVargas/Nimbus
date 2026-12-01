@@ -201,15 +201,17 @@ struct OwnClientIDSheet: View {
     }
 
     static func saveFailureText(cloud: String, error: any Error) -> String {
-        // %@: the cloud's name, then why saving failed
-        String(localized: "Couldn't save it for \(cloud): \(NimbusError.classify(error).message)")
+        String(localized: "Couldn't save it for \(cloud): \(NimbusError.classify(error).message)",
+               comment: "Error under the Google client ID fields. First: the name of the cloud. Second: why it failed.")
     }
 
     static func signInNote(count: Int) -> String {
         // No number is printed, so this is two keys and a branch, not a plural.
         count == 1
-            ? String(localized: "You'll sign in to Google again next.")
-            : String(localized: "You'll sign in to Google again next, once for each cloud.")
+            ? String(localized: "You'll sign in to Google again next.",
+                     comment: "Note beside the Save button when one cloud will get the client ID.")
+            : String(localized: "You'll sign in to Google again next, once for each cloud.",
+                     comment: "Note beside the Save button when several clouds will get the client ID.")
     }
 
     /// Fills the fields from Google's downloaded file.
