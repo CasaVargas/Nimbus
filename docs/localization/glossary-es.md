@@ -80,8 +80,8 @@ Latin American wording where it differs, for readers; don't use it.
 | versions | versiones | Singular: versión. Finder, N226 |
 | Share Link | enlace compartido | Noun. ActionKit, "A shared link already exists": enlace compartido. FaceTime's Compartir enlace is the verb |
 | Stop Sharing | Dejar de compartir | Home |
-| Encrypted Folder | Carpeta encriptada | Finder, "Encrypted": Encriptado. DiskManagement, "Encrypted Volume": Volumen encriptado |
-| encrypt | encriptar | Keychain Access; not cifrar |
+| Encrypted Folder | Carpeta encriptada | Finder, "Encrypted": Encriptado. System Information, "Encrypted Volume": Volumen encriptado |
+| encrypt | encriptar | Mail, Preview; not cifrar |
 | password | contraseña | Finder |
 | passphrase | contraseña | Security; macOS makes no difference. Key passphrase: contraseña de la clave privada, so it isn't read as the account's password |
 | private key | clave privada | Keychain Access |
