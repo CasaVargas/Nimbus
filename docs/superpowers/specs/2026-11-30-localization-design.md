@@ -1,6 +1,6 @@
 # Localization: AI-drafted translations, corrected by people
 
-Date: 2026-11-30 · Status: proposed · Issue: #210 (German, sklahr)
+Date: 2026-11-30 · Status: approved · Issue: #210 (German, sklahr)
 
 Nimbus ships in languages other than English. A script drafts each language
 with Claude, the draft ships, and people who speak the language correct it by
@@ -91,6 +91,8 @@ later on").
   `xcrun xcstringstool sync` with that target's catalogs. `AppShortcuts` is
   the second table of the app target. `InfoPlist` and `ServicesMenu` are
   manual and are not synced; `LocalizationTests` already guards them.
+- It ignores a `.stringsdata` whose source file no longer exists, so an
+  incremental build gives the same answer as CI's clean one.
 - It fails when a target has no `.stringsdata`. Syncing against nothing
   would delete every key without a translation.
 - `--check` does the same on copies and exits 1 with the list of differing
@@ -124,7 +126,8 @@ comes before any other language, as one PR.
   `localizedDescription` in the app and extension; the ones that show it use
   the helper, logs don't.
 - RcloneKit stays unlocalized. Its two default messages ("Job failed",
-  "Search failed") become an empty payload that the helper words.
+  "Search failed") become public constants, so the helper can recognize and
+  localize them without changing the English.
 - Tests give each classifier an error whose `localizedDescription` is Spanish
   and expect the same answer as for the English one.
 
