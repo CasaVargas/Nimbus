@@ -295,10 +295,17 @@ struct BackupEditorSheet: View {
     }
 
     private func suggestName() {
-        guard name.isEmpty || name == suggestedName, let source, let destination else { return }
-        let suggestion = "\(source.displayName) to \(destination.cloudName ?? destination.displayName)"
+        guard let source, let destination,
+              let suggestion = Self.nextSuggestion(name: name, suggested: suggestedName, source: source, destination: destination)
+        else { return }
         name = suggestion
         suggestedName = suggestion
+    }
+
+    /// The new suggested name, or nil when the user typed their own.
+    static func nextSuggestion(name: String, suggested: String?, source: TransferEndpoint, destination: TransferEndpoint) -> String? {
+        guard name.isEmpty || name == suggested else { return nil }
+        return BackupJob.defaultName(source: source, destination: destination)
     }
 }
 

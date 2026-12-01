@@ -170,9 +170,9 @@ final class MountManager {
 
         if mountProcess.terminationStatus != 0 {
             let errorData = pipe.fileHandleForReading.readDataToEndOfFile()
-            let errorMessage = String(data: errorData, encoding: .utf8) ?? String(localized: "unknown error", comment: "Shown after \"Mount failed:\" when the mount tool printed nothing to explain why")
+            let errorMessage = String(data: errorData, encoding: .utf8)
             nfsProcess.terminate()
-            throw MountError.mountFailed(errorMessage)
+            throw errorMessage.map(MountError.mountFailed) ?? MountError.mountFailedUnknown
         }
 
         let mount = ActiveMount(
@@ -593,6 +593,8 @@ enum MountError: Error, LocalizedError {
     case serverStartTimeout
     /// The text the mount tool or rclone printed, shown as it came.
     case mountFailed(String)
+    /// The mount tool's output couldn't be read; there is no tool text.
+    case mountFailedUnknown
 
     var errorDescription: String? {
         switch self {
@@ -610,6 +612,9 @@ enum MountError: Error, LocalizedError {
                    comment: "Error shown when a cloud's name can't be used to connect a network drive. The placeholder is the name.")
         case .noAvailablePort: String(localized: "No available NFS port")
         case .serverStartTimeout: String(localized: "NFS server failed to start within timeout")
+        case .mountFailedUnknown:
+            String(localized: "Mount failed: unknown error",
+                   comment: "Error shown when mounting a network drive fails and the mount tool's message can't be read")
         case .mountFailed(let msg):
             String(localized: "Mount failed: \(msg)",
                    comment: "Error shown when mounting a network drive fails. The placeholder is the tool's own message, shown as it came.")

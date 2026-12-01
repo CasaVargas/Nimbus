@@ -323,10 +323,10 @@ struct BackupPreviewContent: View {
         let replace = preview.willReplace.count
         if context.isMirror {
             return String(localized: "\(copy) files will be copied, \(replace) replaced and \(preview.willRemove.count) removed.",
-                          comment: "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove. Only the first number takes a noun.")
+                          comment: "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.")
         }
         return String(localized: "\(copy) files will be copied and \(replace) replaced.",
-                      comment: "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace. Only the first number takes a noun.")
+                      comment: "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.")
     }
 
     private func sizeLine(_ bytes: Int64) -> String {

@@ -128,6 +128,25 @@ struct BackupsHeadlineTests {
         #expect(BackupPreviewContent.checkedText(2) == "2 items checked")
     }
 
+    @Test func destructiveQuestionAndCheckedCountAtOne() {
+        // "1 files" is today's English; the catalog's one form can say "1 file".
+        #expect(BackupPreviewContent.confirmationTitle(count: 1, destination: "b2", movesToVersions: false)
+            == "This backup will permanently delete 1 files from b2.")
+        #expect(BackupPreviewContent.checkedText(1) == "1 items checked")
+    }
+
+    @Test func untouchedSuggestedNameIsReplacedAndTypedNameIsNot() {
+        let docs = TransferEndpoint.local(path: "/Users/j/Documents")
+        let b2 = TransferEndpoint.cloud(remote: "b2", path: "mac")
+        let b2Name = BackupJob.defaultName(source: docs, destination: b2)
+        #expect(b2Name == "Documents to b2")
+        let drive = TransferEndpoint.cloud(remote: "gdrive", path: "x")
+        #expect(BackupEditorSheet.nextSuggestion(name: "", suggested: nil, source: docs, destination: drive) == "Documents to gdrive")
+        #expect(BackupEditorSheet.nextSuggestion(name: b2Name, suggested: b2Name, source: docs, destination: drive) == "Documents to gdrive")
+        #expect(BackupEditorSheet.nextSuggestion(name: "My backup", suggested: b2Name, source: docs, destination: drive) == nil)
+        #expect(BackupJob.new(source: docs, destination: b2, now: Date()).name == b2Name)
+    }
+
     @Test func limitWarningCountsAtZeroOneAndTwo() {
         #expect(BackupPreviewContent.limitWarning(0) == "This would remove more than 0 files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.")
         #expect(BackupPreviewContent.limitWarning(1).hasPrefix("This would remove more than 1 file, so"))

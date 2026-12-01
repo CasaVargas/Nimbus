@@ -269,6 +269,17 @@
     "%@ stored" : {
       "comment" : "A cloud's usage in the menu bar, when it has no limit. The text is the space used, such as 400 GB."
     },
+    "%@ to %@" : {
+      "comment" : "Suggested name of a new backup. First: the source folder's name. Second: the destination cloud's name, or the destination folder's name on this Mac.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
     "%@ used" : {
       "comment" : "How much space is used. The text is the amount, such as 400 GB."
     },
@@ -655,7 +666,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@files@, %2$lld moved to versions."
+            "value" : "%#@files@, %#@moved@."
           },
           "substitutions" : {
             "files" : {
@@ -677,6 +688,26 @@
                   }
                 }
               }
+            },
+            "moved" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg moved to versions"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg moved to versions"
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -688,7 +719,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@files@, %2$lld removed."
+            "value" : "%#@files@, %#@removed@."
           },
           "substitutions" : {
             "files" : {
@@ -706,6 +737,26 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg files backed up"
+                    }
+                  }
+                }
+              }
+            },
+            "removed" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg removed"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg removed"
                     }
                   }
                 }
@@ -739,12 +790,12 @@
       }
     },
     "%lld files will be copied and %lld replaced." : {
-      "comment" : "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace. Only the first number takes a noun.",
+      "comment" : "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@files@ will be copied and %2$lld replaced."
+            "value" : "%#@files@ will be copied and %#@replaced@."
           },
           "substitutions" : {
             "files" : {
@@ -766,18 +817,38 @@
                   }
                 }
               }
+            },
+            "replaced" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
+                    }
+                  }
+                }
+              }
             }
           }
         }
       }
     },
     "%lld files will be copied, %lld replaced and %lld removed." : {
-      "comment" : "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove. Only the first number takes a noun.",
+      "comment" : "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@files@ will be copied, %2$lld replaced and %3$lld removed."
+            "value" : "%#@files@ will be copied, %#@replaced@ and %#@removed@."
           },
           "substitutions" : {
             "files" : {
@@ -795,6 +866,46 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            },
+            "replaced" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg replaced"
+                    }
+                  }
+                }
+              }
+            },
+            "removed" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg removed"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg removed"
                     }
                   }
                 }
@@ -1092,9 +1203,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld backups %#@state@"
+            "value" : "%#@upToDate@ of %#@total@ %#@state@"
           },
           "substitutions" : {
+            "upToDate" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  }
+                }
+              }
+            },
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg backups"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg backups"
+                    }
+                  }
+                }
+              }
+            },
             "state" : {
               "argNum" : 1,
               "formatSpecifier" : "lld",
@@ -3091,6 +3242,9 @@
     "Mount failed: %@" : {
       "comment" : "Error shown when mounting a network drive fails. The placeholder is the tool's own message, shown as it came."
     },
+    "Mount failed: unknown error" : {
+      "comment" : "Error shown when mounting a network drive fails and the mount tool's message can't be read"
+    },
     "Mount it for Finder →" : {
 
     },
@@ -5015,9 +5169,6 @@
     },
     "tomorrow at %@" : {
 
-    },
-    "unknown error" : {
-      "comment" : "Shown after \"Mount failed:\" when the mount tool printed nothing to explain why"
     },
     "© 2026 CasaVargas LLC" : {
 

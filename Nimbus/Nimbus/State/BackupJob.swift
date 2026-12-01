@@ -49,10 +49,16 @@ extension BackupJob {
     static let versionsFolderName = ".nimbus-versions"
     static let macJunkExcludes = [".DS_Store", "._*", ".Trash/**", ".Spotlight-V100/**"]
 
+    /// "Documents to b2": the name suggested for a new backup.
+    static func defaultName(source: TransferEndpoint, destination: TransferEndpoint) -> String {
+        String(localized: "\(source.displayName) to \(destination.cloudName ?? destination.displayName)",
+               comment: "Suggested name of a new backup. First: the source folder's name. Second: the destination cloud's name, or the destination folder's name on this Mac.")
+    }
+
     static func new(source: TransferEndpoint, destination: TransferEndpoint, now: Date) -> BackupJob {
         BackupJob(
             id: UUID(),
-            name: "\(source.displayName) to \(destination.cloudName ?? destination.displayName)",
+            name: defaultName(source: source, destination: destination),
             source: source,
             destination: destination,
             mode: .mirror,

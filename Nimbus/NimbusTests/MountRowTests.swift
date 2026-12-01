@@ -107,6 +107,12 @@ struct MountRowTests {
         #expect(MountError.serverStartTimeout.errorDescription == "NFS server failed to start within timeout")
     }
 
+    @Test func unknownMountFailureIsItsOwnCaseAndNotToolText() {
+        #expect(MountError.mountFailedUnknown.errorDescription == "Mount failed: unknown error")
+        #expect(ErrorSignals.rcloneText(MountError.mountFailedUnknown) == nil)
+        #expect(NimbusError.classify(MountError.mountFailedUnknown).kind == .other)
+    }
+
     /// rclone's and mount_nfs's own text is the payload; it is shown as it came.
     @Test func mountFailedKeepsThePayloadVerbatim() {
         #expect(MountError.mountFailed("mount_nfs: can't mount / from localhost\n").errorDescription
