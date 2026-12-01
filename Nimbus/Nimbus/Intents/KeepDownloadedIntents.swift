@@ -61,7 +61,7 @@ enum KeepDownloadedSupport {
             do {
                 try await bridge.setKeepDownloaded(keep, remote: target.remote, path: target.path)
             } catch {
-                throw ShortcutError.service("Couldn't change “\((target.path as NSString).lastPathComponent)”: \(error.localizedDescription)")
+                throw ShortcutError.service("Couldn't change “\((target.path as NSString).lastPathComponent)”: \(UserFacingError.text(error))")
             }
         }
         return targets.count

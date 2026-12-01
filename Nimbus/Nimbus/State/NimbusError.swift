@@ -19,7 +19,7 @@ struct NimbusError: Equatable, Sendable {
     let message: String
 
     static func classify(_ error: Error) -> NimbusError {
-        let message = error.localizedDescription
+        let message = UserFacingError.text(error)
         if ErrorSignals.isSignIn(error) {
             return NimbusError(kind: .authFailed, message: message)
         }

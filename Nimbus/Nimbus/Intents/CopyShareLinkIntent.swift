@@ -51,7 +51,7 @@ struct CopyShareLinkIntent: AppIntent {
             link = try await services.daemon.client.publicLink(
                 fs: location.fs, remote: location.remote, expire: expiry?.duration)
         } catch {
-            throw ShortcutError.service("Couldn't make a link: \(Self.firstLine(of: error))")
+            throw ShortcutError.service("Couldn't make a link: \(UserFacingError.firstLine(error))")
         }
         guard let link else { throw ShortcutError.noLink }
 
@@ -73,8 +73,4 @@ struct CopyShareLinkIntent: AppIntent {
         return expiry == .never ? nil : expiry
     }
 
-    private static func firstLine(of error: Error) -> String {
-        let text = error.localizedDescription
-        return text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-    }
 }

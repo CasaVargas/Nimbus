@@ -853,6 +853,9 @@
         }
       }
     },
+    "Failed to decode response: %@" : {
+
+    },
     "File" : {
 
     },
@@ -991,10 +994,16 @@
     "Integration" : {
 
     },
+    "Invalid response from rclone" : {
+
+    },
     "It would have removed more files than the limit allows. Open Nimbus to preview it." : {
 
     },
     "It would have removed more than %@. Open Nimbus to preview it." : {
+
+    },
+    "Job failed" : {
 
     },
     "Keep ${files} downloaded" : {
@@ -1369,6 +1378,9 @@
     "Quit Nimbus" : {
 
     },
+    "Rclone daemon is not running" : {
+
+    },
     "Read & write" : {
 
     },
@@ -1462,6 +1474,16 @@
     "Replaced and removed files are kept in %@." : {
 
     },
+    "Request failed (%lld): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Request failed (%1$lld): %2$@"
+          }
+        }
+      }
+    },
     "Reset" : {
 
     },
@@ -1553,6 +1575,9 @@
 
     },
     "Search every cloud" : {
+
+    },
+    "Search failed" : {
 
     },
     "Searching…" : {
@@ -2100,6 +2125,9 @@
 
     },
     "rclone didn't return a comparison. Try again." : {
+
+    },
+    "rclone job %lld no longer exists" : {
 
     },
     "rclone version %@" : {

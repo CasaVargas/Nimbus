@@ -235,7 +235,7 @@ struct TransferSettingsView: View {
                     runtime: runtime
                 )
             } catch {
-                bandwidthRuntimeError = "Couldn't apply the speed limit: \(error.localizedDescription)"
+                bandwidthRuntimeError = "Couldn't apply the speed limit: \(UserFacingError.text(error))"
             }
         }
     }
@@ -254,7 +254,7 @@ struct TransferSettingsView: View {
                     runtime: runtime
                 )
             } catch {
-                concurrentTransfersRuntimeError = "Couldn't change copies at once: \(error.localizedDescription)"
+                concurrentTransfersRuntimeError = "Couldn't change copies at once: \(UserFacingError.text(error))"
             }
         }
     }
@@ -277,7 +277,7 @@ struct TransferSettingsView: View {
             do {
                 notificationAuthorizationStatus = try await notifier.requestAuthorization() ? .authorized : .denied
             } catch {
-                notificationAuthorizationError = error.localizedDescription
+                notificationAuthorizationError = UserFacingError.text(error)
             }
         }
     }

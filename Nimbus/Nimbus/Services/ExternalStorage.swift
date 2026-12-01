@@ -66,7 +66,7 @@ enum ExternalStorage {
             @unknown default: return .unsupported([.unknown])
             }
         } catch {
-            return .checkFailed(error.localizedDescription)
+            return .checkFailed(UserFacingError.text(error))
         }
     }
 

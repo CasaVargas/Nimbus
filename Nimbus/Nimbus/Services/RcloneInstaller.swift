@@ -323,7 +323,7 @@ final class RcloneInstaller {
             }
             return .success(())
         } catch {
-            return .failure(.install(error.localizedDescription))
+            return .failure(.install(UserFacingError.text(error)))
         }
     }
 

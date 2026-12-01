@@ -118,7 +118,7 @@ final class GeneralSettingsModel {
             cacheUsage = .available(try await cacheStore.cachedBytes())
         } catch {
             logger.error("Sync data scan failed: \(error.localizedDescription, privacy: .private)")
-            cacheUsage = .failed(error.localizedDescription)
+            cacheUsage = .failed(UserFacingError.text(error))
         }
     }
 
@@ -131,7 +131,7 @@ final class GeneralSettingsModel {
             try await cacheStore.clearCache()
             await refreshCacheUsage()
         } catch {
-            let message = error.localizedDescription
+            let message = UserFacingError.text(error)
             logger.error("Sync data reset failed: \(message, privacy: .private)")
             cacheUsage = .failed(message)
             clearCacheError = message

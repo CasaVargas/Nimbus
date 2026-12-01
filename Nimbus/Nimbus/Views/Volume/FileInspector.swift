@@ -248,7 +248,7 @@ struct KeepOnThisMacRow: View {
             do {
                 try await bridge.setKeepDownloaded(keep, remote: remote, path: file.path)
             } catch {
-                self.error = "Couldn't change this: \(error.localizedDescription)"
+                self.error = "Couldn't change this: \(UserFacingError.text(error))"
                 reload()
             }
         }
@@ -373,7 +373,7 @@ struct ShareLinkRow: View {
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
                 state = .copied(expiry)
             } catch {
-                state = .failed("Couldn't make a link: \(Self.firstLine(of: error))")
+                state = .failed("Couldn't make a link: \(UserFacingError.firstLine(error))")
             }
         }
     }
@@ -386,15 +386,11 @@ struct ShareLinkRow: View {
                 try await daemon.client.publicLink(fs: location.fs, remote: location.remote, unlink: true)
                 state = .stopped
             } catch {
-                state = .failed("Couldn't stop sharing: \(Self.firstLine(of: error))")
+                state = .failed("Couldn't stop sharing: \(UserFacingError.firstLine(error))")
             }
         }
     }
 
-    private static func firstLine(of error: Error) -> String {
-        let text = error.localizedDescription
-        return text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-    }
 }
 
 #if DEBUG
