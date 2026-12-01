@@ -42,7 +42,7 @@ struct AddMountSheet: View {
     var body: some View {
         SheetChrome(
             title: editing == nil ? "Add to Finder" : "Edit Finder Location",
-            subtitle: editing.map { LocalizedStringKey($0.remoteNameOnly) },
+            subtitle: editing.map { LocalizedStringKey("\($0.remoteNameOnly)") },
             body: { form },
             actions: {
                 Button("Cancel") { dismiss() }
@@ -108,7 +108,7 @@ struct AddMountSheet: View {
                 ) {
                     FormRow(label: "Mount Point", help: nil) {
                         HStack(spacing: DesignSystem.Spacing.s) {
-                            Text(verbatim: mountPoint.isEmpty ? "Not selected" : mountPoint)
+                            Text(verbatim: mountPoint.isEmpty ? String(localized: "Not selected", comment: "Shown where a folder would be named, before one is chosen") : mountPoint)
                                 .font(DesignSystem.Typography.caption)
                                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                                 .lineLimit(1)

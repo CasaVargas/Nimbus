@@ -46,6 +46,16 @@ struct BackupsHeadlineTests {
         #expect(h.tone == .neutral)
     }
 
+    @Test func countsAtZeroOneAndTwo() {
+        #expect(BackupsHeadline(statuses: []).title == "All 0 backups are up to date")
+        #expect(BackupsHeadline(statuses: [status(.ok), status(.ok)]).title == "All 2 backups are up to date")
+        #expect(BackupsHeadline(statuses: [status(.secondary)]).title == "0 of 1 backups are up to date")
+        #expect(BackupsHeadline(statuses: [status(.ok), status(.ok), status(.secondary)]).title == "2 of 3 backups are up to date")
+        let two = BackupsHeadline(statuses: [status(.info, running: true), status(.info, running: true),
+                                             status(.error), status(.warning)])
+        #expect(two.sentence == "2 are running now. 2 need a look.")
+    }
+
     // MARK: Preview after the editor
 
     private func job(_ name: String) -> BackupJob {
@@ -76,5 +86,63 @@ struct BackupsHeadlineTests {
         handoff.editorSaved(first, needsPreview: true)
         handoff.editorSaved(second, needsPreview: false)
         #expect(handoff.take() == nil)
+    }
+
+    // MARK: Preview sheet and editor text
+
+    private func preview(copy: Int, replace: Int, remove: Int) -> BackupPreview {
+        BackupPreview(
+            willCopy: (0..<copy).map { "c\($0)" }, willReplace: (0..<replace).map { "r\($0)" },
+            willRemove: (0..<remove).map { "d\($0)" }, errors: [], approxBytes: 0, limitHit: false,
+            removalLimit: nil, fingerprint: "f", finishedAt: Date(timeIntervalSince1970: 0))
+    }
+
+    private func content(mirror: Bool) -> BackupPreviewContent {
+        BackupPreviewContent(
+            state: .checking(listed: 0),
+            context: .init(isBackup: true, isMirror: mirror, versionsDescription: nil, destinationDescription: "b2",
+                           destinationIsLocal: false, removalLimit: nil, startLabel: nil),
+            actions: .init())
+    }
+
+    @Test func previewHeadlineCountsAtZeroOneAndTwo() {
+        let mirror = content(mirror: true)
+        #expect(mirror.headline(preview(copy: 0, replace: 0, remove: 0)) == "Everything is already backed up.")
+        #expect(mirror.headline(preview(copy: 1, replace: 0, remove: 1)) == "1 file will be copied, 0 replaced and 1 removed.")
+        #expect(mirror.headline(preview(copy: 2, replace: 1, remove: 2)) == "2 files will be copied, 1 replaced and 2 removed.")
+        #expect(mirror.headline(preview(copy: 0, replace: 2, remove: 0)) == "0 files will be copied, 2 replaced and 0 removed.")
+        let addOnly = content(mirror: false)
+        #expect(addOnly.headline(preview(copy: 1, replace: 0, remove: 0)) == "1 file will be copied and 0 replaced.")
+        #expect(addOnly.headline(preview(copy: 2, replace: 2, remove: 0)) == "2 files will be copied and 2 replaced.")
+    }
+
+    @Test func previewConfirmationAndProgressCountsAtZeroOneAndTwo() {
+        #expect(BackupPreviewContent.confirmationTitle(count: 1, destination: "b2", movesToVersions: true)
+            == "This backup will move 1 files out of b2 into versions.")
+        #expect(BackupPreviewContent.confirmationTitle(count: 2, destination: "b2", movesToVersions: false)
+            == "This backup will permanently delete 2 files from b2.")
+        #expect(BackupPreviewContent.confirmationTitle(count: 0, destination: "b2", movesToVersions: false)
+            == "This backup will permanently delete 0 files from b2.")
+        // English has always said "1 items checked"; only a translator's one form can differ.
+        #expect(BackupPreviewContent.checkedText(0) == "0 items checked")
+        #expect(BackupPreviewContent.checkedText(2) == "2 items checked")
+    }
+
+    @Test func limitWarningCountsAtZeroOneAndTwo() {
+        #expect(BackupPreviewContent.limitWarning(0) == "This would remove more than 0 files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.")
+        #expect(BackupPreviewContent.limitWarning(1).hasPrefix("This would remove more than 1 file, so"))
+        #expect(BackupPreviewContent.limitWarning(2).hasPrefix("This would remove more than 2 files, so"))
+    }
+
+    @Test func editorWarnsAboutDeletingForGood() {
+        #expect(BackupEditorSheet.removalWarning(destination: "b2 › mac")
+            == "Files removed from the source will be deleted from b2 › mac for good.")
+        #expect(BackupEditorSheet.removalWarning(destination: nil)
+            == "Files removed from the source will be deleted from the destination for good.")
+    }
+
+    @Test func openAtLoginTexts() {
+        #expect(OpenAtLoginNote.text == "Scheduled backups run while Nimbus is open, including from the menu bar.")
+        #expect(OpenAtLoginNote.runsWhenClosedLabel == "Run Backups When Nimbus Is Closed")
     }
 }

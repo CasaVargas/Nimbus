@@ -7,6 +7,23 @@
     "%@" : {
 
     },
+    "%@  ·  Available in Finder" : {
+      "comment" : "Second line of a Finder location. The placeholder is the cloud's name."
+    },
+    "%@  ·  Network volume" : {
+      "comment" : "Second line of a network drive. The placeholder is the cloud's name."
+    },
+    "%@ %@" : {
+      "comment" : "Two sentences, one after the other.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ and %lld more" : {
       "comment" : "The names of the first three items being sent, then how many more there are. First: the names, separated by commas. Second: how many more.",
       "localizations" : {
@@ -97,9 +114,6 @@
     "%@ file" : {
       "comment" : "Inspector kind of a file whose type macOS doesn't know. The text is its extension in capitals, such as DAT."
     },
-    "%@ files" : {
-
-    },
     "%@ free" : {
       "comment" : "How much space is left in a cloud. The text is the amount, such as 400 GB."
     },
@@ -171,9 +185,6 @@
     },
     "%@ isn't in Finder yet" : {
       "comment" : "Home suggestion title. The text is the name of a cloud."
-    },
-    "%@ left" : {
-
     },
     "%@ left of %@." : {
       "comment" : "Home suggestion text. First: free space, such as 50 GB. Second: total space, such as 1 TB.",
@@ -410,26 +421,6 @@
         }
       }
     },
-    "%@ will be copied and %@ replaced." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ will be copied and %2$@ replaced."
-          }
-        }
-      }
-    },
-    "%@ will be copied, %@ replaced and %@ removed." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ will be copied, %2$@ replaced and %3$@ removed."
-          }
-        }
-      }
-    },
     "%@ → %@" : {
       "comment" : "A backup's route, shown in Shortcuts. First: where it copies from. Second: where it copies to.",
       "localizations" : {
@@ -477,16 +468,6 @@
         }
       }
     },
-    "%@, %lld files" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$lld files"
-          }
-        }
-      }
-    },
     "%@, Ready, %@" : {
       "comment" : "VoiceOver label of a cloud in the menu bar. First: the cloud's name. Second: its usage line. Ready means it is working.",
       "localizations" : {
@@ -530,6 +511,29 @@
     },
     "%lld" : {
 
+    },
+    "%lld are running now." : {
+      "comment" : "Part of the Backups screen's headline. The number is how many backups are running right now.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld is running now."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld are running now."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld clouds" : {
       "comment" : "How many clouds a combined cloud is made of. The number is how many.",
@@ -601,16 +605,280 @@
       }
     },
     "%lld configured" : {
-
-    },
-    "%lld files" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld configured"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld configured"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld files are the same in both places." : {
-
+      "comment" : "Shown under \"These folders match\". The number is how many files are the same in both folders.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files are the same in both places."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files are the same in both places."
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "%lld files backed up" : {
-
+    "%lld files backed up, %lld moved to versions." : {
+      "comment" : "Notification text. First: how many files were backed up. Second: how many files were moved into the versions folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@, %2$lld moved to versions."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file backed up"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files backed up"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files backed up, %lld removed." : {
+      "comment" : "Notification text. First: how many files were backed up. Second: how many files were removed from the backup's destination.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@, %2$lld removed."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file backed up"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files backed up"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files backed up." : {
+      "comment" : "Notification text. The number is how many files were backed up.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file backed up."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files backed up."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files will be copied and %lld replaced." : {
+      "comment" : "Summary of what a backup that never removes anything would do. First: files to copy. Second: files to replace. Only the first number takes a noun.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ will be copied and %2$lld replaced."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files will be copied, %lld replaced and %lld removed." : {
+      "comment" : "Summary of what a backup would do. First: files to copy. Second: files to replace. Third: files to remove. Only the first number takes a noun.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@ will be copied, %2$lld replaced and %3$lld removed."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld hr left" : {
+      "comment" : "Time left on a backup, in whole hours. The number is the hours; hr is short for hours.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hr left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hr left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld hr, %lld min left" : {
+      "comment" : "Time left on a backup. First: the hours. Second: the minutes; hr and min are short for hours and minutes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@hours@, %#@minutes@ left"
+          },
+          "substitutions" : {
+            "hours" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hr"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg hr"
+                    }
+                  }
+                }
+              }
+            },
+            "minutes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg min"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg min"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld items" : {
       "comment" : "How many files and folders are being sent. The number is how many.",
@@ -636,7 +904,27 @@
       }
     },
     "%lld items checked" : {
-
+      "comment" : "Progress while a backup is previewed. The number is how many items have been checked so far.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items checked"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items checked"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld items selected" : {
       "comment" : "Inspector title when several files are selected. The number is how many.",
@@ -752,8 +1040,84 @@
         }
       }
     },
-    "%lld moved to versions" : {
-
+    "%lld moved to versions." : {
+      "comment" : "Notification text. The number is how many files were moved into the versions folder.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moved to versions."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moved to versions."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld need a look." : {
+      "comment" : "Part of the Backups screen's headline. The number is how many backups need the user's attention.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld needs a look."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld need a look."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld backups are up to date" : {
+      "comment" : "Headline of the Backups screen. First: how many backups are current. Second: how many backups there are in all.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld backups %#@state@"
+          },
+          "substitutions" : {
+            "state" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "is up to date"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "are up to date"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of %lld clouds" : {
       "comment" : "How many of a combined cloud's clouds report their size. First: how many report. Second: how many clouds there are.",
@@ -843,8 +1207,28 @@
         }
       }
     },
-    "%lld removed" : {
-
+    "%lld removed." : {
+      "comment" : "Notification text. The number is how many files were removed from the backup's destination.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld removed."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld results" : {
       "comment" : "How many files and folders a search found in one cloud. The number is how many.",
@@ -933,12 +1317,6 @@
 
     },
     "1 day" : {
-
-    },
-    "1 file" : {
-
-    },
-    "1 file backed up" : {
 
     },
     "1 year" : {
@@ -1033,6 +1411,9 @@
     "Action required" : {
       "comment" : "VoiceOver hint of a setup step that needs the user"
     },
+    "Active" : {
+
+    },
     "Add Cloud" : {
 
     },
@@ -1098,6 +1479,32 @@
     },
     "After every copy" : {
 
+    },
+    "All" : {
+      "comment" : "Transfers filter: show every transfer"
+    },
+    "All %lld backups are up to date" : {
+      "comment" : "Headline of the Backups screen when every backup is current. The number is how many backups there are.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "All %lld backups are up to date"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "All %lld backups are up to date"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "All clouds: %@" : {
 
@@ -1180,18 +1587,37 @@
     "Backed up %@" : {
       "comment" : "Recent activity: a backup finished. The text is the backup's name."
     },
-    "Backed up %@, %@" : {
+    "Backed up %@, %lld files" : {
+      "comment" : "Status of a backup that finished. First: when it finished, such as 2 hours ago. Second: how many files it backed up.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Backed up %1$@, %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up %1$@, %2$lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up %1$@, %2$lld files"
+                }
+              }
+            }
           }
         }
       }
     },
+    "Backed up %@, no changes" : {
+      "comment" : "Status of a backup that finished and had nothing to copy. The placeholder is when it finished, such as 2 hours ago."
+    },
     "Backend" : {
 
+    },
+    "Backing up %@" : {
+      "comment" : "The reason Nimbus gives macOS for keeping the Mac awake while a backup runs. The placeholder is the backup's name."
     },
     "Backing up… %lld%%" : {
 
@@ -1326,6 +1752,9 @@
     },
     "Checksum" : {
 
+    },
+    "Checksum mismatch" : {
+      "comment" : "Badge on a failed transfer: a copied file's checksum didn't match the original's"
     },
     "Choose" : {
 
@@ -1478,10 +1907,33 @@
 
     },
     "Comparing… %lld files checked" : {
-
+      "comment" : "Progress while two folders are compared. The number is how many files have been checked so far.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comparing… %lld files checked"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Comparing… %lld files checked"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Complete" : {
       "comment" : "VoiceOver hint of a finished setup step"
+    },
+    "Completed" : {
+
     },
     "Configuration" : {
 
@@ -1655,6 +2107,12 @@
     "Copy to…" : {
 
     },
+    "Copy transfer completed." : {
+      "comment" : "Notification text: a copy between two places finished"
+    },
+    "Copy transfer failed." : {
+      "comment" : "Notification text: a copy between two places failed"
+    },
     "Copying" : {
 
     },
@@ -1724,6 +2182,29 @@
     },
     "Couldn't Read" : {
 
+    },
+    "Couldn't Read, %lld files" : {
+      "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files Nimbus couldn't read.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Read, %lld files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Read, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Couldn't Rename" : {
 
@@ -1900,6 +2381,29 @@
     "Different" : {
 
     },
+    "Different, %lld files" : {
+      "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files differ between the two folders.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Different, %lld files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Different, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Disconnect when idle" : {
 
     },
@@ -1993,6 +2497,12 @@
     },
     "Drop the downloaded file here, or paste the client ID and secret below." : {
 
+    },
+    "Dropbox content hash" : {
+      "comment" : "The name of the checksum Dropbox uses to compare files"
+    },
+    "Drops Between Clouds" : {
+      "comment" : "Transfers filter: files the user dragged from one cloud to another"
     },
     "Duplicate" : {
 
@@ -2146,6 +2656,9 @@
     "File" : {
 
     },
+    "File Provider" : {
+      "comment" : "The way Nimbus shows a cloud in Finder, using macOS's own file provider support"
+    },
     "File name encryption" : {
       "comment" : "Label of the rclone option `filename_encryption` on a setup or edit page."
     },
@@ -2159,6 +2672,9 @@
 
     },
     "Files removed from the source will be deleted from %@ for good." : {
+      "comment" : "Warning shown when a mirror backup keeps no versions. The placeholder is the backup's destination, a cloud and folder."
+    },
+    "Files removed from the source will be deleted from the destination for good." : {
 
     },
     "Files stay in your clouds and in Finder, and download again when you open them." : {
@@ -2169,6 +2685,9 @@
     },
     "Finder" : {
 
+    },
+    "Finder (CloudStorage)" : {
+      "comment" : "Where a cloud shown in Finder lives. CloudStorage is the name of a macOS folder and stays as it is."
     },
     "Finder (Recommended)" : {
 
@@ -2337,6 +2856,18 @@
     "Integration" : {
 
     },
+    "Invalid mount point: Must be an absolute path" : {
+      "comment" : "Error shown when the folder chosen for a network drive isn't a full path"
+    },
+    "Invalid mount point: Must be under home directory" : {
+      "comment" : "Error shown when the folder chosen for a network drive isn't inside the user's home folder"
+    },
+    "Invalid mount point: Must not contain '..'" : {
+      "comment" : "Error shown when the folder chosen for a network drive contains '..', which stands for the parent folder"
+    },
+    "Invalid remote: Invalid remote format: %@" : {
+      "comment" : "Error shown when a cloud's name can't be used to connect a network drive. The placeholder is the name."
+    },
     "Invalid response from rclone" : {
 
     },
@@ -2346,8 +2877,28 @@
     "It would have removed more files than the limit allows. Open Nimbus to preview it." : {
 
     },
-    "It would have removed more than %@. Open Nimbus to preview it." : {
-
+    "It would have removed more than %lld files. Open Nimbus to preview it." : {
+      "comment" : "Notification text. The number is the backup's removal limit, as a count of files.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It would have removed more than %lld file. Open Nimbus to preview it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It would have removed more than %lld files. Open Nimbus to preview it."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Items" : {
       "comment" : "Label of a row that says how many items there are"
@@ -2420,6 +2971,9 @@
     "Known hosts file" : {
       "comment" : "Label of the rclone option `known_hosts_file` on a setup or edit page."
     },
+    "Last Mounted" : {
+
+    },
     "Lets macOS remove the downloaded copies of files or folders in your clouds when it needs space." : {
 
     },
@@ -2486,6 +3040,9 @@
     "Manual" : {
 
     },
+    "Manual Copies" : {
+      "comment" : "Transfers filter: single copies the user started by hand"
+    },
     "Manual only" : {
 
     },
@@ -2522,11 +3079,17 @@
     "Mount as a network volume" : {
 
     },
+    "Mount at Launch" : {
+
+    },
     "Mount error" : {
 
     },
     "Mount error: %@" : {
       "comment" : "Tooltip of a mount switch when mounting failed. The text is the reason."
+    },
+    "Mount failed: %@" : {
+      "comment" : "Error shown when mounting a network drive fails. The placeholder is the tool's own message, shown as it came."
     },
     "Mount it for Finder →" : {
 
@@ -2549,6 +3112,12 @@
     "Mounting, please wait" : {
 
     },
+    "Move transfer completed." : {
+      "comment" : "Notification text: files moved from one place to another"
+    },
+    "Move transfer failed." : {
+      "comment" : "Notification text: moving files from one place to another failed"
+    },
     "Moved %@ to %@" : {
       "comment" : "Recent activity. First: a file or folder name. Second: the name of the cloud it was moved to.",
       "localizations" : {
@@ -2565,6 +3134,12 @@
     },
     "NAS or server (SFTP)" : {
       "comment" : "A chip when adding a cloud: a NAS or other server reached over SFTP, a file-transfer protocol. NAS is a network-attached storage box. SFTP stays as written."
+    },
+    "NFS server exited unexpectedly" : {
+
+    },
+    "NFS server failed to start within timeout" : {
+
     },
     "Name" : {
 
@@ -2704,6 +3279,9 @@
         }
       }
     },
+    "No available NFS port" : {
+
+    },
     "No changes." : {
 
     },
@@ -2742,6 +3320,9 @@
     },
     "Not run yet" : {
 
+    },
+    "Not selected" : {
+      "comment" : "Shown where a folder would be named, before one is chosen"
     },
     "Nothing" : {
 
@@ -2803,8 +3384,54 @@
     "Only in A" : {
 
     },
+    "Only in A, %lld files" : {
+      "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder A.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only in A, %lld files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only in A, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Only in B" : {
 
+    },
+    "Only in B, %lld files" : {
+      "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files exist only in folder B.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only in B, %lld files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only in B, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Open" : {
 
@@ -2989,7 +3616,13 @@
     "Read-only" : {
 
     },
+    "Read-write" : {
+
+    },
     "Ready to connect to your clouds." : {
+
+    },
+    "Recent" : {
 
     },
     "Recent activity" : {
@@ -3150,6 +3783,9 @@
     "Run Backup" : {
 
     },
+    "Run Backups When Nimbus Is Closed" : {
+      "comment" : "A switch that lets scheduled backups run in the background while the Nimbus app is not open"
+    },
     "Safety" : {
 
     },
@@ -3158,6 +3794,29 @@
     },
     "Same" : {
 
+    },
+    "Same, %lld files" : {
+      "comment" : "VoiceOver label of a tile in the folder comparison. The number is how many files are the same in both folders.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Same, %lld files"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Same, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Save" : {
 
@@ -3184,6 +3843,9 @@
 
     },
     "Schedule" : {
+
+    },
+    "Scheduled backups run while Nimbus is open, including from the menu bar." : {
 
     },
     "Scheduled backups wait for a regular network" : {
@@ -3280,6 +3942,18 @@
     },
     "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week." : {
 
+    },
+    "Setting on" : {
+      "comment" : "The state of a switch or setting: on",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On"
+          }
+        }
+      }
     },
     "Settings" : {
 
@@ -3470,6 +4144,9 @@
     "Size Only" : {
 
     },
+    "Size checked" : {
+      "comment" : "Badge on a finished transfer: the two places share no checksum type, so only file sizes were compared"
+    },
     "Size of files" : {
       "comment" : "Inspector row: the size of the files in the open folder"
     },
@@ -3568,12 +4245,25 @@
     "Stopped %@" : {
 
     },
-    "Stopped %@: would remove more than %@" : {
+    "Stopped %@: would remove more than %lld files" : {
+      "comment" : "Status of a backup stopped at its removal limit. First: when it stopped, such as 2 hours ago. Second: the removal limit, as a count of files.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Stopped %1$@: would remove more than %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stopped %1$@: would remove more than %2$lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stopped %1$@: would remove more than %2$lld files"
+                }
+              }
+            }
           }
         }
       }
@@ -3602,6 +4292,15 @@
     },
     "Sync" : {
       "comment" : "Mode of the Copy Between Clouds screen: make two places the same"
+    },
+    "Sync Jobs" : {
+      "comment" : "Transfers filter: syncs from the Copy Between Clouds screen"
+    },
+    "Sync transfer completed." : {
+      "comment" : "Notification text: a sync that makes two places the same finished"
+    },
+    "Sync transfer failed." : {
+      "comment" : "Notification text: a sync that makes two places the same failed"
     },
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted." : {
 
@@ -3751,22 +4450,48 @@
     "This backup is already running." : {
 
     },
-    "This backup will move %@ files out of %@ into versions." : {
+    "This backup will move %lld files out of %@ into versions." : {
+      "comment" : "Question asking the user to confirm. First: how many files. Second: the backup's destination, a cloud and folder.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This backup will move %1$@ files out of %2$@ into versions."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This backup will move %1$lld files out of %2$@ into versions."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This backup will move %1$lld files out of %2$@ into versions."
+                }
+              }
+            }
           }
         }
       }
     },
-    "This backup will permanently delete %@ files from %@." : {
+    "This backup will permanently delete %lld files from %@." : {
+      "comment" : "Question asking the user to confirm. First: how many files. Second: the backup's destination, a cloud and folder.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This backup will permanently delete %1$@ files from %2$@."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This backup will permanently delete %1$lld files from %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This backup will permanently delete %1$lld files from %2$@."
+                }
+              }
+            }
           }
         }
       }
@@ -3789,8 +4514,28 @@
     "This version of rclone can't list what a backup would change. Update rclone, then try again." : {
 
     },
-    "This would remove more than %@, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit." : {
-
+    "This would remove more than %lld files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit." : {
+      "comment" : "Warning in a backup's preview. The number is the backup's removal limit, as a count of files.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld file, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "To" : {
 
@@ -3818,6 +4563,48 @@
     },
     "Total size" : {
       "comment" : "Inspector row: the size of everything selected"
+    },
+    "Transfer Complete" : {
+
+    },
+    "Transfer Failed" : {
+
+    },
+    "Transfer cancelled" : {
+      "comment" : "Badge on a transfer the user stopped",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cancelled"
+          }
+        }
+      }
+    },
+    "Transfer done" : {
+      "comment" : "Badge on a finished transfer",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Transfer error" : {
+      "comment" : "Badge on a transfer that failed",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Error"
+          }
+        }
+      }
     },
     "Transfer setting error: %@" : {
 
@@ -3948,6 +4735,12 @@
     "Uses your Apple Account" : {
       "comment" : "Hint under the iCloud Drive tile when adding a cloud: it uses the person's Apple Account. \"Apple Account\" is Apple's current name for an Apple ID."
     },
+    "VFS Mode" : {
+
+    },
+    "Verified" : {
+      "comment" : "Badge on a finished transfer: rclone compared checksums on both sides and they matched"
+    },
     "Version" : {
 
     },
@@ -4057,6 +4850,9 @@
     "Your Mac is on a hotspot or in Low Data Mode. Change this in Settings > Transfers." : {
 
     },
+    "Your backup is up to date" : {
+
+    },
     "Your backups" : {
 
     },
@@ -4150,7 +4946,7 @@
 
     },
     "files" : {
-
+      "comment" : "A unit after the number field for the removal limit, read together with the switch before it: Stop a run that would remove more than [number] files"
     },
     "less than a minute left" : {
       "comment" : "Time left on a transfer"
@@ -4187,9 +4983,6 @@
     "next %@" : {
 
     },
-    "no changes" : {
-
-    },
     "not reachable" : {
       "comment" : "Legend of the storage ring, beside a cloud that can't be reached"
     },
@@ -4217,14 +5010,14 @@
     "size not reported" : {
       "comment" : "Legend of the storage ring, beside a cloud that doesn't say how much it holds"
     },
-    "the destination" : {
-
-    },
     "today at %@" : {
 
     },
     "tomorrow at %@" : {
 
+    },
+    "unknown error" : {
+      "comment" : "Shown after \"Mount failed:\" when the mount tool printed nothing to explain why"
     },
     "© 2026 CasaVargas LLC" : {
 

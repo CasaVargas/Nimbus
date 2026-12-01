@@ -144,6 +144,38 @@ struct TransferNotificationServiceTests {
         #expect(await notifier.deliveredOutcomes.isEmpty)
     }
 
+    // MARK: Transfers: a string per operation and outcome
+
+    @Test(arguments: [
+        (TransferOperation.copy, "Copy transfer completed."), (.sync, "Sync transfer completed."), (.move, "Move transfer completed."),
+    ])
+    func completedBodyNamesTheOperation(_ operation: TransferOperation, _ body: String) async {
+        let center = NotificationCenterSpy(authorizationStatus: .authorized)
+        await TransferNotificationService(center: center)
+            .deliver(record(outcome: .completed, operation: operation), mode: .allTransfers)
+
+        let request = await center.requests.first
+        #expect(request?.title == "Transfer Complete")
+        #expect(request?.body == body)
+    }
+
+    @Test(arguments: [
+        (TransferOperation.copy, "Copy transfer failed."), (.sync, "Sync transfer failed."), (.move, "Move transfer failed."),
+    ])
+    func failedBodyNamesTheOperation(_ operation: TransferOperation, _ body: String) async {
+        let center = NotificationCenterSpy(authorizationStatus: .authorized)
+        await TransferNotificationService(center: center)
+            .deliver(record(outcome: .failed("x"), operation: operation), mode: .failuresOnly)
+
+        let request = await center.requests.first
+        #expect(request?.title == "Transfer Failed")
+        #expect(request?.body == body)
+    }
+
+    @Test func operationRawValuesStayAsSaved() {
+        #expect([TransferOperation.copy, .sync, .move].map(\.rawValue) == ["copy", "sync", "move"])
+    }
+
     // MARK: Backups
 
     @Test func backupSuccessCopy() async {
@@ -181,6 +213,32 @@ struct TransferNotificationServiceTests {
         // A replaced file is backed up as well as moved to versions.
         #expect(TransferNotificationService.backupBody(copied: 0, replaced: 1, removed: 0, versions: true)
             == "1 file backed up, 1 moved to versions.")
+    }
+
+    @Test func backupBodyCountsAtZeroOneAndTwo() {
+        func body(_ copied: Int, _ removed: Int, versions: Bool) -> String {
+            TransferNotificationService.backupBody(copied: copied, replaced: 0, removed: removed, versions: versions)
+        }
+        #expect(body(2, 0, versions: false) == "2 files backed up.")
+        #expect(body(0, 2, versions: true) == "2 moved to versions.")
+        #expect(body(0, 2, versions: false) == "2 removed.")
+        #expect(body(1, 1, versions: false) == "1 file backed up, 1 removed.")
+        #expect(body(2, 2, versions: true) == "2 files backed up, 2 moved to versions.")
+        #expect(body(1, 2, versions: true) == "1 file backed up, 2 moved to versions.")
+        #expect(body(2, 1, versions: false) == "2 files backed up, 1 removed.")
+        #expect(body(0, 1, versions: true) == "1 moved to versions.")
+    }
+
+    @Test func limitHitBodyCountsAtZeroOneAndTwo() async {
+        func body(_ limit: Int) async -> String? {
+            let center = NotificationCenterSpy(authorizationStatus: .authorized)
+            await TransferNotificationService(center: center)
+                .deliver(backupRecord(.failed("failed to delete 1 files"), summary: .limitHit, limit: limit), mode: .failuresOnly)
+            return await center.requests.first?.body
+        }
+        #expect(await body(0) == "It would have removed more than 0 files. Open Nimbus to preview it.")
+        #expect(await body(1) == "It would have removed more than 1 file. Open Nimbus to preview it.")
+        #expect(await body(2) == "It would have removed more than 2 files. Open Nimbus to preview it.")
     }
 
     @Test func copiedAndRemovedWithoutVersions() {
@@ -304,11 +362,12 @@ struct TransferNotificationServiceTests {
         record(outcome: .failed("Network unavailable"))
     }
 
-    private func record(outcome: TransferOutcome, origin: TransferOrigin = .manual) -> TransferRecord {
+    private func record(outcome: TransferOutcome, origin: TransferOrigin = .manual,
+                        operation: TransferOperation = .copy) -> TransferRecord {
         TransferRecord(
             id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
             jobID: 7,
-            operation: .copy,
+            operation: operation,
             source: "source:private/path",
             destination: "destination:private/path",
             startedAt: Date(timeIntervalSince1970: 1_700_000_000),

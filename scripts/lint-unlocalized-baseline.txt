@@ -1,4 +1,3 @@
-Nimbus/Nimbus/Services/BackupRunner.swift:Backing up \(job.name)
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Could not generate a password.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Couldn't find rclone.conf.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Keychain refused to save the password.
@@ -8,17 +7,6 @@ Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone couldn't change rclone.conf
 Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf didn't change. Nothing was lost; it's back as it was.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf is locked with a password Nimbus doesn't have.
 Nimbus/Nimbus/Services/LaunchAtLoginService.swift:Move Nimbus to your Applications folder, then try again.
-Nimbus/Nimbus/Services/MountManager.swift:Invalid mount point: \(msg)
-Nimbus/Nimbus/Services/MountManager.swift:Invalid remote format: \(remote)
-Nimbus/Nimbus/Services/MountManager.swift:Invalid remote: \(msg)
-Nimbus/Nimbus/Services/MountManager.swift:Mount failed: \(msg)
-Nimbus/Nimbus/Services/MountManager.swift:Must be an absolute path
-Nimbus/Nimbus/Services/MountManager.swift:Must be under home directory
-Nimbus/Nimbus/Services/MountManager.swift:Must not contain '..'
-Nimbus/Nimbus/Services/MountManager.swift:NFS server exited unexpectedly
-Nimbus/Nimbus/Services/MountManager.swift:NFS server failed to start within timeout
-Nimbus/Nimbus/Services/MountManager.swift:No available NFS port
-Nimbus/Nimbus/Services/MountManager.swift:unknown error
 Nimbus/Nimbus/Services/NimbusServicesProvider.swift:There were no files to send.
 Nimbus/Nimbus/Services/QuitGuard.swift:A backup is running. If you quit, it stops and runs again the next time Nimbus opens.
 Nimbus/Nimbus/Services/QuitGuard.swift:A backup is running. If you quit, it stops.
@@ -33,29 +21,8 @@ Nimbus/Nimbus/Services/RcloneInstaller.swift:The downloaded rclone didn't run.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone.org returned an unexpected version.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:the download couldn't be unpacked.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:the download has no rclone in it.
-Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Complete
-Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Failed
-Nimbus/Nimbus/Services/TransferNotificationService.swift:\(operation) transfer \(isFailure ? "failed" : "completed").
-Nimbus/Nimbus/State/BackupJob.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
-Nimbus/Nimbus/State/TransferVerification.swift:Dropbox content hash
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Disconnect your network drives first.
 Nimbus/Nimbus/ViewModels/ConfigEncryptionModel.swift:Wait for transfers and backups to finish.
-Nimbus/Nimbus/Views/Backups/BackupEditorSheet.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
-Nimbus/Nimbus/Views/Backups/BackupStatus.swift:All \(total) backups are up to date
-Nimbus/Nimbus/Views/Backups/BackupStatus.swift:Your backup is up to date
-Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(attention) \(attention == 1 ? "needs" : "need") a look.
-Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(running) \(running == 1 ? "is" : "are") running now.
-Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(upToDate) of \(total) backups \(upToDate == 1 ? "is" : "are") up to date
-Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Run Backups When Nimbus Is Closed
-Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Scheduled backups run while Nimbus is open, including from the menu bar.
-Nimbus/Nimbus/Views/Mounts/AddMountSheet.swift:Not selected
-Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Finder (CloudStorage)
-Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Last Mounted
-Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Mount at Launch
-Nimbus/Nimbus/Views/Mounts/MountInspector.swift:VFS Mode
-Nimbus/Nimbus/Views/Mounts/MountRow.swift:File Provider
-Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Available in Finder
-Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Network volume
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:A scanner for iPhone and iPad that reads what it scans.
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:Bought once, yours to keep.
 Nimbus/Nimbus/Views/Settings/AboutSettingsView.swift:Free to try, Pro bought once.
@@ -85,8 +52,3 @@ Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Couldn't apply the speed
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Couldn't change copies at once: \(UserFacingError.text(error))
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Enter a speed like 500k, 2M or 1.5G (bytes per second).
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:No limit
-Nimbus/Nimbus/Views/Transfers/TransferRow.swift:Checksum mismatch
-Nimbus/Nimbus/Views/Transfers/TransferRow.swift:Size checked
-Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Drops Between Clouds
-Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Manual Copies
-Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Sync Jobs

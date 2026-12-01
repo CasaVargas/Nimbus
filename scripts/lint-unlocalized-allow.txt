@@ -65,3 +65,5 @@ Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Yosemite 2026.heic  # preview samp
 Nimbus/Shared/ShareInbox.swift:Shared Item  # becomes a file name in the share inbox on disk, kept in English
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp) \(number))  # name written to storage, must not vary by language
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp))  # name written to storage, must not vary by language
+Nimbus/Nimbus/State/BackupJob.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)  # the default backup name is written to storage with the backup, so it does not vary by language
+Nimbus/Nimbus/Views/Backups/BackupEditorSheet.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)  # the default backup name is written to storage with the backup, so it does not vary by language

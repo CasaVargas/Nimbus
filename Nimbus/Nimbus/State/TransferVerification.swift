@@ -50,7 +50,7 @@ enum TransferVerification: Codable, Equatable, Sendable {
         case "crc32": "CRC32"
         case "crc32c": "CRC32C"
         case "quickxor": "QuickXorHash"
-        case "dropbox": "Dropbox content hash"
+        case "dropbox": String(localized: "Dropbox content hash", comment: "The name of the checksum Dropbox uses to compare files")
         case "whirlpool": "Whirlpool"
         case "blake3": "BLAKE3"
         case "xxh3": "XXH3"

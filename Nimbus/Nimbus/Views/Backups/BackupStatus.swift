@@ -14,8 +14,8 @@ struct BackupStatus: Equatable {
         if isRunning {
             let progress = transfer?.progress ?? 0
             var sentence = String(localized: "Backing up… \(Int((progress * 100).rounded(.down)))%")
-            if let eta = transfer?.eta, let left = etaText(eta) {
-                sentence += ", " + left
+            if let eta = transfer?.eta, let left = timeLeftClause(eta) {
+                sentence = CloudSummaryBuilder.joined(sentence, left)
             }
             return BackupStatus(sentence: sentence, tint: .info, progress: progress)
         }
@@ -38,14 +38,19 @@ struct BackupStatus: Equatable {
         case .limitHit:
             let limit = job.removalLimit ?? 0
             return BackupStatus(
-                sentence: String(localized: "Stopped \(when): would remove more than \(fileCount(limit))"),
+                sentence: String(localized: "Stopped \(when): would remove more than \(limit) files",
+                                 comment: "Status of a backup stopped at its removal limit. First: when it stopped, such as 2 hours ago. Second: the removal limit, as a count of files."),
                 tint: .warning, progress: nil
             )
         case .cancelled:
             return BackupStatus(sentence: String(localized: "Stopped \(when)"), tint: .secondary, progress: nil)
         case .completed:
-            let detail = lastRun.copied == 0 ? String(localized: "no changes") : fileCount(lastRun.copied)
-            return BackupStatus(sentence: String(localized: "Backed up \(when), \(detail)"), tint: .ok, progress: nil)
+            let sentence = lastRun.copied == 0
+                ? String(localized: "Backed up \(when), no changes",
+                         comment: "Status of a backup that finished and had nothing to copy. The placeholder is when it finished, such as 2 hours ago.")
+                : String(localized: "Backed up \(when), \(lastRun.copied) files",
+                         comment: "Status of a backup that finished. First: when it finished, such as 2 hours ago. Second: how many files it backed up.")
+            return BackupStatus(sentence: sentence, tint: .ok, progress: nil)
         }
     }
 
@@ -81,11 +86,6 @@ struct BackupStatus: Equatable {
         "\(job.name), \(status.sentence), \(scheduleLine)"
     }
 
-    /// "1 file", "12 files".
-    static func fileCount(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 file") : String(localized: "\(count) files")
-    }
-
     /// "2 hours ago", "yesterday". Never the future: `now` comes from a
     /// clock that ticks once a minute, so a run that just ended is ahead of
     /// it and would read "in 36 seconds".
@@ -96,15 +96,26 @@ struct BackupStatus: Equatable {
         return formatter.localizedString(for: min(date, now), relativeTo: now)
     }
 
-    private static func etaText(_ seconds: TimeInterval) -> String? {
+    /// How long the run has left, as a clause of its own: "3 min left",
+    /// "1 hr, 5 min left". Whole numbers, rounded down.
+    private static func timeLeftClause(_ seconds: TimeInterval) -> String? {
         guard seconds.isFinite, seconds > 0 else { return nil }
-        if seconds < 60 { return String(localized: "less than a minute left") }
-        let formatter = DateComponentsFormatter()
-        formatter.unitsStyle = .short
-        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute]
-        formatter.maximumUnitCount = seconds >= 3600 ? 2 : 1
-        guard let text = formatter.string(from: seconds) else { return nil }
-        return String(localized: "\(text) left")
+        if seconds < 60 {
+            return String(localized: "less than a minute left", comment: "Time left on a transfer")
+        }
+        if seconds < 3600 {
+            let minutes = Int(seconds / 60)
+            return String(localized: "\(minutes) min left",
+                          comment: "Time left on a transfer, in minutes. The number is the minutes; min is short for minutes.")
+        }
+        let hours = Int(seconds / 3600)
+        let minutes = Int(seconds.truncatingRemainder(dividingBy: 3600) / 60)
+        if minutes == 0 {
+            return String(localized: "\(hours) hr left",
+                          comment: "Time left on a backup, in whole hours. The number is the hours; hr is short for hours.")
+        }
+        return String(localized: "\(hours) hr, \(minutes) min left",
+                      comment: "Time left on a backup. First: the hours. Second: the minutes; hr and min are short for hours and minutes.")
     }
 
     private static func nextText(_ date: Date, now: Date, calendar: Calendar) -> String {
@@ -136,15 +147,28 @@ struct BackupsHeadline: Equatable {
         let attention = statuses.filter { $0.tint == .warning || $0.tint == .error }.count
 
         if upToDate == total {
-            title = total == 1 ? "Your backup is up to date" : "All \(total) backups are up to date"
+            title = total == 1
+                ? String(localized: "Your backup is up to date")
+                : String(localized: "All \(total) backups are up to date",
+                         comment: "Headline of the Backups screen when every backup is current. The number is how many backups there are.")
         } else {
-            title = "\(upToDate) of \(total) backups \(upToDate == 1 ? "is" : "are") up to date"
+            title = String(localized: "\(upToDate) of \(total) backups are up to date",
+                           comment: "Headline of the Backups screen. First: how many backups are current. Second: how many backups there are in all.")
         }
 
         var parts: [String] = []
-        if running > 0 { parts.append("\(running) \(running == 1 ? "is" : "are") running now.") }
-        if attention > 0 { parts.append("\(attention) \(attention == 1 ? "needs" : "need") a look.") }
-        sentence = parts.isEmpty ? nil : parts.joined(separator: " ")
+        if running > 0 {
+            parts.append(String(localized: "\(running) are running now.",
+                                comment: "Part of the Backups screen's headline. The number is how many backups are running right now."))
+        }
+        if attention > 0 {
+            parts.append(String(localized: "\(attention) need a look.",
+                                comment: "Part of the Backups screen's headline. The number is how many backups need the user's attention."))
+        }
+        sentence = parts.count == 2
+            ? String(localized: "\(parts[0]) \(parts[1])",
+                     comment: "Two sentences, one after the other.")
+            : parts.first
 
         if attention > 0 {
             tone = .warning

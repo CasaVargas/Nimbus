@@ -103,22 +103,32 @@ struct TransferNotificationService: TransferNotifying, Sendable {
         if record.origin == .backup, let backupID = record.backupID {
             return backupRequest(for: record, backupID: backupID)
         }
-        let operation = record.operation.rawValue.capitalized
         let isFailure: Bool
         switch record.outcome {
-        case .completed:
+        case .completed, .cancelled:
             isFailure = false
         case .failed:
             isFailure = true
-        case .cancelled:
-            isFailure = false
         }
 
         return TransferNotificationRequest(
             identifier: record.id.uuidString,
-            title: isFailure ? "Transfer Failed" : "Transfer Complete",
-            body: "\(operation) transfer \(isFailure ? "failed" : "completed")."
+            title: isFailure ? String(localized: "Transfer Failed") : String(localized: "Transfer Complete"),
+            body: Self.transferBody(operation: record.operation, failed: isFailure)
         )
+    }
+
+    /// One whole sentence per operation and outcome; the operation's raw
+    /// value (`copy`, `sync`, `move`) is what's saved and never shown.
+    static func transferBody(operation: TransferOperation, failed: Bool) -> String {
+        switch (operation, failed) {
+        case (.copy, false): String(localized: "Copy transfer completed.", comment: "Notification text: a copy between two places finished")
+        case (.copy, true): String(localized: "Copy transfer failed.", comment: "Notification text: a copy between two places failed")
+        case (.sync, false): String(localized: "Sync transfer completed.", comment: "Notification text: a sync that makes two places the same finished")
+        case (.sync, true): String(localized: "Sync transfer failed.", comment: "Notification text: a sync that makes two places the same failed")
+        case (.move, false): String(localized: "Move transfer completed.", comment: "Notification text: files moved from one place to another")
+        case (.move, true): String(localized: "Move transfer failed.", comment: "Notification text: moving files from one place to another failed")
+        }
     }
 }
 
@@ -131,7 +141,8 @@ extension TransferNotificationService {
         case .limitHit:
             title = String(localized: "Backup \(name) stopped")
             if let limit = record.summary?.removalLimit {
-                body = String(localized: "It would have removed more than \(BackupStatus.fileCount(limit)). Open Nimbus to preview it.")
+                body = String(localized: "It would have removed more than \(limit) files. Open Nimbus to preview it.",
+                              comment: "Notification text. The number is the backup's removal limit, as a count of files.")
             } else {
                 body = String(localized: "It would have removed more files than the limit allows. Open Nimbus to preview it.")
             }
@@ -160,19 +171,27 @@ extension TransferNotificationService {
     /// versions; otherwise they are real deletes. A run that only removed
     /// says just that: "40 moved to versions." or "40 removed."
     static func backupBody(copied: Int, replaced: Int, removed: Int, versions: Bool) -> String {
-        let backedUpCount = copied + replaced
+        let backedUp = copied + replaced
         let gone = versions ? replaced + removed : removed
-        if backedUpCount == 0, gone == 0 { return String(localized: "No changes.") }
-        var parts: [String] = []
-        if backedUpCount > 0 {
-            parts.append(backedUpCount == 1
-                ? String(localized: "1 file backed up")
-                : String(localized: "\(backedUpCount) files backed up"))
+        switch (backedUp > 0, gone > 0, versions) {
+        case (false, false, _):
+            return String(localized: "No changes.")
+        case (true, false, _):
+            return String(localized: "\(backedUp) files backed up.",
+                          comment: "Notification text. The number is how many files were backed up.")
+        case (false, true, true):
+            return String(localized: "\(gone) moved to versions.",
+                          comment: "Notification text. The number is how many files were moved into the versions folder.")
+        case (false, true, false):
+            return String(localized: "\(gone) removed.",
+                          comment: "Notification text. The number is how many files were removed from the backup's destination.")
+        case (true, true, true):
+            return String(localized: "\(backedUp) files backed up, \(gone) moved to versions.",
+                          comment: "Notification text. First: how many files were backed up. Second: how many files were moved into the versions folder.")
+        case (true, true, false):
+            return String(localized: "\(backedUp) files backed up, \(gone) removed.",
+                          comment: "Notification text. First: how many files were backed up. Second: how many files were removed from the backup's destination.")
         }
-        if gone > 0 {
-            parts.append(versions ? String(localized: "\(gone) moved to versions") : String(localized: "\(gone) removed"))
-        }
-        return parts.joined(separator: ", ") + "."
     }
 }
 

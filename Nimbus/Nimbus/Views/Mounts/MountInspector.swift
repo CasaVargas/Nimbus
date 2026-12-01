@@ -8,14 +8,11 @@ struct MountInspector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            detail(
-                label: "Mount Point",
-                value: config.mountPoint.isEmpty ? "Finder (CloudStorage)" : config.mountPoint
-            )
+            detail(label: "Mount Point", value: Self.mountPointText(config.mountPoint))
             detail(label: "Remote", value: config.remote)
             detail(label: "Backend", value: config.backend.displayName)
             detail(label: "VFS Mode", value: config.vfsMode.displayName)
-            detail(label: "Mount at Launch", value: config.autoMount ? "On" : "Off")
+            detail(label: "Mount at Launch", value: Self.autoMountText(config.autoMount))
             if let date = lastMountedAt {
                 detail(label: "Last Mounted", value: Self.formatter.string(from: date))
             }
@@ -29,9 +26,21 @@ struct MountInspector: View {
         .padding(.vertical, DesignSystem.Spacing.xs)
     }
 
-    private func detail(label: String, value: String) -> some View {
+    /// Finder hosts a File Provider mount under CloudStorage, so it has no mount point of its own.
+    static func mountPointText(_ mountPoint: String) -> String {
+        mountPoint.isEmpty
+            ? String(localized: "Finder (CloudStorage)", comment: "Where a cloud shown in Finder lives. CloudStorage is the name of a macOS folder and stays as it is.")
+            : mountPoint
+    }
+
+    static func autoMountText(_ on: Bool) -> String {
+        on ? String(localized: "Setting on", defaultValue: "On", comment: "The state of a switch or setting: on")
+           : String(localized: "Off", comment: "The state of a switch or setting: off")
+    }
+
+    private func detail(label: LocalizedStringKey, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.m) {
-            Text(verbatim: label)
+            Text(label)
                 .font(DesignSystem.Typography.caption)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .frame(width: 100, alignment: .trailing)
