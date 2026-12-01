@@ -127,6 +127,80 @@ struct CombineUpstreamsTests {
         )
     }
 
+    // MARK: - format
+
+    @Test func formatQuotesWhenNeededAndRoundTripsThroughParse() {
+        #expect(CombineUpstreams.format([]) == "")
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "tax", target: "tax:"),
+                CombineUpstream(folder: "gdrive", target: "gdrive:Docs"),
+                CombineUpstream(folder: "sftp", target: "sftp:/srv/data"),
+            ]) == "tax=tax: gdrive=gdrive:Docs sftp=sftp:/srv/data"
+        )
+        // Exact quoting cases: spaces, `"`, backtick, leading/trailing whitespace, `=` in target.
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "my docs", target: "My Drive:a b"),
+                CombineUpstream(folder: "plain", target: "s3:bucket"),
+            ]) == #""my docs=My Drive:a b" plain=s3:bucket"#
+        )
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "quoted", target: #"gdrive:say "hi""#),
+            ]) == #""quoted=gdrive:say ""hi""""#
+        )
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "notes", target: "gdrive:my`folder"),
+            ]) == #""notes=gdrive:my`folder""#
+        )
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "nbsp", target: "gdrive:trail\u{00A0}"),
+                CombineUpstream(folder: "\tlead", target: "gdrive:"),
+            ]) == "\"nbsp=gdrive:trail\u{00A0}\" \"\tlead=gdrive:\""
+        )
+        #expect(
+            CombineUpstreams.format([
+                CombineUpstream(folder: "eq", target: "s3:a=b"),
+            ]) == "eq=s3:a=b"
+        )
+
+        // Round-trip through `parse` for all cases (spaces, `"`, backtick, leading/trailing whitespace,
+        // `=` in target, subfolders with and without leading `/`).
+        let cases: [CombineUpstream] = [
+            CombineUpstream(folder: "plain", target: "tax:"),
+            CombineUpstream(folder: "my docs", target: "My Drive:Work/2026"),
+            CombineUpstream(folder: "abs", target: "sftp:/srv/data"),
+            CombineUpstream(folder: "root", target: "sftp:/"),
+            CombineUpstream(folder: "quoted", target: #"gdrive:say "hi""#),
+            CombineUpstream(folder: "tick", target: "gdrive:my`folder"),
+            CombineUpstream(folder: "eq", target: "s3:2026=Q1"),
+            CombineUpstream(folder: "trail", target: "gdrive:end\u{00A0}"),
+            CombineUpstream(folder: "\tlead", target: "gdrive:sub"),
+        ]
+        let formatted = CombineUpstreams.format(cases)
+        #expect(CombineUpstreams.parse(formatted) == cases)
+
+        // Invariants for valid folder names (no `"` or backtick in folder):
+        // no output starts with `"""` even when targets contain `"`,
+        // and any output with a backtick contains a `"`.
+        let validFolderCases: [[CombineUpstream]] = [
+            [CombineUpstream(folder: "a", target: #"gdrive:"lead""#)],
+            [CombineUpstream(folder: "notes", target: "gdrive:a`b")],
+            [CombineUpstream(folder: "plain", target: "s3:"), CombineUpstream(folder: "tick", target: "local:/tmp/`x")],
+        ]
+        for upstreams in validFolderCases {
+            let output = CombineUpstreams.format(upstreams)
+            #expect(!output.hasPrefix(#"""""#))
+            if output.contains("`") {
+                #expect(output.contains("\""))
+            }
+            #expect(CombineUpstreams.parse(output) == upstreams)
+        }
+    }
+
     // MARK: - locate
 
     @Test func locateSplitsMemberFolderAndInnerPath() {

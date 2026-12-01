@@ -46,6 +46,11 @@ enum ErrorSignals {
         rcloneText(error)?.lowercased().contains("directory not found") ?? false
     }
 
+    /// rclone's "is a file not a directory": the target named a file.
+    static func isFile(_ error: Error) -> Bool {
+        rcloneText(error)?.lowercased().contains("is a file") ?? false
+    }
+
     static func httpStatus(_ error: Error) -> Int? {
         if let rclone = error as? RcloneError, case .requestFailed(let status, _) = rclone {
             return status

@@ -13,6 +13,8 @@ struct ProviderPicker: View {
     var onImport: (() -> Void)? = nil
     /// "New Encrypted Folder…" chip in the same row, when set (#68).
     var onEncryptedFolder: (() -> Void)? = nil
+    /// "Combine Clouds…" chip in the same row, when set (#204).
+    var onCombineClouds: (() -> Void)? = nil
     @State private var search = ""
     @Environment(\.stratosphere) private var palette
 
@@ -42,7 +44,7 @@ struct ProviderPicker: View {
                         }
                     }
                 }
-                if !servers.isEmpty || onImport != nil || onEncryptedFolder != nil {
+                if !servers.isEmpty || onImport != nil || onEncryptedFolder != nil || onCombineClouds != nil {
                     sectionTitle(String(localized: "Storage you run or rent",
                                         comment: "Heading above the chips for servers and storage the person runs or rents themselves (S3, SFTP, WebDAV) when adding a cloud."))
                     FlowRows(spacing: DesignSystem.Spacing.s) {
@@ -55,6 +57,9 @@ struct ProviderPicker: View {
                         }
                         if let onEncryptedFolder {
                             ProviderChip(title: String(localized: "New Encrypted Folder…"), prefix: "crypt", onPick: onEncryptedFolder)
+                        }
+                        if let onCombineClouds {
+                            ProviderChip(title: String(localized: "Combine Clouds…", comment: "Button and menu item that opens the sheet to show several clouds as folders of one place. Combine is a verb."), prefix: "combine", onPick: onCombineClouds)
                         }
                     }
                 }

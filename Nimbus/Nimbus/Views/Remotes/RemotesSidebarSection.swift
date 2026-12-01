@@ -9,11 +9,15 @@ struct RemotesSidebarSection: View {
     @Environment(RemoteStatusService.self) private var statusService
     @Environment(CloudMonitor.self) private var monitor
     @Environment(AppRouter.self) private var router
+    @Environment(AppSettings.self) private var settings
 
     @State private var showAddRemote = false
     @State private var showImportConfig = false
     @State private var showEncryptedFolder = false
+    @State private var showCombineClouds = false
     @State private var editingRemote: Remote?
+    @State private var editingCombine: (remote: Remote, members: [CombineClouds.Member])?
+    @State private var pendingRawEdit: Remote?
     @State private var deletingRemote: Remote?
 
     var body: some View {
@@ -26,7 +30,13 @@ struct RemotesSidebarSection: View {
                         status: status,
                         quota: CloudTopology.displayQuota(of: remote, in: monitor.remotes, quotas: statusService.quotas, status: status),
                         iconType: CloudNaming.resolvedType(of: remote, in: monitor.remotes),
-                        onEdit: { editingRemote = remote },
+                        onEdit: {
+                            if let members = CombineClouds.editableMembers(of: remote, in: monitor.remotes) {
+                                editingCombine = (remote, members)
+                            } else {
+                                editingRemote = remote
+                            }
+                        },
                         onDelete: { deletingRemote = remote },
                         onReconnect: { Task { await statusService.probe(remote.name) } }
                     )
@@ -41,6 +51,8 @@ struct RemotesSidebarSection: View {
                 .contextMenu {
                     Button("Add Cloud…", systemImage: "plus") { showAddRemote = true }
                     Button("New Encrypted Folder…", systemImage: "lock.rectangle.stack") { showEncryptedFolder = true }
+                    Button("Combine Clouds…", systemImage: "rectangle.3.group") { showCombineClouds = true }
+                        .disabled(CombineClouds.allowedMembers(in: monitor.remotes).isEmpty)
                     Button("Import from rclone.conf…", systemImage: "square.and.arrow.down") { showImportConfig = true }
                 }
                 // Presentations hang off this one row, never the Section: in a
@@ -60,6 +72,32 @@ struct RemotesSidebarSection: View {
                 .sheet(isPresented: $showEncryptedFolder) {
                     EncryptedFolderSheet(client: daemon.client, remoteNames: monitor.remotes.map(\.name),
                                          onDismiss: { Task { await monitor.refresh() } })
+                }
+                .sheet(isPresented: $showCombineClouds) {
+                    CombineCloudsSheet(client: daemon.client, remotes: monitor.remotes, settings: settings)
+                }
+                .sheet(
+                    isPresented: Binding(
+                        get: { editingCombine != nil },
+                        set: { if !$0 { editingCombine = nil } }
+                    ),
+                    onDismiss: {
+                        if let raw = pendingRawEdit {
+                            pendingRawEdit = nil
+                            editingRemote = raw
+                        }
+                    }
+                ) {
+                    if let target = editingCombine {
+                        CombineCloudsSheet(
+                            client: daemon.client,
+                            editing: target.remote.name,
+                            members: target.members,
+                            remotes: monitor.remotes,
+                            settings: settings,
+                            onEditRaw: { pendingRawEdit = target.remote }
+                        )
+                    }
                 }
                 .sheet(isPresented: Binding(
                     get: { editingRemote != nil },
