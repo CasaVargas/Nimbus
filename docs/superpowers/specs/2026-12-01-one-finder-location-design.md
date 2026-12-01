@@ -1,7 +1,8 @@
 # One Finder Location — Design
 
 **Date:** 2026-12-01
-**Status:** Draft for review on #240. Nothing is built until this is approved.
+**Status:** Draft for review on #240. The approach (route by member) was chosen on 2026-12-01; the rest is
+awaiting review, and nothing is built until it's approved.
 **Issue:** #240 (part A of #205, parent #197). Built in #241 to #244.
 **Builds on:** #208 (`CombineUpstreams`, member routing), #189 (fixed top level), #224 / #238 (Combine Clouds), #234 / #239 (external drives).
 
@@ -52,7 +53,7 @@ the app's name, "Nimbus", whatever the domain's display name is. With two or mor
 1. **Connection-string combine** (#205 as written). Least routing code: rclone resolves paths. But one
    unreachable SFTP server or one deleted cloud takes every cloud out of Finder, which separate locations
    don't do today, and protection, share links and search each need new code to see into the string.
-2. **Route by member** (recommended). The extension lists the top level itself, from the member list the
+2. **Route by member** (chosen). The extension lists the top level itself, from the member list the
    app shares, and sends everything below to the member's own remote: `gdrive/a/b` is `gdrive:` + `a/b`.
    Share links and search inside combines already work this way (#208). No connection string, no quoting,
    and a cloud that's down fails only inside its folder. It costs a path-routing layer, in the same 34 or so
@@ -61,7 +62,7 @@ the app's name, "Nimbus", whatever the domain's display name is. With two or mor
    approach 1's failures, and breaks "nothing is written".
 
 **This changes #205's approach,** which had ruled out routing in Nimbus. The refused-connection result is
-the reason. It needs a yes from the maintainer before #241 and #242 start; their text is updated then.
+the reason. The maintainer chose it on 2026-12-01, and #241 and #242 are updated to match.
 
 ## Design
 
