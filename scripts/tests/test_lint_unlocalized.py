@@ -53,8 +53,21 @@ class LintUnlocalizedTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn(f"{VIEW}:3: Hello big world", r.stdout)
 
-    def test_ignores_single_word_and_lowercase_start(self):
-        self.assertClean('let a = "Hello"\nlet b = "hello big world"\nlet c = "\\(x) files left"\n')
+    def test_ignores_single_word_and_wordless_literals(self):
+        self.assertClean('let a = "Hello"\nlet b = "\\(a):\\(b)"\nlet c = "\\(x) \\(y)"\nlet d = "12 34"\nlet e = "a b"\nlet f = "  \\(x)  "\n')
+
+    def test_literals_not_starting_with_a_capital_are_findings(self):
+        cases = [
+            "\\(items.count) items selected", "1 item", "\\(n) items", "less than a minute",
+            "about \\(hours) hours", " (conflicted copy \\(stamp))", "\\(words) Encrypted",
+            "\\(listed) items checked", "3 files.",
+        ]
+        for lit in cases:
+            with self.subTest(lit=lit):
+                self.write_swift(f'let a = "{lit}"\n')
+                r = self.run_lint()
+                self.assertEqual(r.returncode, 1, lit)
+                self.assertIn(f"{VIEW}:1: {lit}", r.stdout)
 
     def test_catalog_key_is_not_reported(self):
         self.write_catalog(["Hello big world"])
@@ -142,6 +155,19 @@ class LintUnlocalizedTests(unittest.TestCase):
 
     def test_logger_call_chained_on_a_new_line_is_skipped(self):
         self.assertClean('Logger(subsystem: "a.b", category: "c")\n    .error("Copy failed: \\(e)")\n')
+
+    def test_matching_calls_are_skipped(self):
+        self.assertClean('if message.contains("job not found") || s.hasPrefix("rclone v") || s.hasSuffix("is down") {}\n'
+                         'let r = line.range(of: "NFS parameters: ")\n'
+                         'x.localizedCaseInsensitiveContains("doesn\'t support about")\n')
+
+    def test_date_format_patterns_are_skipped(self):
+        self.assertClean('f.dateFormat = "yyyy-MM-dd HHmmss"\n')
+        self.write_swift('let a = "days ago"\n')
+        self.assertEqual(self.run_lint().returncode, 1)
+
+    def test_json_fixtures_are_skipped(self):
+        self.assertClean('let j = #"{"Name": "x", "Help": "Some help text"}"#\n')
 
     def test_preview_bodies_are_skipped(self):
         self.assertClean(

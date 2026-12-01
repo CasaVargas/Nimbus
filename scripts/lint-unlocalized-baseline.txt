@@ -1,5 +1,7 @@
 Nimbus/Nimbus/Components/OnboardingCard.swift:Action required
 Nimbus/Nimbus/Components/OnboardingCard.swift:In progress
+Nimbus/Nimbus/Components/ProgressMeter.swift:\(Int(eta)) seconds remaining
+Nimbus/Nimbus/Components/ProgressMeter.swift:\(formatBytes(speed)) per second
 Nimbus/Nimbus/Components/SetupSteps.swift:Step \(current + 1) of \(titles.count), \(titles[min(current, titles.count - 1)])
 Nimbus/Nimbus/Components/StatusBadge.swift:Cloud only
 Nimbus/Nimbus/Components/StatusBadge.swift:Downloading \(Int((p * 100).rounded())) percent
@@ -12,11 +14,15 @@ Nimbus/Nimbus/Components/StatusToggle.swift:Mount error: \(reason)
 Nimbus/Nimbus/Components/StatusToggle.swift:Mounting, please wait
 Nimbus/Nimbus/Components/StatusToggle.swift:Unmounting, please wait
 Nimbus/Nimbus/Intents/CopyShareLinkIntent.swift:Couldn't make a link: \(UserFacingError.firstLine(error))
+Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:1 item
 Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:Couldn't change “\((target.path as NSString).lastPathComponent)”: \(UserFacingError.text(error))
 Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:Keeping \(items) downloaded.
+Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:\(count) items
+Nimbus/Nimbus/Intents/KeepDownloadedIntents.swift:macOS may now remove the download of \(items).
 Nimbus/Nimbus/Intents/NimbusShortcuts.swift:Back up \(\.$backup) with \(.applicationName)
 Nimbus/Nimbus/Intents/NimbusShortcuts.swift:Run a \(.applicationName) backup
 Nimbus/Nimbus/Intents/RunBackupIntent.swift:Started “\(name)”.
+Nimbus/Nimbus/Intents/RunBackupIntent.swift:“\(name)” starts after the backup that's running.
 Nimbus/Nimbus/Intents/ShortcutError.swift:Choose a file or folder in one of your clouds in Finder.
 Nimbus/Nimbus/Intents/ShortcutError.swift:Choose a file or folder inside the cloud, not the cloud itself.
 Nimbus/Nimbus/Intents/ShortcutError.swift:Nimbus couldn't read your backups. Open Backups in Nimbus to see what's wrong.
@@ -26,6 +32,8 @@ Nimbus/Nimbus/Intents/ShortcutError.swift:Preview this backup once in Nimbus bef
 Nimbus/Nimbus/Intents/ShortcutError.swift:That backup no longer exists.
 Nimbus/Nimbus/Intents/ShortcutError.swift:This backup is already running.
 Nimbus/Nimbus/Intents/ShortcutError.swift:Your backups were saved by a newer Nimbus, so this one can't run them.
+Nimbus/Nimbus/Intents/ShortcutError.swift:\(cloud)'s service doesn't make share links.
+Nimbus/Nimbus/Intents/ShortcutError.swift:“\(name)” isn't in a Nimbus cloud in Finder.
 Nimbus/Nimbus/Interaction/ShareHost.swift:Couldn't get the files ready to share
 Nimbus/Nimbus/Interaction/ShareHost.swift:Couldn't get “\(files[0].name)” ready to share
 Nimbus/Nimbus/Services/BackupRunner.swift:Backing up \(job.name)
@@ -34,6 +42,10 @@ Nimbus/Nimbus/Services/ConfigEncryption.swift:Couldn't find rclone.conf.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Keychain refused to save the password.
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Keychain: \(detail)
 Nimbus/Nimbus/Services/ConfigEncryption.swift:Timed out
+Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone couldn't change rclone.conf.
+Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf didn't change. Nothing was lost; it's back as it was.
+Nimbus/Nimbus/Services/ConfigEncryption.swift:rclone.conf is locked with a password Nimbus doesn't have.
+Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)
 Nimbus/Nimbus/Services/LaunchAtLoginService.swift:Move Nimbus to your Applications folder, then try again.
 Nimbus/Nimbus/Services/MountManager.swift:Invalid mount point: \(msg)
 Nimbus/Nimbus/Services/MountManager.swift:Invalid remote format: \(remote)
@@ -45,6 +57,7 @@ Nimbus/Nimbus/Services/MountManager.swift:Must not contain '..'
 Nimbus/Nimbus/Services/MountManager.swift:NFS server exited unexpectedly
 Nimbus/Nimbus/Services/MountManager.swift:NFS server failed to start within timeout
 Nimbus/Nimbus/Services/MountManager.swift:No available NFS port
+Nimbus/Nimbus/Services/MountManager.swift:unknown error
 Nimbus/Nimbus/Services/NimbusServicesProvider.swift:There were no files to send.
 Nimbus/Nimbus/Services/QuitGuard.swift:A backup is running. If you quit, it stops and runs again the next time Nimbus opens.
 Nimbus/Nimbus/Services/QuitGuard.swift:A backup is running. If you quit, it stops.
@@ -56,13 +69,24 @@ Nimbus/Nimbus/Services/RcloneInstaller.swift:Couldn't install rclone: \(reason)
 Nimbus/Nimbus/Services/RcloneInstaller.swift:Couldn't reach rclone.org. Check your connection and try again.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:The download didn't match rclone's published checksum, so it wasn't installed.
 Nimbus/Nimbus/Services/RcloneInstaller.swift:The downloaded rclone didn't run.
+Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone.org returned an unexpected version.
+Nimbus/Nimbus/Services/RcloneInstaller.swift:the download couldn't be unpacked.
+Nimbus/Nimbus/Services/RcloneInstaller.swift:the download has no rclone in it.
 Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Anyone with the link can open it.
 Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Anyone with the link can open “\($0)”.
 Nimbus/Nimbus/Services/ShareLinkNotifier.swift:Share link copied
+Nimbus/Nimbus/Services/ShareLinkSupport.swift:1 day
 Nimbus/Nimbus/Services/ShareLinkSupport.swift:Link copied.
 Nimbus/Nimbus/Services/ShareLinkSupport.swift:Link copied. It stops working after \(expiry.title).
 Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Complete
 Nimbus/Nimbus/Services/TransferNotificationService.swift:Transfer Failed
+Nimbus/Nimbus/Services/TransferNotificationService.swift:\(operation) transfer \(isFailure ? "failed" : "completed").
+Nimbus/Nimbus/State/BackupJob.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
+Nimbus/Nimbus/State/CloudSummary.swift:1 cloud
+Nimbus/Nimbus/State/CloudSummary.swift:1 day
+Nimbus/Nimbus/State/CloudSummary.swift:1 hour
+Nimbus/Nimbus/State/CloudSummary.swift:1 item
+Nimbus/Nimbus/State/CloudSummary.swift:1 min
 Nimbus/Nimbus/State/CloudSummary.swift:Across \(storageCloudCount(summary)).
 Nimbus/Nimbus/State/CloudSummary.swift:Copying \(count)
 Nimbus/Nimbus/State/CloudSummary.swift:Copying \(count) to \(dest)
@@ -71,6 +95,29 @@ Nimbus/Nimbus/State/CloudSummary.swift:Downloading \(count) to this Mac
 Nimbus/Nimbus/State/CloudSummary.swift:Everything is ready
 Nimbus/Nimbus/State/CloudSummary.swift:Nimbus can't connect to \(row.name)
 Nimbus/Nimbus/State/CloudSummary.swift:No clouds yet
+Nimbus/Nimbus/State/CloudSummary.swift:\(ByteText.format(free)) free
+Nimbus/Nimbus/State/CloudSummary.swift:\(ByteText.format(summary.usedBytes)) used across \(storageCloudCount(summary)).
+Nimbus/Nimbus/State/CloudSummary.swift:\(active.count) items
+Nimbus/Nimbus/State/CloudSummary.swift:\(count) clouds
+Nimbus/Nimbus/State/CloudSummary.swift:\(days) days
+Nimbus/Nimbus/State/CloudSummary.swift:\(days) days ago
+Nimbus/Nimbus/State/CloudSummary.swift:\(hours) hours
+Nimbus/Nimbus/State/CloudSummary.swift:\(job.name) failed \(when(run.startedAt, now: now, calendar: calendar))
+Nimbus/Nimbus/State/CloudSummary.swift:\(job.name) hasn't run in \(elapsed(since: since, now: now, calendar: calendar))
+Nimbus/Nimbus/State/CloudSummary.swift:\(job.name) stopped \(when(run.startedAt, now: now, calendar: calendar))
+Nimbus/Nimbus/State/CloudSummary.swift:\(minutes) min
+Nimbus/Nimbus/State/CloudSummary.swift:\(row.name) can't be reached
+Nimbus/Nimbus/State/CloudSummary.swift:\(row.name) needs you to sign in
+Nimbus/Nimbus/State/CloudSummary.swift:\(transfers.count) items
+Nimbus/Nimbus/State/CloudSummary.swift:\(verb) \(count), \(etaText(eta)) left
+Nimbus/Nimbus/State/CloudSummary.swift:\(verb) \(item) to \(dest)
+Nimbus/Nimbus/State/CloudSummary.swift:about 1 hour
+Nimbus/Nimbus/State/CloudSummary.swift:about \(hours) hours
+Nimbus/Nimbus/State/CloudSummary.swift:last night
+Nimbus/Nimbus/State/CloudSummary.swift:less than a minute
+Nimbus/Nimbus/State/SendRequest.swift:1 item
+Nimbus/Nimbus/State/SendRequest.swift:\(items.count) items
+Nimbus/Nimbus/State/SendRequest.swift:\(shown) and \(rest) more
 Nimbus/Nimbus/State/SharedGoogleClientID.swift:Paste the client ID.
 Nimbus/Nimbus/State/SharedGoogleClientID.swift:Paste the client secret.
 Nimbus/Nimbus/State/SharedGoogleClientID.swift:That doesn't look like a Google client ID. It ends in \(clientIDSuffix).
@@ -78,6 +125,8 @@ Nimbus/Nimbus/State/SharedGoogleClientID.swift:That file is for a Web applicatio
 Nimbus/Nimbus/State/SharedGoogleClientID.swift:That isn't the file Google's Download JSON button gives you for an OAuth client.
 Nimbus/Nimbus/State/TransferVerification.swift:Dropbox content hash
 Nimbus/Nimbus/Utilities/CloudNaming.swift:Shortcut to a folder
+Nimbus/Nimbus/Utilities/CloudTopology.swift:\(base) + other storage
+Nimbus/Nimbus/Utilities/CloudTopology.swift:\(reporting) of \(members) \(unit)
 Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:New folders can't be created at the top level of this cloud. Open one of its folders first.
 Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them.
 Nimbus/Nimbus/ViewModels/BrowserViewModel.swift:Top-level folders in this cloud are fixed by its configuration. Deleting one would erase everything inside it, so Nimbus doesn't allow it.
@@ -127,9 +176,13 @@ Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:The files in your own Google a
 Nimbus/Nimbus/ViewModels/ConfigQuestionCopy.swift:Which drive is this?
 Nimbus/Nimbus/ViewModels/ReconnectFlow.swift:Sign-in didn't finish. Try again, or edit the cloud's settings.
 Nimbus/Nimbus/ViewModels/RemoteSetupFlow.swift:The remote setup walk did not finish after \(maxWalkSteps) steps.
+Nimbus/Nimbus/Views/Backups/BackupEditorSheet.swift:\(source.displayName) to \(destination.cloudName ?? destination.displayName)
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:All \(total) backups are up to date
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:Backing up… \(Int((progress * 100).rounded(.down)))%
 Nimbus/Nimbus/Views/Backups/BackupStatus.swift:Your backup is up to date
+Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(attention) \(attention == 1 ? "needs" : "need") a look.
+Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(running) \(running == 1 ? "is" : "are") running now.
+Nimbus/Nimbus/Views/Backups/BackupStatus.swift:\(upToDate) of \(total) backups \(upToDate == 1 ? "is" : "are") up to date
 Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Run Backups When Nimbus Is Closed
 Nimbus/Nimbus/Views/Backups/OpenAtLoginNote.swift:Scheduled backups run while Nimbus is open, including from the menu bar.
 Nimbus/Nimbus/Views/Browser/BrowserView.swift:Couldn't Complete Action
@@ -140,14 +193,23 @@ Nimbus/Nimbus/Views/Browser/BrowserView.swift:Still loading. Google is limiting 
 Nimbus/Nimbus/Views/Browser/BrowserView.swift:Still loading…
 Nimbus/Nimbus/Views/Browser/CloudStatusColumn.swift:Copying \(Int((progress * 100).rounded()))%
 Nimbus/Nimbus/Views/Browser/CloudStatusColumn.swift:In cloud
+Nimbus/Nimbus/Views/Browser/ConfirmCopySheet.swift:\(req.items.count) items · \(formatTotal(req.items))
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:1 cloud, nothing waiting on you.
 Nimbus/Nimbus/Views/Companion/CompanionContent.swift:If it's on your home network, it reconnects when you're back.
 Nimbus/Nimbus/Views/Companion/CompanionContent.swift:Open it to see what went wrong.
 Nimbus/Nimbus/Views/Companion/CompanionContent.swift:Recent activity
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(Int((busy.progress * 100).rounded()))% done
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(percent), about \(CloudSummaryBuilder.etaText(eta)) left
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(row.providerName) ended the session. New changes wait until you sign in.
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(summary.rows.count) clouds, nothing waiting on you.
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(used) of \(total)
+Nimbus/Nimbus/Views/Companion/CompanionContent.swift:\(used) stored
 Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:A cloud, or a folder on this Mac
 Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:Choose a place
 Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:The whole cloud
 Nimbus/Nimbus/Views/CopySync/EndpointWell.swift:This Mac
 Nimbus/Nimbus/Views/CopySync/FolderBrowserSheet.swift:This folder has no subfolders. You can still select it below.
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:, in Finder
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:Check its schedule or back up now.
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:If it's on your home network, it reconnects when you're back.
@@ -160,6 +222,23 @@ Nimbus/Nimbus/Views/Home/HomeComponents.swift:Set Up…
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:Show it under Locations so you can open its files from any app.
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:Sign In to \(row.providerName)
 Nimbus/Nimbus/Views/Home/HomeComponents.swift:There's very little space left.
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(ByteText.format(totals.usedBytes)) of \(ByteText.format(totals.capacityBytes)) used
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(free) left of \(total).
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) can't be reached
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) has been unreachable since \(last.formatted(.dateTime.weekday(.wide).month().day()))
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) is almost full
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) isn't in Finder yet
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) needs you to sign in again
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.name) uses a shared Google sign-in
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.providerName) ended the session. Files already on this Mac are safe; new changes wait until you sign in.
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(row.sentence). Last connected \(last.formatted(.relative(presentation: .named))).
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(used) of \(total)
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(used) used across \(note)
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:\(used), billed by use
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:not reachable
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:of \(ByteText.format(totals.capacityBytes))
+Nimbus/Nimbus/Views/Home/HomeComponents.swift:size not reported
+Nimbus/Nimbus/Views/Home/HomeContent.swift: and \(providerCount - 4) more services
 Nimbus/Nimbus/Views/Home/HomeContent.swift:Google Drive, Dropbox, OneDrive, your own server\(more). You sign in on each service's own page.
 Nimbus/Nimbus/Views/Home/HomeContent.swift:Recent activity
 Nimbus/Nimbus/Views/Home/HomeContent.swift:Worth a look
@@ -181,12 +260,18 @@ Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:Finish signing in in your browser�
 Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:Getting ready…
 Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:Sign in to \(row.providerName) again
 Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:Signing in didn't finish.
+Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:\(row.name) is ready again.
+Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:\(row.name) needs more than a sign-in to reconnect. Open it and choose Edit to update its settings.
+Nimbus/Nimbus/Views/Home/ReconnectSheet.swift:\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password.
 Nimbus/Nimbus/Views/Mounts/AddMountSheet.swift:Not selected
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Finder (CloudStorage)
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Last Mounted
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:Mount at Launch
 Nimbus/Nimbus/Views/Mounts/MountInspector.swift:VFS Mode
 Nimbus/Nimbus/Views/Mounts/MountRow.swift:File Provider
+Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Available in Finder
+Nimbus/Nimbus/Views/Mounts/MountRow.swift:\(config.remote)  ·  Network volume
+Nimbus/Nimbus/Views/Onboarding/OnboardingView.swift:your provider
 Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Choose a service
 Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue.
 Nimbus/Nimbus/Views/Remotes/AddRemoteSheet.swift:Name it
@@ -237,6 +322,9 @@ Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:Stopped while unused. It
 Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:Try again, or choose a different rclone below.
 Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:Unlocking rclone.conf. The connection engine restarts…
 Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:Updated to \(version).
+Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:\(version) is the latest.
+Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:rclone \(version)
+Nimbus/Nimbus/Views/Settings/AdvancedSettingsView.swift:rclone \(version) on port \(port)
 Nimbus/Nimbus/Views/Settings/StorageUsageView.swift:Nimbus couldn't read its Finder change records.
 Nimbus/Nimbus/Views/Settings/StorageUsageView.swift:Nimbus's Finder change records are in an unexpected format.
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Couldn't apply the speed limit: \(UserFacingError.text(error))
@@ -244,6 +332,7 @@ Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Couldn't change copies a
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:Enter a speed like 500k, 2M or 1.5G (bytes per second).
 Nimbus/Nimbus/Views/Settings/TransferSettingsView.swift:No limit
 Nimbus/Nimbus/Views/Sidebar.swift:All clouds: \(headline)
+Nimbus/Nimbus/Views/Sidebar.swift:\(ByteText.format(free)) free
 Nimbus/Nimbus/Views/Transfers/TransferRow.swift:Checksum mismatch
 Nimbus/Nimbus/Views/Transfers/TransferRow.swift:Size checked
 Nimbus/Nimbus/Views/Transfers/TransfersView.swift:Drops Between Clouds
@@ -262,11 +351,17 @@ Nimbus/Nimbus/Views/Volume/FileInspector.swift:Size of files
 Nimbus/Nimbus/Views/Volume/FileInspector.swift:Stays downloaded and up to date.
 Nimbus/Nimbus/Views/Volume/FileInspector.swift:This service doesn't make share links.
 Nimbus/Nimbus/Views/Volume/FileInspector.swift:Total size
+Nimbus/Nimbus/Views/Volume/FileInspector.swift:\(ext.uppercased()) file
 Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't download: \(UserFacingError.firstLine(error))
 Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't list versions: \(UserFacingError.firstLine(error))
 Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Couldn't restore: \(UserFacingError.firstLine(error))
 Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Downloading “\(name)”. Follow it in Transfers.
 Nimbus/Nimbus/Views/Volume/FileVersionsView.swift:Restoring. Follow it in Transfers.
+Nimbus/Nimbus/Views/Volume/TransferDrawer.swift:· \(active.count) active
+Nimbus/Nimbus/Views/Volume/TransferPillView.swift:1 item to \(dest)
+Nimbus/Nimbus/Views/Volume/TransferPillView.swift:\(active.count) items to \(dest)
 Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Not in Finder
 Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:Shown in Finder
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:\(quota.freeText ?? "--") free
+Nimbus/Nimbus/Views/Volume/VolumeHeader.swift:\(used) used across \(note)
 Nimbus/Shared/ShareInbox.swift:Shared Item

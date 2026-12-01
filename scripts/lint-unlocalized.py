@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Find user-visible text that bypasses the String Catalogs.
 
-A finding is a Swift string literal of two or more words that starts with a
-capital letter and is not a key of any String Catalog. Literals in comments,
-logger/print calls, #Preview bodies, Views/Debug and Perf are not scanned.
+A finding is a Swift string literal of two or more words (an interpolation
+counts as one, and one must be a plain word of 2+ letters) that is not a key
+of any String Catalog. Literals in comments, logger/print calls, arguments of
+contains/hasPrefix/hasSuffix/range (matching machine text), date-format
+patterns, JSON fixtures, #Preview bodies, Views/Debug and Perf are not scanned.
 
   scripts/lint-unlocalized.py [--root DIR] [--write-baseline]
 
@@ -35,10 +37,19 @@ ALLOW_FILE = "scripts/lint-unlocalized-allow.txt"
 BASELINE_FILE = "scripts/lint-unlocalized-baseline.txt"
 
 # Callees whose arguments are developer-facing.
-SKIP_CALLEE = re.compile(r"(?i)(^|\.)(logger|log|os_log|print|debugPrint|NSLog)(\.|$)|^#Preview$")
+SKIP_CALLEE = re.compile(
+    r"(?i)(^|\.)(logger|log|os_log|print|debugPrint|NSLog)(\.|$)|^#Preview$"
+    # Arguments that only match against machine text (rclone errors, prefixes).
+    r"|\.(contains|hasPrefix|hasSuffix|localizedCaseInsensitiveContains|range)$"
+)
+# Machine text, not words: DateFormatter patterns and JSON fixtures.
+DATE_PATTERN = re.compile(r"[yMdHhmsSEaZz'\-:./ ]+")
+DATE_FIELDS = re.compile(r"yyyy|MM|dd|HH|mm")
+JSON_KEY = re.compile(r'"\w+"\s*:\s')
 CALLEE_BEFORE_PAREN = re.compile(r"(\.?#?[A-Za-z_]\w*(?:\s*[?!]?\.[A-Za-z_]\w*)*)\s*[?!]?\s*$")
 IDENT_CHAR = re.compile(r"[A-Za-z0-9_]")
 SPEC = r"(?:\$\{\w+\}|%(?:\d+\$)?[-+# 0]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j|L)?[@dDiuUxXoOfeEgGaAcCsSpF])"
+PUNCT = ".,:;!?…“”\"'()[]"
 INTERP = "\x00"  # stands for one \(...) in decoded text
 
 
@@ -266,10 +277,21 @@ class Catalogs:
         return any(pattern.fullmatch(k) for k in self.formatted)
 
 
+WORD = re.compile(r"[^\W\d_]{2,}")
+
+
 def is_finding(lit, catalogs):
+    """Two or more whitespace-separated tokens (an interpolation is one), at
+    least one a plain word of two or more letters, not a catalog key."""
     text = decode(lit.marked)
-    words = text.split()
-    if len(words) < 2 or not text[:1].isupper():
+    tokens = text.split()
+    if DATE_PATTERN.fullmatch(text) and DATE_FIELDS.search(text):
+        return False
+    if JSON_KEY.search(text):
+        return False
+    if len(tokens) < 2:
+        return False
+    if not any(WORD.fullmatch(tok.strip(PUNCT)) for tok in tokens):
         return False
     return not catalogs.contains(text)
 
