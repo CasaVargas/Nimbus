@@ -170,7 +170,7 @@ final class BackupRunner: BackupLaunching {
                 runningJobID = jobID
                 runningRcloneJob = rcloneJob
                 if sleepActivity == nil {
-                    sleepActivity = beginActivity("Backing up \(job.name)")
+                    sleepActivity = beginActivity(String(localized: "Backing up \(job.name)", comment: "The reason Nimbus gives macOS for keeping the Mac awake while a backup runs. The placeholder is the backup's name."))
                 }
                 transfers.addTransfer(
                     jobId: rcloneJob,

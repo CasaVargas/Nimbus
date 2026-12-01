@@ -451,6 +451,11 @@ public enum RcloneError: Error, LocalizedError, Sendable {
     case invalidResponse
     case decodingError(String)
 
+    /// Stand-in messages when rclone reports a failure without text. The app
+    /// words them for display; RcloneKit stays unlocalized.
+    public static let jobFailedMessage = "Job failed"
+    public static let searchFailedMessage = "Search failed"
+
     public var errorDescription: String? {
         switch self {
         case .serverNotRunning:

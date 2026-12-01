@@ -9,11 +9,12 @@ enum StatusToggleState: Equatable, Sendable {
 
     var accessibilityLabel: String {
         switch self {
-        case .off: return "Off"
-        case .mounting: return "Mounting"
-        case .on: return "On"
-        case .unmounting: return "Unmounting"
-        case .error(let reason): return "Error: \(reason)"
+        case .off: return String(localized: "Off", comment: "The state of a switch or setting: off")
+        case .mounting: return String(localized: "Mounting", comment: "VoiceOver label of a mount switch while its cloud is being mounted in Finder")
+        case .on: return String(localized: "Mount switch on", defaultValue: "On",
+                                                      comment: "VoiceOver label of a cloud's mount switch when the cloud is mounted in Finder. Not the word for the day of the week.")
+        case .unmounting: return String(localized: "Unmounting", comment: "VoiceOver label of a mount switch while its cloud is being unmounted from Finder")
+        case .error(let reason): return String(localized: "Error: \(reason)", comment: "VoiceOver label when something went wrong. The text is the reason.")
         }
     }
 
@@ -84,13 +85,13 @@ struct StatusToggle: View {
         }
     }
 
-    private var helpText: String {
+    var helpText: String {
         switch state {
-        case .off: return "Click to mount"
-        case .mounting: return "Mounting, please wait"
-        case .on: return "Click to unmount"
-        case .unmounting: return "Unmounting, please wait"
-        case .error(let reason): return "Mount error: \(reason)"
+        case .off: return String(localized: "Click to mount")
+        case .mounting: return String(localized: "Mounting, please wait")
+        case .on: return String(localized: "Click to unmount")
+        case .unmounting: return String(localized: "Unmounting, please wait")
+        case .error(let reason): return String(localized: "Mount error: \(reason)", comment: "Tooltip of a mount switch when mounting failed. The text is the reason.")
         }
     }
 }

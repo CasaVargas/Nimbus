@@ -101,12 +101,13 @@ final class ReconnectFlow {
                 step = try await client.continueUpdate(
                     name: remoteName, state: question.state, result: answer)
             }
-            phase = .failed("Sign-in didn't finish. Try again, or edit the cloud's settings.")
+            phase = .failed(String(localized: "Sign-in didn't finish. Try again, or edit the cloud's settings.",
+                                   comment: "Shown when signing in to a cloud again stopped without finishing. The person can try again or open the cloud's settings."))
         } catch is CancellationError {
             phase = .ready
         } catch {
             if Task.isCancelled { phase = .ready; return }
-            phase = .failed(error.localizedDescription)
+            phase = .failed(UserFacingError.text(error))
         }
     }
 }

@@ -47,13 +47,13 @@ enum SpeedLimitChoice: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .unlimited: "No limit"
-        case .mb1: "1 MB/s"
-        case .mb5: "5 MB/s"
-        case .mb10: "10 MB/s"
-        case .mb25: "25 MB/s"
-        case .mb50: "50 MB/s"
-        case .custom: "Custom…"
+        case .unlimited: String(localized: "No limit", comment: "Choice in the speed limit menu: copy as fast as possible.")
+        case .mb1: String(localized: "1 MB/s", comment: "Choice in the speed limit menu: one megabyte per second.")
+        case .mb5: String(localized: "5 MB/s", comment: "Choice in the speed limit menu: five megabytes per second.")
+        case .mb10: String(localized: "10 MB/s", comment: "Choice in the speed limit menu: ten megabytes per second.")
+        case .mb25: String(localized: "25 MB/s", comment: "Choice in the speed limit menu: 25 megabytes per second.")
+        case .mb50: String(localized: "50 MB/s", comment: "Choice in the speed limit menu: 50 megabytes per second.")
+        case .custom: String(localized: "Custom…", comment: "Choice in the speed limit menu that lets the person type their own limit.")
         }
     }
 
@@ -235,7 +235,8 @@ struct TransferSettingsView: View {
                     runtime: runtime
                 )
             } catch {
-                bandwidthRuntimeError = "Couldn't apply the speed limit: \(error.localizedDescription)"
+                bandwidthRuntimeError = String(localized: "Couldn't apply the speed limit: \(UserFacingError.text(error))",
+                                               comment: "Error under the speed limit setting. The text after the colon is the reason.")
             }
         }
     }
@@ -254,7 +255,8 @@ struct TransferSettingsView: View {
                     runtime: runtime
                 )
             } catch {
-                concurrentTransfersRuntimeError = "Couldn't change copies at once: \(error.localizedDescription)"
+                concurrentTransfersRuntimeError = String(localized: "Couldn't change copies at once: \(UserFacingError.text(error))",
+                                                         comment: "Error under the Copies at once setting. The text after the colon is the reason.")
             }
         }
     }
@@ -277,7 +279,7 @@ struct TransferSettingsView: View {
             do {
                 notificationAuthorizationStatus = try await notifier.requestAuthorization() ? .authorized : .denied
             } catch {
-                notificationAuthorizationError = error.localizedDescription
+                notificationAuthorizationError = UserFacingError.text(error)
             }
         }
     }
@@ -296,7 +298,10 @@ private struct TransferPerformanceSection: View {
     let commitBandwidthLimit: () -> Void
     @FocusState private var isBandwidthLimitFocused: Bool
 
-    private static let customHint = "Enter a speed like 500k, 2M or 1.5G (bytes per second)."
+    private static var customHint: String {
+        String(localized: "Enter a speed like 500k, 2M or 1.5G (bytes per second).",
+               comment: "Hint under the custom speed limit field. 500k, 2M and 1.5G are what the person types: k, M and G stand for kilo, mega and giga.")
+    }
 
     var body: some View {
         FormSection(title: "Speed", footer: nil) {
@@ -312,13 +317,13 @@ private struct TransferPerformanceSection: View {
                         ),
                         in: 1...32
                     ) {
-                        Text("\(concurrentTransfers)")
+                        Text(verbatim: concurrentTransfers.formatted())
                             .monospacedDigit()
                     }
                     .frame(width: 140, alignment: .trailing)
                     .disabled(isApplyingConcurrentTransfers)
                     .accessibilityLabel("Copies at once")
-                    .accessibilityValue("\(concurrentTransfers)")
+                    .accessibilityValue(Text(verbatim: concurrentTransfers.formatted()))
                 }
                 if let concurrentTransfersRuntimeError {
                     runtimeError(concurrentTransfersRuntimeError)
@@ -405,7 +410,9 @@ private struct TransferBehaviorSection: View {
                     Picker("Notify me", selection: $notificationMode) {
                         Text("When something fails").tag(TransferNotificationMode.failuresOnly)
                         Text("After every copy").tag(TransferNotificationMode.allTransfers)
-                        Text("Never").tag(TransferNotificationMode.off)
+                        Text(verbatim: String(localized: "Never notify", defaultValue: "Never",
+                                              comment: "Choice in the Notify me menu: no notifications about copies."))
+                            .tag(TransferNotificationMode.off)
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()

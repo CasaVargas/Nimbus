@@ -35,7 +35,12 @@ struct TransferPillView: View {
 
     private func label(_ active: [Transfer], first: Transfer) -> String {
         let dest = first.dstFs.split(separator: ":", maxSplits: 1).first.map(String.init) ?? first.dstFs
-        return active.count == 1 ? "1 item to \(dest)" : "\(active.count) items to \(dest)"
+        return Self.label(count: active.count, destination: dest)
+    }
+
+    static func label(count: Int, destination: String) -> String {
+        String(localized: "\(count) items to \(destination)",
+               comment: "In the toolbar while files are copying. First: how many items. Second: the name of the cloud they're going to.")
     }
 
     private func average(_ active: [Transfer]) -> Double {

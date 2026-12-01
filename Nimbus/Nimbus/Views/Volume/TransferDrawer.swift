@@ -61,14 +61,20 @@ struct TransferDrawer: View {
         }
     }
 
+    /// "· 2 active" or "· 2 active · 4.1 MB/s".
+    static func summaryText(count: Int, bytesPerSecond speed: Int64) -> String {
+        guard speed > 0 else {
+            return String(localized: "· \(count) active",
+                          comment: "In the transfers bar. The number is how many transfers are running.")
+        }
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return String(localized: "· \(count) active · \(formatter.string(fromByteCount: speed))/s",
+                      comment: "In the transfers bar. First: how many transfers are running. Second: the speed, such as 4.1 MB.")
+    }
+
     private func summary(_ active: [Transfer]) -> String {
         let speed = active.compactMap(\.speed).reduce(0, +)
-        var text = "· \(active.count) active"
-        if speed > 0 {
-            let formatter = ByteCountFormatter()
-            formatter.countStyle = .file
-            text += " · \(formatter.string(fromByteCount: speed))/s"
-        }
-        return text
+        return Self.summaryText(count: active.count, bytesPerSecond: speed)
     }
 }

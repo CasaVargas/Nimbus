@@ -119,13 +119,15 @@ struct ImportConfigSheet: View {
 
     private func pickFile() {
         let panel = NSOpenPanel()
-        panel.title = "Select rclone Config File"
+        panel.title = String(localized: "Select rclone Config File",
+                             comment: "Title of the open panel for choosing an rclone configuration file (rclone.conf).")
         panel.allowedContentTypes = []
         panel.allowsOtherFileTypes = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Select an rclone configuration file (usually rclone.conf)"
+        panel.message = String(localized: "Select an rclone configuration file (usually rclone.conf)",
+                               comment: "Message in the open panel for choosing an rclone configuration file. rclone.conf is the file's usual name and stays as is.")
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
 

@@ -159,7 +159,7 @@ final class RemoteStatusService {
                 return .authNeeded
             }
         }
-        let message = error.localizedDescription.lowercased()
+        let message = ErrorSignals.rcloneText(error)?.lowercased() ?? ""
         let authSignals = ["oauth", "token", "unauthorized", "forbidden", "sign in", "401", "403"]
         if authSignals.contains(where: { message.contains($0) }) {
             return .authNeeded
@@ -170,14 +170,17 @@ final class RemoteStatusService {
         if let urlError = error as? URLError,
            [.cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .notConnectedToInternet,
             .networkConnectionLost].contains(urlError.code) {
-            return .unreachable(reason: error.localizedDescription)
+            return .unreachable(reason: UserFacingError.text(error))
+        }
+        if ErrorSignals.hasPOSIXCode(error, [.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN]) {
+            return .unreachable(reason: UserFacingError.text(error))
         }
         let unreachableSignals = [
             "connection refused", "no route to host", "network is unreachable",
             "no such host", "host is down", "i/o timeout", "connection timed out",
         ]
         if unreachableSignals.contains(where: { message.contains($0) }) {
-            return .unreachable(reason: error.localizedDescription)
+            return .unreachable(reason: UserFacingError.text(error))
         }
         // A request timeout is NOT a hard failure — `operations/about` can be
         // genuinely slow on large accounts, and the remote is still configured
@@ -186,7 +189,7 @@ final class RemoteStatusService {
         if let urlError = error as? URLError, urlError.code == .timedOut {
             return .unknown
         }
-        return .error(reason: error.localizedDescription)
+        return .error(reason: UserFacingError.text(error))
     }
 }
 

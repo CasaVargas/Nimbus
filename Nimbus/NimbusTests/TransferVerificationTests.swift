@@ -52,6 +52,7 @@ struct TransferVerificationTests {
         #expect(TransferVerification.displayName(ofHash: "md5") == "MD5")
         #expect(TransferVerification.displayName(ofHash: "quickxor") == "QuickXorHash")
         #expect(TransferVerification.displayName(ofHash: "hidrive") == "HIDRIVE")
+        #expect(TransferVerification.displayName(ofHash: "dropbox") == "Dropbox content hash")
     }
 
     @Test func recordRoundTripsAndOldRecordsDecode() throws {

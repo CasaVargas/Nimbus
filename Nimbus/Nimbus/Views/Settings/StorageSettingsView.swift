@@ -108,7 +108,7 @@ struct StorageSettingsView: View {
     }
 
     private func sizeText(_ bytes: Int64) -> some View {
-        Text(verbatim: bytes == 0 ? String(localized: "None") : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+        Text(verbatim: DownloadedFilesText.sizeText(bytes))
             .font(DesignSystem.Typography.body)
             .monospacedDigit()
             .foregroundStyle(.themeText(.secondary))
@@ -209,14 +209,14 @@ private struct DriveRow: View {
     }
 
     private var sizeRow: some View {
-        FormRow(label: LocalizedStringKey(stringLiteral: drive.remote), help: help) {
+        FormRow(labelText: drive.remote,
+                helpText: DownloadedFilesText.help(fileCount: drive.fileCount, keptCount: drive.keptCount)) {
             HStack(spacing: DesignSystem.Spacing.s) {
                 if isRemoving {
                     ProgressView().controlSize(.small)
                         .accessibilityLabel("Removing downloads from \(drive.remote)")
                 }
-                Text(verbatim: drive.bytes == 0 ? String(localized: "None")
-                     : ByteCountFormatter.string(fromByteCount: drive.bytes, countStyle: .file))
+                Text(verbatim: DownloadedFilesText.sizeText(drive.bytes))
                     .font(DesignSystem.Typography.body)
                     .monospacedDigit()
                     .foregroundStyle(.themeText(.secondary))
@@ -228,12 +228,30 @@ private struct DriveRow: View {
         }
     }
 
-    private var help: LocalizedStringKey? {
-        guard drive.fileCount > 0 else { return nil }
-        if drive.keptCount > 0 {
-            return "^[\(drive.fileCount) file](inflect: true) downloaded. ^[\(drive.keptCount) file](inflect: true) not removed: kept downloaded, open, or not yet uploaded."
+}
+
+/// What a drive row says about its files. Each count is a plural of its own;
+/// two sentences are joined, never one built from the other's parts.
+enum DownloadedFilesText {
+    /// How much a drive has downloaded.
+    static func sizeText(_ bytes: Int64) -> String {
+        bytes == 0
+            ? String(localized: "Downloaded size none", defaultValue: "None",
+                     comment: "Shown in Settings > Storage when a drive has no downloaded files on this Mac.")
+            : ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    static func help(fileCount: Int, keptCount: Int) -> String? {
+        guard fileCount > 0 else { return nil }
+        guard keptCount > 0 else {
+            return String(localized: "\(fileCount) files downloaded",
+                          comment: "Under a drive in Settings > Storage. The number is how many files are downloaded to this Mac.")
         }
-        return "^[\(drive.fileCount) file](inflect: true) downloaded"
+        let downloaded = String(localized: "\(fileCount) files downloaded.",
+                                comment: "First sentence under a drive in Settings > Storage. The number is how many files are downloaded to this Mac.")
+        let kept = String(localized: "\(keptCount) files not removed: kept downloaded, open, or not yet uploaded.",
+                          comment: "Second sentence under a drive in Settings > Storage. The number is how many of those files removing downloads left alone, because they are kept downloaded, open in an app, or not uploaded yet.")
+        return String(localized: "\(downloaded) \(kept)", comment: "Two sentences, one after the other.")
     }
 }
 

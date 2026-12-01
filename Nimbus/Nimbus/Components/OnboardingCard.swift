@@ -13,9 +13,27 @@ struct OnboardingCard: View {
     let state: OnboardingCardState
     let icon: String
     let title: LocalizedStringKey
-    let message: LocalizedStringKey
+    let message: Text
     let primaryAction: ActionConfig?
     let secondaryAction: ActionConfig?
+
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: LocalizedStringKey,
+         primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
+        self.init(state: state, icon: icon, title: title, message: Text(message),
+                  primaryAction: primaryAction, secondaryAction: secondaryAction)
+    }
+
+    /// For a message that is already text, such as a failure's wording: it is
+    /// shown as it is, not looked up as a key a second time.
+    init(state: OnboardingCardState, icon: String, title: LocalizedStringKey, message: Text,
+         primaryAction: ActionConfig?, secondaryAction: ActionConfig?) {
+        self.state = state
+        self.icon = icon
+        self.title = title
+        self.message = message
+        self.primaryAction = primaryAction
+        self.secondaryAction = secondaryAction
+    }
 
     @Environment(\.stratosphere) private var palette
 
@@ -39,7 +57,7 @@ struct OnboardingCard: View {
                 Text(title)
                     .font(DesignSystem.Stratosphere.Typography.sectionTitle)
                     .foregroundStyle(palette.textPrimary.color)
-                Text(message)
+                message
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(palette.textSecondary.color)
                 if state == .complete || state == .actionRequired, let secondaryAction {
@@ -111,12 +129,12 @@ struct OnboardingCard: View {
         }
     }
 
-    private var accessibilityHint: String {
+    var accessibilityHint: String {
         switch state {
-        case .pending: return "Pending"
-        case .inProgress: return "In progress"
-        case .complete: return "Complete"
-        case .actionRequired: return "Action required"
+        case .pending: return String(localized: "Pending", comment: "VoiceOver hint of a setup step that hasn't started")
+        case .inProgress: return String(localized: "In progress", comment: "VoiceOver hint of a setup step under way")
+        case .complete: return String(localized: "Complete", comment: "VoiceOver hint of a finished setup step")
+        case .actionRequired: return String(localized: "Action required", comment: "VoiceOver hint of a setup step that needs the user")
         }
     }
 }

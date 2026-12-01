@@ -9,11 +9,21 @@ enum SettingsTab: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .general: "General"
-        case .transfers: "Transfers"
-        case .storage: "Storage"
-        case .advanced: "Advanced"
-        case .about: "About"
+        case .general:
+            String(localized: "Settings general tab", defaultValue: "General",
+                   comment: "Name of the Settings tab for everyday preferences.")
+        case .transfers:
+            String(localized: "Settings transfers tab", defaultValue: "Transfers",
+                   comment: "Name of the Settings tab for copy speed, conflicts and notifications. Not the list of transfers.")
+        case .storage:
+            String(localized: "Settings storage tab", defaultValue: "Storage",
+                   comment: "Name of the Settings tab that shows how much space downloaded files take on this Mac.")
+        case .advanced:
+            String(localized: "Settings advanced tab", defaultValue: "Advanced",
+                   comment: "Name of the Settings tab for the connection engine, saved sign-ins and troubleshooting.")
+        case .about:
+            String(localized: "Settings about tab", defaultValue: "About",
+                   comment: "Name of the Settings tab that says what Nimbus is and who made it.")
         }
     }
 

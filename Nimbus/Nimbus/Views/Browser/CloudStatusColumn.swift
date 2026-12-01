@@ -127,14 +127,15 @@ struct CloudStatusColumn: View {
 enum CloudStatusLabel {
     static func text(state: CloudStatus, isKept: Bool, isDirectory: Bool) -> String {
         if case .downloading(let progress) = state {
-            return "Copying \(Int((progress * 100).rounded()))%"
+            return String(localized: "Copying \(Int((progress * 100).rounded()))%",
+                          comment: "Progress of a file coming down to this Mac. The number is a percentage.")
         }
-        if case .error = state { return "Problem" }
-        if isKept { return "Kept on this Mac" }
+        if case .error = state { return String(localized: "Problem", comment: "A file in the On this Mac column that has a problem") }
+        if isKept { return String(localized: "Kept on this Mac") }
         if isDirectory { return "--" }
         switch state {
-        case .local: return "Downloaded"
-        case .cloud, .evicted: return "In cloud"
+        case .local: return String(localized: "Downloaded", comment: "A file in the On this Mac column that is on this Mac")
+        case .cloud, .evicted: return String(localized: "In cloud", comment: "A file in the On this Mac column that is only in the cloud")
         case .downloading, .error: return ""
         }
     }

@@ -25,7 +25,7 @@ struct MountsView: View {
 
     var body: some View {
         content
-            .navigationTitle(remoteFilter ?? "Finder")
+            .navigationTitle(remoteFilter ?? String(localized: "Finder"))
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add to Finder", systemImage: "plus") { showingAddSheet = true }

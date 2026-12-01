@@ -16,6 +16,35 @@ final class RcloneDaemon {
         case error(String)
     }
 
+    /// Why the engine did not come up, in a whole sentence each. The text
+    /// goes into `Status.error`.
+    enum StartProblem: Equatable {
+        case noFreePort(ClosedRange<Int>)
+        /// `reason` is the system's own text.
+        case couldNotStart(reason: String)
+        case noAnswer(attempts: Int)
+        case exited
+
+        var text: String {
+            switch self {
+            case .noFreePort(let range):
+                // Built first: a number inside the sentence would get a thousands separator.
+                let ports = "\(range.lowerBound)...\(range.upperBound)"
+                return String(localized: "No available port in range \(ports)",
+                              comment: "Why the connection engine did not start. The text after “range” is the first and last port number, such as 5572...5580.")
+            case .couldNotStart(let reason):
+                return String(localized: "Failed to start rclone: \(reason)",
+                              comment: "Why the connection engine did not start. The text after the colon is the reason the system gave.")
+            case .noAnswer(let attempts):
+                return String(localized: "Rclone failed to respond after \(attempts) health checks",
+                              comment: "Why the connection engine is not usable: it started but did not answer. The number is how many times Nimbus asked it.")
+            case .exited:
+                return String(localized: "Rclone process exited unexpectedly",
+                              comment: "Why the connection engine is not running: it started and then quit by itself.")
+            }
+        }
+    }
+
     private(set) var status: Status = .idle
     private(set) var port: Int = 5572
     private(set) var activeBinaryPath: String?
@@ -108,7 +137,7 @@ final class RcloneDaemon {
 
         guard let availablePort = await findAvailablePort() else {
             guard isCurrent(lifecycleID) else { return }
-            status = .error("No available port in range \(Self.portRange)")
+            status = .error(StartProblem.noFreePort(Self.portRange).text)
             return
         }
         guard isCurrent(lifecycleID) else { return }
@@ -142,7 +171,7 @@ final class RcloneDaemon {
             logger.info("Started rclone on port \(availablePort), pid \(proc.processIdentifier)")
         } catch {
             guard isCurrent(lifecycleID) else { return }
-            status = .error("Failed to start rclone: \(error.localizedDescription)")
+            status = .error(StartProblem.couldNotStart(reason: UserFacingError.text(error)).text)
             return
         }
 
@@ -163,7 +192,7 @@ final class RcloneDaemon {
                 let locked = await Self.configLockedWithoutKey(binaryPath: binaryPath)
                 guard isCurrent(lifecycleID) else { return }
                 status = .error(locked ? ConfigEncryptionState.lockedWithoutKeyMessage
-                                       : "Rclone process exited unexpectedly")
+                                       : StartProblem.exited.text)
                 return
             }
             await waitForHealthRetry()
@@ -171,7 +200,7 @@ final class RcloneDaemon {
         }
 
         guard isCurrent(lifecycleID) else { return }
-        status = .error("Rclone failed to respond after \(maxAttempts) health checks")
+        status = .error(StartProblem.noAnswer(attempts: maxAttempts).text)
     }
 
     func stop() {

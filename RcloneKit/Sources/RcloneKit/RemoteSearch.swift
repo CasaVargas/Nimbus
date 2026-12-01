@@ -86,7 +86,7 @@ extension RcloneClient {
                 let status: ListJobStatus = try await call("job/status", params: ["jobid": jobID])
                 if status.finished {
                     if status.success == false || !(status.error ?? "").isEmpty {
-                        throw RcloneError.requestFailed(status: 500, message: status.error ?? "Search failed")
+                        throw RcloneError.requestFailed(status: 500, message: status.error ?? RcloneError.searchFailedMessage)
                     }
                     return (status.output?.list ?? []).filter {
                         RemoteSearch.matches(name: $0.name, query: query)

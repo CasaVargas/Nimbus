@@ -58,7 +58,7 @@ struct FileTableRepresentable: NSViewRepresentable {
             c.width = width
             return c
         }
-        table.addTableColumn(column("row", "Name", width: 480))
+        table.addTableColumn(column("row", String(localized: "Name"), width: 480))
 
         table.dataSource = context.coordinator
         table.delegate = context.coordinator

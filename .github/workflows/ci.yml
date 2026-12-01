@@ -78,6 +78,17 @@ jobs:
             build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
+      # The Debug build extracts every string into .stringsdata; the catalogs
+      # must already contain them (run scripts/sync-catalogs.sh and commit).
+      - name: Check String Catalogs
+        run: scripts/sync-catalogs.sh --check DerivedData
+
+      - name: Script tests
+        run: python3 -m unittest discover -s scripts/tests
+
+      - name: Check for text outside the String Catalogs
+        run: python3 scripts/lint-unlocalized.py
+
       # Release drops #if DEBUG code; a preview that still uses it compiled in
       # Debug and crashed the Release compiler (CompareView, before 1.0).
       - name: Build (Release, unsigned)

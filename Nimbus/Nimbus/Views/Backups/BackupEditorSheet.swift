@@ -162,11 +162,20 @@ struct BackupEditorSheet: View {
                     Text("1 year").tag(BackupJob.Versions.Keep.year1)
                 }
             } else if mode == .mirror {
-                DestructiveCallout(message: "Files removed from the source will be deleted from \(destination.map(BackupRow.describe) ?? String(localized: "the destination")) for good.")
+                DestructiveCallout(verbatim: Self.removalWarning(destination: destination.map(BackupRow.describe)))
             }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// Said when versions are off for a mirror. `destination` is nil until one is chosen.
+    static func removalWarning(destination: String?) -> String {
+        guard let destination else {
+            return String(localized: "Files removed from the source will be deleted from the destination for good.")
+        }
+        return String(localized: "Files removed from the source will be deleted from \(destination) for good.",
+                      comment: "Warning shown when a mirror backup keeps no versions. The placeholder is the backup's destination, a cloud and folder.")
     }
 
     private var safetySection: some View {
@@ -179,7 +188,7 @@ struct BackupEditorSheet: View {
                     .frame(width: 70)
                     .disabled(!limitEnabled)
                     .accessibilityLabel("Removal limit")
-                Text("files")
+                Text("files", comment: "A unit after the number field for the removal limit, read together with the switch before it: Stop a run that would remove more than [number] files")
             }
             Text("A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.")
                 .font(DesignSystem.Typography.caption)
@@ -286,10 +295,17 @@ struct BackupEditorSheet: View {
     }
 
     private func suggestName() {
-        guard name.isEmpty || name == suggestedName, let source, let destination else { return }
-        let suggestion = "\(source.displayName) to \(destination.cloudName ?? destination.displayName)"
+        guard let source, let destination,
+              let suggestion = Self.nextSuggestion(name: name, suggested: suggestedName, source: source, destination: destination)
+        else { return }
         name = suggestion
         suggestedName = suggestion
+    }
+
+    /// The new suggested name, or nil when the user typed their own.
+    static func nextSuggestion(name: String, suggested: String?, source: TransferEndpoint, destination: TransferEndpoint) -> String? {
+        guard name.isEmpty || name == suggested else { return nil }
+        return BackupJob.defaultName(source: source, destination: destination)
     }
 }
 

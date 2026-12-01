@@ -26,6 +26,7 @@ struct AddRemoteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppSettings.self) private var settings
     @Environment(FileProviderBridge.self) private var fileProviderBridge
+    @Environment(CloudMonitor.self) private var monitor
     @State private var providers: [Provider] = []
     @State private var flow: RemoteSetupFlow?
     @State private var existingNames: Set<String> = []
@@ -46,6 +47,10 @@ struct AddRemoteSheet: View {
     /// Set when the nested encrypted-folder sheet created one; this sheet
     /// then closes behind it.
     @State private var createdEncryptedFolder = false
+    @State private var showCombineClouds = false
+    /// Set when the nested combine-clouds sheet created one; this sheet
+    /// then closes behind it.
+    @State private var createdCombineClouds = false
     @Environment(\.stratosphere) private var palette
 
     var body: some View {
@@ -71,6 +76,13 @@ struct AddRemoteSheet: View {
             EncryptedFolderSheet(client: client, remoteNames: existingNames.sorted()) {
                 createdEncryptedFolder = true
                 onDismiss()
+            }
+        }
+        .sheet(isPresented: $showCombineClouds, onDismiss: {
+            if createdCombineClouds { dismiss() }
+        }) {
+            CombineCloudsSheet(client: client, remotes: monitor.remotes, settings: settings) {
+                createdCombineClouds = true
             }
         }
         .alert(
@@ -101,7 +113,23 @@ struct AddRemoteSheet: View {
     /// for everything else; before rclone has answered, the catalog decides.
     private var stepTitles: [String] {
         let isOAuth = flow.map { $0.isOAuthBackend ?? PickerCatalog.isOAuth($0.provider.prefix) } ?? true
-        return ["Choose a service", "Name it", isOAuth ? "Sign in" : "Set up"]
+        return Self.stepTitles(isOAuth: isOAuth)
+    }
+
+    /// The three steps of Add Cloud. The third is named for what it is: a
+    /// sign-in in the browser, or a short form.
+    static func stepTitles(isOAuth: Bool) -> [String] {
+        [
+            String(localized: "Choose a service",
+                   comment: "First step of adding a cloud, in the progress strip at the top: pick which service. Kept short."),
+            String(localized: "Name it",
+                   comment: "Second step of adding a cloud, in the progress strip: give the cloud a name. Kept short."),
+            isOAuth
+                ? String(localized: "Sign in",
+                         comment: "Third step of adding a cloud (a service that signs in through the browser), in the progress strip. A short phrase for the step, not a button. Kept short.")
+                : String(localized: "Set up",
+                         comment: "Third step of adding a cloud (a service that needs a short form), in the progress strip. A short phrase for the step, not a button. Kept short."),
+        ]
     }
 
     private var currentStep: Int {
@@ -118,12 +146,20 @@ struct AddRemoteSheet: View {
         } else if let flow {
             flowContent(flow)
         } else {
-            ProviderPicker(providers: providers, onPick: { provider in
-                oauthWaiting = false
-                finderFailures = []
-                integrationStarted = false
-                self.flow = RemoteSetupFlow(provider: provider, client: client)
-            }, onImport: { showImport = true }, onEncryptedFolder: { showEncryptedFolder = true })
+            ProviderPicker(
+                providers: providers,
+                onPick: { provider in
+                    oauthWaiting = false
+                    finderFailures = []
+                    integrationStarted = false
+                    self.flow = RemoteSetupFlow(provider: provider, client: client)
+                },
+                onImport: { showImport = true },
+                onEncryptedFolder: { showEncryptedFolder = true },
+                onCombineClouds: CombineClouds.allowedMembers(in: monitor.remotes).isEmpty ? nil : {
+                    showCombineClouds = true
+                }
+            )
         }
     }
 
@@ -402,7 +438,8 @@ struct AddRemoteSheet: View {
             existingNames = []
             alert = SheetAlert(
                 title: "Duplicate check unavailable",
-                message: "Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue."
+                message: String(localized: "Couldn't check the names you already use, so a duplicate may only be caught when you finish. You can still continue.",
+                                comment: "Warning when Nimbus couldn't read the cloud names already in use, so it can't warn about a duplicate name early. Adding a cloud still works.")
             )
         }
         loadingProviders = false

@@ -49,17 +49,23 @@ struct SendRequest: Identifiable, Equatable, Sendable {
     /// "3 items · 14.2 MB". The size is left out when it's unknown: any
     /// folder, or nothing but folders.
     var summary: String {
-        let count = items.count == 1 ? "1 item" : "\(items.count) items"
-        guard items.allSatisfy({ $0.size != nil }) else { return count }
+        guard items.allSatisfy({ $0.size != nil }) else {
+            return String(localized: "\(items.count) items",
+                          comment: "How many files and folders are being sent. The number is how many.")
+        }
         let total = items.compactMap(\.size).reduce(0, +)
-        return "\(count) · \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))"
+        return String(localized: "\(items.count) items · \(ByteCountFormatter.string(fromByteCount: total, countStyle: .file))",
+                      comment: "How many items are being sent, and their total size. First: how many. Second: the size, such as 14.2 MB.")
     }
 
     /// "a.pdf, b.png, c.txt and 4 more".
     var nameList: String {
         let shown = items.prefix(3).map(\.name).joined(separator: ", ")
         let rest = items.count - 3
-        return rest > 0 ? "\(shown) and \(rest) more" : shown
+        return rest > 0
+            ? String(localized: "\(shown) and \(rest) more",
+                     comment: "The names of the first three items being sent, then how many more there are. First: the names, separated by commas. Second: how many more.")
+            : shown
     }
 }
 

@@ -11,10 +11,10 @@ enum VolumeTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .files: "Files"
-        case .transfers: "Transfers"
-        case .finder: "Finder"
-        case .settings: "Settings"
+        case .files: String(localized: "Files")
+        case .transfers: String(localized: "Transfers")
+        case .finder: String(localized: "Finder")
+        case .settings: String(localized: "Settings")
         }
     }
 }

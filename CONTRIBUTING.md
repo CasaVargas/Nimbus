@@ -75,6 +75,27 @@ Two lint scripts run as pre-build phases and will fail the build on purpose:
 - `scripts/lint-package-resolved.sh`: no remote Swift package dependencies.
   Nimbus uses Apple frameworks and the local `RcloneKit` package only.
 
+## String Catalogs
+
+Xcode extracts every user-facing string into the `.xcstrings` catalogs during a
+build. CI fails when a catalog is behind the source. After building Debug with a
+local derived data folder, sync and commit:
+
+```bash
+xcodebuild -project Nimbus/Nimbus.xcodeproj -scheme Nimbus \
+  -destination 'platform=macOS' -derivedDataPath DerivedData build \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+scripts/sync-catalogs.sh DerivedData
+```
+
+`scripts/sync-catalogs.sh --check DerivedData` reports differences without
+writing. Translations are kept; a removed key that has one is marked `stale`
+rather than deleted.
+
+Merge conflict in a catalog: take either side's version, add back the other
+side's translations (keep both sides' translated values), then build and run
+`scripts/sync-catalogs.sh` again so the source keys settle.
+
 ## How work gets planned
 
 Significant work starts with a short design spec, not with code. Specs live

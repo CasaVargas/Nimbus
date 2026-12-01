@@ -123,25 +123,38 @@ final class RcloneInstaller {
         }
     }
 
+    /// Why putting the download in place failed.
+    enum InstallProblem: Error, Equatable {
+        case couldNotUnpack
+        case noRcloneInside
+        /// The system's own text.
+        case system(String)
+    }
+
     enum Failure: Error, Equatable {
         case network
         case unexpectedVersion
         case checksumMismatch
-        case install(String)
+        case install(InstallProblem)
         case wontRun
 
         var message: String {
             switch self {
             case .network:
-                "Couldn't reach rclone.org. Check your connection and try again."
+                String(localized: "Couldn't reach rclone.org. Check your connection and try again.")
             case .unexpectedVersion:
-                "rclone.org returned an unexpected version."
+                String(localized: "rclone.org returned an unexpected version.")
             case .checksumMismatch:
-                "The download didn't match rclone's published checksum, so it wasn't installed."
-            case .install(let reason):
-                "Couldn't install rclone: \(reason)"
+                String(localized: "The download didn't match rclone's published checksum, so it wasn't installed.")
+            case .install(.couldNotUnpack):
+                String(localized: "Couldn't install rclone: the download couldn't be unpacked.")
+            case .install(.noRcloneInside):
+                String(localized: "Couldn't install rclone: the download has no rclone in it.")
+            case .install(.system(let reason)):
+                String(localized: "Couldn't install rclone: \(reason)",
+                       comment: "Shown when installing the downloaded rclone failed. The text after the colon is the reason the system gave.")
             case .wontRun:
-                "The downloaded rclone didn't run."
+                String(localized: "The downloaded rclone didn't run.")
             }
         }
     }
@@ -298,11 +311,11 @@ final class RcloneInstaller {
             try archive.write(to: zip)
             let unpacked = work.appendingPathComponent("unpacked")
             guard run("/usr/bin/ditto", ["-x", "-k", zip.path, unpacked.path]).status == 0 else {
-                return .failure(.install("the download couldn't be unpacked."))
+                return .failure(.install(.couldNotUnpack))
             }
             let binary = unpacked.appendingPathComponent(release.folderName).appendingPathComponent("rclone")
             guard fm.fileExists(atPath: binary.path) else {
-                return .failure(.install("the download has no rclone in it."))
+                return .failure(.install(.noRcloneInside))
             }
             try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
             // URLSession writes aren't quarantined, but be sure: the binary is
@@ -323,7 +336,7 @@ final class RcloneInstaller {
             }
             return .success(())
         } catch {
-            return .failure(.install(error.localizedDescription))
+            return .failure(.install(.system(UserFacingError.text(error))))
         }
     }
 

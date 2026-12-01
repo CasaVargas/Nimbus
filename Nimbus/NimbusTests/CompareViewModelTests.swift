@@ -214,4 +214,24 @@ struct CompareViewModelTests {
         await model.loadRemotes()
         #expect(model.remoteNames == ["gdrive", "b2"])
     }
+
+    // MARK: Text
+
+    @Test func compareTextCountsAtZeroOneAndTwo() {
+        // English has always said "1 files are the same"; only a translator's one form can differ.
+        #expect(CompareResultsView.matchSentence(count: 0) == "0 files are the same in both places.")
+        #expect(CompareResultsView.matchSentence(count: 2) == "2 files are the same in both places.")
+        #expect(CompareView.progressText(checked: 0) == "Comparing…")
+        #expect(CompareView.progressText(checked: 1) == "Comparing… 1 files checked")
+        #expect(CompareView.progressText(checked: 2) == "Comparing… 2 files checked")
+    }
+
+    @Test func tileLabelsForVoiceOver() {
+        // "1 files" is today's English; the catalog's one form can say "1 file".
+        #expect(CompareResultsView.accessibilityLabel(for: .differ, count: 0) == "Different, 0 files")
+        #expect(CompareResultsView.accessibilityLabel(for: .onlyInA, count: 1) == "Only in A, 1 files")
+        #expect(CompareResultsView.accessibilityLabel(for: .onlyInB, count: 2) == "Only in B, 2 files")
+        #expect(CompareResultsView.accessibilityLabel(for: .errors, count: 1) == "Couldn't Read, 1 files")
+        #expect(CompareResultsView.accessibilityLabel(for: .same, count: 2) == "Same, 2 files")
+    }
 }

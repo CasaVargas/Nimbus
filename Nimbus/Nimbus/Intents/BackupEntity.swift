@@ -14,7 +14,8 @@ struct BackupEntity: AppEntity, Identifiable, Sendable {
     init(job: BackupJob) {
         id = job.id
         name = job.name
-        route = "\(job.source.displayName) → \(job.destination.displayName)"
+        route = String(localized: "\(job.source.displayName) → \(job.destination.displayName)",
+                       comment: "A backup's route, shown in Shortcuts. First: where it copies from. Second: where it copies to.")
     }
 
     var displayRepresentation: DisplayRepresentation {

@@ -61,14 +61,18 @@ enum KeepDownloadedSupport {
             do {
                 try await bridge.setKeepDownloaded(keep, remote: target.remote, path: target.path)
             } catch {
-                throw ShortcutError.service("Couldn't change “\((target.path as NSString).lastPathComponent)”: \(error.localizedDescription)")
+                throw ShortcutError.service(String(localized: "Couldn't change “\((target.path as NSString).lastPathComponent)”: \(UserFacingError.text(error))",
+                                                   comment: "Why keeping a file downloaded failed. First: the file's name. Second: the reason."))
             }
         }
         return targets.count
     }
 
     static func message(keep: Bool, count: Int) -> String {
-        let items = count == 1 ? "1 item" : "\(count) items"
-        return keep ? "Keeping \(items) downloaded." : "macOS may now remove the download of \(items)."
+        keep
+            ? String(localized: "Keeping \(count) items downloaded.",
+                     comment: "Shown after the Keep Downloaded action. The number is how many files or folders.")
+            : String(localized: "macOS may now remove the download of \(count) items.",
+                     comment: "Shown after the Allow Removing Download action. The number is how many files or folders.")
     }
 }

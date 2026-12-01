@@ -23,6 +23,8 @@ enum CloudNaming {
     /// Display name for a (resolved) backend type.
     @MainActor
     static func providerName(forType type: String, directory: ProviderDirectory) -> String {
-        type == "alias" ? "Shortcut to a folder" : directory.displayName(forType: type)
+        type == "alias"
+            ? String(localized: "Shortcut to a folder", comment: "What a cloud is called when it only points at a folder of another cloud")
+            : directory.displayName(forType: type)
     }
 }

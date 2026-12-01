@@ -75,6 +75,13 @@ struct ReconnectFlowTests {
         guard case .failed = flow.phase else { Issue.record("expected failed, got \(flow.phase)"); return }
     }
 
+    @Test func aWalkThatNeverEndsFailsWithAnExplanation() async {
+        let steps = (0..<20).map { _ in ConfigStep.question(q("config_refresh_token", "*oauth-confirm,x,oauth,")) }
+        let flow = ReconnectFlow(remoteName: "x", client: ScriptedReconnectClient(steps))
+        await flow.signIn()
+        #expect(flow.phase == .failed("Sign-in didn't finish. Try again, or edit the cloud's settings."))
+    }
+
     @Test func cancelReturnsToReady() {
         let flow = ReconnectFlow(remoteName: "x", client: ScriptedReconnectClient([]))
         flow.cancel()

@@ -21,11 +21,11 @@ enum TransferFilter: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .all: return "All"
-        case .crossRemoteDrops: return "Drops Between Clouds"
-        case .manualCopies: return "Manual Copies"
-        case .syncJobs: return "Sync Jobs"
-        case .backups: return "Backups"
+        case .all: String(localized: "All", comment: "Transfers filter: show every transfer")
+        case .crossRemoteDrops: String(localized: "Drops Between Clouds", comment: "Transfers filter: files the user dragged from one cloud to another")
+        case .manualCopies: String(localized: "Manual Copies", comment: "Transfers filter: single copies the user started by hand")
+        case .syncJobs: String(localized: "Sync Jobs", comment: "Transfers filter: syncs from the Copy Between Clouds screen")
+        case .backups: String(localized: "Backups")
         }
     }
 }
@@ -58,7 +58,7 @@ struct TransfersView: View {
                 }
             }
         }
-        .navigationTitle(remoteFilter ?? "Transfers")
+        .navigationTitle(remoteFilter ?? String(localized: "Transfers"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -99,9 +99,9 @@ struct TransfersView: View {
         .background(DesignSystem.Color.semantic.surfaceSubtle.opacity(0.45))
     }
 
-    private func metric(value: Int, label: String, tint: Color) -> some View {
+    private func metric(value: Int, label: LocalizedStringKey, tint: Color) -> some View {
         HStack(spacing: DesignSystem.Spacing.s) {
-            Text("\(value)")
+            Text(verbatim: "\(value)")
                 .font(DesignSystem.Typography.titleEmphasized)
                 .foregroundStyle(tint)
                 .monospacedDigit()
@@ -158,9 +158,9 @@ struct TransfersView: View {
         .listStyle(.inset)
     }
 
-    private func sectionHeader(_ title: String, count: Int, disclosure: Bool? = nil) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey, count: Int, disclosure: Bool? = nil) -> some View {
         HStack {
-            Text(verbatim: title)
+            Text(title)
                 .font(DesignSystem.Typography.captionEmphasized)
                 .textCase(.uppercase)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)

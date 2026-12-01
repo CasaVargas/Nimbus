@@ -23,7 +23,9 @@ struct VolumeView: View {
     @Environment(AppSettings.self) private var settings
 
     @State private var tab: VolumeTab = Self.initialTab
-    @State private var showEdit = false
+    @State private var showEditRaw = false
+    @State private var editingCombineMembers: [CombineClouds.Member]?
+    @State private var openRawAfterCombineDismiss = false
     @State private var browserModel: BrowserViewModel?
     @State private var quickLookHost = QuickLookHost()
     @State private var integrationError: NimbusError?
@@ -62,12 +64,12 @@ struct VolumeView: View {
                 badgeType: resolvedType,
                 providerName: CloudNaming.providerName(forType: resolvedType, directory: providers),
                 quota: quota,
-                storageNote: combined?.cloudsText,
+                storageNote: combined?.note,
                 status: status,
                 isInFinder: isInFinder,
                 onPrimary: { Task { await primaryAction() } },
                 onSync: { onSync(remote.name, "") },
-                onEdit: { showEdit = true }
+                onEdit: { openEdit() }
             )
             VolumeTabBar(selection: $tab)
             tabContent
@@ -113,7 +115,37 @@ struct VolumeView: View {
                 await statusService.refreshQuota(remote.name)
             }
         }
-        .sheet(isPresented: $showEdit) {
+        .onChange(of: remote.config["upstreams"]) { _, newUpstreams in
+            guard remote.type == "combine", let browserModel else { return }
+            let folderNames = Set(CombineUpstreams.parse(newUpstreams ?? "").map(\.folder))
+            Task {
+                await refreshCombineBrowser(browserModel, folderNames: folderNames)
+            }
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { editingCombineMembers != nil },
+                set: { if !$0 { editingCombineMembers = nil } }
+            ),
+            onDismiss: {
+                if openRawAfterCombineDismiss {
+                    openRawAfterCombineDismiss = false
+                    showEditRaw = true
+                }
+            }
+        ) {
+            if let members = editingCombineMembers {
+                CombineCloudsSheet(
+                    client: daemon.client,
+                    editing: remote.name,
+                    members: members,
+                    remotes: allRemotes,
+                    settings: settings,
+                    onEditRaw: { openRawAfterCombineDismiss = true }
+                )
+            }
+        }
+        .sheet(isPresented: $showEditRaw) {
             EditRemoteSheet(client: daemon.client, remote: remote, onDismiss: {
                 NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
             })
@@ -176,9 +208,26 @@ struct VolumeView: View {
                 MountsView(remoteFilter: remote.name)
                     .scrollContentBackground(.hidden)
             case .settings:
-                VolumeSettingsTab(remote: remote, onEdit: { showEdit = true })
+                VolumeSettingsTab(remote: remote, onEdit: { openEdit() })
                     .scrollContentBackground(.hidden)
             }
+        }
+    }
+
+    private func openEdit() {
+        if let members = CombineClouds.editableMembers(of: remote, in: allRemotes) {
+            editingCombineMembers = members
+        } else {
+            showEditRaw = true
+        }
+    }
+
+    private func refreshCombineBrowser(_ browserModel: BrowserViewModel, folderNames: Set<String>) async {
+        let topFolder = browserModel.path.split(separator: "/").first.map(String.init)
+        if let topFolder, !folderNames.contains(topFolder) {
+            await browserModel.navigateTo(path: "")
+        } else {
+            await browserModel.loadFiles()
         }
     }
 

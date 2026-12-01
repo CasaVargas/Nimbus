@@ -199,9 +199,34 @@ struct BackupStatusTests {
         #expect(!BackupStatus.relative(now.addingTimeInterval(36), now: now).hasPrefix("in "))
     }
 
-    @Test func fileCountsAgreeInNumber() {
-        #expect(BackupStatus.fileCount(1) == "1 file")
-        #expect(BackupStatus.fileCount(2) == "2 files")
-        #expect(BackupStatus.fileCount(0) == "0 files")
+    @Test func removalLimitAgreesInNumber() {
+        for (limit, words) in [(0, "0 files"), (1, "1 file"), (2, "2 files")] {
+            let summary = run(.limitHit)
+            let status = BackupStatus.make(job: job { $0.removalLimit = limit; $0.lastRun = summary },
+                                           isRunning: false, isQueued: false, transfer: nil, now: now)
+            let relative = BackupStatus.relative(summary.finishedAt, now: now)
+            #expect(status.sentence == "Stopped \(relative): would remove more than \(words)")
+        }
+    }
+
+    @Test func completedCountsAtZeroOneAndTwo() {
+        for (copied, words) in [(0, "no changes"), (1, "1 file"), (2, "2 files")] {
+            let summary = run(.completed, copied: copied)
+            let status = BackupStatus.make(job: job { $0.lastRun = summary },
+                                           isRunning: false, isQueued: false, transfer: nil, now: now)
+            let relative = BackupStatus.relative(summary.finishedAt, now: now)
+            #expect(status.sentence == "Backed up \(relative), \(words)")
+        }
+    }
+
+    @Test(arguments: [
+        (30.0, "less than a minute left"), (60.0, "1 min left"), (119.0, "1 min left"), (120.0, "2 min left"),
+        (3599.0, "59 min left"), (3600.0, "1 hr left"), (3660.0, "1 hr, 1 min left"), (7200.0, "2 hr left"),
+        (9000.0, "2 hr, 30 min left"),
+    ])
+    func timeLeftReadsAsItDid(_ eta: Double, _ clause: String) {
+        let status = BackupStatus.make(job: job(), isRunning: true, isQueued: false,
+                                       transfer: transfer(progress: 0.2, eta: eta), now: now)
+        #expect(status.sentence == "Backing up… 20%, \(clause)")
     }
 }

@@ -102,8 +102,12 @@ enum MountRowText {
     static func subtitle(for config: MountConfig, inCloudPane: Bool) -> String {
         guard inCloudPane else {
             switch config.backend {
-            case .fileProvider: return "\(config.remote)  ·  Available in Finder"
-            case .nfs: return "\(config.remote)  ·  Network volume"
+            case .fileProvider:
+                return String(localized: "\(config.remote)  ·  Available in Finder",
+                              comment: "Second line of a Finder location. The placeholder is the cloud's name.")
+            case .nfs:
+                return String(localized: "\(config.remote)  ·  Network volume",
+                              comment: "Second line of a network drive. The placeholder is the cloud's name.")
             }
         }
         switch config.backend {
@@ -122,7 +126,7 @@ extension MountBackend {
     var displayName: String {
         switch self {
         case .nfs: return "NFS"
-        case .fileProvider: return "File Provider"
+        case .fileProvider: return String(localized: "File Provider", comment: "The way Nimbus shows a cloud in Finder, using macOS's own file provider support")
         }
     }
 }
@@ -130,8 +134,8 @@ extension MountBackend {
 extension VFSMode {
     var displayName: String {
         switch self {
-        case .readOnly: return "Read-only"
-        case .readWrite: return "Read-write"
+        case .readOnly: return String(localized: "Read-only")
+        case .readWrite: return String(localized: "Read-write")
         }
     }
 }

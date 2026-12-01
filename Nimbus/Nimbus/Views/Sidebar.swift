@@ -169,14 +169,14 @@ struct SidebarStorageSummary: View {
             .padding(DesignSystem.Spacing.m)
             .glassSurface(radius: 14)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "All clouds: \(headline)"))
+            .accessibilityLabel(Text(verbatim: String(localized: "All clouds: \(headline)")))
         }
     }
 
     /// Free space when any cloud has a limit; otherwise what's used, because
     /// pay-as-you-go storage has no "free".
-    private var headline: String {
-        if let free = totals.freeBytes { return "\(ByteText.format(free)) free" }
-        return "\(ByteText.format(totals.usedBytes)) used"
+    var headline: String {
+        if let free = totals.freeBytes { return String(localized: "\(ByteText.format(free)) free") }
+        return String(localized: "\(ByteText.format(totals.usedBytes)) used")
     }
 }

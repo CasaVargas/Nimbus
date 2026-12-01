@@ -30,7 +30,7 @@ struct CloudSummary: Equatable {
         /// counted under their underlying clouds.
         var countsTowardTotals = true
         /// For a combine/union, how many member clouds its quota sums ("3 of 4 clouds").
-        var storageNote: String? = nil
+        var storageNote: CloudTopology.CloudsNote? = nil
 
         var name: String { id }
     }
@@ -143,7 +143,7 @@ enum CloudSummaryBuilder {
                 status: status,
                 quota: quota,
                 countsTowardTotals: CloudTopology.countsTowardTotals(remote, in: remotes),
-                storageNote: combined?.cloudsText,
+                storageNote: combined?.note,
                 transfers: activeTransfers.filter { $0.involves(remote: remote.name) },
                 isInFinder: isInFinder(remote.name),
                 providerName: providerName(type),
@@ -187,7 +187,7 @@ enum CloudSummaryBuilder {
 
     private static func row(
         for remote: Remote, type: String, index: Int, status: RemoteStatus, quota: StorageQuota?,
-        countsTowardTotals: Bool, storageNote: String?,
+        countsTowardTotals: Bool, storageNote: CloudTopology.CloudsNote?,
         transfers: [Transfer], isInFinder: Bool, providerName: String, lastConnected: Date?
     ) -> CloudSummary.Row {
         let health: CloudSummary.Health
@@ -198,10 +198,10 @@ enum CloudSummaryBuilder {
         let downloads = transfers.filter { !$0.dstFs.hasPrefix("\(remote.name):") }
         if !uploads.isEmpty {
             health = .busy
-            sentence = busySentence(verb: "Uploading", uploads)
+            sentence = uploadingSentence(uploads)
         } else if !downloads.isEmpty {
             health = .busy
-            sentence = busySentence(verb: "Downloading", downloads)
+            sentence = downloadingSentence(downloads)
         } else {
             switch status {
             case .authNeeded:
@@ -241,24 +241,67 @@ enum CloudSummaryBuilder {
         )
     }
 
-    private static func busySentence(verb: String, _ transfers: [Transfer]) -> String {
-        let count = transfers.count == 1 ? "1 item" : "\(transfers.count) items"
-        if let eta = transfers.compactMap(\.eta).max() {
-            return "\(verb) \(count), \(etaText(eta)) left"
-        }
-        return "\(verb) \(count)"
+    /// One function per verb, and each sentence whole: a verb is never
+    /// dropped into another language's sentence. The count is a catalog plural.
+    /// Time left is its own clause, joined on by `joined`.
+    static func uploadingSentence(_ transfers: [Transfer]) -> String {
+        let sentence = String(
+            localized: "Uploading \(transfers.count) items",
+            comment: "Status of a cloud: how many items are being sent to it. The number is the count of items.")
+        return withTimeLeft(sentence, transfers)
     }
 
-    static func etaText(_ seconds: TimeInterval) -> String {
+    static func downloadingSentence(_ transfers: [Transfer]) -> String {
+        let sentence = String(
+            localized: "Downloading \(transfers.count) items",
+            comment: "Status of a cloud: how many items are being fetched from it. The number is the count of items.")
+        return withTimeLeft(sentence, transfers)
+    }
+
+    private static func withTimeLeft(_ sentence: String, _ transfers: [Transfer]) -> String {
+        guard let eta = transfers.compactMap(\.eta).max() else { return sentence }
+        return joined(sentence, timeLeftText(eta))
+    }
+
+    /// A sentence, then one more clause after a comma.
+    static func joined(_ sentence: String, _ clause: String) -> String {
+        String(
+            localized: "\(sentence), \(clause)",
+            comment: "Two pieces of text joined by a comma. Used for a status sentence and its time-left clause, such as Uploading 3 items, 2 min left, and for a cloud's name and its status line in VoiceOver.")
+    }
+
+    /// How long a transfer has left, as a clause of its own.
+    static func timeLeftText(_ seconds: TimeInterval) -> String {
         switch seconds {
-        case ..<60: return "less than a minute"
+        case ..<60:
+            return String(localized: "less than a minute left", comment: "Time left on a transfer")
         case ..<3600:
             let minutes = Int((seconds / 60).rounded())
-            return minutes == 1 ? "1 min" : "\(minutes) min"
+            return String(localized: "\(minutes) min left",
+                          comment: "Time left on a transfer, in minutes. The number is the minutes; min is short for minutes.")
         default:
-            let hours = Int((seconds / 3600).rounded())
-            return hours == 1 ? "about 1 hour" : "about \(hours) hours"
+            return hoursLeftText(seconds)
         }
+    }
+
+    /// The same, for the menu bar's progress line, where minutes are approximate.
+    static func roughTimeLeftText(_ seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<60:
+            return timeLeftText(seconds)
+        case ..<3600:
+            let minutes = Int((seconds / 60).rounded())
+            return String(localized: "about \(minutes) min left",
+                          comment: "Approximate time left on a transfer, in minutes. The number is the minutes; min is short for minutes.")
+        default:
+            return hoursLeftText(seconds)
+        }
+    }
+
+    private static func hoursLeftText(_ seconds: TimeInterval) -> String {
+        let hours = Int((seconds / 3600).rounded())
+        return String(localized: "about \(hours) hours left",
+                      comment: "Approximate time left on a transfer, in hours. The number is the hours.")
     }
 
     // MARK: - Overall
@@ -268,17 +311,20 @@ enum CloudSummaryBuilder {
     private static func busySummary(_ active: [Transfer], cloudNames: Set<String>) -> CloudSummary.Busy? {
         guard !active.isEmpty else { return nil }
         let progress = active.map(\.progress).reduce(0, +) / Double(active.count)
-        let count = active.count == 1 ? "1 item" : "\(active.count) items"
+        let count = active.count
         let destinations = Set(active.map { cloudName(of: $0.dstFs) })
         let cloudDestinations = destinations.filter { cloudNames.contains($0) }
         let isDownload = cloudDestinations.isEmpty
         let sentence: String
         if isDownload {
-            sentence = "Downloading \(count) to this Mac"
+            sentence = String(localized: "Downloading \(count) items to this Mac",
+                              comment: "Menu bar and Home status. The number is the count of items.")
         } else if destinations.count == 1, let dest = destinations.first {
-            sentence = "Copying \(count) to \(dest)"
+            sentence = String(localized: "Copying \(count) items to \(dest)",
+                              comment: "Menu bar and Home status. First: the count of items. Second: the name of the cloud they go to.")
         } else {
-            sentence = "Copying \(count)"
+            sentence = String(localized: "Copying \(count) items",
+                              comment: "Menu bar and Home status, when the items go to more than one cloud. The number is the count of items.")
         }
         let focus = isDownload
             ? active.map { cloudName(of: $0.srcFs) }.first { cloudNames.contains($0) }
@@ -361,19 +407,17 @@ struct ActivityLine: Equatable, Identifiable {
                 }
                 switch transfer.status {
                 case .completed:
-                    let verb = switch transfer.operation {
-                    case .copy: "Copied"
-                    case .move: "Moved"
-                    case .sync: "Synced"
+                    text = switch transfer.operation {
+                    case .copy: String(localized: "Copied \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was copied to.")
+                    case .move: String(localized: "Moved \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was moved to.")
+                    case .sync: String(localized: "Synced \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was synced to.")
                     }
-                    text = "\(verb) \(item) to \(dest)"
                 case .failed:
-                    let verb = switch transfer.operation {
-                    case .copy: "copy"
-                    case .move: "move"
-                    case .sync: "sync"
+                    text = switch transfer.operation {
+                    case .copy: String(localized: "Couldn't copy \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .move: String(localized: "Couldn't move \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .sync: String(localized: "Couldn't sync \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
                     }
-                    text = "Couldn't \(verb) \(item) to \(dest)"
                 case .cancelled, .active:
                     return nil
                 }
@@ -391,10 +435,10 @@ struct ActivityLine: Equatable, Identifiable {
     /// Cancelled runs say nothing, like any other cancelled transfer.
     private static func backupText(for transfer: Transfer, item: String) -> String? {
         let title = transfer.backup.map(\.title).flatMap { $0.isEmpty ? nil : $0 } ?? item
-        if case .limitHit = transfer.summary?.outcome { return "Backup \(title) stopped" }
+        if case .limitHit = transfer.summary?.outcome { return String(localized: "Backup \(title) stopped", comment: "Recent activity: a backup stopped before finishing because it would have removed too many files. The text is the backup's name.") }
         switch transfer.status {
-        case .completed: return "Backed up \(title)"
-        case .failed: return "Backup \(title) failed"
+        case .completed: return String(localized: "Backed up \(title)", comment: "Recent activity: a backup finished. The text is the backup's name.")
+        case .failed: return String(localized: "Backup \(title) failed", comment: "Recent activity: a backup failed. The text is the backup's name.")
         case .cancelled, .active: return nil
         }
     }
@@ -452,12 +496,12 @@ enum BackupSuggestions {
         if let run = job.lastRun {
             if job.isStoppedAtRemovalLimit {
                 return .init(jobID: job.id, kind: .stopped,
-                             sentence: "\(job.name) stopped \(when(run.startedAt, now: now, calendar: calendar))",
+                             sentence: stoppedSentence(job.name, when(run.startedAt, now: now, calendar: calendar)),
                              dismissKey: key("stopped", job, run.startedAt))
             }
             if case .failed = run.outcome, now.timeIntervalSince(run.startedAt) <= failedWindow {
                 return .init(jobID: job.id, kind: .failed,
-                             sentence: "\(job.name) failed \(when(run.startedAt, now: now, calendar: calendar))",
+                             sentence: failedSentence(job.name, when(run.startedAt, now: now, calendar: calendar)),
                              dismissKey: key("failed", job, run.startedAt))
             }
         }
@@ -466,7 +510,7 @@ enum BackupSuggestions {
         else { return nil }
         let since = job.lastRun?.startedAt ?? job.approvedAt ?? job.createdAt
         return .init(jobID: job.id, kind: .hasntRun,
-                     sentence: "\(job.name) hasn't run in \(elapsed(since: since, now: now, calendar: calendar))",
+                     sentence: hasntRunSentence(job.name, elapsed(since: since, now: now, calendar: calendar)),
                      dismissKey: key("overdue", job, since))
     }
 
@@ -486,29 +530,70 @@ enum BackupSuggestions {
         return count
     }
 
-    /// "3 days", "1 day", or "5 hours" when under a day.
-    static func elapsed(since: Date, now: Date, calendar: Calendar) -> String {
+    /// How long since a backup last ran: whole days, or hours when under a day.
+    enum Span: Equatable { case days(Int), hours(Int) }
+
+    /// When a backup ran, by calendar day.
+    enum Ago: Equatable { case lastNight, today, yesterday, daysAgo(Int) }
+
+    static func elapsed(since: Date, now: Date, calendar: Calendar) -> Span {
         let days = calendar.dateComponents([.day], from: since, to: now).day ?? 0
-        if days >= 1 { return days == 1 ? "1 day" : "\(days) days" }
-        let hours = max(0, calendar.dateComponents([.hour], from: since, to: now).hour ?? 0)
-        return hours == 1 ? "1 hour" : "\(hours) hours"
+        if days >= 1 { return .days(days) }
+        return .hours(max(0, calendar.dateComponents([.hour], from: since, to: now).hour ?? 0))
     }
 
-    /// "last night" (6 PM yesterday to 6 AM today), else "today", "yesterday"
-    /// or "N days ago", by calendar day.
-    static func when(_ date: Date, now: Date, calendar: Calendar) -> String {
+    /// "last night" (6 PM yesterday to 6 AM today), else today, yesterday
+    /// or N days ago, by calendar day.
+    static func when(_ date: Date, now: Date, calendar: Calendar) -> Ago {
         let today = calendar.startOfDay(for: now)
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
            let nightStart = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: yesterday),
            let nightEnd = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: today),
            date >= nightStart, date < nightEnd {
-            return "last night"
+            return .lastNight
         }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? 0
         switch days {
-        case ..<1: return "today"
-        case 1: return "yesterday"
-        default: return "\(days) days ago"
+        case ..<1: return .today
+        case 1: return .yesterday
+        default: return .daysAgo(days)
+        }
+    }
+
+    // One whole sentence per case: no time phrase is dropped into another sentence.
+
+    static func failedSentence(_ name: String, _ ago: Ago) -> String {
+        switch ago {
+        case .lastNight:
+            String(localized: "\(name) failed last night", comment: "Home suggestion title: a backup's last run failed, between 6 PM yesterday and 6 AM today. The text is the backup's name.")
+        case .today:
+            String(localized: "\(name) failed today", comment: "Home suggestion title: a backup's last run failed earlier today. The text is the backup's name.")
+        case .yesterday:
+            String(localized: "\(name) failed yesterday", comment: "Home suggestion title: a backup's last run failed yesterday. The text is the backup's name.")
+        case .daysAgo(let days):
+            String(localized: "\(name) failed \(days) days ago", comment: "Home suggestion title: a backup's last run failed some days ago. First: the backup's name. Second: the number of days.")
+        }
+    }
+
+    static func stoppedSentence(_ name: String, _ ago: Ago) -> String {
+        switch ago {
+        case .lastNight:
+            String(localized: "\(name) stopped last night", comment: "Home suggestion title: a backup stopped because it would have removed too many files, between 6 PM yesterday and 6 AM today. The text is the backup's name.")
+        case .today:
+            String(localized: "\(name) stopped today", comment: "Home suggestion title: a backup stopped today because it would have removed too many files. The text is the backup's name.")
+        case .yesterday:
+            String(localized: "\(name) stopped yesterday", comment: "Home suggestion title: a backup stopped yesterday because it would have removed too many files. The text is the backup's name.")
+        case .daysAgo(let days):
+            String(localized: "\(name) stopped \(days) days ago", comment: "Home suggestion title: a backup stopped some days ago because it would have removed too many files. First: the backup's name. Second: the number of days.")
+        }
+    }
+
+    static func hasntRunSentence(_ name: String, _ span: Span) -> String {
+        switch span {
+        case .days(let days):
+            String(localized: "\(name) hasn't run in \(days) days", comment: "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of days since it last ran.")
+        case .hours(let hours):
+            String(localized: "\(name) hasn't run in \(hours) hours", comment: "Home suggestion title: a scheduled backup has missed its runs. First: the backup's name. Second: the number of hours since it last ran.")
         }
     }
 }
@@ -542,7 +627,8 @@ enum CompanionGlyph {
     }
 
     static func accessibilityLabel(for overall: CloudSummary.Overall) -> String {
-        "Nimbus: " + CompanionHeadline.title(for: overall)
+        String(localized: "Nimbus: \(CompanionHeadline.title(for: overall))",
+               comment: "VoiceOver label of the menu bar icon: the app's name, then how things stand")
     }
 }
 
@@ -551,16 +637,16 @@ enum CompanionGlyph {
 enum CompanionHeadline {
     static func title(for overall: CloudSummary.Overall) -> String {
         switch overall {
-        case .starting: "Starting…"
-        case .engineDown: "Nimbus's connection engine stopped"
-        case .noClouds: "No clouds yet"
-        case .allReady: "Everything is ready"
+        case .starting: String(localized: "Starting…")
+        case .engineDown: String(localized: "Nimbus's connection engine stopped")
+        case .noClouds: String(localized: "No clouds yet")
+        case .allReady: String(localized: "Everything is ready")
         case .busy(let busy): busy.sentence
         case .needsAttention(let row):
             switch row.health {
-            case .needsSignIn: "\(row.name) needs you to sign in"
-            case .failing: "Nimbus can't connect to \(row.name)"
-            default: "\(row.name) can't be reached"
+            case .needsSignIn: String(localized: "\(row.name) needs you to sign in")
+            case .failing: String(localized: "Nimbus can't connect to \(row.name)")
+            default: String(localized: "\(row.name) can't be reached")
             }
         }
     }
@@ -571,8 +657,8 @@ enum HomeHeadline {
     /// Free space when any cloud has a limit; otherwise usage, because
     /// pay-as-you-go storage has no "free"; otherwise how many clouds.
     static func title(for summary: CloudSummary) -> String {
-        if let free = summary.freeBytes { return "\(ByteText.format(free)) free" }
-        if summary.usedBytes > 0 { return "\(ByteText.format(summary.usedBytes)) used" }
+        if let free = summary.freeBytes { return String(localized: "\(ByteText.format(free)) free") }
+        if summary.usedBytes > 0 { return String(localized: "\(ByteText.format(summary.usedBytes)) used") }
         return cloudCount(summary.rows.count)
     }
 
@@ -580,9 +666,11 @@ enum HomeHeadline {
     static func sentence(for summary: CloudSummary) -> String {
         var parts: [String] = []
         if summary.freeBytes != nil {
-            parts.append("\(ByteText.format(summary.usedBytes)) used across \(storageCloudCount(summary)).")
+            parts.append(String(localized: "\(ByteText.format(summary.usedBytes)) used across \(storageCloudCount(summary)) clouds.",
+                                comment: "Home headline sentence. First: how much space is used, such as 2 TB. Second: how many clouds it is spread over."))
         } else if summary.usedBytes > 0 {
-            parts.append("Across \(storageCloudCount(summary)).")
+            parts.append(String(localized: "Across \(storageCloudCount(summary)) clouds.",
+                                comment: "Home headline sentence. The number is how many clouds the storage is spread over."))
         }
         let status = CompanionHeadline.title(for: summary.overall)
         let ended = status.last.map { ".…!?".contains($0) } ?? false
@@ -590,13 +678,13 @@ enum HomeHeadline {
         return parts.joined(separator: " ")
     }
 
-    private static func storageCloudCount(_ summary: CloudSummary) -> String {
+    private static func storageCloudCount(_ summary: CloudSummary) -> Int {
         let counted = summary.rows.filter(\.countsTowardTotals).count
-        return cloudCount(counted > 0 ? counted : summary.rows.count)
+        return counted > 0 ? counted : summary.rows.count
     }
 
     private static func cloudCount(_ count: Int) -> String {
-        count == 1 ? "1 cloud" : "\(count) clouds"
+        String(localized: "\(count) clouds")
     }
 }
 

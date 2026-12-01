@@ -4,9 +4,14 @@ import SwiftUI
 /// Open at Login and Run Backups When Nimbus Is Closed toggles. Shared by
 /// the editor and the Backups screen footer.
 enum OpenAtLoginNote {
-    static let text = "Scheduled backups run while Nimbus is open, including from the menu bar."
+    static var text: String {
+        String(localized: "Scheduled backups run while Nimbus is open, including from the menu bar.")
+    }
 
-    static let runsWhenClosedLabel = "Run Backups When Nimbus Is Closed"
+    static var runsWhenClosedLabel: String {
+        String(localized: "Run Backups When Nimbus Is Closed",
+               comment: "A switch that lets scheduled backups run in the background while the Nimbus app is not open")
+    }
 
     /// True while any of the schedules runs on its own and both Open at
     /// Login and Run Backups When Nimbus Is Closed are off.
@@ -29,7 +34,7 @@ struct OpenAtLoginNoteView: View {
             Toggle("Open at Login", isOn: $isOn)
                 .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
             if let runsWhenClosed {
-                Toggle(OpenAtLoginNote.runsWhenClosedLabel, isOn: runsWhenClosed)
+                Toggle(isOn: runsWhenClosed) { Text(verbatim: OpenAtLoginNote.runsWhenClosedLabel) }
                     .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
             }
         }

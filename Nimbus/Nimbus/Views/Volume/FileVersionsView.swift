@@ -95,7 +95,7 @@ struct FileVersionsSheet: View {
         .frame(width: 440)
         .task { await load() }
         .confirmationDialog(
-            restoring.map { "Restore the version saved \(Self.dateText($0.savedAt))?" } ?? "",
+            restoring.map { String(localized: "Restore the version saved \(Self.dateText($0.savedAt))?", comment: "Question before restoring an earlier copy of a file. The text is the date and time it was saved.") } ?? "",
             isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }),
             presenting: restoring
         ) { version in
@@ -158,7 +158,8 @@ struct FileVersionsSheet: View {
         do {
             phase = .loaded(try await daemon.client.fileVersions(fs: fs, remote: file.path))
         } catch {
-            phase = .failed("Couldn't list versions: \(Self.firstLine(of: error))")
+            phase = .failed(String(localized: "Couldn't list versions: \(UserFacingError.firstLine(error))",
+                                   comment: "Why the list of earlier copies of a file didn't load. The text is the reason."))
         }
     }
 
@@ -169,9 +170,10 @@ struct FileVersionsSheet: View {
                     fs: fs, version: version, dstFs: fs, dstRemote: file.path)
                 transfers.addTransfer(jobId: job, operation: .copy,
                                       srcFs: "\(fs)\(version.path)", dstFs: "\(fs)\(file.path)")
-                status = .started("Restoring. Follow it in Transfers.")
+                status = .started(String(localized: "Restoring. Follow it in Transfers."))
             } catch {
-                status = .failed("Couldn't restore: \(Self.firstLine(of: error))")
+                status = .failed(String(localized: "Couldn't restore: \(UserFacingError.firstLine(error))",
+                                    comment: "Why restoring an earlier copy of a file failed. The text is the reason."))
             }
         }
     }
@@ -194,9 +196,11 @@ struct FileVersionsSheet: View {
                     fs: fs, version: version, dstFs: folder, dstRemote: name)
                 transfers.addTransfer(jobId: job, operation: .copy,
                                       srcFs: "\(fs)\(version.path)", dstFs: "\(folder)/\(name)")
-                status = .started("Downloading “\(name)”. Follow it in Transfers.")
+                status = .started(String(localized: "Downloading “\(name)”. Follow it in Transfers.",
+                                         comment: "Shown after saving an earlier copy of a file to this Mac. The text is the file's name."))
             } catch {
-                status = .failed("Couldn't download: \(Self.firstLine(of: error))")
+                status = .failed(String(localized: "Couldn't download: \(UserFacingError.firstLine(error))",
+                                    comment: "Why saving an earlier copy of a file failed. The text is the reason."))
             }
         }
     }
@@ -220,10 +224,6 @@ struct FileVersionsSheet: View {
         date.formatted(date: .abbreviated, time: .shortened)
     }
 
-    private static func firstLine(of error: Error) -> String {
-        let text = error.localizedDescription
-        return text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
-    }
 }
 
 #if DEBUG

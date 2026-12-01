@@ -96,8 +96,8 @@ struct CopySyncView: View {
             }
             Spacer(minLength: 0)
             GlassSegmented(
-                options: [.init(value: TransferOperation.copy, title: "Copy"),
-                          .init(value: TransferOperation.sync, title: "Sync")],
+                options: [.init(value: TransferOperation.copy, title: String(localized: "Copy mode", defaultValue: "Copy", comment: "Mode of the Copy Between Clouds screen: copy files, leaving the destination's other files alone. Next to Sync.")),
+                          .init(value: TransferOperation.sync, title: String(localized: "Sync", comment: "Mode of the Copy Between Clouds screen: make two places the same"))],
                 selection: $operation
             )
             .accessibilityLabel("Mode")
@@ -107,10 +107,14 @@ struct CopySyncView: View {
     /// From and To, side by side, each washed in its cloud's colour.
     private var wells: some View {
         HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
-            EndpointWell(title: "From", label: "Source", remoteNames: viewModel?.remoteNames ?? [],
+            EndpointWell(title: LocalizedStringResource("From", comment: "Copy Between Clouds: heading of the side files are copied from. A Sync leaves this side alone and deletes from the other, To."),
+                         label: LocalizedStringResource("Source", comment: "The side files are copied from, in Copy Between Clouds and in the question before a copy. A Sync leaves this side alone and deletes from the destination."),
+                         remoteNames: viewModel?.remoteNames ?? [],
                          client: daemon.client, endpoint: $source)
             WellConnector(systemImage: "arrow.right")
-            EndpointWell(title: "To", label: "Destination", remoteNames: viewModel?.remoteNames ?? [],
+            EndpointWell(title: LocalizedStringResource("To", comment: "The side files are copied to, in Copy Between Clouds, a backup or a send. A Sync or a mirror backup deletes from this side."),
+                         label: LocalizedStringResource("Destination", comment: "The side files are copied to, in Copy Between Clouds. A Sync deletes from this side. Also the heading above the folder on this Mac where a network drive appears."),
+                         remoteNames: viewModel?.remoteNames ?? [],
                          client: daemon.client, endpoint: $destination)
         }
     }

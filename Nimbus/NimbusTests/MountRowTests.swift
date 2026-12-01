@@ -79,4 +79,45 @@ struct MountRowTests {
         #expect(MountRowText.title(for: config(.fileProvider, mountPoint: ""), inCloudPane: false) == "Personal")
         #expect(MountRowText.title(for: config(.nfs, mountPoint: "/Users/me/Cloud/gdrive"), inCloudPane: false) == "gdrive")
     }
+
+    @Test func subtitlesOutsideACloudPane() {
+        #expect(MountRowText.subtitle(for: config(.fileProvider, mountPoint: ""), inCloudPane: false)
+            == "Personal:  ·  Available in Finder")
+        #expect(MountRowText.subtitle(for: config(.nfs, mountPoint: "/Users/me/x"), inCloudPane: false)
+            == "Personal:  ·  Network volume")
+    }
+
+    @Test func inspectorValuesAndLabels() {
+        #expect(MountBackend.fileProvider.displayName == "File Provider")
+        #expect(MountBackend.nfs.displayName == "NFS")
+        #expect(VFSMode.readOnly.displayName == "Read-only")
+        #expect(VFSMode.readWrite.displayName == "Read-write")
+        #expect(MountInspector.autoMountText(true) == "On")
+        #expect(MountInspector.autoMountText(false) == "Off")
+        #expect(MountInspector.mountPointText("") == "Finder (CloudStorage)")
+        #expect(MountInspector.mountPointText("/Users/me/x") == "/Users/me/x")
+    }
+
+    @Test func mountErrorsReadAsTheyDid() {
+        #expect(MountError.invalidMountPoint(.notAbsolute).errorDescription == "Invalid mount point: Must be an absolute path")
+        #expect(MountError.invalidMountPoint(.containsDotDot).errorDescription == "Invalid mount point: Must not contain '..'")
+        #expect(MountError.invalidMountPoint(.outsideHome).errorDescription == "Invalid mount point: Must be under home directory")
+        #expect(MountError.invalidRemote("a b").errorDescription == "Invalid remote: Invalid remote format: a b")
+        #expect(MountError.noAvailablePort.errorDescription == "No available NFS port")
+        #expect(MountError.serverStartTimeout.errorDescription == "NFS server failed to start within timeout")
+    }
+
+    @Test func unknownMountFailureIsItsOwnCaseAndNotToolText() {
+        #expect(MountError.mountFailedUnknown.errorDescription == "Mount failed: unknown error")
+        #expect(ErrorSignals.rcloneText(MountError.mountFailedUnknown) == nil)
+        #expect(NimbusError.classify(MountError.mountFailedUnknown).kind == .other)
+    }
+
+    /// rclone's and mount_nfs's own text is the payload; it is shown as it came.
+    @Test func mountFailedKeepsThePayloadVerbatim() {
+        #expect(MountError.mountFailed("mount_nfs: can't mount / from localhost\n").errorDescription
+            == "Mount failed: mount_nfs: can't mount / from localhost\n")
+        #expect(ErrorSignals.rcloneText(MountError.mountFailed("raw text")) == "raw text")
+        #expect(ErrorSignals.rcloneText(MountError.noAvailablePort) == nil)
+    }
 }

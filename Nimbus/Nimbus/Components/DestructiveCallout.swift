@@ -3,7 +3,16 @@ import SwiftUI
 /// Warning callout for settings whose effect removes data (a mirror deletes
 /// destination-only files; turning versions off makes that permanent).
 struct DestructiveCallout: View {
-    let message: LocalizedStringKey
+    let message: Text
+
+    init(message: LocalizedStringKey) {
+        self.message = Text(message)
+    }
+
+    /// For a sentence that is already localized (a function built it).
+    init(verbatim message: String) {
+        self.message = Text(verbatim: message)
+    }
 
     @Environment(\.stratosphere) private var palette
 
@@ -13,7 +22,7 @@ struct DestructiveCallout: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(palette.warning.color)
                 .accessibilityHidden(true)
-            Text(message)
+            message
                 .font(DesignSystem.Stratosphere.Typography.detail)
                 .foregroundStyle(palette.textPrimary.color)
                 .fixedSize(horizontal: false, vertical: true)

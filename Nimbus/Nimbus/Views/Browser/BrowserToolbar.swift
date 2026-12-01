@@ -52,7 +52,7 @@ struct BrowserToolbar: ViewModifier {
                 Menu {
                     Picker("Sort By", selection: $sortField) {
                         ForEach(SortField.allCases, id: \.self) { field in
-                            Text(field.rawValue).tag(field)
+                            Text(field.title).tag(field)
                         }
                     }
                 } label: {

@@ -110,4 +110,29 @@ struct TransferRowTests {
         #expect(TransferRow.sizeOnlyHelp.contains("sizes only"))
         #expect(TransferRow.mismatchHelp("raw rclone error").hasSuffix("raw rclone error"))
     }
+
+    // MARK: Text
+
+    @Test func pillsReadAsTheyDid() {
+        var t = makeActive()
+        t.status = .completed
+        t.verification = .verified(hash: "md5")
+        #expect(TransferRow.pillText(for: t) == "Verified")
+        t.verification = .sizeOnly
+        #expect(TransferRow.pillText(for: t) == "Size checked")
+        t.verification = nil
+        #expect(TransferRow.pillText(for: t) == "Done")
+        t.status = .failed("x")
+        #expect(TransferRow.pillText(for: t) == "Error")
+        t.verification = .mismatch
+        #expect(TransferRow.pillText(for: t) == "Checksum mismatch")
+        t.status = .cancelled
+        #expect(TransferRow.pillText(for: t) == "Cancelled")
+        #expect(TransferRow.pillText(for: makeActive()) == nil)
+    }
+
+    @Test func filterNames() {
+        #expect(TransferFilter.allCases.map(\.displayName)
+            == ["All", "Drops Between Clouds", "Manual Copies", "Sync Jobs", "Backups"])
+    }
 }

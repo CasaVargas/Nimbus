@@ -102,7 +102,7 @@ struct FileGallery: View {
     static func detail(for file: FileItem) -> String {
         var parts: [String] = []
         if file.isDir {
-            parts.append("Folder")
+            parts.append(String(localized: "Folder"))
         } else if file.size >= 0 {
             parts.append(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
         }
