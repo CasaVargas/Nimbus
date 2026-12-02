@@ -43,7 +43,8 @@ enum SyncSnapshotStore {
         remoteName: String
     ) -> [(item: FileProviderItem, record: SyncedItemRecord)] {
         let routesThroughMembers = CloudCapabilities.shared?.routesSharingThroughMembers(cloud: remoteName) ?? false
-        return files.map { file in
+        // Mac junk already in the cloud stays out of the drive (#236).
+        return files.filter { !MacJunk.isJunk($0.name) }.map { file in
             let item = FileProviderItem(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName)
             // Already-listed combine folders converge on the next full scan
             // (up to `RemoteChangeCadence.fullInterval`, 10 min).

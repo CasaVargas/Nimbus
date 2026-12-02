@@ -267,6 +267,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             do {
                 try Task.checkCancellation()
                 let requestedPath = parentPath.isEmpty ? filename : "\(parentPath)/\(filename)"
+                if MacJunk.isJunk(filename) {
+                    // Mac junk stays on this Mac (#236). The system asks
+                    // again if the item is renamed.
+                    handler.value(nil, [], false, NSFileProviderError(.excludedFromSync))
+                    return
+                }
                 if parentPath.isEmpty, try await Self.refusesAtFixedTopLevel(
                     rclone: rclone, remoteName: remoteName, path: requestedPath,
                     operation: "createItem", logger: logger
@@ -459,6 +465,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             do {
                 try Task.checkCancellation()
                 let requestedPath = newParentPath.isEmpty ? newFilename : "\(newParentPath)/\(newFilename)"
+                if changedFields.contains(.filename), MacJunk.isJunk(newFilename) {
+                    // Renamed to Mac junk: kept on this Mac, and the system
+                    // asks to delete the old copy in the cloud (#236).
+                    handler.value(nil, [], false, NSFileProviderError(.excludedFromSync))
+                    return
+                }
                 if isRenameOrMove, requestedPath != currentPath,
                    FixedTopLevelPolicy.isTopLevelPath(currentPath) || newParentPath.isEmpty,
                    try await Self.refusesAtFixedTopLevel(
