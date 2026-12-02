@@ -705,11 +705,16 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         result.reserveCapacity(entries.count)
         for var entry in entries {
             if let url = try? await manager.getUserVisibleURL(for: NSFileProviderItemIdentifier(entry.identifier)),
-               let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey]) {
+               let values = try? url.resourceValues(forKeys: [
+                   .isDirectoryKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey,
+                   .contentAccessDateKey, .contentModificationDateKey,
+               ]) {
                 entry.isFolder = values.isDirectory ?? entry.isFolder
                 if !entry.isFolder {
                     let allocated = values.totalFileAllocatedSize ?? values.fileAllocatedSize
                     if let allocated { entry.size = Int64(allocated) }
+                    entry.lastUsed = MaterializedEntry.lastUse(
+                        accessed: values.contentAccessDate, modified: values.contentModificationDate)
                 }
             }
             result.append(entry)
@@ -757,6 +762,20 @@ struct MaterializedEntry: Equatable, Sendable {
     var filename: String
     var size: Int64
     var isFolder: Bool
+    /// When the file was last opened or edited, from the disk (#207).
+    /// nil when neither date could be read: such a file is never freed.
+    var lastUsed: Date? = nil
+
+    /// The later of the access and modification dates, so an edited file
+    /// counts as used; the one present if only one is.
+    static func lastUse(accessed: Date?, modified: Date?) -> Date? {
+        switch (accessed, modified) {
+        case let (a?, m?): max(a, m)
+        case let (a?, nil): a
+        case let (nil, m?): m
+        case (nil, nil): nil
+        }
+    }
 }
 
 /// Collects entries from one page of an `NSFileProviderEnumerator`.
