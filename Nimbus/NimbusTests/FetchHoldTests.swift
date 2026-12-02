@@ -1,3 +1,4 @@
+import FileProvider
 import Foundation
 import Testing
 
@@ -47,6 +48,15 @@ struct FetchHoldTests {
         #expect(FetchHold.isRequested("g:Photos/2026/a.jpg", in: shared, now: now.addingTimeInterval(60)))
         #expect(!FetchHold.isRequested("g:Photoshop.psd", in: shared, now: now))
         #expect(!FetchHold.isRequested("g:Photos/a.jpg", in: shared, now: now.addingTimeInterval(FetchHold.requestLifetime)))
+    }
+
+    /// Measured: Finder's Keep Downloaded on the drive itself records the
+    /// root container, and the fetches it causes are system requests.
+    @Test func keepingTheWholeDriveCoversEveryItem() {
+        let shared = defaults()
+        FetchHold.markRequested([FetchHold.rootIdentifier], in: shared, now: now)
+        #expect(FetchHold.isRequested("t:Behalten/a.txt", in: shared, now: now))
+        #expect(NSFileProviderItemIdentifier.rootContainer.rawValue == FetchHold.rootIdentifier)
     }
 
     @Test func theAppPublishesTheHoldForTheExtension() {

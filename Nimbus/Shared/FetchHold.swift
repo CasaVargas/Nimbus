@@ -54,11 +54,16 @@ enum FetchHold {
         defaults.set(requests, forKey: requestsKey)
     }
 
-    /// True for an item requested within `requestLifetime`, or one inside a
-    /// requested folder.
+    /// The root container's identifier: keeping the whole drive downloaded
+    /// covers every item in it.
+    static let rootIdentifier = "NSFileProviderRootContainerItemIdentifier"
+
+    /// True for an item requested within `requestLifetime`, one inside a
+    /// requested folder, or any item once the whole drive was requested.
     static func isRequested(_ identifier: String, in defaults: UserDefaults?, now: Date = Date()) -> Bool {
         current(in: defaults, now: now).keys.contains { requested in
-            identifier == requested || identifier.hasPrefix(requested.hasSuffix("/") ? requested : requested + "/")
+            requested == rootIdentifier || identifier == requested
+                || identifier.hasPrefix(requested.hasSuffix("/") ? requested : requested + "/")
         }
     }
 
