@@ -17,9 +17,13 @@ final class BackgroundWorkHold {
     @ObservationIgnored private let logger = Logger(subsystem: "app.casavargas.nimbus", category: "background-hold")
     /// Called when holding back stops, so held work can run.
     @ObservationIgnored var onRelease: @MainActor () -> Void = {}
+    /// Where the File Provider extension reads the hold (#209).
+    @ObservationIgnored private let shared: UserDefaults?
+    @ObservationIgnored private var renewal: Task<Void, Never>?
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, shared: UserDefaults? = nil) {
         self.settings = settings
+        self.shared = shared
     }
 
     static func holdsBack(enabled: Bool, expensive: Bool, constrained: Bool) -> Bool {
@@ -71,6 +75,25 @@ final class BackgroundWorkHold {
         guard holding != wasHoldingBack else { return }
         wasHoldingBack = holding
         logger.info("Holding back background work: \(holding, privacy: .public)")
+        publishToExtension(holding)
         if !holding { onRelease() }
+    }
+
+    /// The extension holds back downloads the system starts while this is
+    /// published. Renewed while holding: a hold left by a Nimbus that quit
+    /// runs out after `FetchHold.holdLifetime`.
+    private func publishToExtension(_ holding: Bool) {
+        renewal?.cancel()
+        renewal = nil
+        FetchHold.publish(holding: holding, to: shared)
+        guard holding else { return }
+        let shared = self.shared
+        renewal = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(FetchHold.holdLifetime / 2))
+                guard !Task.isCancelled else { return }
+                FetchHold.publish(holding: true, to: shared)
+            }
+        }
     }
 }

@@ -603,6 +603,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         // extension's working-set enumerator reports the changed pin.
         try? await manager.signalEnumerator(for: .workingSet)
         if keep {
+            // The user asked for it: a hotspot hold doesn't apply (#209).
+            FetchHold.markRequested([identifier], in: AppGroup.defaults)
             do {
                 try await manager.requestDownloadForItem(withIdentifier: NSFileProviderItemIdentifier(identifier))
             } catch {
@@ -610,6 +612,19 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
             }
         }
         materializedCache.invalidate(remote)
+    }
+
+    /// After a hotspot hold ends: asks every Finder drive for its kept items
+    /// again, so downloads the extension held back run now (#209).
+    func resumeKeptDownloads() async {
+        guard let store = PinStore.shared, let domains = try? await FinderDomains.own() else { return }
+        for domain in domains {
+            guard let manager = NSFileProviderManager(for: domain) else { continue }
+            try? await manager.signalEnumerator(for: .workingSet)
+            for identifier in store.pins(domain: domain.remoteName).sorted() {
+                try? await manager.requestDownloadForItem(withIdentifier: NSFileProviderItemIdentifier(identifier))
+            }
+        }
     }
 
     /// Best-effort resolution of the Finder-visible URL for a (remote, path)
