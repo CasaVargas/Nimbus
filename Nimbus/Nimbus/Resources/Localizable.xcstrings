@@ -1890,6 +1890,30 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartarán %lld de cambios que aún no se han cargado aquí."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartará %lld cambio que aún no se ha cargado aquí."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartarán %lld cambios que aún no se han cargado aquí."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1927,6 +1951,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld changes not yet uploaded will be discarded."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartarán %lld de cambios que aún no se han cargado."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartará %lld cambio que aún no se ha cargado."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Se descartarán %lld cambios que aún no se han cargado."
                 }
               }
             }
@@ -8101,6 +8149,12 @@
             "state" : "translated",
             "value" : "Verbünde mit dieser Cloud"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinaciones que usan esta nube"
+          }
         }
       }
     },
@@ -9401,6 +9455,12 @@
             "state" : "translated",
             "value" : "„%@“ konnte nicht entfernt werden"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido quitar “%@”"
+          }
         }
       }
     },
@@ -9810,6 +9870,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Liste der Clouds konnte nicht gelesen werden. Versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido leer la lista de nubes. Inténtalo de nuevo."
           }
         }
       }
@@ -10380,6 +10446,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verwerfen und entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descartar y quitar"
           }
         }
       }
@@ -13049,6 +13121,12 @@
             "state" : "translated",
             "value" : "Er enthält keine anderen Clouds und wird deshalb mit seinem Ort im Finder ebenfalls entfernt."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No tiene otras nubes, así que también se quitará, junto con su ubicación del Finder."
+          }
         }
       }
     },
@@ -13193,6 +13271,12 @@
             "state" : "translated",
             "value" : "Seine Ordner %@ werden mit allen geladenen Dateien entfernt. Seine anderen Clouds bleiben."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se quitarán sus carpetas %@, con los archivos descargados que tengan. Sus otras nubes se mantienen."
+          }
         }
       }
     },
@@ -13203,6 +13287,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sein Ordner „%@“ wird mit allen geladenen Dateien entfernt. Seine anderen Clouds bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se quitará su carpeta “%@”, con los archivos descargados que tenga. Sus otras nubes se mantienen."
           }
         }
       }
@@ -14635,6 +14725,12 @@
             "state" : "translated",
             "value" : "Muss bearbeitet werden"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Requiere edición"
+          }
         }
       }
     },
@@ -14953,6 +15049,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nimbus kann diesen Verbund nicht anpassen. Er bleibt unverändert und funktioniert erst wieder, wenn du ihn bearbeitest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no puede editar esta combinación, así que se queda como está y dejará de funcionar hasta que la edites."
           }
         }
       }
@@ -17426,6 +17528,30 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Quitar %1$@ y %2$lld de combinaciones?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Quitar %1$@ y %2$lld combinación?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "¿Quitar %1$@ y %2$lld combinaciones?"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -17693,6 +17819,12 @@
             "state" : "translated",
             "value" : "Entfernt"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitada"
+          }
         }
       }
     },
@@ -17753,6 +17885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird entfernt …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitando…"
           }
         }
       }
@@ -21347,6 +21485,12 @@
             "state" : "translated",
             "value" : "Die Clouds haben sich seit deiner Bestätigung geändert. Prüfe sie und versuche es erneut."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las nubes han cambiado desde que confirmaste. Revísalas e inténtalo de nuevo."
+          }
         }
       }
     },
@@ -23148,6 +23292,12 @@
             "state" : "translated",
             "value" : "Angepasst"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizada"
+          }
         }
       }
     },
@@ -23755,6 +23905,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wartet auf %@. Dieses Netzlaufwerk hat seinen Cache dort und wird eingebunden, sobald du das Laufwerk anschließt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esperando a la unidad %@. Esta unidad de red guarda su caché allí y se montará cuando la conectes."
           }
         }
       }

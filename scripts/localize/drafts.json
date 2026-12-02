@@ -503,6 +503,60 @@
         "value": "27a0c65fb93eb3f4"
       }
     },
+    "%lld changes not yet uploaded here will be discarded.": {
+      "es": {
+        "back": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "value": "%lld of changes that haven't been uploaded here yet will be discarded."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "value": "%lld change that has not yet been uploaded here will be discarded."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "value": "%lld changes that have not yet been uploaded here will be discarded."
+                }
+              }
+            }
+          }
+        },
+        "en": "40b1eea707e63326",
+        "value": "e3465c5fad37f959"
+      }
+    },
+    "%lld changes not yet uploaded will be discarded.": {
+      "es": {
+        "back": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "value": "%lld of changes that haven't been uploaded yet will be discarded."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "value": "%lld change that has not yet been uploaded will be discarded."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "value": "%lld changes that have not yet been uploaded will be discarded."
+                }
+              }
+            }
+          }
+        },
+        "en": "2942082c7d4559df",
+        "value": "2b56c9089a17cba2"
+      }
+    },
     "%lld clouds": {
       "es": {
         "en": "e3b73febe26b42d5",
@@ -2240,6 +2294,12 @@
         "value": "77a6251871e879d7"
       }
     },
+    "Combines using this cloud": {
+      "es": {
+        "en": "f44856271389ff20",
+        "value": "de681b7e898beb66"
+      }
+    },
     "Compare": {
       "es": {
         "en": "ce601be0b4ca157c",
@@ -2609,6 +2669,17 @@
         "value": "607c440fad3e86be"
       }
     },
+    "Couldn't Remove “%@”": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "“%@” could not be removed"
+          }
+        },
+        "en": "486b6ab735b84893",
+        "value": "1fbe3a21df5c58b8"
+      }
+    },
     "Couldn't Rename": {
       "es": {
         "en": "9040dce7ee434828",
@@ -2745,6 +2816,12 @@
       "es": {
         "en": "5fd20bf06c69d274",
         "value": "d61e1a221ac8ef07"
+      }
+    },
+    "Couldn't read the list of clouds. Try again.": {
+      "es": {
+        "en": "380f52230b18dfec",
+        "value": "c6931e9ad15ed4d6"
       }
     },
     "Couldn't restore: %@": {
@@ -2964,6 +3041,17 @@
       "es": {
         "en": "ff5af139efebb875",
         "value": "8a9136b6fc42773c"
+      }
+    },
+    "Discard & Remove": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Discard and remove"
+          }
+        },
+        "en": "8dd352de1195a2b8",
+        "value": "7ac014c586d1fe57"
       }
     },
     "Discard & Save": {
@@ -3969,6 +4057,17 @@
         "value": "fcc24b4c0a9a9955"
       }
     },
+    "It has no other clouds, so it's removed too, with its Finder location.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "It has no other clouds, so it will also be removed, along with its Finder location."
+          }
+        },
+        "en": "7d95efc7f1ed8435",
+        "value": "4cf08a90e5b95517"
+      }
+    },
     "It would have removed more files than its limit allows. Review it, then approve it to continue.": {
       "es": {
         "back": {
@@ -4033,6 +4132,28 @@
         },
         "en": "a5485e92b0b632d9",
         "value": "20b830c493c35747"
+      }
+    },
+    "Its folders %@, with any downloaded files, are removed. Its other clouds stay.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Its %@ folders will be removed, with any downloaded files they have. Its other clouds are kept."
+          }
+        },
+        "en": "3e5ba5eda17e4d67",
+        "value": "72cd65c7c2e6c3d4"
+      }
+    },
+    "Its “%@” folder, with any downloaded files, is removed. Its other clouds stay.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Its “%@” folder will be removed, with any downloaded files it has. Its other clouds are kept."
+          }
+        },
+        "en": "bb04bc42ff70e5d3",
+        "value": "f6319589a0ebf56b"
       }
     },
     "Job failed": {
@@ -4601,6 +4722,12 @@
         "value": "d2a71d88f063fa43"
       }
     },
+    "Needs editing": {
+      "es": {
+        "en": "f6fada01424401f7",
+        "value": "26bd9d4151660862"
+      }
+    },
     "Needs sign-in": {
       "es": {
         "en": "d0cca360a47de1e6",
@@ -4712,6 +4839,17 @@
       "es": {
         "en": "fb5794748565597b",
         "value": "f80c6ea0374c37f4"
+      }
+    },
+    "Nimbus can't edit this combine, so it's left as is and stops working until you edit it.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Nimbus cannot edit this combination, so it stays as it is and will stop working until you edit it."
+          }
+        },
+        "en": "b4d944770798c49a",
+        "value": "e4d8f00112f53342"
       }
     },
     "Nimbus can't read whether %@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go.": {
@@ -5576,6 +5714,33 @@
         "value": "2826278cec1e3deb"
       }
     },
+    "Remove %@ and %lld combines?": {
+      "es": {
+        "back": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "value": "Remove %1$@ and %2$lld of combinations?"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "value": "Remove %1$@ and %2$lld combination?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "value": "Remove %1$@ and %2$lld combinations?"
+                }
+              }
+            }
+          }
+        },
+        "en": "c0cb614f0b79508c",
+        "value": "6cc6a16eca7e8a06"
+      }
+    },
     "Remove %@ from Nimbus?": {
       "es": {
         "back": {
@@ -5736,6 +5901,17 @@
         "value": "0026fce2a16727c2"
       }
     },
+    "Removed": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Removed"
+          }
+        },
+        "en": "3bbf9e6617ab5d99",
+        "value": "c7e50116adf0b70a"
+      }
+    },
     "Remove…": {
       "es": {
         "back": {
@@ -5767,6 +5943,17 @@
         },
         "en": "9c7162d9a9301c0d",
         "value": "2893a02d21e3ee0c"
+      }
+    },
+    "Removing…": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Removing…"
+          }
+        },
+        "en": "d56e031ec3474d80",
+        "value": "28fe7761dab42a36"
       }
     },
     "Rename": {
@@ -7125,6 +7312,12 @@
         "value": "292d07d0c49ee54c"
       }
     },
+    "The clouds changed since you confirmed. Check and try again.": {
+      "es": {
+        "en": "19cab8513e92535b",
+        "value": "5b784d9bc25f332b"
+      }
+    },
     "The destination becomes an exact mirror of the source.": {
       "es": {
         "back": {
@@ -7796,6 +7989,12 @@
         "value": "3b20d188c6d62b98"
       }
     },
+    "Updated": {
+      "es": {
+        "en": "60b96b9bc01058f1",
+        "value": "c5d6ea1dc141b590"
+      }
+    },
     "Updated to %@.": {
       "es": {
         "en": "8752c7c65dbd080c",
@@ -7996,6 +8195,12 @@
       "es": {
         "en": "2382452d86934e7a",
         "value": "2382452d86934e7a"
+      }
+    },
+    "Waiting for %@. This network drive keeps its cache there and mounts when you connect it.": {
+      "es": {
+        "en": "4c9eab4faa79bb6c",
+        "value": "19f4c6fc569c970e"
       }
     },
     "Waiting for another backup to finish": {
