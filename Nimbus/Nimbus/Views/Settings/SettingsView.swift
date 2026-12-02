@@ -85,6 +85,7 @@ struct SettingsView: View {
     private let storageModel: DownloadedStorageModel?
     private let locationModel: StorageLocationModel?
     private let finderRemotes: [Remote]?
+    private let autoFreeRules: Binding<[String: AutoFreeRule]>?
     @State private var selectedTab: SettingsTab?
     @State private var columns: NavigationSplitViewVisibility
 
@@ -95,7 +96,8 @@ struct SettingsView: View {
          locationModel: StorageLocationModel? = nil,
          initialTab: SettingsTab = .general,
          finderRemotes: [Remote]? = nil,
-         showsSidebar: Bool = true) {
+         showsSidebar: Bool = true,
+         autoFreeRules: Binding<[String: AutoFreeRule]>? = nil) {
         self.generalModel = generalModel
         self.finderRemotes = finderRemotes
         self.storageModel = storageModel
@@ -104,6 +106,7 @@ struct SettingsView: View {
         // Snapshot tests hide the sidebar: an AppKit-backed sidebar List draws
         // differently, or not at all, depending on the Mac that renders it.
         _columns = State(initialValue: showsSidebar ? .all : .detailOnly)
+        self.autoFreeRules = autoFreeRules
     }
 
     /// The tabs on offer: Storage only when there is a model for it.
@@ -142,7 +145,7 @@ extension SettingsView {
         case .finder: FinderSettingsView(remotes: finderRemotes)
         case .transfers: TransferSettingsView()
         case .storage:
-            if let storageModel { StorageSettingsView(model: storageModel, location: locationModel) }
+            if let storageModel { StorageSettingsView(model: storageModel, location: locationModel, autoFreeRules: autoFreeRules) }
         case .advanced: AdvancedSettingsView(storageModel: generalModel)
         case .about: AboutSettingsView()
         }

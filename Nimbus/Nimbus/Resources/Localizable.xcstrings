@@ -25690,6 +25690,212 @@
           }
         }
       }
+    },
+    "%lld days" : {
+      "comment" : "Menu item in Settings > Storage, under Remove files not used for. The number is days.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tage"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Auto free off" : {
+      "comment" : "Menu item in Settings > Storage: this rule for removing downloads on their own is off.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Keep all" : {
+      "comment" : "Title of a menu in Settings > Storage when no downloads are removed on their own.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle behalten"
+          }
+        }
+      }
+    },
+    "Keep downloads under" : {
+      "comment" : "Heading in a menu in Settings > Storage. After it come: Off, or a size. When the drive's downloads are over that size, the oldest are removed from this Mac; they stay in the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads begrenzen auf"
+          }
+        }
+      }
+    },
+    "Over %@" : {
+      "comment" : "Title of a menu in Settings > Storage: when the drive's downloads are over this size, the oldest are removed on their own. The text is a size such as 50 GB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über %@"
+          }
+        }
+      }
+    },
+    "Remove downloads from %@ on their own" : {
+      "comment" : "VoiceOver label of a menu in Settings > Storage that sets when downloaded copies are removed from this Mac without asking. The text is the cloud's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads von %@ selbsttätig entfernen"
+          }
+        }
+      }
+    },
+    "Remove files not used for" : {
+      "comment" : "Heading in a menu in Settings > Storage. After it come: Off, or a number of days. Files not opened or edited for that long are removed from this Mac; they stay in the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Tagen ohne Nutzung entfernen"
+          }
+        }
+      }
+    },
+    "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed. The menu next to a drive removes downloads on its own: files you haven't used for a while, or the oldest ones when the drive is over a size." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Entfernen von Downloads gibt Speicherplatz auf diesem Mac frei. Die Dateien bleiben in deinen Clouds und im Finder und werden beim Öffnen wieder geladen. Dateien, die du geladen behältst, werden nicht entfernt. Das Menü neben einem Laufwerk entfernt Downloads selbsttätig: Dateien, die du länger nicht benutzt hast, oder die ältesten, wenn das Laufwerk über einer Größe liegt."
+          }
+        }
+      }
+    },
+    "Unused %lld days" : {
+      "comment" : "Title of a menu in Settings > Storage: downloads not used for this many days are removed on their own. The number is days.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tag ungenutzt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Tage ungenutzt"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unused %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unused %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Unused %lld days, over %@" : {
+      "comment" : "Title of a menu in Settings > Storage with both rules on. The number is days; the text is a size such as 50 GB.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Tag ungenutzt, über %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Tage ungenutzt, über %2$@"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unused %1$lld day, over %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unused %1$lld days, over %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
