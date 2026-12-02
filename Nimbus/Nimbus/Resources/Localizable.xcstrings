@@ -1855,6 +1855,24 @@
     "%lld changes not yet uploaded here will be discarded." : {
       "comment" : "Warning on a combine row in the Remove Cloud sheet. The number is how many edits made in Finder inside this combine never reached the cloud and will be thrown away.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noch nicht hochgeladene Änderung hier wird verworfen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noch nicht hochgeladene Änderungen hier werden verworfen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1878,6 +1896,24 @@
     "%lld changes not yet uploaded will be discarded." : {
       "comment" : "Warning in the Remove Cloud dialog or sheet. The number is the total count of edits in Finder (in the cloud and affected combines) that never reached the cloud and will be thrown away.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noch nicht hochgeladene Änderung wird verworfen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noch nicht hochgeladene Änderungen werden verworfen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -8058,7 +8094,15 @@
       }
     },
     "Combines using this cloud" : {
-      "comment" : "Section heading in the Remove Cloud sheet above the list of combines (clouds made of other clouds) that include the cloud being removed."
+      "comment" : "Section heading in the Remove Cloud sheet above the list of combines (clouds made of other clouds) that include the cloud being removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbünde mit dieser Cloud"
+          }
+        }
+      }
     },
     "Compare" : {
       "comment" : "Button that starts comparing the two folders.",
@@ -9350,7 +9394,15 @@
       }
     },
     "Couldn't Remove “%@”" : {
-      "comment" : "Error title in an alert or in the Remove Cloud sheet when Nimbus couldn't forget a cloud. The text is the cloud's name."
+      "comment" : "Error title in an alert or in the Remove Cloud sheet when Nimbus couldn't forget a cloud. The text is the cloud's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht entfernt werden"
+          }
+        }
+      }
     },
     "Couldn't Rename" : {
       "localizations" : {
@@ -9752,7 +9804,15 @@
       }
     },
     "Couldn't read the list of clouds. Try again." : {
-      "comment" : "Error shown when removing a cloud fails before any change is made because Nimbus couldn't read the current list of clouds from rclone."
+      "comment" : "Error shown when removing a cloud fails before any change is made because Nimbus couldn't read the current list of clouds from rclone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste der Clouds konnte nicht gelesen werden. Versuche es erneut."
+          }
+        }
+      }
     },
     "Couldn't restore: %@" : {
       "comment" : "Why restoring an earlier copy of a file failed. The text is the reason.",
@@ -10314,7 +10374,15 @@
       }
     },
     "Discard & Remove" : {
-      "comment" : "Destructive button in the Remove Cloud dialog or sheet when there are edits in Finder that never reached the cloud: throws away those changes not yet uploaded and makes Nimbus forget the cloud. No files in the cloud are deleted."
+      "comment" : "Destructive button in the Remove Cloud dialog or sheet when there are edits in Finder that never reached the cloud: throws away those changes not yet uploaded and makes Nimbus forget the cloud. No files in the cloud are deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwerfen und entfernen"
+          }
+        }
+      }
     },
     "Discard & Save" : {
       "comment" : "Button in the alert Discard Failed Uploads?: throws away the changes that were not uploaded and saves the combine.",
@@ -12974,7 +13042,15 @@
       }
     },
     "It has no other clouds, so it's removed too, with its Finder location." : {
-      "comment" : "Summary under a combine in the Remove Cloud sheet. A combine is a cloud made of other clouds. It is the combine; removed means Nimbus forgets it (no files in the clouds are deleted)."
+      "comment" : "Summary under a combine in the Remove Cloud sheet. A combine is a cloud made of other clouds. It is the combine; removed means Nimbus forgets it (no files in the clouds are deleted).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er enthält keine anderen Clouds und wird deshalb mit seinem Ort im Finder ebenfalls entfernt."
+          }
+        }
+      }
     },
     "It would have removed more files than its limit allows. Review it, then approve it to continue." : {
       "comment" : "Home suggestion text. It is a backup that stopped.",
@@ -13110,10 +13186,26 @@
       }
     },
     "Its folders %@, with any downloaded files, are removed. Its other clouds stay." : {
-      "comment" : "Summary under a combine in the Remove Cloud sheet when several folders are dropped. The text is a formatted list of quoted folder names. A combine is a cloud made of other clouds. Removed means dropped from the combine and from this Mac; no files in the clouds are deleted."
+      "comment" : "Summary under a combine in the Remove Cloud sheet when several folders are dropped. The text is a formatted list of quoted folder names. A combine is a cloud made of other clouds. Removed means dropped from the combine and from this Mac; no files in the clouds are deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Ordner %@ werden mit allen geladenen Dateien entfernt. Seine anderen Clouds bleiben."
+          }
+        }
+      }
     },
     "Its “%@” folder, with any downloaded files, is removed. Its other clouds stay." : {
-      "comment" : "Summary under a combine in the Remove Cloud sheet when one folder is dropped. The text is the folder's name. A combine is a cloud made of other clouds. Removed means dropped from the combine and from this Mac; no files in the clouds are deleted."
+      "comment" : "Summary under a combine in the Remove Cloud sheet when one folder is dropped. The text is the folder's name. A combine is a cloud made of other clouds. Removed means dropped from the combine and from this Mac; no files in the clouds are deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Ordner „%@“ wird mit allen geladenen Dateien entfernt. Seine anderen Clouds bleiben."
+          }
+        }
+      }
     },
     "Job failed" : {
       "comment" : "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason.",
@@ -14536,7 +14628,15 @@
       }
     },
     "Needs editing" : {
-      "comment" : "Badge on a combine row in the Remove Cloud sheet: Nimbus can't update this combine (a cloud made of other clouds) automatically, so the person must edit it."
+      "comment" : "Badge on a combine row in the Remove Cloud sheet: Nimbus can't update this combine (a cloud made of other clouds) automatically, so the person must edit it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muss bearbeitet werden"
+          }
+        }
+      }
     },
     "Needs sign-in" : {
       "comment" : "Status of a cloud whose sign-in has expired, so the person has to sign in again. Short, shown on a row.",
@@ -14847,7 +14947,15 @@
       }
     },
     "Nimbus can't edit this combine, so it's left as is and stops working until you edit it." : {
-      "comment" : "Summary under a combine in the Remove Cloud sheet when Nimbus can't update its configuration. A combine is a cloud made of other clouds."
+      "comment" : "Summary under a combine in the Remove Cloud sheet when Nimbus can't update its configuration. A combine is a cloud made of other clouds.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus kann diesen Verbund nicht anpassen. Er bleibt unverändert und funktioniert erst wieder, wenn du ihn bearbeitest."
+          }
+        }
+      }
     },
     "Nimbus can't read whether %@ is kept on a drive. If it is, Nimbus stops waiting for that drive, and changes on it that weren't uploaded may never be uploaded. If you show %@ again, it's added where new Finder drives go." : {
       "comment" : "Alert text when turning off a cloud in Finder. Both texts are the name of the cloud. The drive is an external disk; Finder drives are clouds shown in Finder.",
@@ -17283,6 +17391,24 @@
     "Remove %@ and %lld combines?" : {
       "comment" : "Title of the Remove Cloud sheet when removing a cloud also removes combines that have no other clouds. First: the cloud's name. Second: how many combines Nimbus will also forget. Removed means Nimbus forgets them; no files in the clouds are deleted.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ und %2$lld Verbund entfernen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ und %2$lld Verbünde entfernen?"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -17560,7 +17686,15 @@
       }
     },
     "Removed" : {
-      "comment" : "Badge on a combine row in the Remove Cloud sheet: the combine (a cloud made of other clouds) has no other clouds, so Nimbus will forget it too. No files in the clouds are deleted."
+      "comment" : "Badge on a combine row in the Remove Cloud sheet: the combine (a cloud made of other clouds) has no other clouds, so Nimbus will forget it too. No files in the clouds are deleted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt"
+          }
+        }
+      }
     },
     "Remove…" : {
       "comment" : "Menu item that asks before making Nimbus forget a cloud. No files in the cloud are deleted.",
@@ -17613,7 +17747,15 @@
       }
     },
     "Removing…" : {
-      "comment" : "Progress label in the Remove Cloud sheet while Nimbus updates affected combines and forgets the cloud."
+      "comment" : "Progress label in the Remove Cloud sheet while Nimbus updates affected combines and forgets the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird entfernt …"
+          }
+        }
+      }
     },
     "Rename" : {
       "localizations" : {
@@ -21198,7 +21340,15 @@
       }
     },
     "The clouds changed since you confirmed. Check and try again." : {
-      "comment" : "Error shown when removing a cloud stops before making changes because the list of clouds or combines changed after the confirmation was shown."
+      "comment" : "Error shown when removing a cloud stops before making changes because the list of clouds or combines changed after the confirmation was shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Clouds haben sich seit deiner Bestätigung geändert. Prüfe sie und versuche es erneut."
+          }
+        }
+      }
     },
     "The destination becomes an exact mirror of the source." : {
       "localizations" : {
@@ -22991,7 +23141,15 @@
       }
     },
     "Updated" : {
-      "comment" : "Badge on a combine row in the Remove Cloud sheet: Nimbus will drop this cloud's folders from the combine (a cloud made of other clouds) and keep its other clouds."
+      "comment" : "Badge on a combine row in the Remove Cloud sheet: Nimbus will drop this cloud's folders from the combine (a cloud made of other clouds) and keep its other clouds.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepasst"
+          }
+        }
+      }
     },
     "Updated to %@." : {
       "comment" : "Status after rclone was updated. The text is the new version number, such as 1.76.0.",
@@ -23591,7 +23749,15 @@
       }
     },
     "Waiting for %@. This network drive keeps its cache there and mounts when you connect it." : {
-      "comment" : "Shown on a network drive whose cache is on an external drive that isn't connected. The placeholder is the drive's name."
+      "comment" : "Shown on a network drive whose cache is on an external drive that isn't connected. The placeholder is the drive's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf %@. Dieses Netzlaufwerk hat seinen Cache dort und wird eingebunden, sobald du das Laufwerk anschließt."
+          }
+        }
+      }
     },
     "Waiting for another backup to finish" : {
       "comment" : "Status of a backup that waits its turn.",
