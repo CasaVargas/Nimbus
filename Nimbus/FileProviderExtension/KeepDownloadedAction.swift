@@ -42,6 +42,8 @@ enum KeepDownloadedAction {
         }
 
         guard pin else { return }
+        // The user asked for these: a hotspot hold doesn't apply (#209).
+        FetchHold.markRequested(identifiers, in: AppGroup.defaults)
         for item in items where item != .rootContainer {
             do {
                 try await manager.requestDownloadForItem(withIdentifier: item)

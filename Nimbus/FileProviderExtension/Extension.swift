@@ -159,6 +159,19 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         request: NSFileProviderRequest,
         completionHandler: @escaping (URL?, NSFileProviderItem?, (any Error)?) -> Void
     ) -> Progress {
+        // On a hotspot or in Low Data Mode, a download the system started on
+        // its own waits (#209). The app asks for kept items again when the
+        // hold ends.
+        let shared = AppGroup.defaults
+        let deferred = FetchHold.shouldDefer(
+            isSystemRequest: request.isSystemRequest, isFileViewerRequest: request.isFileViewerRequest,
+            holdUntil: FetchHold.holdUntil(in: shared),
+            explicitlyRequested: FetchHold.isRequested(itemIdentifier.rawValue, in: shared), now: Date())
+        logger.info("fetchContents system=\(request.isSystemRequest, privacy: .public) viewer=\(request.isFileViewerRequest, privacy: .public) deferred=\(deferred, privacy: .public)")
+        if deferred {
+            completionHandler(nil, nil, NSFileProviderError(.serverUnreachable))
+            return Progress(totalUnitCount: 1)
+        }
         refreshPort()
         let rclone = self.rclone
         let remoteName = domain.remoteName

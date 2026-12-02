@@ -76,7 +76,7 @@ struct NimbusApp: App {
             isDaemonConnected: { d.status == .connected }
         )
         _backupRunner = State(initialValue: runner)
-        let hold = BackgroundWorkHold(settings: settings)
+        let hold = BackgroundWorkHold(settings: settings, shared: AppGroup.defaults)
         _backgroundHold = State(initialValue: hold)
         let scheduler = BackupScheduler(
             store: backups,
@@ -87,7 +87,11 @@ struct NimbusApp: App {
         )
         _backupScheduler = State(initialValue: scheduler)
         // Held runs catch up once the network is normal or the switch is off.
-        hold.onRelease = { [weak scheduler] in scheduler?.replan(catchingUp: true) }
+        // Downloads the extension held back on the hotspot run now (#209).
+        hold.onRelease = { [weak scheduler] in
+            scheduler?.replan(catchingUp: true)
+            Task { await bridge.resumeKeptDownloads() }
+        }
         // A lost scheduled run is left unrecorded; re-plan so it is caught up.
         runner.onRunLost = { [weak scheduler] in scheduler?.replan() }
         // The runner first, so the scheduler's busy set is current when it re-plans.
