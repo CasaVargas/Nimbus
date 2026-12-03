@@ -1656,6 +1656,12 @@
         "value": "0a3daebfbb72c172"
       }
     },
+    "At full speed, with no speed limit.": {
+      "es": {
+        "en": "3a860cd863fccc30",
+        "value": "5d91814eb6f0c8b3"
+      }
+    },
     "At least %lld characters": {
       "es": {
         "back": {
@@ -2411,6 +2417,12 @@
       "es": {
         "en": "579c61dc6250b368",
         "value": "acf6519f854bc75d"
+      }
+    },
+    "Connection and updates": {
+      "es": {
+        "en": "670b4cfe200b6dbc",
+        "value": "e25823ee35d985af"
       }
     },
     "Connection engine": {
@@ -3641,6 +3653,12 @@
         "value": "e86ccd0cc9445503"
       }
     },
+    "Finder behavior": {
+      "es": {
+        "en": "f93a46152b6224ef",
+        "value": "a57a6166afb25593"
+      }
+    },
     "Finder change records": {
       "es": {
         "en": "68998b35b2ad0516",
@@ -3765,6 +3783,12 @@
         "value": "4a8256b1b0d9352e"
       }
     },
+    "Free and open source, from a one-person studio.": {
+      "es": {
+        "en": "00c9935cb3e09bbb",
+        "value": "c4e1968a71ab938e"
+      }
+    },
     "Free to try, Pro bought once.": {
       "es": {
         "en": "c4e840dec47eb6f9",
@@ -3846,6 +3870,12 @@
       "es": {
         "en": "8b483bf2386162f1",
         "value": "eb17673c80fd148f"
+      }
+    },
+    "How fast Nimbus copies, and what it does when files collide.": {
+      "es": {
+        "en": "704d468f2bbc3391",
+        "value": "c992bc8720d9ebdc"
       }
     },
     "I've saved this password somewhere safe": {
@@ -4407,6 +4437,12 @@
       "es": {
         "en": "16fd2b1fd3b51efe",
         "value": "6f3c054dfe9bc516"
+      }
+    },
+    "Loading clouds…": {
+      "es": {
+        "en": "f0bdee99a35bea2b",
+        "value": "ec0777697c0a33f4"
       }
     },
     "Loading folder contents": {
@@ -4984,6 +5020,12 @@
         "value": "452ca2900f08c1ff"
       }
     },
+    "Nimbus opens when you log in and keeps your clouds a click away.": {
+      "es": {
+        "en": "6b49ca485b178e70",
+        "value": "d59bb16f49562f1c"
+      }
+    },
     "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched.": {
       "es": {
         "back": {
@@ -5095,6 +5137,12 @@
       "es": {
         "en": "0910cf778e5e6578",
         "value": "34701f8812e4d8cf"
+      }
+    },
+    "No clouds yet. Add one in Nimbus and it shows up here.": {
+      "es": {
+        "en": "8d52236a52781e92",
+        "value": "bd43fa9b3ca875ac"
       }
     },
     "No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them.": {
@@ -5399,6 +5447,12 @@
       "es": {
         "en": "cf86a3b93abdba6d",
         "value": "cb490ed12dd217d0"
+      }
+    },
+    "Opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected.": {
+      "es": {
+        "en": "1c780d1c1f946e28",
+        "value": "4c8c06575929fa84"
       }
     },
     "Optional for most users.": {
@@ -6470,6 +6524,12 @@
         "value": "3f30da9fd1c5ea70"
       }
     },
+    "Settings Finder tab": {
+      "es": {
+        "en": "ae4bd26b65726d7d",
+        "value": "ae4bd26b65726d7d"
+      }
+    },
     "Settings about tab": {
       "es": {
         "en": "c581c4b4b9ab9134",
@@ -6683,6 +6743,12 @@
       "es": {
         "en": "d5ab3788b696023a",
         "value": "5961c654beceda45"
+      }
+    },
+    "Shown clouds appear under Locations in Finder's sidebar. To take one out of Finder, open it in Nimbus.": {
+      "es": {
+        "en": "7986f515b4078070",
+        "value": "20b3e40d8a00a98c"
       }
     },
     "Shown in Finder": {
@@ -6937,6 +7003,12 @@
         "value": "abd143281cc0debe"
       }
     },
+    "Space that downloaded copies of your cloud files take on this Mac.": {
+      "es": {
+        "en": "111f06fb4c11fd4c",
+        "value": "ff91edd84186f4e4"
+      }
+    },
     "Speed": {
       "es": {
         "en": "f013c05a8947db6d",
@@ -7006,6 +7078,12 @@
       "es": {
         "en": "0b467d7490f3f4c3",
         "value": "d7b08f2e2f661fb1"
+      }
+    },
+    "Startup": {
+      "es": {
+        "en": "641ef0f9cf21dea2",
+        "value": "54c80c11baef15d9"
       }
     },
     "Status checking": {
@@ -7385,6 +7463,12 @@
       "es": {
         "en": "0e5f6f85d4c8088e",
         "value": "eff6f423f706387a"
+      }
+    },
+    "The engine under Nimbus, and tools for when something goes wrong.": {
+      "es": {
+        "en": "41c2e93924c4e1c2",
+        "value": "856c52f8c2559c21"
       }
     },
     "The files in your own Google account.": {
@@ -7989,6 +8073,12 @@
         "value": "3b20d188c6d62b98"
       }
     },
+    "Up to %lld at once": {
+      "es": {
+        "en": "935a4e585e99378c",
+        "value": "503f8f0d8e12ed82"
+      }
+    },
     "Updated": {
       "es": {
         "en": "60b96b9bc01058f1",
@@ -8017,6 +8107,12 @@
       "es": {
         "en": "11dcf2ee855d3df2",
         "value": "1d3208bed943c655"
+      }
+    },
+    "Uploads and downloads are limited to %@.": {
+      "es": {
+        "en": "ed30a8ffcca51310",
+        "value": "ce81f0985da8a84f"
       }
     },
     "Use TLS": {
@@ -8245,6 +8341,12 @@
         "value": "0b2ebf4a55e0b30e"
       }
     },
+    "Which clouds show in Finder, and how their drives behave.": {
+      "es": {
+        "en": "b4f6b233310a26cd",
+        "value": "2991d9926d3c5f22"
+      }
+    },
     "Which drive is this?": {
       "es": {
         "en": "8ee50d8dbbdfd98f",
@@ -8382,6 +8484,12 @@
         "value": "49c68713799a376c"
       }
     },
+    "Your clouds in Finder": {
+      "es": {
+        "en": "0be3a528240e1c63",
+        "value": "d04ac35c1a7c2c62"
+      }
+    },
     "about %lld hours left": {
       "es": {
         "en": "4d0e8de48ff8c174",
@@ -8416,6 +8524,12 @@
       "es": {
         "en": "d9a168d61865d0de",
         "value": "f6b058785db36ed9"
+      }
+    },
+    "downloaded on this Mac": {
+      "es": {
+        "en": "a8b9d223fae27cc1",
+        "value": "f9cfa745d604ca4f"
       }
     },
     "e.g. 2M": {

@@ -6360,7 +6360,15 @@
       }
     },
     "At full speed, with no speed limit." : {
-      "comment" : "Under the summary at the top of Settings > Transfers."
+      "comment" : "Under the summary at the top of Settings > Transfers.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A máxima velocidad, sin límite de velocidad."
+          }
+        }
+      }
     },
     "At least %lld characters" : {
       "localizations" : {
@@ -8508,7 +8516,15 @@
       }
     },
     "Connection and updates" : {
-      "comment" : "Heading in Settings above when Nimbus disconnects while idle and how it checks for new versions."
+      "comment" : "Heading in Settings above when Nimbus disconnects while idle and how it checks for new versions.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión y actualizaciones"
+          }
+        }
+      }
     },
     "Connection engine" : {
       "localizations" : {
@@ -12046,7 +12062,15 @@
       }
     },
     "Finder behavior" : {
-      "comment" : "Heading in Settings > Finder above how Nimbus and Finder work together."
+      "comment" : "Heading in Settings > Finder above how Nimbus and Finder work together.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comportamiento del Finder"
+          }
+        }
+      }
     },
     "Finder change records" : {
       "comment" : "Label in Settings: what Nimbus remembers Finder has already seen of each folder.",
@@ -12381,7 +12405,15 @@
       }
     },
     "Free and open source, from a one-person studio." : {
-      "comment" : "Sentence under the name of Settings > About. The studio is CasaVargas."
+      "comment" : "Sentence under the name of Settings > About. The studio is CasaVargas.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratis y de código abierto, de un estudio de una sola persona."
+          }
+        }
+      }
     },
     "Free to try, Pro bought once." : {
       "comment" : "How OneScribe is sold: free to try, and one purchase unlocks Pro, no subscription.",
@@ -12650,7 +12682,15 @@
       }
     },
     "How fast Nimbus copies, and what it does when files collide." : {
-      "comment" : "Sentence under the name of Settings > Transfers. Collide: a file with the same name is already there."
+      "comment" : "Sentence under the name of Settings > Transfers. Collide: a file with the same name is already there.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lo rápido que copia Nimbus y qué hace cuando ya existe un archivo con el mismo nombre."
+          }
+        }
+      }
     },
     "I've saved this password somewhere safe" : {
       "localizations" : {
@@ -13923,7 +13963,15 @@
       }
     },
     "Loading clouds…" : {
-      "comment" : "Status while Settings > Finder reads the list of clouds."
+      "comment" : "Status while Settings > Finder reads the list of clouds.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Obteniendo la lista de nubes…"
+          }
+        }
+      }
     },
     "Loading folder contents" : {
       "localizations" : {
@@ -15367,7 +15415,15 @@
       }
     },
     "Nimbus opens when you log in and keeps your clouds a click away." : {
-      "comment" : "Sentence under the name of Settings > General."
+      "comment" : "Sentence under the name of Settings > General.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus se abre al iniciar sesión y deja tus nubes a un clic."
+          }
+        }
+      }
     },
     "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched." : {
       "localizations" : {
@@ -15718,7 +15774,15 @@
       }
     },
     "No clouds yet. Add one in Nimbus and it shows up here." : {
-      "comment" : "In Settings > Finder when there are no clouds at all."
+      "comment" : "In Settings > Finder when there are no clouds at all.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todavía no hay nubes. Añade una en Nimbus y aparecerá aquí."
+          }
+        }
+      }
     },
     "No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them." : {
       "localizations" : {
@@ -16650,7 +16714,15 @@
       }
     },
     "Opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected." : {
-      "comment" : "Under the Disconnect when idle menu in Settings."
+      "comment" : "Under the Disconnect when idle menu in Settings.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al abrir Nimbus o una unidad en el Finder, se vuelve a conectar. Las transferencias, las copias de seguridad y las unidades de red lo mantienen conectado."
+          }
+        }
+      }
     },
     "Optional for most users." : {
       "localizations" : {
@@ -19280,6 +19352,12 @@
             "state" : "new",
             "value" : "Finder"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Finder"
+          }
         }
       }
     },
@@ -19981,7 +20059,14 @@
       }
     },
     "Shown clouds appear under Locations in Finder's sidebar. To take one out of Finder, open it in Nimbus." : {
-
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las nubes que se muestran aparecen en Ubicaciones, en la barra lateral del Finder. Para quitar una del Finder, ábrela en Nimbus."
+          }
+        }
+      }
     },
     "Shown in Finder" : {
       "comment" : "Status of a cloud that is shown in Finder.",
@@ -20609,7 +20694,15 @@
       }
     },
     "Space that downloaded copies of your cloud files take on this Mac." : {
-      "comment" : "Sentence under the name of Settings > Storage."
+      "comment" : "Sentence under the name of Settings > Storage.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Espacio que ocupan en este Mac las copias descargadas de los archivos de tus nubes."
+          }
+        }
+      }
     },
     "Speed" : {
       "localizations" : {
@@ -20795,7 +20888,15 @@
       }
     },
     "Startup" : {
-      "comment" : "Heading in Settings above how Nimbus opens: at login, in the Dock, for backups."
+      "comment" : "Heading in Settings above how Nimbus opens: at login, in the Dock, for backups.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicio"
+          }
+        }
+      }
     },
     "Status checking" : {
       "comment" : "VoiceOver label for a cloud whose connection Nimbus is still checking.",
@@ -21692,7 +21793,15 @@
       }
     },
     "The engine under Nimbus, and tools for when something goes wrong." : {
-      "comment" : "Sentence under the name of Settings > Advanced. The engine is rclone, which talks to the clouds."
+      "comment" : "Sentence under the name of Settings > Advanced. The engine is rclone, which talks to the clouds.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El motor en el que se basa Nimbus y herramientas para cuando algo falla."
+          }
+        }
+      }
     },
     "The files in your own Google account." : {
       "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account.",
@@ -23341,7 +23450,15 @@
       }
     },
     "Up to %lld at once" : {
-      "comment" : "Summary at the top of Settings > Transfers. The number is how many files Nimbus copies at the same time."
+      "comment" : "Summary at the top of Settings > Transfers. The number is how many files Nimbus copies at the same time.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hasta %lld a la vez"
+          }
+        }
+      }
     },
     "Updated" : {
       "comment" : "Badge on a combine row in the Remove Cloud sheet: Nimbus will drop this cloud's folders from the combine (a cloud made of other clouds) and keep its other clouds.",
@@ -23477,7 +23594,15 @@
       }
     },
     "Uploads and downloads are limited to %@." : {
-      "comment" : "Under the summary at the top of Settings > Transfers. The text is a speed, such as 5 MB/s or 2M."
+      "comment" : "Under the summary at the top of Settings > Transfers. The text is a speed, such as 5 MB/s or 2M.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las cargas y las descargas están limitadas a %@."
+          }
+        }
+      }
     },
     "Use TLS" : {
       "comment" : "Label of the rclone option `tls` on a setup or edit page.",
@@ -24093,7 +24218,15 @@
       }
     },
     "Which clouds show in Finder, and how their drives behave." : {
-      "comment" : "Sentence under the name of Settings > Finder. Finder is the macOS app."
+      "comment" : "Sentence under the name of Settings > Finder. Finder is the macOS app.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Qué nubes se muestran en el Finder y cómo se comportan sus unidades."
+          }
+        }
+      }
     },
     "Which drive is this?" : {
       "comment" : "Question after signing in to Google Drive: whether this cloud is the person's own Drive or a shared (team) drive. The two answers follow.",
@@ -24467,7 +24600,15 @@
       }
     },
     "Your clouds in Finder" : {
-      "comment" : "Heading in Settings > Finder above the list of clouds and whether each shows in Finder."
+      "comment" : "Heading in Settings > Finder above the list of clouds and whether each shows in Finder.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus nubes en el Finder"
+          }
+        }
+      }
     },
     "about %lld hours left" : {
       "comment" : "Approximate time left on a transfer, in hours. The number is the hours.",
@@ -24668,7 +24809,15 @@
       }
     },
     "downloaded on this Mac" : {
-      "comment" : "Under the total in Settings > Storage, such as 18.4 GB: how much the clouds in Finder have downloaded."
+      "comment" : "Under the total in Settings > Storage, such as 18.4 GB: how much the clouds in Finder have downloaded.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "descargado en este Mac"
+          }
+        }
+      }
     },
     "e.g. 2M" : {
       "comment" : "Placeholder of the custom speed limit field. 2M (two megabytes per second) is what the person types and stays as it is.",
