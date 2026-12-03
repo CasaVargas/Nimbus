@@ -179,3 +179,70 @@ every folder again.
 - How `DomainFS` is threaded through `Extension`, `Enumerator`, `ContentTransfer`, `SearchSupport`,
   `ShareLinkAction` and `ThumbnailProvider`.
 - Which existing helper stores the fixed top-level dates for the synthesized root listing.
+
+## Part 2: `#clouds` (second PR of #242, 2026-12-03)
+
+#241 (`OneLocation`, `OneLocationMembership`), #243 (`FinderLocation`) and #244 phases 1–2 (`FinderModePlanner`,
+`FinderModeSwitch`, `FinderModeStore`) are merged. On every reconcile, with the mode on or off, the app saves the one
+location's members in the app group (`FinderModeStore.members`, key `fpOneLocationMembers`; it includes members that are
+leaving). #244 phase 3 (the setting) waits for the extension to serve `#clouds`, which is this part.
+
+**Transport (checked):** the members travel in the app group's `UserDefaults`. `FileProviderBridge.syncState` says the
+unsandboxed app can't write that suite, so this was checked in a signed dev build of 14a6f81: after launch, the group
+container's preferences plist held `fpOneLocationMembers` with the right count. The extension reads the same plist.
+The live check below confirms the extension's side.
+
+**Approach (decided):** `#clouds` is published to the extension as one more combine-like entry in `CloudCapabilities`:
+- `memberTargets`: each member → `"<member>:"`;
+- `memberRemotes`: each member → itself;
+- `fixedTopLevel: true`;
+- `shareLinks: false`.
+
+The entry comes from the saved members, not from the saved mode, because the switch adds the `#clouds` domain before
+it saves the mode. Every existing lookup then covers `#clouds`: the router, including members that are themselves
+combines; Finder's fixed-top-level item capabilities and working-set root; share links through the member.
+
+The entry is added when entries are read, never written into `capabilities.json`. `replace(with:)` compares new entries
+with what's on disk, not with the merged view, so the file isn't rewritten on every refresh.
+
+Alternatives considered: a second member source inside `MemberRouter` or `DomainFS` only. That would leave the
+capability lookups (fixed top level, share links) blind to `#clouds`. Rejected.
+
+**Rules:**
+- **Unreadable and empty are different.** `FinderModeStore` tells "never saved / can't read" (nil) apart from "saved,
+  and empty" (`[]`).
+  - Saved and empty (every cloud kept out of Finder): `#clouds` is an empty folder, as the one-location spec says.
+  - Unreadable while serving `#clouds`: every `DomainFS` call fails with `DomainFSRefusal.membersUnavailable`, mapped
+    to `.serverUnreachable` everywhere refusals are mapped (`Extension`, `Enumerator`, `ShareLinkAction`). There's
+    never an empty root from a failed read, and nothing is sent to rclone. The check is in one place in `DomainFS`.
+- **`#clouds` always has a fixed top level**, even when the members can't be read: the root and the working set must
+  never offer renaming or deleting its folders.
+- **Leaving members** stay in `members`, so they stay listed. Their remote is gone from rclone's config, so calls inside
+  the folder fail the way a deleted cloud's calls fail today. The folder fails; it doesn't disappear.
+- **Member names** are deduplicated, and empty names are skipped, so a damaged store can't crash the extension.
+- **A real remote named `#clouds`** can't exist, because rclone forbids `#`.
+- **Identifiers** are `#clouds:<member>/<path>` (`OneLocation`), the existing `"<remoteName>:<path>"` shape. Nothing
+  changes in identifier handling.
+
+**Members that are combines.** With the mode on, every Combine Clouds user has one. Covered:
+- routing and write refusals through the inner combine (part 1's nested routing);
+- share links follow `memberRemotes` through each combine, up to `MemberRouter.maxHops`;
+- Finder's item capabilities and stored folder dates treat a folder as fixed wherever the router says it's a
+  combine's top-level folder, not only at the domain's root. This also covers nested combines outside `#clouds`.
+
+Deferred: search inside a combine member searches that member as a whole, as an unrouted combine does on main; it
+doesn't fan out into the inner combine's members.
+
+**Tests:**
+- `CloudCapabilities`: the entry from members; none when unreadable; an empty one when saved empty; `#clouds` fixed
+  even without an entry; `replace` doesn't rewrite when only the synthetic entry differs; multi-hop share links;
+  duplicate and empty member names.
+- The router and `DomainFS` serve `#clouds`: root, member paths, a nested combine member, a leaving member still
+  listed, the empty root.
+- `membersUnavailable` from every `DomainFS` entry point, with no client calls.
+- Item capabilities: `#clouds` top-level folders and a combine member's top-level folders are fixed.
+- The capability entry with the real `FinderModeStore` (a test suite) and the mode off.
+
+**Live check** (signed dev build; needs the user's OK): a throwaway DEBUG patch, never committed, registers `#clouds`
+with two throwaway alias members and keeps the app's reconcile from retiring it or overwriting the members. Check list,
+open, write, a move between members, a protected top level and a leaving member.
