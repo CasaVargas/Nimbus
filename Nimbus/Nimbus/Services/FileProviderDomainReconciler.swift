@@ -28,6 +28,13 @@ enum FileProviderDomainReconciler {
         now: Date
     ) -> FileProviderDomainPlan {
         let remoteSet = Set(remotes)
+        // The one Finder location isn't a remote: it's never new, missing or
+        // stale here. `FinderModePlanner` decides whether it's wanted (#244).
+        let notRemote: Set<String> = [OneLocation.domain]
+        let registered = registered.subtracting(notRemote)
+        let known = known?.subtracting(notRemote)
+        let assigned = assigned.subtracting(notRemote)
+        let pendingStale = pendingStale.filter { !notRemote.contains($0.key) }
 
         // First run seeds with current remotes and already-registered domains
         // so existing clouds aren't treated as new.
@@ -100,6 +107,7 @@ enum FileProviderDomainReconciler {
     ) -> (known: Set<String>, pendingStale: [String: Date]) {
         let gone = forgotten(plan: plan, failedRemovals: failedRemovals)
         let known = plan.nextKnown.union(liveKnown).subtracting(gone).union(failedRemovals)
+            .subtracting([OneLocation.domain])
         var pending = plan.nextPendingStale
         for id in failedRemovals {
             pending[id] = previousPendingStale[id] ?? now
