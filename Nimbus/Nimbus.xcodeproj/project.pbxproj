@@ -37,6 +37,7 @@
 		106C3873960E16E52127B714 /* VersionsPruner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D31C157C829C12486C1B570 /* VersionsPruner.swift */; };
 		11455CF93DB8C9DBB4220C71 /* MacJunkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56BE50F6E04CCCC78A290054 /* MacJunkTests.swift */; };
 		1237323B2476F352B31E60F7 /* GuidedAddRemoteSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6B8FB8CB7436DC140EB4AE /* GuidedAddRemoteSnapshotTests.swift */; };
+		128B694B49C0CACA34387E66 /* SettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E68340DD2973CCB79C8C0CF5 /* SettingsComponents.swift */; };
 		12AF0C007C05EF5B007B0AD0 /* NimbusErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB2C2B81251C7B4B0282151 /* NimbusErrorTests.swift */; };
 		12E92BCE7BB2CFDE897ACE66 /* FinderDomains.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E88AC2C1F9851D2AC060F9 /* FinderDomains.swift */; };
 		12FADF129EBFB2A4EE1FDE91 /* ProviderLogos.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2402BED8CC66F92772AC9E4 /* ProviderLogos.xcassets */; };
@@ -410,6 +411,7 @@
 		E1D66F43A6DB298B4244F4C1 /* OnboardingCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD21B96800F2631A8D3C2F30 /* OnboardingCard.swift */; };
 		E3696F388049B8514196D33A /* SpeedLimitChoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BEC623491F0195433B143D /* SpeedLimitChoiceTests.swift */; };
 		E3AB99E3E6035A1D4D8EAC43 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = F02845E63011B958D55F9CCF /* Typography.swift */; };
+		E3B1B6F9EC94EC8CFB26E94A /* SettingsWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71AE25679428A587F3578EB8 /* SettingsWindowTests.swift */; };
 		E3D32028AE7A2E0F81340C5B /* FinderIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A99EAD7515300DFBDD2053 /* FinderIntegration.swift */; };
 		E3F98A5DA47D0C0124FA6B14 /* ItemBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE522DECA1DB3736E2408FCA /* ItemBadges.swift */; };
 		E44A61C3B21F17DBD6CA101A /* FileContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD1239B19EFBC711BD3068F /* FileContextMenu.swift */; };
@@ -419,6 +421,7 @@
 		E5589C4F42939982895BEEDF /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59C2F1C642178D0E5224A7D /* LaunchAtLoginService.swift */; };
 		E68C93C65CBC2C2403BF9431 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = B07A2E84E597DE37C122A15B /* Item.swift */; };
 		E6B36046F641A83073608D41 /* DriveAssignmentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 626AD0BCA005E70AF19900AF /* DriveAssignmentsTests.swift */; };
+		E70544BDE07BB5A930EF255E /* FinderSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C5893004FB49BC2DA611FBB /* FinderSettingsView.swift */; };
 		E7562F57E1C4EBDF92B4CC8D /* RemotesSidebarSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F17A62CC5244C028C56630 /* RemotesSidebarSection.swift */; };
 		E79E3B93CD269362B4022AE7 /* SearchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 037D29F30E700D96F4319E4D /* SearchResultsView.swift */; };
 		E7C120D1C8EE64DF3248687E /* BackupPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8967C9A8AA5C626CF187B71A /* BackupPreviewSheet.swift */; };
@@ -701,6 +704,7 @@
 		6EFB6DB3EF366558FF0BAF07 /* RcloneConfParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneConfParser.swift; sourceTree = "<group>"; };
 		6F2401941A6A1BE8AF32E90D /* NetworkVolumeCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkVolumeCacheTests.swift; sourceTree = "<group>"; };
 		70D08D28453A6980A3EA09DC /* BackgroundWorkHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundWorkHoldTests.swift; sourceTree = "<group>"; };
+		71AE25679428A587F3578EB8 /* SettingsWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowTests.swift; sourceTree = "<group>"; };
 		7226131B0502A42A3EE25653 /* NewRemoteIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRemoteIntegrationTests.swift; sourceTree = "<group>"; };
 		733B683B7629FF257D099F37 /* BrowserThumbnailLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserThumbnailLoader.swift; sourceTree = "<group>"; };
 		757E86357CF383692D6A9FEB /* BackupEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupEditorSheet.swift; sourceTree = "<group>"; };
@@ -712,6 +716,7 @@
 		7B390FCDFD80A6D1AB88F696 /* ShareLinkSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareLinkSupport.swift; sourceTree = "<group>"; };
 		7B3C3D5FACC74D63E63DF8B9 /* CompanionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionView.swift; sourceTree = "<group>"; };
 		7BBED5BF19EAACDD19F5A75D /* TransferRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferRowTests.swift; sourceTree = "<group>"; };
+		7C5893004FB49BC2DA611FBB /* FinderSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSettingsView.swift; sourceTree = "<group>"; };
 		7D2921088EDC82F0A95AEEAB /* BookmarkStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkStore.swift; sourceTree = "<group>"; };
 		7D47A7CD2A450F34A0AD4DEE /* MacJunk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacJunk.swift; sourceTree = "<group>"; };
 		7DFBA8FFCFB5C34BA70CB93A /* StorageLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageLocation.swift; sourceTree = "<group>"; };
@@ -893,6 +898,7 @@
 		E578E691122501215F0045DD /* FetchHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchHoldTests.swift; sourceTree = "<group>"; };
 		E61BE3E85906D683B22F88CA /* MountRowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountRowTests.swift; sourceTree = "<group>"; };
 		E6490BA2EA4A02A038CD3151 /* CloudCapabilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudCapabilitiesTests.swift; sourceTree = "<group>"; };
+		E68340DD2973CCB79C8C0CF5 /* SettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsComponents.swift; sourceTree = "<group>"; };
 		E6C4E572632B0FC138085082 /* SnapshotHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotHelpers.swift; sourceTree = "<group>"; };
 		E6FD1A3D6100AC0DBDCF1315 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		E7CB87002D7E0C8E4C3EC079 /* UploadFailureReporting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFailureReporting.swift; sourceTree = "<group>"; };
@@ -1460,7 +1466,9 @@
 			children = (
 				32B5396E4C5777FA9188CB4B /* AboutSettingsView.swift */,
 				867FAB6A3A547529FA41D631 /* AdvancedSettingsView.swift */,
+				7C5893004FB49BC2DA611FBB /* FinderSettingsView.swift */,
 				A68F31BEFF95EB831B0F3ABE /* GeneralSettingsView.swift */,
+				E68340DD2973CCB79C8C0CF5 /* SettingsComponents.swift */,
 				C331B2168788C9FA6178D061 /* SettingsEnvironment.swift */,
 				8557E940D1B7790FDD7F35AD /* SettingsView.swift */,
 				01E5E67558EF8947426316E2 /* StorageSettingsView.swift */,
@@ -1660,6 +1668,7 @@
 				9378007ECC7E57314F59CF78 /* SendRequestTests.swift */,
 				99D8D83F3D64BE1C4A98BB7B /* SendSheetSnapshotTests.swift */,
 				C06199216B4621FDF613D936 /* SettingsViewTests.swift */,
+				71AE25679428A587F3578EB8 /* SettingsWindowTests.swift */,
 				CE7ECE379F286CA818FFF10A /* SharedGoogleClientIDTests.swift */,
 				DB7692431656687178964944 /* ShareInboxTests.swift */,
 				8FD7B7E1F1818FACB36B6A77 /* ShareLinkSupportTests.swift */,
@@ -2053,6 +2062,7 @@
 				12E92BCE7BB2CFDE897ACE66 /* FinderDomains.swift in Sources */,
 				E3D32028AE7A2E0F81340C5B /* FinderIntegration.swift in Sources */,
 				38208BCD482673A2FD3A8BC2 /* FinderIntegrationWarning.swift in Sources */,
+				E70544BDE07BB5A930EF255E /* FinderSettingsView.swift in Sources */,
 				F473D370BFD938A246055670 /* FixedTopLevelPolicy.swift in Sources */,
 				3801D8D06D375A6F561DB98E /* FolderBrowserSheet.swift in Sources */,
 				B77CE9DC37BBD5AD88C123C4 /* FormSection.swift in Sources */,
@@ -2141,6 +2151,7 @@
 				CCC0A81ACBA685C6D14C3EC9 /* SendRequest.swift in Sources */,
 				6ABB80B995FD572DF7F92C6D /* SendToNimbusSheet.swift in Sources */,
 				0612A0B2E071BF096512B6C0 /* SendViewModel.swift in Sources */,
+				128B694B49C0CACA34387E66 /* SettingsComponents.swift in Sources */,
 				BAB7887B46E9E405208C8283 /* SettingsEnvironment.swift in Sources */,
 				DBE01745297BBB0A6596F074 /* SettingsPreferences.swift in Sources */,
 				42AC237AAAA6C46413CF2BBB /* SettingsView.swift in Sources */,
@@ -2368,6 +2379,7 @@
 				F6FAD8C9FBC79AAB35A9A67D /* SendRequestTests.swift in Sources */,
 				45FE907DC8AD8AA3B7A1D022 /* SendSheetSnapshotTests.swift in Sources */,
 				226A399F8CDE80148D9B8922 /* SettingsViewTests.swift in Sources */,
+				E3B1B6F9EC94EC8CFB26E94A /* SettingsWindowTests.swift in Sources */,
 				BFF92DEA354936A0D988CC3E /* ShareInboxTests.swift in Sources */,
 				78B618B83B3397028BFCA635 /* ShareLinkSupportTests.swift in Sources */,
 				D6C0931FF81720BAD133F202 /* SharedGoogleClientIDTests.swift in Sources */,

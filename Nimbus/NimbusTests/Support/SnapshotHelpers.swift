@@ -25,7 +25,10 @@ enum SnapshotHelpers {
     /// toggles inside a ScrollView, through a real AppKit hosting view.
     @MainActor
     static func renderHostedPNG<V: View>(_ view: V, size: CGSize) -> Data {
-        let hostingView = NSHostingView(rootView: view)
+        // No scroll bars: a Mac without a trackpad keeps legacy scroll bars,
+        // which take width from the content (CI's runner), while one with a
+        // trackpad overlays them and draws nothing at rest.
+        let hostingView = NSHostingView(rootView: view.scrollIndicators(.never))
         // A fresh window per render, never a shared one. Swift Testing runs
         // suites concurrently on the main actor; while this render spins the
         // run loop below, another test used to swap its own view into the
@@ -83,7 +86,9 @@ enum SnapshotHelpers {
         contentSize: CGSize,
         configureWindow: (NSWindow) -> Void = { _ in }
     ) -> Data {
-        let controller = NSHostingController(rootView: view.frame(width: contentSize.width, height: contentSize.height))
+        let controller = NSHostingController(rootView: view
+            .scrollIndicators(.never)  // see renderHostedPNG
+            .frame(width: contentSize.width, height: contentSize.height))
         let window = makeChromeWindow(contentSize: contentSize)
         window.contentViewController = controller
         configureWindow(window)

@@ -1,0 +1,223 @@
+import RcloneKit
+import SwiftUI
+
+/// Settings > Finder: which clouds are in Finder, how Finder and Nimbus
+/// work together, and the defaults for network drives. These used to be
+/// split between General and Advanced.
+struct FinderSettingsView: View {
+    /// Clouds to show instead of reading them from rclone, for previews
+    /// and tests.
+    var remotes: [Remote]?
+
+    var body: some View {
+        SettingsPane(tab: .finder, identifier: "settings-finder") {
+            CloudsInFinderSection(fixed: remotes)
+            FinderBehaviorSection()
+            NetworkDriveDefaultsSection()
+        }
+    }
+}
+
+/// Each cloud with whether it's in Finder. A cloud that isn't gets the
+/// pane's one primary button.
+private struct CloudsInFinderSection: View {
+    let fixed: [Remote]?
+    @Environment(AppSettings.self) private var settings
+    @Environment(RcloneDaemon.self) private var daemon
+    @Environment(ProviderDirectory.self) private var providers: ProviderDirectory?
+    @Environment(FileProviderBridge.self) private var bridge: FileProviderBridge?
+    @Environment(MountConfigStore.self) private var mountConfigs: MountConfigStore?
+
+    @State private var remotes: [Remote]?
+    @State private var adding: String?
+    @State private var finderError: NimbusError?
+
+    var body: some View {
+        FormSection(
+            title: LocalizedStringResource("Your clouds in Finder", comment: "Heading in Settings > Finder above the list of clouds and whether each shows in Finder."),
+            footer: "Shown clouds appear under Locations in Finder's sidebar. To take one out of Finder, open it in Nimbus."
+        ) {
+            if let remotes = fixed ?? remotes {
+                if remotes.isEmpty {
+                    Text("No clouds yet. Add one in Nimbus and it shows up here.",
+                         comment: "In Settings > Finder when there are no clouds at all.")
+                        .font(DesignSystem.Typography.body)
+                        .foregroundStyle(.themeText(.secondary))
+                } else {
+                    ForEach(remotes, id: \.name) { remote in
+                        row(for: remote)
+                    }
+                }
+            } else {
+                HStack(spacing: DesignSystem.Spacing.s) {
+                    ProgressView().controlSize(.small)
+                    Text("Loading clouds…", comment: "Status while Settings > Finder reads the list of clouds.")
+                        .font(DesignSystem.Typography.body)
+                        .foregroundStyle(.themeText(.secondary))
+                }
+            }
+        }
+        .task(id: daemon.status) { await load() }
+        .alert(
+            "Couldn't update Finder",
+            isPresented: Binding(get: { finderError != nil }, set: { if !$0 { finderError = nil } }),
+            presenting: finderError
+        ) { _ in
+            Button("OK", role: .cancel) { finderError = nil }
+        } message: { error in
+            Text(verbatim: error.message)
+        }
+    }
+
+    private func row(for remote: Remote) -> some View {
+        let shown = FinderIntegration.isShown(remote: remote.name, settings: settings)
+        return HStack(spacing: DesignSystem.Spacing.m) {
+            LogoTile(provider: remote.type, size: .small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: remote.name)
+                    .font(DesignSystem.Stratosphere.Typography.label)
+                    .foregroundStyle(.themeText(.primary))
+                Text(verbatim: providerName(remote.type))
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(.themeText(.tertiary))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if shown {
+                FinderBadge()
+            } else if adding == remote.name {
+                ProgressView().controlSize(.small)
+            } else {
+                Button(String(localized: "Show in Finder", comment: "Button or row that adds a cloud to Finder, so its files appear there. Not for showing a file in its folder.")) {
+                    Task { await show(remote.name) }
+                }
+                .buttonStyle(.primaryPill(.small))
+                .disabled(bridge == nil || adding != nil)
+            }
+        }
+        .frame(minHeight: 30)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func providerName(_ type: String) -> String {
+        guard let providers else { return type }
+        return CloudNaming.providerName(forType: type, directory: providers)
+    }
+
+    private func load() async {
+        guard fixed == nil, daemon.status == .connected else { return }
+        let model = RemotesViewModel(client: daemon.client)
+        await model.loadRemotes()
+        remotes = model.remotes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func show(_ name: String) async {
+        guard let bridge else { return }
+        adding = name
+        defer { adding = nil }
+        do {
+            try await FinderIntegration.show(remote: name, settings: settings, bridge: bridge)
+            if let mountConfigs {
+                FinderIntegration.ensureConfig(remote: name, store: mountConfigs, settings: settings)
+            }
+        } catch {
+            finderError = NimbusError.classify(error)
+        }
+    }
+}
+
+private struct FinderBadge: View {
+    @Environment(\.stratosphere) private var palette
+
+    var body: some View {
+        HStack(spacing: 5) {
+            SettingsStatusDot(color: palette.ok.color, size: 7)
+            Text("In Finder", comment: "Small badge on a cloud that is shown in Finder.")
+        }
+        .font(DesignSystem.Stratosphere.Typography.chip)
+        .foregroundStyle(palette.textSecondary.color)
+        .padding(.horizontal, 9)
+        .frame(height: 22)
+        .background(Capsule().fill(palette.chipFill.color))
+    }
+}
+
+/// What happens with clouds added later, and Finder waking Nimbus.
+private struct FinderBehaviorSection: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+
+        FormSection(
+            title: LocalizedStringResource("Finder behavior", comment: "Heading in Settings > Finder above how Nimbus and Finder work together."),
+            footer: nil
+        ) {
+            FormRow(label: "Show new clouds in Finder",
+                    help: "Clouds you already have keep their own setting. Change one from its page in Nimbus.") {
+                Toggle("", isOn: $settings.addNewRemotesToFinder)
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .accessibilityLabel("Show new clouds in Finder")
+            }
+            .icon("plus.rectangle.on.folder")
+            FormRow(label: "Open Nimbus when a drive is used in Finder",
+                    help: "If Nimbus isn't running, it opens in the menu bar so your Finder drives work.") {
+                Toggle("", isOn: $settings.opensAppFromFinder)
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .accessibilityLabel("Open Nimbus when a drive is used in Finder")
+            }
+            .icon("macwindow.badge.plus")
+            .onChange(of: settings.opensAppFromFinder) { _, opens in
+                // The extension can't read Nimbus's preferences.
+                NimbusWake.writePrefs(opensApp: opens, in: AppGroup.containerURL)
+            }
+        }
+    }
+}
+
+/// Defaults for NFS network drives: most people use Show in Finder, and
+/// these only apply to drives added later.
+private struct NetworkDriveDefaultsSection: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+
+        FormSection(
+            title: "Network drives",
+            footer: "Applies to network drives you add later. Most people use Show in Finder instead."
+        ) {
+            FormRow(label: "Access for new network drives", help: nil) {
+                SettingsSegmented(
+                    label: String(localized: "Access for new network drives"),
+                    options: [
+                        .init(value: MountAccessDefault.readWrite, title: String(localized: "Read & write")),
+                        .init(value: .readOnly, title: String(localized: "Read only")),
+                    ],
+                    selection: $settings.newMountAccess
+                )
+            }
+            .icon("externaldrive.connected.to.line.below")
+            FormRow(label: "Connect new network drives at login", help: nil) {
+                Toggle("", isOn: $settings.newMountAutoMount)
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .accessibilityLabel("Connect new network drives at login")
+            }
+            .icon("power")
+        }
+    }
+}
+
+#Preview {
+    FinderSettingsView(remotes: [
+        Remote(name: "Personal", type: "drive", config: [:]),
+        Remote(name: "Work", type: "onedrive", config: [:]),
+        Remote(name: "Photo Archive", type: "b2", config: [:]),
+    ])
+        .environment(AppSettings())
+        .environment(RcloneDaemon())
+        .frame(width: 688, height: 640)
+        .background(StratosphereBackdrop())
+}

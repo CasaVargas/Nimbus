@@ -160,11 +160,11 @@ struct FinderChangeRecordsRow: View {
                 Button(String(localized: "Reset…", comment: "Button that asks before clearing Finder change records. No files are touched."), role: .destructive) {
                     showingResetConfirmation = true
                 }
-                .controlSize(.small)
                 .disabled(!canReset || model.isClearingCache)
                 .accessibilityLabel("Reset Finder change records")
             }
         }
+        .icon("arrow.counterclockwise")
         .task { await model.loadCacheUsageIfNeeded() }
         .confirmationDialog(
             "Reset Finder change records?",
