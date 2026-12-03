@@ -18,8 +18,10 @@ enum FinderLocation {
         case combined(members: Set<String>)
     }
 
-    /// The mode the app runs in. The one place #244's setting is read.
-    static var current: Mode { .separate }
+    /// The mode the app and extension run in: the saved mode and members
+    /// (`FinderModeStore`). One location per cloud until the switch saves
+    /// otherwise.
+    static var current: Mode { FinderModeStore.shared.mode }
 
     struct Item: Equatable, Sendable {
         /// The domain's store key (pins, snapshots, failed uploads).

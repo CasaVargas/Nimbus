@@ -26,6 +26,7 @@ Nimbus/Nimbus/Services/DiagnosticsService.swift:macOS Version: \(info.macOSVersi
 Nimbus/Nimbus/Services/DiagnosticsService.swift:rclone Version: \(sanitizedRcloneVersion(daemon.rcloneVersion) ?? "Unknown")  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/DiagnosticsService.swift:subsystem == \"app.casavargas.nimbus\"  # support report and log-predicate text, kept in English
 Nimbus/Nimbus/Services/FileProviderErrorText.swift: (provider not found: macOS doesn't recognise this copy of Nimbus as the File Provider host; run Nimbus from /Applications)  # developer-facing log text, kept in English
+Nimbus/Nimbus/Services/FinderModePlanner.swift:All Clouds  # the one Finder location's display name; not localized so its folder path never changes (spec #240)
 Nimbus/Nimbus/Services/RcloneInstaller.swift:rclone v  # version-line prefix parsed from rclone output
 Nimbus/Nimbus/Services/RemoteStatusService.swift:connection refused  # matched against rclone/network error text, never shown
 Nimbus/Nimbus/Services/RemoteStatusService.swift:connection timed out  # matched against rclone/network error text, never shown
