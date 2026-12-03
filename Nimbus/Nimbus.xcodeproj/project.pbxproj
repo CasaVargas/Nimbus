@@ -172,6 +172,7 @@
 		5C406B453B1A1567E325AEF5 /* BrowserToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E059E24ADEB8ACBC1AE9096 /* BrowserToolbar.swift */; };
 		5C40C6C25E739995CB1BADA7 /* DestructiveCallout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5302F1C84940E5790AC1C522 /* DestructiveCallout.swift */; };
 		5C679CD21DB845ADC8EF3227 /* CloudMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CB5321F6256DF278935DAD /* CloudMonitor.swift */; };
+		5D0489592D5B18425B121587 /* MaterializedLookupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 418A2124D085F8653992D8DF /* MaterializedLookupTests.swift */; };
 		5D3066905CD89CF0130D090C /* ItemSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C28E2695955424D6448BC2B /* ItemSizeTests.swift */; };
 		5D488723823C9AA075BC3C10 /* ConfigFieldViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84609C73887AD0B60570E9E4 /* ConfigFieldViewTests.swift */; };
 		5E112D3F787B4B6792B7F563 /* RcloneDaemonSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A65E95E3A964C6BB33215EF /* RcloneDaemonSettingsTests.swift */; };
@@ -315,6 +316,7 @@
 		AA414D67029557108C6E3E4D /* FolderBrowserPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D42FBCF57B5C9C095242E12 /* FolderBrowserPathTests.swift */; };
 		AAB2773DD8816BB582370CEB /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246BE2376A48EF376CA0FCC /* AppSettingsTests.swift */; };
 		AB0E456B0817D20FB52F51F2 /* EncryptedFolderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4941C4E1A5484F7CE08EDA6 /* EncryptedFolderSheet.swift */; };
+		AB20C0CB023FD652051E66B7 /* MaterializedLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235968A5C1DB3E79E89E9299 /* MaterializedLookup.swift */; };
 		AB8C3F55FD0B71927091C5C1 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23444BC642B0E08F0415B05D /* ThumbnailProvider.swift */; };
 		ABAE01A9C3D77EAC8B751EF7 /* Thumbnails.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81C8BD837D04443C1FC3FF3 /* Thumbnails.swift */; };
 		ABC7AF148CB60474068E1D03 /* CloudColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09902A32C538D671F377235B /* CloudColors.swift */; };
@@ -595,6 +597,7 @@
 		21E4E7EFF7F98E096D0BEAFD /* StratosphereGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StratosphereGallery.swift; sourceTree = "<group>"; };
 		22841085C3D66CD88DB46B46 /* StorageQuota.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageQuota.swift; sourceTree = "<group>"; };
 		23444BC642B0E08F0415B05D /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
+		235968A5C1DB3E79E89E9299 /* MaterializedLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaterializedLookup.swift; sourceTree = "<group>"; };
 		236E6B34CE6F3A169BE2138E /* TransferStaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferStaging.swift; sourceTree = "<group>"; };
 		24205989EBEADCB4C7957BE9 /* LaunchContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchContext.swift; sourceTree = "<group>"; };
 		2526A5E71E5C5ECDAD53597D /* ImportConfigSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportConfigSheet.swift; sourceTree = "<group>"; };
@@ -643,6 +646,7 @@
 		3F2F6F7357481DB05FBF5B52 /* NimbusShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NimbusShortcuts.swift; sourceTree = "<group>"; };
 		3FC754EC21BE9CCB00C6929F /* FileProviderDomainReconcilerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderDomainReconcilerTests.swift; sourceTree = "<group>"; };
 		4094DA6D656E15D8282BEEC8 /* UploadFailureStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UploadFailureStore.swift; sourceTree = "<group>"; };
+		418A2124D085F8653992D8DF /* MaterializedLookupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaterializedLookupTests.swift; sourceTree = "<group>"; };
 		41EA6730560A776CC86A184B /* QuitGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuitGuard.swift; sourceTree = "<group>"; };
 		427FAB55AE5A34CC6863EBD1 /* MockBackupClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockBackupClient.swift; sourceTree = "<group>"; };
 		429A3E954F431C66F8A28EFB /* DomainFS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainFS.swift; sourceTree = "<group>"; };
@@ -1121,6 +1125,7 @@
 				A59C2F1C642178D0E5224A7D /* LaunchAtLoginService.swift */,
 				24205989EBEADCB4C7957BE9 /* LaunchContext.swift */,
 				BC5E8080CC6419BCE51D1505 /* LocalVolumes.swift */,
+				235968A5C1DB3E79E89E9299 /* MaterializedLookup.swift */,
 				A18CEBC3E8A9D5F928E2440F /* MountedVolume.swift */,
 				C59D2ED20596903528EE7EB1 /* MountManager.swift */,
 				9224C0FFCCD4EC2DE7CCFC35 /* NetworkVolumeCache.swift */,
@@ -1666,6 +1671,7 @@
 				CE270D71E00F3313379D69C1 /* LaunchContextTests.swift */,
 				B847CE58BCE9CC1DCCEB68F4 /* LocalizationTests.swift */,
 				56BE50F6E04CCCC78A290054 /* MacJunkTests.swift */,
+				418A2124D085F8653992D8DF /* MaterializedLookupTests.swift */,
 				F5810BF9C3EB0C7C96716351 /* MemberRouterTests.swift */,
 				AF7DD3A807EA1EDFB8319331 /* MountDefaultsTests.swift */,
 				27C10687F59D865FFB1CE1AF /* MountRestoreTests.swift */,
@@ -2122,6 +2128,7 @@
 				63C221349A42CB942BAE4AB5 /* LocalVolumes.swift in Sources */,
 				7512073ED6736C83BB8846B8 /* LocationPicker.swift in Sources */,
 				FE2227352150E7F1FEEA6087 /* MacJunk.swift in Sources */,
+				AB20C0CB023FD652051E66B7 /* MaterializedLookup.swift in Sources */,
 				B8DEF3BB70075F60A7D7DE43 /* MemberRouter.swift in Sources */,
 				F0F4A75D1B29B6DF7A215EFB /* Motion.swift in Sources */,
 				53185BE42E73B300337515B4 /* MountConfiguration.swift in Sources */,
@@ -2387,6 +2394,7 @@
 				6B93B1C31081429C57FD484C /* LaunchContextTests.swift in Sources */,
 				084AFC20FB7FB3264DC5DF27 /* LocalizationTests.swift in Sources */,
 				11455CF93DB8C9DBB4220C71 /* MacJunkTests.swift in Sources */,
+				5D0489592D5B18425B121587 /* MaterializedLookupTests.swift in Sources */,
 				5A7765D28D0F094EE05F910B /* MemberRouterTests.swift in Sources */,
 				AD97BD8EEEF12C40C33FD293 /* MockBackupClient.swift in Sources */,
 				FB5D8F7887C2D8639ACBDE33 /* MockRcloneClient.swift in Sources */,

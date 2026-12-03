@@ -205,7 +205,8 @@ struct KeepOnThisMacRow: View {
     @State private var isKeptByFolder = false
     @State private var error: String?
 
-    private var identifier: String { "\(remote):\(file.path)" }
+    private var location: FinderLocation.Item { FinderLocation.resolve(remote: remote, path: file.path) }
+    private var identifier: String { location.identifier }
     private var inFinder: Bool { FinderIntegration.isShown(remote: remote, settings: settings) }
 
     var body: some View {
@@ -245,7 +246,7 @@ struct KeepOnThisMacRow: View {
     }
 
     private func reload() {
-        let pins = PinStore.shared?.pins(domain: remote) ?? []
+        let pins = PinStore.shared?.pins(domain: location.domain) ?? []
         isPinned = pins.contains(identifier)
         isKeptByFolder = PinPolicy.keptByAncestor(
             identifier, pins: pins, rootKey: PinPolicy.rootKey)
