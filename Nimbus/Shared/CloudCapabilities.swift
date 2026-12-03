@@ -1,4 +1,5 @@
 import Foundation
+import RcloneKit
 
 /// What each cloud's service can do, as rclone reports it, shared between
 /// the app (which asks rclone) and the File Provider extension (which
@@ -15,17 +16,29 @@ final class CloudCapabilities: @unchecked Sendable {
         /// its upstream points into. Folders targeting a local path or
         /// on-the-fly backend are omitted; nil on non-combines.
         var memberRemotes: [String: String]?
+        /// For a `combine` remote: top-level folder -> full upstream target
+        /// exactly as configured (`"gdrive:Work"`, `"/Volumes/x/dir"`,
+        /// `":s3,provider=AWS:bucket"`, `"inner:"`). Includes local and
+        /// on-the-fly targets; nil on non-combines.
+        var memberTargets: [String: String]?
 
-        init(shareLinks: Bool, fixedTopLevel: Bool = false, memberRemotes: [String: String]? = nil) {
+        init(
+            shareLinks: Bool,
+            fixedTopLevel: Bool = false,
+            memberRemotes: [String: String]? = nil,
+            memberTargets: [String: String]? = nil
+        ) {
             self.shareLinks = shareLinks
             self.fixedTopLevel = fixedTopLevel
             self.memberRemotes = memberRemotes
+            self.memberTargets = memberTargets
         }
 
         enum CodingKeys: String, CodingKey {
             case shareLinks
             case fixedTopLevel
             case memberRemotes
+            case memberTargets
         }
 
         init(from decoder: Decoder) throws {
@@ -33,6 +46,17 @@ final class CloudCapabilities: @unchecked Sendable {
             shareLinks = try container.decode(Bool.self, forKey: .shareLinks)
             fixedTopLevel = try container.decodeIfPresent(Bool.self, forKey: .fixedTopLevel) ?? false
             memberRemotes = try container.decodeIfPresent([String: String].self, forKey: .memberRemotes)
+            memberTargets = try container.decodeIfPresent([String: String].self, forKey: .memberTargets)
+        }
+
+        /// Builds `memberTargets` from parsed combine upstreams. The first
+        /// occurrence of a folder wins; returns nil when empty.
+        static func memberTargets(from upstreams: [CombineUpstream]) -> [String: String]? {
+            var mapped: [String: String] = [:]
+            for upstream in upstreams where mapped[upstream.folder] == nil {
+                mapped[upstream.folder] = upstream.target
+            }
+            return mapped.isEmpty ? nil : mapped
         }
     }
 

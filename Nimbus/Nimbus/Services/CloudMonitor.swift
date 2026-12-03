@@ -120,6 +120,7 @@ final class CloudMonitor {
             let features = try? await client.features(fs: fs)
             let fixedTopLevel = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
             var memberRemotes: [String: String]? = nil
+            var memberTargets: [String: String]? = nil
             if fixedTopLevel, let upstreams = try? await client.combineUpstreams(fs: fs) {
                 var mapped: [String: String] = [:]
                 for upstream in upstreams {
@@ -131,11 +132,13 @@ final class CloudMonitor {
                 if !mapped.isEmpty {
                     memberRemotes = mapped
                 }
+                memberTargets = CloudCapabilities.Entry.memberTargets(from: upstreams)
             }
             entries[remote.name] = .init(
                 shareLinks: features?.publicLink ?? false,
                 fixedTopLevel: fixedTopLevel,
-                memberRemotes: memberRemotes
+                memberRemotes: memberRemotes,
+                memberTargets: memberTargets
             )
         }
         try? store.replace(with: entries)
