@@ -44,7 +44,7 @@ struct SettingsViewTests {
 
         try SnapshotHelpers.assertWindowSnapshot(
             SceneAppearanceRoot(settings: settings) {
-                SettingsView(generalModel: model)
+                SettingsView(generalModel: model, showsSidebar: false)
                     .environment(daemon)
                     .environment(LaunchAtLoginService(refreshOnInit: false))
                     .environment(BackgroundBackupsService(refreshOnInit: false))

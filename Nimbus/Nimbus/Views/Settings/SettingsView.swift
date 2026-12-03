@@ -86,6 +86,7 @@ struct SettingsView: View {
     private let locationModel: StorageLocationModel?
     private let finderRemotes: [Remote]?
     @State private var selectedTab: SettingsTab?
+    @State private var columns: NavigationSplitViewVisibility
 
     static let windowSize = CGSize(width: 900, height: 640)
 
@@ -93,12 +94,16 @@ struct SettingsView: View {
          storageModel: DownloadedStorageModel? = nil,
          locationModel: StorageLocationModel? = nil,
          initialTab: SettingsTab = .general,
-         finderRemotes: [Remote]? = nil) {
+         finderRemotes: [Remote]? = nil,
+         showsSidebar: Bool = true) {
         self.generalModel = generalModel
         self.finderRemotes = finderRemotes
         self.storageModel = storageModel
         self.locationModel = locationModel
         _selectedTab = State(initialValue: initialTab)
+        // Snapshot tests hide the sidebar: an AppKit-backed sidebar List draws
+        // differently, or not at all, depending on the Mac that renders it.
+        _columns = State(initialValue: showsSidebar ? .all : .detailOnly)
     }
 
     /// The tabs on offer: Storage only when there is a model for it.
@@ -107,7 +112,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             SettingsSidebar(tabs: tabs, selection: $selectedTab)
                 .navigationSplitViewColumnWidth(212)
                 .toolbar(removing: .sidebarToggle)

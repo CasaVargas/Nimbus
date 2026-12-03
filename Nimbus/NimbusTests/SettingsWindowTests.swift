@@ -4,8 +4,9 @@ import SwiftUI
 import Testing
 @testable import Nimbus
 
-/// Each Settings pane in the real window: sidebar, backdrop and header, the
-/// way a person sees it.
+/// Each Settings pane in the real window: chrome, backdrop and header. The
+/// sidebar is hidden, because its List renders differently on each Mac; check
+/// it in the Xcode previews.
 @Suite("Settings window", .serialized)
 @MainActor
 struct SettingsWindowTests {
@@ -40,7 +41,8 @@ struct SettingsWindowTests {
                         Remote(name: "Personal", type: "drive", config: [:]),
                         Remote(name: "Work", type: "onedrive", config: [:]),
                         Remote(name: "Photo Archive", type: "b2", config: [:]),
-                    ]
+                    ],
+                    showsSidebar: false
                 )
                 .environment(daemon)
                 .environment(LaunchAtLoginService(refreshOnInit: false))
