@@ -598,8 +598,9 @@ final class CombineCloudsSetup {
         rows.contains { $0.cloudName == cloud && $0.isAtRoot }
     }
 
-    private func hasFailedUploads(in domain: String) -> Bool {
-        !(uploadFailureStore?.failures(domain: domain).isEmpty ?? true)
+    private func hasFailedUploads(in cloud: String) -> Bool {
+        guard let store = uploadFailureStore else { return false }
+        return !FinderLocation.ownEntries(of: cloud) { store.failures(domain: $0) }.isEmpty
     }
 
     // MARK: - Failed uploads on renamed/removed folders
@@ -609,7 +610,7 @@ final class CombineCloudsSetup {
     var foldersNeedingDiscardConfirmation: [PendingDiscard] {
         guard case .edit(let combineName) = mode,
               let store = uploadFailureStore else { return [] }
-        let failures = store.failures(domain: combineName)
+        let failures = FinderLocation.ownEntries(of: combineName) { store.failures(domain: $0) }
         guard !failures.isEmpty else { return [] }
 
         var pending: [PendingDiscard] = []
@@ -782,11 +783,17 @@ final class CombineCloudsSetup {
             CombineClouds.forgetFolder(folder, combine: combineName,
                                        pinStore: pinStore, uploadFailureStore: uploadFailureStore)
         }
+        // Own identifiers ("<combine>:<folder>") to the store's spelling.
+        func stored(_ own: String) -> FinderLocation.Item {
+            FinderLocation.resolve(remote: combineName, path: String(own.dropFirst(combineName.count + 1)))
+        }
         for move in toMove {
-            try? pinStore?.moved(from: move.from, to: move.to, domain: combineName)
+            let from = stored(move.from), to = stored(move.to)
+            try? pinStore?.moved(from: from.identifier, to: to.identifier, domain: from.domain)
         }
         for id in markersToDrop {
-            try? uploadFailureStore?.removed(id, domain: combineName)
+            let item = stored(id)
+            try? uploadFailureStore?.removed(item.identifier, domain: item.domain)
         }
     }
 }

@@ -66,7 +66,8 @@ final class FileProviderBridge {
 
     func refreshDomains() async {
         do {
-            activeDomains = FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) })
+            activeDomains = FinderLocation.clouds(
+                inDomains: FinderDomains.active(try await FinderDomains.allOwn().map { DomainRemote($0) }))
             addFailures.clear(inFinder: activeDomains)
         } catch {
             logger.error("Failed to refresh domains: \(FileProviderErrorText.describe(error), privacy: .public)")

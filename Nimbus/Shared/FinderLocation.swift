@@ -54,4 +54,47 @@ enum FinderLocation {
         guard identifier.hasPrefix(prefix) else { return nil }
         return (domain, String(identifier.dropFirst(prefix.count)))
     }
+
+    /// The clouds shown in Finder, from the store keys of the domains there:
+    /// the one location stands for its members.
+    static func clouds(inDomains domains: Set<String>, mode: Mode = current) -> Set<String> {
+        guard domains.contains(OneLocation.domain) else { return domains }
+        var clouds = domains
+        clouds.remove(OneLocation.domain)
+        if case .combined(let members) = mode { clouds.formUnion(members) }
+        return clouds
+    }
+
+    /// `remote`'s entries among `identifiers`, read from its domain's store
+    /// (pins, failed uploads), spelled as its own location spells them:
+    /// `"<remote>:<path>"`, the root container for its top. Code that works
+    /// on a cloud's own identifiers then works in either mode.
+    static func ownIdentifiers(of remote: String, in identifiers: Set<String>, mode: Mode = current) -> Set<String> {
+        guard resolve(remote: remote, path: "", mode: mode).domain == OneLocation.domain else { return identifiers }
+        var own: Set<String> = []
+        for identifier in identifiers {
+            guard let member = OneLocation.member(of: identifier), member.remote == remote else { continue }
+            own.insert(member.path.isEmpty ? PinPolicy.rootKey : remote + ":" + member.path)
+        }
+        return own
+    }
+
+    /// `remote`'s entries in a store keyed by domain, as its own identifiers.
+    static func ownEntries(of remote: String, mode: Mode = current, _ read: (String) -> Set<String>) -> Set<String> {
+        ownIdentifiers(of: remote, in: read(resolve(remote: remote, path: "", mode: mode).domain), mode: mode)
+    }
+
+    /// A cloud removed from Nimbus: its pins and failed uploads. Its own
+    /// domain's files go; in the one location, only its folder's entries.
+    static func forget(remote: String, pinStore: PinStore?, uploadFailureStore: UploadFailureStore?,
+                       mode: Mode = current) {
+        let top = resolve(remote: remote, path: "", mode: mode)
+        if top.domain == remote {
+            pinStore?.removeAll(domain: remote)
+            uploadFailureStore?.removeAll(domain: remote)
+        } else {
+            try? pinStore?.removed(top.identifier, domain: top.domain)
+            try? uploadFailureStore?.removed(top.identifier, domain: top.domain)
+        }
+    }
 }

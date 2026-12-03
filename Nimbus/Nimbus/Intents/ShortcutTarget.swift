@@ -11,16 +11,12 @@ struct ShortcutTarget: Equatable, Sendable {
     var identifier: String { "\(remote):\(path)" }
     var isTopFolder: Bool { path.isEmpty }
 
-    /// Item identifiers are `"<remote>:<path>"`; the top folder is the
-    /// system's root container. Nil for anything else.
+    /// The cloud and path of an item of `domain` (its store key), as
+    /// `FinderLocation` reads it. Nil for the one location's top folder and
+    /// anything that isn't a Nimbus item.
     static func from(itemIdentifier: String, domain: String) -> ShortcutTarget? {
-        guard !domain.isEmpty else { return nil }
-        if itemIdentifier == NSFileProviderItemIdentifier.rootContainer.rawValue {
-            return ShortcutTarget(remote: domain, path: "")
-        }
-        let prefix = "\(domain):"
-        guard itemIdentifier.hasPrefix(prefix) else { return nil }
-        return ShortcutTarget(remote: domain, path: String(itemIdentifier.dropFirst(prefix.count)))
+        FinderLocation.source(identifier: itemIdentifier, domain: domain)
+            .map { ShortcutTarget(remote: $0.remote, path: $0.path) }
     }
 
     /// Asks the File Provider which Nimbus item a Finder URL is.

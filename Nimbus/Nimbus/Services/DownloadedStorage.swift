@@ -121,9 +121,10 @@ extension DownloadedStorageModel.Source {
     @MainActor
     static func live(settings: AppSettings, bridge: FileProviderBridge) -> Self {
         Self(
-            domains: { (try? await bridge.listDomains().map(\.identifier)) ?? [] },
+            domains: { Array(FinderLocation.clouds(inDomains: Set((try? await bridge.listDomains().map(\.identifier)) ?? []))) },
             entries: { await bridge.materializedEntries(remote: $0) },
-            pins: { PinStore.shared?.pins(domain: $0) ?? [] },
+            // Entries carry their domain's identifiers, so pins stay in that spelling.
+            pins: { PinStore.shared?.pins(domain: FinderLocation.resolve(remote: $0, path: "").domain) ?? [] },
             evict: { await bridge.evict(remote: $0, identifiers: $1) },
             locations: { await bridge.driveLocations() },
             hidden: { settings.disabledFileProviderDomains }
