@@ -3,7 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// For people who want to see under the hood: the connection engine's
-/// health, which rclone it runs, network-drive defaults, and troubleshooting.
+/// health, which rclone it runs, saved sign-ins, and troubleshooting.
+/// Network-drive defaults moved to Finder.
 struct AdvancedSettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(RcloneDaemon.self) private var daemon
@@ -27,8 +28,7 @@ struct AdvancedSettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
+        SettingsPane(tab: .advanced, identifier: "settings-advanced") {
                 DaemonSettingsSection(
                     status: daemon.status,
                     version: diagnosticsService.sanitizedRcloneVersion(daemon.rcloneVersion),
@@ -57,19 +57,13 @@ struct AdvancedSettingsView: View {
                     ),
                     setLocked: setConfigLocked
                 )
-                NetworkDriveDefaultsSection()
                 DiagnosticsSettingsSection(
                     storageModel: storageModel,
                     message: diagnosticsMessage,
                     openLogs: diagnosticsService.openLogs,
                     copySystemInformation: copySystemInformation
                 )
-            }
-            .padding(DesignSystem.Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .defaultScrollAnchor(.top)
-        .accessibilityIdentifier("settings-advanced")
         .task(id: settings.rcloneBinaryPath) {
             await encryptionModel.refresh(binaryPath: settings.rcloneBinaryPath)
         }
@@ -231,18 +225,18 @@ private struct RcloneSettingsSection: View {
                         .truncationMode(.middle)
                         .textSelection(.enabled)
                     Button("Choose…", action: showFilePicker)
-                        .controlSize(.small)
                     Button(String(localized: "Reveal", comment: "Button that shows the rclone program in Finder."), action: revealBinary)
-                        .controlSize(.small)
                 }
                 .frame(maxWidth: 380, alignment: .trailing)
             }
+            .icon("terminal")
             FormRow(label: "Version", help: nil) {
                 Text(verbatim: RcloneVersionText.row(version))
                     .font(DesignSystem.Typography.body)
                     .foregroundStyle(.themeText(.secondary))
                     .accessibilityLabel(RcloneVersionText.accessibility(version))
             }
+            .icon("number")
             if let update {
                 RcloneUpdateRow(model: update)
             }
@@ -273,11 +267,11 @@ struct RcloneUpdateRow: View {
                         .multilineTextAlignment(.trailing)
                 }
                 Button("Check for Update", action: model.check)
-                    .controlSize(.small)
                     .disabled(model.phase.isBusy)
             }
             .frame(maxWidth: 380, alignment: .trailing)
         }
+        .icon("arrow.down.circle")
     }
 
     private var status: String? { Self.statusText(for: model.phase) }
@@ -315,16 +309,19 @@ private struct DaemonSettingsSection: View {
     let actionTitle: String?
     let action: () -> Void
 
+    @Environment(\.stratosphere) private var palette
+
     var body: some View {
-        FormSection(
-            title: "Connection engine",
-            footer: "Nimbus uses rclone to talk to your clouds. It starts with Nimbus and restarts on its own after most problems."
-        ) {
-            HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
-                statusDot
-                VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+            Text("Connection engine")
+                .font(DesignSystem.Stratosphere.Typography.sectionTitle)
+                .foregroundStyle(.themeText(.primary))
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: DesignSystem.Spacing.l) {
+                statusLight
+                VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: headline)
-                        .font(DesignSystem.Typography.body)
+                        .font(DesignSystem.Stratosphere.Typography.sheetTitle)
                         .foregroundStyle(.themeText(.primary))
                         .lineLimit(2)
                     Text(verbatim: detail)
@@ -336,14 +333,38 @@ private struct DaemonSettingsSection: View {
                 }
                 Spacer(minLength: DesignSystem.Spacing.m)
                 if let actionTitle {
-                    Button(actionTitle, action: action)
-                        .controlSize(.small)
-                        .accessibilityLabel(actionTitle)
+                    Button(action: action) {
+                        Label { Text(verbatim: actionTitle) } icon: { Image(systemName: "arrow.clockwise") }
+                    }
+                    .accessibilityLabel(actionTitle)
                 }
             }
-            .padding(.vertical, DesignSystem.Spacing.xs)
             .accessibilityElement(children: .contain)
+            Text("Nimbus uses rclone to talk to your clouds. It starts with Nimbus and restarts on its own after most problems.")
+                .font(DesignSystem.Typography.caption)
+                .foregroundStyle(.themeText(.tertiary))
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(DesignSystem.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .settingsCard()
+    }
+
+    /// A dot in a soft halo of its own colour, or a spinner while starting.
+    @ViewBuilder
+    private var statusLight: some View {
+        ZStack {
+            Circle()
+                .fill(dotColor.opacity(0.16))
+                .frame(width: 46, height: 46)
+                .shadow(color: dotColor.opacity(0.35), radius: 12)
+            if case .starting = status {
+                ProgressView().controlSize(.small)
+            } else {
+                SettingsStatusDot(color: dotColor, size: 14)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private var headline: String {
@@ -369,24 +390,11 @@ private struct DaemonSettingsSection: View {
         }
     }
 
-    @ViewBuilder
-    private var statusDot: some View {
-        switch status {
-        case .starting:
-            ProgressView().controlSize(.small)
-        default:
-            Circle()
-                .fill(dotColor)
-                .frame(width: 10, height: 10)
-                .accessibilityHidden(true)
-        }
-    }
-
     private var dotColor: Color {
         switch status {
-        case .connected: DesignSystem.Color.semantic.statusOK
-        case .error: DesignSystem.Color.semantic.statusError
-        case .idle, .starting, .asleep: DesignSystem.Color.semantic.statusMuted
+        case .connected: palette.ok.color
+        case .error: palette.error.color
+        case .idle, .starting, .asleep: palette.muted.color
         }
     }
 }
@@ -416,6 +424,7 @@ private struct SavedSignInsSection: View {
                     .accessibilityLabel("Lock saved sign-ins with Keychain")
                 }
             }
+            .icon("lock.fill")
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                 Text(verbatim: explanation)
                     .font(DesignSystem.Stratosphere.Typography.detail)
@@ -430,7 +439,6 @@ private struct SavedSignInsSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button(action: copyExportLine) { Text("Copy", comment: "Button that puts text on the clipboard") }
-                            .controlSize(.small)
                             .accessibilityLabel(String(localized: "Copy the rclone command line setting", comment: "VoiceOver label of a button that puts the setting on the clipboard. Copy is a verb."))
                     }
                 }
@@ -476,38 +484,6 @@ private struct SavedSignInsSection: View {
     }
 }
 
-/// Defaults for NFS network drives, moved here from General: most people use
-/// Show in Finder, and these only apply to drives added later.
-private struct NetworkDriveDefaultsSection: View {
-    @Environment(AppSettings.self) private var settings
-
-    var body: some View {
-        @Bindable var settings = settings
-
-        FormSection(
-            title: "Network drives",
-            footer: "Applies to network drives you add later. Most people use Show in Finder instead."
-        ) {
-            FormRow(label: "Access for new network drives", help: nil) {
-                Picker("Access for new network drives", selection: $settings.newMountAccess) {
-                    Text("Read & write").tag(MountAccessDefault.readWrite)
-                    Text("Read only").tag(MountAccessDefault.readOnly)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .accessibilityLabel("Access for new network drives")
-            }
-            FormRow(label: "Connect new network drives at login", help: nil) {
-                Toggle("", isOn: $settings.newMountAutoMount)
-                    .settingsSwitch()
-                    .labelsHidden()
-                    .accessibilityLabel("Connect new network drives at login")
-            }
-        }
-    }
-}
-
 private struct DiagnosticsSettingsSection: View {
     let storageModel: GeneralSettingsModel
     let message: String?
@@ -522,15 +498,15 @@ private struct DiagnosticsSettingsSection: View {
             FinderChangeRecordsRow(model: storageModel)
             FormRow(labelText: String(localized: "Logs", comment: "Label of the row with the button that opens Nimbus's logs. A noun."), help: nil) {
                 Button(String(localized: "Open in Console", comment: "Button that opens Nimbus's logs in macOS's Console app."), action: openLogs)
-                    .controlSize(.small)
                     .accessibilityLabel(String(localized: "Open logs in Console", comment: "VoiceOver label of the button that opens Nimbus's logs in macOS's Console app."))
             }
+            .icon("doc.text.magnifyingglass")
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(label: "System information", help: nil) {
                     Button(action: copySystemInformation) { Text("Copy", comment: "Button that puts text on the clipboard") }
-                        .controlSize(.small)
                         .accessibilityLabel(String(localized: "Copy system information", comment: "VoiceOver label of a button that puts system information on the clipboard. Copy is a verb."))
                 }
+                .icon("info.circle")
                 if let message {
                     Text(verbatim: message)
                         .font(DesignSystem.Stratosphere.Typography.detail)
@@ -548,5 +524,6 @@ private struct DiagnosticsSettingsSection: View {
         .environment(AppSettings())
         .environment(RcloneDaemon())
         .environment(\.diagnosticsService, DiagnosticsService())
-        .frame(width: 680, height: 450)
+        .frame(width: 688, height: 640)
+        .background(StratosphereBackdrop())
 }

@@ -12,8 +12,56 @@ struct FormSection<Content: View>: View {
 
     @Environment(\.stratosphere) private var palette
     @Environment(\.isOnStratosphereSheet) private var isOnSheet
+    @Environment(\.isInSettingsWindow) private var isInSettings
 
     var body: some View {
+        if isInSettings {
+            settingsCard
+        } else {
+            standard
+        }
+    }
+
+    /// In the Settings window: one glass card, its title and footer inside,
+    /// rows divided by an inset hairline.
+    private var settingsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                Text(title)
+                    .font(DesignSystem.Stratosphere.Typography.sectionTitle)
+                    .foregroundStyle(.themeText(.primary))
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, DesignSystem.Spacing.l)
+                    .padding(.top, DesignSystem.Spacing.m + 2)
+                    .padding(.bottom, DesignSystem.Spacing.xs)
+            }
+            Group(subviews: content()) { rows in
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(palette.textPrimary.withAlpha(0.09).color)
+                            .frame(height: 1)
+                            .padding(.leading, DesignSystem.Spacing.l)
+                    }
+                    row
+                        .padding(.horizontal, DesignSystem.Spacing.l)
+                        .padding(.vertical, DesignSystem.Spacing.s + 2)
+                }
+            }
+            if let footer {
+                Text(footer)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(.themeText(.tertiary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, DesignSystem.Spacing.l)
+                    .padding(.bottom, DesignSystem.Spacing.m)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .settingsCard()
+    }
+
+    private var standard: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
             if let title {
                 Text(title)
@@ -75,6 +123,12 @@ struct FormRow<Trailing: View>: View {
     let label: Text
     let help: Text?
     @ViewBuilder let trailing: () -> Trailing
+    /// The symbol in the row's chip, in the Settings window only.
+    private(set) var systemImage: String?
+    /// A view in place of the chip, such as a cloud's logo (Settings only).
+    private(set) var leadingView: AnyView?
+
+    @Environment(\.isInSettingsWindow) private var isInSettings
 
     init(label: LocalizedStringKey, help: LocalizedStringKey?, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.label = Text(label)
@@ -98,7 +152,58 @@ struct FormRow<Trailing: View>: View {
         self.trailing = trailing
     }
 
+    /// The row with a symbol chip before its label (Settings window only).
+    func icon(_ systemImage: String) -> Self {
+        var row = self
+        row.systemImage = systemImage
+        return row
+    }
+
+    /// The row with a view of its own before its label (Settings window only).
+    func leading<V: View>(@ViewBuilder _ view: () -> V) -> Self {
+        var row = self
+        row.leadingView = AnyView(view())
+        return row
+    }
+
     var body: some View {
+        if isInSettings {
+            settingsRow
+        } else {
+            standard
+        }
+    }
+
+    /// Chip, label with its help under it, control trailing and centred.
+    private var settingsRow: some View {
+        HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
+            if let leadingView {
+                leadingView
+            } else if let systemImage {
+                SettingsIconChip(systemImage: systemImage)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                label
+                    .font(DesignSystem.Stratosphere.Typography.label)
+                    .foregroundStyle(.themeText(.primary))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let help {
+                    help
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundStyle(.themeText(.tertiary))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The control wins over the label for width: a path or a menu
+            // truncated is worse than a label that wraps.
+            trailing()
+                .layoutPriority(1)
+        }
+        .frame(minHeight: 30)
+    }
+
+    private var standard: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.m) {
                 label

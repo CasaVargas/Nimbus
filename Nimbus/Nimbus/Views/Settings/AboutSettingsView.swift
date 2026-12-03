@@ -3,16 +3,10 @@ import SwiftUI
 /// Settings > About: what this is, and the two apps that pay for it.
 struct AboutSettingsView: View {
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
-                AboutSettingsSection()
-                StudioAppsSection()
-            }
-            .padding(DesignSystem.Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        SettingsPane(tab: .about, identifier: "settings-about") {
+            AboutSettingsSection()
+            StudioAppsSection()
         }
-        .defaultScrollAnchor(.top)
-        .accessibilityIdentifier("settings-about")
     }
 }
 
@@ -67,30 +61,32 @@ struct AboutSettingsSection: View {
 
     private var versionLine: String { Self.versionLine(version: version, build: build) }
 
-    var body: some View {
-        FormSection(title: LocalizedStringResource("About", comment: "Heading in Settings above Nimbus's version and links: about the app."), footer: nil) {
-            HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 56, height: 56)
-                    .accessibilityHidden(true)
+    @Environment(\.stratosphere) private var palette
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Nimbus")
-                        .font(DesignSystem.Typography.headline)
-                    Text(versionLine)
-                        .font(DesignSystem.Stratosphere.Typography.detail)
-                        .foregroundStyle(.themeText(.secondary))
-                        .textSelection(.enabled)
-                    Text("© 2026 CasaVargas LLC")
-                        .font(DesignSystem.Stratosphere.Typography.detail)
-                        .foregroundStyle(.themeText(.tertiary))
+    var body: some View {
+        VStack(spacing: DesignSystem.Spacing.xs) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 96, height: 96)
+                .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
+                .background {
+                    Circle()
+                        .fill(RadialGradient(colors: [palette.actionGlow.color, palette.actionGlow.withAlpha(0).color],
+                                             center: .center, startRadius: 0, endRadius: 95))
+                        .frame(width: 220, height: 220)
                 }
-                Spacer()
-            }
-            .padding(.vertical, DesignSystem.Spacing.xs)
-            HStack(spacing: DesignSystem.Spacing.l) {
+                .accessibilityHidden(true)
+            Text("Nimbus")
+                .font(DesignSystem.Stratosphere.Typography.pageTitle)
+                .foregroundStyle(.themeText(.primary))
+                .padding(.top, DesignSystem.Spacing.xs)
+                .accessibilityAddTraits(.isHeader)
+            Text(versionLine)
+                .font(DesignSystem.Typography.body)
+                .foregroundStyle(.themeText(.secondary))
+                .textSelection(.enabled)
+            HStack(spacing: DesignSystem.Spacing.s) {
                 Link("Website", destination: URL(string: "https://casavargas.app")!)
                 Link("Source Code", destination: URL(string: "https://github.com/CasaVargas/Nimbus")!)
                 Link("License", destination: URL(string: "https://github.com/CasaVargas/Nimbus/blob/main/LICENSE")!)
@@ -100,13 +96,23 @@ struct AboutSettingsSection: View {
                              comment: "Link in About, shown only when Nimbus runs in a language other than English. Opens a form on GitHub to report a translation that reads wrong.")
                     }
                 }
-                Spacer()
-                Link("Built on rclone", destination: URL(string: "https://rclone.org/")!)
-                    .foregroundStyle(.themeText(.secondary))
             }
-            .font(DesignSystem.Stratosphere.Typography.detail)
-            .padding(.vertical, DesignSystem.Spacing.xs)
+            .padding(.top, DesignSystem.Spacing.m)
+            HStack(spacing: DesignSystem.Spacing.xs) {
+                Text("© 2026 CasaVargas LLC")
+                Text(verbatim: "·").accessibilityHidden(true)
+                Link("Built on rclone", destination: URL(string: "https://rclone.org/")!)
+                    .buttonStyle(.plain)
+                    .underline()
+            }
+            .font(DesignSystem.Typography.caption)
+            .foregroundStyle(.themeText(.tertiary))
+            .padding(.top, DesignSystem.Spacing.s)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DesignSystem.Spacing.xl)
+        .padding(.horizontal, DesignSystem.Spacing.l)
+        .settingsCard()
     }
 }
 
@@ -161,6 +167,7 @@ struct StudioAppsSection: View {
                 }
             }
             .padding(.vertical, DesignSystem.Spacing.xs)
+            .padding(.bottom, DesignSystem.Spacing.xs)
         }
     }
 }
@@ -168,6 +175,7 @@ struct StudioAppsSection: View {
 struct StudioAppCard: View {
     let app: StudioApp
     @Environment(\.openURL) private var openURL
+    @Environment(\.stratosphere) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
@@ -175,11 +183,12 @@ struct StudioAppCard: View {
                 Image(app.imageName)
                     .resizable()
                     .interpolation(.high)
-                    .frame(width: 48, height: 48)
+                    .frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
                     .accessibilityHidden(true)
                 Text(verbatim: app.name)
-                    .font(DesignSystem.Typography.titleEmphasized)
+                    .font(DesignSystem.Stratosphere.Typography.sectionTitle)
                     .foregroundStyle(.themeText(.primary))
             }
             Text(verbatim: app.tagline)
@@ -187,23 +196,25 @@ struct StudioAppCard: View {
                 .foregroundStyle(.themeText(.primary))
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: app.model)
-                .font(DesignSystem.Typography.callout)
+                .font(DesignSystem.Typography.caption)
                 .foregroundStyle(.themeText(.secondary))
             Spacer(minLength: 0)
-            Button(app.buttonTitle) { openURL(app.url) }
-                .buttonStyle(.primaryPill(.small))
+            Button {
+                openURL(app.url)
+            } label: {
+                Label { Text(verbatim: app.buttonTitle) } icon: { Image(systemName: "arrow.up.right") }
+            }
         }
         .padding(DesignSystem.Spacing.m)
         .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
-                .fill(DesignSystem.Color.semantic.surfaceSubtle)
-        )
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.chipFill.color))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.glassBorder.color, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }
 
 #Preview {
     AboutSettingsView()
-        .frame(width: 720, height: 520)
+        .frame(width: 688, height: 640)
+        .background(StratosphereBackdrop())
 }

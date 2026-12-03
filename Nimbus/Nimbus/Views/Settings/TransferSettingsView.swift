@@ -145,8 +145,11 @@ struct TransferSettingsView: View {
     var body: some View {
         @Bindable var settings = settings
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
+        SettingsPane(tab: .transfers, identifier: "settings-transfers") {
+                TransferSummaryCard(
+                    concurrentTransfers: min(max(settings.concurrentTransfers, 1), 32),
+                    bandwidthLimit: settings.bandwidthLimit
+                )
                 TransferPerformanceSection(
                     concurrentTransfers: min(max(settings.concurrentTransfers, 1), 32),
                     updateConcurrentTransfers: updateConcurrentTransfers,
@@ -168,12 +171,7 @@ struct TransferSettingsView: View {
                     notificationAuthorizationError: notificationAuthorizationError,
                     isRequestingNotificationAuthorization: isRequestingNotificationAuthorization
                 )
-            }
-            .padding(DesignSystem.Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .defaultScrollAnchor(.top)
-        .accessibilityIdentifier("settings-transfers")
         .onAppear(perform: initializeBandwidthLimitDraft)
         .task {
             guard initialNotificationAuthorizationStatus == nil else { return }
@@ -285,6 +283,56 @@ struct TransferSettingsView: View {
     }
 }
 
+/// The speed settings in one line, with a bar per copy that can run at once.
+private struct TransferSummaryCard: View {
+    let concurrentTransfers: Int
+    let bandwidthLimit: String
+    @Environment(\.stratosphere) private var palette
+
+    private static let bars = 8
+
+    var body: some View {
+        HStack(spacing: DesignSystem.Spacing.l + 2) {
+            HStack(alignment: .bottom, spacing: 5) {
+                ForEach(0..<Self.bars, id: \.self) { index in
+                    let lit = index < concurrentTransfers
+                    Capsule()
+                        .fill(lit ? AnyShapeStyle(LinearGradient(colors: [SettingsTab.transfers.color.start.color, SettingsTab.transfers.color.end.color], startPoint: .top, endPoint: .bottom))
+                                  : AnyShapeStyle(palette.track.color))
+                        .frame(width: 8, height: 40)
+                        .shadow(color: lit ? SettingsTab.transfers.color.start.withAlpha(0.5).color : .clear, radius: 6)
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: String(localized: "Up to \(concurrentTransfers) at once",
+                                      comment: "Summary at the top of Settings > Transfers. The number is how many files Nimbus copies at the same time."))
+                    .font(DesignSystem.Stratosphere.Typography.sheetTitle)
+                    .foregroundStyle(palette.textPrimary.color)
+                Text(verbatim: speedLine)
+                    .font(DesignSystem.Stratosphere.Typography.detail)
+                    .foregroundStyle(palette.textSecondary.color)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(DesignSystem.Spacing.l)
+        .settingsCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private var speedLine: String {
+        let trimmed = bandwidthLimit.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return String(localized: "At full speed, with no speed limit.",
+                          comment: "Under the summary at the top of Settings > Transfers.")
+        }
+        let choice = SpeedLimitChoice(storedValue: trimmed)
+        let limit = choice == .custom ? trimmed : choice.title
+        return String(localized: "Uploads and downloads are limited to \(limit).",
+                      comment: "Under the summary at the top of Settings > Transfers. The text is a speed, such as 5 MB/s or 2M.")
+    }
+}
+
 private struct TransferPerformanceSection: View {
     let concurrentTransfers: Int
     let updateConcurrentTransfers: (Int) -> Void
@@ -310,40 +358,30 @@ private struct TransferPerformanceSection: View {
                     labelText: String(localized: "Copies at once", comment: "Setting: how many files are copied at the same time. Copies is a noun."),
                     help: "More is faster on a fast connection; fewer is gentler on your Mac and network."
                 ) {
-                    Stepper(
-                        value: Binding(
-                            get: { concurrentTransfers },
-                            set: { updateConcurrentTransfers($0) }
-                        ),
-                        in: 1...32
-                    ) {
-                        Text(verbatim: concurrentTransfers.formatted())
-                            .monospacedDigit()
-                    }
-                    .frame(width: 140, alignment: .trailing)
+                    SettingsStepper(
+                        label: String(localized: "Copies at once", comment: "Setting: how many files are copied at the same time. Copies is a noun."),
+                        value: concurrentTransfers,
+                        range: 1...32,
+                        onChange: updateConcurrentTransfers
+                    )
                     .disabled(isApplyingConcurrentTransfers)
-                    .accessibilityLabel(String(localized: "Copies at once", comment: "Setting: how many files are copied at the same time. Copies is a noun."))
-                    .accessibilityValue(Text(verbatim: concurrentTransfers.formatted()))
                 }
+                .icon("square.stack.3d.up")
                 if let concurrentTransfersRuntimeError {
                     runtimeError(concurrentTransfersRuntimeError)
                 }
             }
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(label: "Speed limit", help: nil) {
-                    Picker("Speed limit", selection: $speedChoice) {
-                        ForEach(SpeedLimitChoice.presets, id: \.self) { choice in
-                            Text(verbatim: choice.title).tag(choice)
-                        }
-                        Divider()
-                        Text(verbatim: SpeedLimitChoice.custom.title).tag(SpeedLimitChoice.custom)
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 140, alignment: .trailing)
+                    SettingsMenu(
+                        label: String(localized: "Speed limit"),
+                        options: SpeedLimitChoice.presets.map { .init(value: $0, title: $0.title) }
+                            + [.init(value: SpeedLimitChoice.custom, title: SpeedLimitChoice.custom.title, dividerBefore: true)],
+                        selection: $speedChoice
+                    )
                     .disabled(isApplyingBandwidthLimit)
-                    .accessibilityLabel("Speed limit")
                 }
+                .icon("gauge.with.dots.needle.67percent")
                 if speedChoice == .custom {
                     HStack {
                         Spacer()
@@ -393,32 +431,33 @@ private struct TransferBehaviorSection: View {
     var body: some View {
         FormSection(title: LocalizedStringResource("Copying", comment: "Heading in Settings above what happens when files are copied. A noun."), footer: nil) {
             FormRow(label: "If a file already exists", help: "You can still choose differently for each copy.") {
-                Picker("If a file already exists", selection: $conflictPolicy) {
-                    Text("Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.").tag(ConflictPolicy.rename)
-                    Text("Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.").tag(ConflictPolicy.skip)
-                    Text("Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one.").tag(ConflictPolicy.overwrite)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .fixedSize()
-                .accessibilityLabel("If a file already exists")
+                SettingsSegmented(
+                    label: String(localized: "If a file already exists"),
+                    options: [
+                        .init(value: ConflictPolicy.rename, title: String(localized: "Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.")),
+                        .init(value: .skip, title: String(localized: "Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.")),
+                        .init(value: .overwrite, title: String(localized: "Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one.")),
+                    ],
+                    selection: $conflictPolicy
+                )
             }
+            .icon("doc.on.doc")
         }
         FormSection(title: "Notifications and activity", footer: nil) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                 FormRow(labelText: String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), help: nil) {
-                    Picker(String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."), selection: $notificationMode) {
-                        Text("When something fails", comment: "Choice in the Notify me menu.").tag(TransferNotificationMode.failuresOnly)
-                        Text("After every copy", comment: "Choice in the Notify me menu: a notification after each copy, sync, move or backup that finishes or fails. Copy is a noun.").tag(TransferNotificationMode.allTransfers)
-                        Text(verbatim: String(localized: "Never notify", defaultValue: "Never",
-                                              comment: "Choice in the Notify me menu: no notifications about copies."))
-                            .tag(TransferNotificationMode.off)
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .frame(width: 190, alignment: .trailing)
-                    .accessibilityLabel(String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."))
+                    SettingsMenu(
+                        label: String(localized: "Notify me", comment: "Label of a menu, followed by its choice: When something fails, After every copy, or Never."),
+                        options: [
+                            .init(value: TransferNotificationMode.failuresOnly, title: String(localized: "When something fails", comment: "Choice in the Notify me menu.")),
+                            .init(value: .allTransfers, title: String(localized: "After every copy", comment: "Choice in the Notify me menu: a notification after each copy, sync, move or backup that finishes or fails. Copy is a noun.")),
+                            .init(value: .off, title: String(localized: "Never notify", defaultValue: "Never",
+                                                             comment: "Choice in the Notify me menu: no notifications about copies.")),
+                        ],
+                        selection: $notificationMode
+                    )
                 }
+                .icon("bell")
                 if notificationMode != .off,
                    notificationAuthorizationStatus == .denied
                     || notificationAuthorizationError != nil
@@ -431,17 +470,18 @@ private struct TransferBehaviorSection: View {
                 }
             }
             FormRow(labelText: String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."), help: nil) {
-                Picker(String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."), selection: $historyRetention) {
-                    Text("7 days").tag(TransferHistoryRetention.sevenDays)
-                    Text("30 days").tag(TransferHistoryRetention.thirtyDays)
-                    Text("Until Nimbus quits", comment: "Choice in the Keep activity for menu: the list of past activity is kept until Nimbus quits.").tag(TransferHistoryRetention.untilQuit)
-                    Text("Forever", comment: "Choice in a menu of how long to keep something: the replaced and removed files of a backup, or the list of past activity.").tag(TransferHistoryRetention.forever)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(width: 190, alignment: .trailing)
-                .accessibilityLabel(String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."))
+                SettingsMenu(
+                    label: String(localized: "Keep activity for", comment: "Label of the menu of how long Nimbus keeps its list of past transfers and backups, followed by a choice such as 30 days."),
+                    options: [
+                        .init(value: TransferHistoryRetention.sevenDays, title: String(localized: "7 days")),
+                        .init(value: .thirtyDays, title: String(localized: "30 days")),
+                        .init(value: .untilQuit, title: String(localized: "Until Nimbus quits", comment: "Choice in the Keep activity for menu: the list of past activity is kept until Nimbus quits.")),
+                        .init(value: .forever, title: String(localized: "Forever", comment: "Choice in a menu of how long to keep something: the replaced and removed files of a backup, or the list of past activity.")),
+                    ],
+                    selection: $historyRetention
+                )
             }
+            .icon("clock.arrow.circlepath")
         }
         FormSection(title: "Hotspots and Low Data Mode", footer: nil) {
             FormRow(labelText: String(localized: "Scheduled backups wait for a regular network"),
@@ -451,6 +491,7 @@ private struct TransferBehaviorSection: View {
                     .labelsHidden()
                     .accessibilityLabel("Scheduled backups wait for a regular network")
             }
+            .icon("wifi.exclamationmark")
         }
     }
 }

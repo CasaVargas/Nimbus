@@ -6,12 +6,12 @@ import Testing
 @Suite("Settings shell", .serialized)
 @MainActor
 struct SettingsViewTests {
-    @Test func shellUsesFiveDestinations() {
-        #expect(SettingsTab.allCases == [.general, .transfers, .storage, .advanced, .about])
+    @Test func shellUsesSixDestinations() {
+        #expect(SettingsTab.allCases == [.general, .finder, .transfers, .storage, .advanced, .about])
     }
 
     @Test func storageTabIsOfferedOnlyWithAStorageModel() {
-        #expect(SettingsView().tabs == [.general, .transfers, .advanced, .about])
+        #expect(SettingsView().tabs == [.general, .finder, .transfers, .advanced, .about])
     }
 
     @Test func sceneRootAppliesLightAppearanceFromSettings() {
@@ -51,7 +51,7 @@ struct SettingsViewTests {
                     .environment(\.transferNotifier, NotificationAuthorizationFixture(status: .authorized))
                     .environment(\.diagnosticsService, diagnosticsService)
             },
-            contentSize: CGSize(width: 680, height: 520),
+            contentSize: SettingsView.windowSize,
             configureWindow: { window in
                 window.toolbarStyle = .preference
                 window.titleVisibility = .hidden
@@ -131,7 +131,7 @@ private struct SettingsCacheStoreFixture: LocalCacheManaging {
 @MainActor
 struct SettingsTextTests {
     @Test func tabTitles() {
-        #expect(SettingsTab.allCases.map(\.title) == ["General", "Transfers", "Storage", "Advanced", "About"])
+        #expect(SettingsTab.allCases.map(\.title) == ["General", "Finder", "Transfers", "Storage", "Advanced", "About"])
     }
 
     @Test func speedLimitTitles() {

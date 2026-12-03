@@ -9,6 +9,11 @@ struct StorageSettingsView: View {
     @State private var model: DownloadedStorageModel
     private let location: StorageLocationModel?
     @State private var confirmation: Confirmation?
+    /// Each cloud's provider, for its logo and colour. Empty until read,
+    /// and in hosts without a daemon.
+    @State private var providerTypes: [String: String] = [:]
+    @Environment(RcloneDaemon.self) private var daemon: RcloneDaemon?
+    @Environment(\.stratosphere) private var palette
 
     private enum Confirmation: Identifiable {
         case drive(String)
@@ -27,23 +32,18 @@ struct StorageSettingsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
-                if let location {
-                    LocationSection(model: location)
-                }
-                FormSection(
-                    title: "Downloaded files",
-                    footer: "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed."
-                ) {
-                    content
-                }
+        SettingsPane(tab: .storage, identifier: "settings-storage") {
+            FormSection(
+                title: nil,
+                footer: "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed."
+            ) {
+                content
             }
-            .padding(DesignSystem.Spacing.xl)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let location {
+                LocationSection(model: location)
+            }
         }
-        .defaultScrollAnchor(.top)
-        .accessibilityIdentifier("settings-storage")
+        .task(id: daemon?.status) { await loadProviderTypes() }
         .task {
             location?.refresh()
             await model.load()
@@ -84,20 +84,64 @@ struct StorageSettingsView: View {
                 .foregroundStyle(.themeText(.secondary))
                 .padding(.vertical, DesignSystem.Spacing.xs)
         } else {
-            FormRow(labelText: String(localized: "All drives", comment: "Row in Settings > Storage: the total for every cloud shown in Finder."), help: nil) {
-                HStack(spacing: DesignSystem.Spacing.s) {
-                    sizeText(model.totalBytes)
-                    Button(String(localized: "Remove All Downloads…", comment: "Button that asks before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone."), role: .destructive) { confirmation = .all }
-                        .controlSize(.small)
-                        .disabled(model.totalBytes == 0 || model.isRemoving)
-                }
-            }
+            hero
             ForEach(model.drives) { drive in
-                DriveRow(drive: drive, isRemoving: model.removing.contains(drive.remote)) {
+                DriveRow(drive: drive, provider: providerTypes[drive.remote], color: colors[drive.remote],
+                         isRemoving: model.removing.contains(drive.remote)) {
                     confirmation = .drive(drive.remote)
                 }
             }
         }
+    }
+
+    /// The total, the Remove All button, and a bar split by cloud.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
+            HStack(alignment: .bottom, spacing: DesignSystem.Spacing.l) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: ByteText.format(model.totalBytes))
+                        .font(DesignSystem.Stratosphere.Typography.ringValue)
+                        .monospacedDigit()
+                        .foregroundStyle(palette.textPrimary.color)
+                    Text("downloaded on this Mac", comment: "Under the total in Settings > Storage, such as 18.4 GB: how much the clouds in Finder have downloaded.")
+                        .font(DesignSystem.Typography.body)
+                        .foregroundStyle(palette.textSecondary.color)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: DesignSystem.Spacing.m)
+                Button(role: .destructive) { confirmation = .all } label: {
+                    Label {
+                        Text(verbatim: String(localized: "Remove All Downloads…", comment: "Button that asks before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone."))
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+                .disabled(model.totalBytes == 0 || model.isRemoving)
+            }
+            if model.totalBytes > 0 {
+                SegmentBar(segments: model.drives.map {
+                    .init(id: $0.remote,
+                          fraction: Double($0.bytes) / Double(max(model.totalBytes, 1)),
+                          color: colors[$0.remote] ?? DesignSystem.Stratosphere.CloudColors.sequence[0])
+                })
+                .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, DesignSystem.Spacing.xs)
+    }
+
+    /// The same colour per cloud as the main window when the providers are
+    /// known; a stable one per name until then.
+    private var colors: [String: DesignSystem.Stratosphere.CloudColor] {
+        DesignSystem.Stratosphere.CloudColors.assign(model.drives.map {
+            (name: $0.remote, provider: providerTypes[$0.remote] ?? $0.remote)
+        })
+    }
+
+    private func loadProviderTypes() async {
+        guard let daemon, daemon.status == .connected,
+              let dump = try? await daemon.client.configDump() else { return }
+        providerTypes = dump.compactMapValues { $0["type"] }
     }
 
     private var confirmationTitle: String {
@@ -105,13 +149,6 @@ struct StorageSettingsView: View {
         case .drive(let remote): String(localized: "Remove downloaded files from \(remote)?", comment: "Title of the question before removing one cloud's downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name.")
         case .all, nil: String(localized: "Remove all downloaded files?", comment: "Title of the question before removing the downloaded copies of every cloud's files from this Mac. The files stay in the clouds. Files kept downloaded, open or not yet uploaded are left alone.")
         }
-    }
-
-    private func sizeText(_ bytes: Int64) -> some View {
-        Text(verbatim: DownloadedFilesText.sizeText(bytes))
-            .font(DesignSystem.Typography.body)
-            .monospacedDigit()
-            .foregroundStyle(.themeText(.secondary))
     }
 }
 
@@ -134,13 +171,12 @@ private struct LocationSection: View {
                         .foregroundStyle(.themeText(.secondary))
                     Button(String(localized: "Choose Drive…", comment: "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on."),
                            action: choose)
-                        .controlSize(.small)
                     if model.drive != nil {
                         Button(String(localized: "Use This Mac", comment: "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive.")) { model.useThisMac() }
-                            .controlSize(.small)
                     }
                 }
             }
+            .icon("internaldrive")
             if let text = model.choiceProblem ?? model.status?.text {
                 Text(verbatim: text)
                     .font(DesignSystem.Stratosphere.Typography.detail)
@@ -174,6 +210,8 @@ private struct LocationSection: View {
 
 private struct DriveRow: View {
     let drive: DownloadedStorageModel.Drive
+    let provider: String?
+    let color: DesignSystem.Stratosphere.CloudColor?
     let isRemoving: Bool
     let remove: () -> Void
 
@@ -191,7 +229,6 @@ private struct DriveRow: View {
                     if case .turnedOff = drive.location {
                         Spacer()
                         Button(String(localized: "Open System Settings", comment: "Button")) { SMAppService.openSystemSettingsLoginItems() }
-                            .controlSize(.small)
                     }
                 }
                 .padding(.bottom, DesignSystem.Spacing.xs)
@@ -229,10 +266,27 @@ private struct DriveRow: View {
                     .monospacedDigit()
                     .foregroundStyle(.themeText(.secondary))
                 Button(String(localized: "Remove Downloads…", comment: "Button that asks before removing the downloaded copies of one cloud's files from this Mac. The files stay in the cloud."), action: remove)
-                    .controlSize(.small)
                     .disabled(drive.fileCount == 0 || isRemoving)
                     .accessibilityLabel(String(localized: "Remove downloads from \(drive.remote)", comment: "VoiceOver label of a button that removes downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name."))
             }
+        }
+        .leading {
+            ZStack(alignment: .bottomTrailing) {
+                if let provider {
+                    LogoTile(provider: provider, size: .small)
+                } else {
+                    SettingsIconChip(systemImage: "cloud.fill")
+                }
+                if let color {
+                    Circle()
+                        .fill(color.gradient)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(palette.textPrimary.withAlpha(0.8).color, lineWidth: 1.5))
+                        .offset(x: 4, y: 4)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
         }
     }
 
