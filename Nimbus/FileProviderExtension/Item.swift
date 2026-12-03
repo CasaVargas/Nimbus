@@ -142,10 +142,14 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         self.isReadOnlyRoot = false
         self.filename = file.name
 
-        let fixedTopLevel = hasFixedTopLevel ?? (entry?.fixedTopLevel ?? false)
+        let fixedTopLevel = hasFixedTopLevel ?? CloudCapabilities.hasFixedTopLevel(cloud: remoteName, entries: entries)
+        // A combine's own folders are fixed wherever they are: at the root, or
+        // inside a member that is itself a combine.
         let isTopLevel = parentIdentifier == .rootContainer
+            || (file.isDir && MemberRouter(remoteName: remoteName, entries: entries).isTopLevelFolder(fullPath))
         let storedModTime: TimeInterval? = (file.isDir && isTopLevel && fixedTopLevel)
-            ? SyncSnapshotStore.storedModTime(remoteName: remoteName, identifier: identifier.rawValue)
+            ? SyncSnapshotStore.storedModTime(
+                remoteName: remoteName, containerIdentifier: parentIdentifier, identifier: identifier.rawValue)
             : nil
         let effectiveVersionSeconds = FixedTopLevelPolicy.topLevelModTime(
             listed: versionSeconds,
@@ -207,7 +211,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         self.documentSize = nil
         self.contentModificationDate = nil
         self.creationDate = nil
-        let fixedTopLevel = hasFixedTopLevel ?? (CloudCapabilities.shared?.hasFixedTopLevel(cloud: remoteName) ?? false)
+        let fixedTopLevel = hasFixedTopLevel ?? CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)
         self.isReadOnlyRoot = fixedTopLevel
         self.capabilities = fixedTopLevel
             ? [.allowsReading, .allowsContentEnumerating]

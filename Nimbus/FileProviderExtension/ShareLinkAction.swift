@@ -26,19 +26,15 @@ enum ShareLinkAction {
         let prefix = "\(remoteName):"
         let path = item.rawValue.hasPrefix(prefix) ? String(item.rawValue.dropFirst(prefix.count)) : item.rawValue
         let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
-        let loc: MemberLocation
+        let target: (fs: String, remote: String)
         do {
-            loc = try domainFS.location(path)
+            target = try await domainFS.shareLinkLocation(path)
         } catch DomainFSRefusal.fixedTopLevel {
             throw CocoaError(.featureUnsupported)
         } catch DomainFSRefusal.unknownFolder {
             throw NSFileProviderError(.noSuchItem)
-        }
-        let target: (fs: String, remote: String)
-        if domainFS.isRouted {
-            target = (loc.fs, loc.remote)
-        } else {
-            target = try await rclone.publicLinkLocation(fs: loc.fs, remote: loc.remote)
+        } catch DomainFSRefusal.membersUnavailable {
+            throw NSFileProviderError(.serverUnreachable)
         }
         guard let url = try await rclone.publicLink(fs: target.fs, remote: target.remote) else {
             throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadUnknownError,

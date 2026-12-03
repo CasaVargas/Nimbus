@@ -371,12 +371,16 @@ struct ShareLinkRow: View {
         }
     }
 
+    private func shareLinkLocation() async throws -> (fs: String, remote: String) {
+        try await DomainFS.current(client: daemon.client, remoteName: remote).shareLinkLocation(file.path)
+    }
+
     private func copy() {
         let expiry = expiry
         state = .working
         Task {
             do {
-                let location = try await daemon.client.publicLinkLocation(fs: "\(remote):", remote: file.path)
+                let location = try await shareLinkLocation()
                 guard let url = try await daemon.client.publicLink(
                     fs: location.fs, remote: location.remote, expire: expiry?.duration) else {
                     state = .failed(String(localized: "The service didn't return a link."))
@@ -396,7 +400,7 @@ struct ShareLinkRow: View {
         state = .working
         Task {
             do {
-                let location = try await daemon.client.publicLinkLocation(fs: "\(remote):", remote: file.path)
+                let location = try await shareLinkLocation()
                 try await daemon.client.publicLink(fs: location.fs, remote: location.remote, unlink: true)
                 state = .stopped
             } catch {
