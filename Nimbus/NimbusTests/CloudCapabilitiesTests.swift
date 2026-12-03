@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import RcloneKit
 @testable import Nimbus
 
 @Suite("CloudCapabilities")
@@ -100,5 +101,42 @@ struct CloudCapabilitiesTests {
         #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "local/a.txt", entries: entries))
         #expect(!CloudCapabilities.canShare(cloud: "clouds", path: "deleted/a.txt", entries: entries))
         #expect(!CloudCapabilities.canShare(cloud: "unknown", path: "a.txt", entries: entries))
+    }
+
+    @Test func memberTargetsDecodeWhenPresent() throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let json = #"{"c":{"shareLinks":false,"fixedTopLevel":true,"memberTargets":{"docs":"gdrive:Work","pics":"/Volumes/x/p"}}}"#
+        try Data(json.utf8).write(to: url, options: .atomic)
+        let entries = CloudCapabilities(url: url).entries()
+        #expect(entries["c"]?.memberTargets == [
+            "docs": "gdrive:Work",
+            "pics": "/Volumes/x/p",
+        ])
+    }
+
+    @Test func memberTargetsNilWhenAbsent() throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let json = #"{"c":{"shareLinks":false,"fixedTopLevel":true}}"#
+        try Data(json.utf8).write(to: url, options: .atomic)
+        let entries = CloudCapabilities(url: url).entries()
+        #expect(entries["c"]?.memberTargets == nil)
+    }
+
+    @Test func memberTargetsFromUpstreams() {
+        let upstreams = [
+            CombineUpstream(folder: "docs", target: "gdrive:Work"),
+            CombineUpstream(folder: "pics", target: "/Volumes/x/p"),
+            CombineUpstream(folder: "odd", target: ":s3,provider=AWS:bucket"),
+            CombineUpstream(folder: "docs", target: "other:"),
+        ]
+        #expect(CloudCapabilities.Entry.memberTargets(from: upstreams) == [
+            "docs": "gdrive:Work",
+            "pics": "/Volumes/x/p",
+            "odd": ":s3,provider=AWS:bucket",
+        ])
+    }
+
+    @Test func memberTargetsFromNoUpstreams() {
+        #expect(CloudCapabilities.Entry.memberTargets(from: []) == nil)
     }
 }

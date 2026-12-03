@@ -83,9 +83,10 @@ private struct ThumbnailContext: Sendable {
 
     /// (nil, nil) means "no thumbnail": Finder keeps the generic icon.
     func thumbnail(for identifier: NSFileProviderItemIdentifier) async -> (Data?, (any Error)?) {
+        let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
         do {
             let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.stat") {
-                try await FileProviderExtension.fetchItemStatic(rclone: rclone, identifier: identifier, remoteName: remoteName)
+                try await FileProviderExtension.fetchItemStatic(domainFS: domainFS, identifier: identifier)
             }
             guard let kind = ThumbnailPolicy.kind(for: item.contentType, size: item.documentSize?.int64Value) else {
                 return (nil, nil)
@@ -98,7 +99,7 @@ private struct ThumbnailContext: Sendable {
             await limiter.acquire()
             let result: Result<Data?, any Error>
             do {
-                result = .success(try await render(identifier: identifier, kind: kind))
+                result = .success(try await render(identifier: identifier, kind: kind, domainFS: domainFS))
             } catch {
                 result = .failure(error)
             }
@@ -119,9 +120,10 @@ private struct ThumbnailContext: Sendable {
         }
     }
 
-    private func render(identifier: NSFileProviderItemIdentifier, kind: ThumbnailPolicy.Kind) async throws -> Data? {
+    private func render(identifier: NSFileProviderItemIdentifier, kind: ThumbnailPolicy.Kind, domainFS: DomainFS) async throws -> Data? {
         try Task.checkCancellation()
         let remotePath = FileProviderExtension.extractPathStatic(from: identifier, remoteName: remoteName)
+        let loc = try domainFS.location(remotePath)
         let directory = stagingFolder.appendingPathComponent("Thumbnails", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let localURL = directory.appendingPathComponent(
@@ -129,7 +131,7 @@ private struct ThumbnailContext: Sendable {
         defer { try? FileManager.default.removeItem(at: localURL) }
 
         try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.download") {
-            try await rclone.downloadFile(fs: "\(remoteName):", remote: remotePath, to: localURL)
+            try await rclone.downloadFile(fs: loc.fs, remote: loc.remote, to: localURL)
         }
         try Task.checkCancellation()
         return ThumbnailRenderer.png(from: localURL, kind: kind, maxPixel: maxPixel)

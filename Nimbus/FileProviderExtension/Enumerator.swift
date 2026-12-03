@@ -46,13 +46,14 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         let boxedObserver = UncheckedBox(value: observer)
         Task { @Sendable in
             let started = Date()
+            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
                 let files = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,
                     operation: "enumerateItems(\(remoteName):\(remotePath))"
                 ) {
-                    try await rclone.listFiles(fs: "\(remoteName):", remote: remotePath)
+                    try await domainFS.list(remotePath)
                 }
 
                 let records = SyncSnapshotStore.buildRecords(
@@ -91,6 +92,9 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
                         }
                     }
                 }
+            } catch DomainFSRefusal.unknownFolder {
+                logger.error("enumerateItems unknown folder for \(remoteName):\(remotePath)")
+                boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.noSuchItem))
             } catch {
                 logger.error("enumerateItems exhausted retries for \(remoteName):\(remotePath): \(String(describing: error))")
                 boxedObserver.value.finishEnumeratingWithError(error)
@@ -110,13 +114,14 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
 
         let boxedObserver = UncheckedBox(value: observer)
         Task { @Sendable in
+            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
                 let files = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,
                     operation: "enumerateChanges(\(remoteName):\(remotePath))"
                 ) {
-                    try await rclone.listFiles(fs: "\(remoteName):", remote: remotePath)
+                    try await domainFS.list(remotePath)
                 }
 
                 let records = SyncSnapshotStore.buildRecords(
@@ -138,6 +143,9 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
                 }
 
                 boxedObserver.value.finishEnumeratingChanges(upTo: anchor, moreComing: false)
+            } catch DomainFSRefusal.unknownFolder {
+                logger.error("enumerateChanges unknown folder for \(remoteName):\(remotePath)")
+                boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.noSuchItem))
             } catch {
                 logger.error("enumerateChanges failed for \(remoteName):\(remotePath): \(String(describing: error))")
                 boxedObserver.value.finishEnumeratingWithError(error)

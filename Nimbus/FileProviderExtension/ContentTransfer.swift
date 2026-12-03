@@ -26,14 +26,15 @@ enum ContentTransfer {
     /// Fetches `remotePath` into `destination`, replacing anything there.
     static func download(
         rclone: RcloneClient,
-        remoteName: String,
+        domainFS: DomainFS,
         remotePath: String,
         to destination: URL,
         progress: Progress,
         logger: Logger
     ) async throws {
+        let loc = try domainFS.location(remotePath)
         guard let container = await stagingContainer(rclone: rclone, logger: logger) else {
-            try await rclone.downloadFile(fs: "\(remoteName):", remote: remotePath, to: destination)
+            try await rclone.downloadFile(fs: loc.fs, remote: loc.remote, to: destination)
             return
         }
         let folder = try TransferStaging.makeFolder(in: container)
@@ -41,7 +42,7 @@ enum ContentTransfer {
         let name = TransferStaging.stagedName(for: (remotePath as NSString).lastPathComponent)
 
         try await rclone.copyFileAndWait(
-            srcFs: "\(remoteName):", srcRemote: remotePath,
+            srcFs: loc.fs, srcRemote: loc.remote,
             dstFs: stagingFs(in: container), dstRemote: stagedRemote(name, in: folder)
         ) { bytes in
             AppWaker.ping()
@@ -64,7 +65,7 @@ enum ContentTransfer {
     static func upload(
         rclone: RcloneClient,
         from localURL: URL,
-        remoteName: String,
+        domainFS: DomainFS,
         directory: String,
         filename: String,
         progress: Progress,
@@ -72,17 +73,20 @@ enum ContentTransfer {
         immutable: Bool = false
     ) async throws {
         let destination = directory.isEmpty ? filename : "\(directory)/\(filename)"
+        let loc = try domainFS.location(destination)
         guard let container = await stagingContainer(rclone: rclone, logger: logger) else {
             if immutable {
                 // `operations/uploadfile` doesn't support rclone's Immutable
                 // option, so check first. Accepted limit on this fallback
                 // path: a retry after an ambiguous failure finds its own
                 // upload and throws 409.
-                if try await rclone.item(fs: "\(remoteName):", remote: destination) != nil {
+                if try await rclone.item(fs: loc.fs, remote: loc.remote) != nil {
                     throw RcloneError.requestFailed(status: 409, message: "immutable file modified")
                 }
             }
-            try await rclone.uploadFile(from: localURL, fs: "\(remoteName):", remote: directory, filename: filename)
+            let uploadDir = (loc.remote as NSString).deletingLastPathComponent
+            let uploadName = (loc.remote as NSString).lastPathComponent
+            try await rclone.uploadFile(from: localURL, fs: loc.fs, remote: uploadDir, filename: uploadName)
             return
         }
         let folder = try TransferStaging.makeFolder(in: container)
@@ -96,7 +100,7 @@ enum ContentTransfer {
 
         try await rclone.copyFileAndWait(
             srcFs: stagingFs(in: container), srcRemote: stagedRemote(name, in: folder),
-            dstFs: "\(remoteName):", dstRemote: destination,
+            dstFs: loc.fs, dstRemote: loc.remote,
             immutable: immutable
         ) { bytes in
             AppWaker.ping()
