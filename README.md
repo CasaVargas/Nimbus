@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/CasaVargas/Nimbus/actions/workflows/ci.yml"><img src="https://github.com/CasaVargas/Nimbus/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/CasaVargas/Nimbus/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCasaVargas%2FNimbus%2Fbadges%2Fdownloads.json" alt="Downloads"></a>
+  <a href="https://github.com/CasaVargas/Nimbus/stargazers"><img src="https://img.shields.io/github/stars/CasaVargas/Nimbus?style=flat" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2015%2B-blue" alt="macOS 15+">
   <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="GPL-3.0-or-later">
 </p>
@@ -125,38 +126,57 @@ One third-party Swift package: [Sparkle](https://sparkle-project.org), for updat
 
 ## Status
 
-1.0. The app is used daily by its author. Bugs and requests go in [issues](https://github.com/CasaVargas/Nimbus/issues).
+Nimbus 1.0 shipped on November 11, 2026, and 1.7 three weeks later. It has passed 1,000 downloads, and two outside contributors have each landed more than ten pull requests ([thanks](#thanks)). What changed in each version is in [`docs/releases/`](docs/releases/). Bugs and requests go in [issues](https://github.com/CasaVargas/Nimbus/issues).
 
-Works today:
+Nimbus speaks English, Spanish and German, and follows your Mac's language.
 
-- Browser with list and icon views, Finder-style multi-select, column sorting, type-to-select, Quick Look, drag and drop within and across remotes
-- Guided Add Remote driven by rclone's own config state machine, so new backends need no app changes
-- Finder integration through the File Provider extension (requires a signed build): files download on demand, Keep Downloaded pins them, photos and PDFs get thumbnails before they are downloaded, and changes made elsewhere show up within about a minute in folders you are working in (about ten minutes elsewhere)
-- Copy Share Link in Finder and the inspector, with expiry and Stop Sharing where the service supports them (rclone 1.76 or later)
-- Backups on a schedule, from a folder or a cloud to another cloud or folder, with a preview before the first run, exclude lists, a versions folder for replaced and removed files, and a removal limit
-- Home: free space across all your clouds and each cloud's status in plain words
-- NFS mounts with auto-mount and restore on launch
-- Copy and sync between any two remotes or local folders, with a transfer queue, history, bandwidth limit and notifications
-- Menu bar panel, launch at login, Settings window modeled on System Settings
-- Diagnostics: copy a sanitized system report, open the app's logs in Console
-- Sign-ins locked with the Keychain (opt-in, Settings > Advanced)
+**Browse**
+
+- List, icon and Gallery views, Finder-style multi-select, column sorting, type-to-select, Quick Look, drag and drop within and across clouds
 - Search file names across every cloud at once
-- New Encrypted Folder: a guided setup for an encrypted folder inside any cloud
 - Compare two folders and see what is only on one side or different
 - Version history in the inspector for S3 and Backblaze B2, with restore and download
-- Transfers say whether rclone verified them by checksum or only by size
+- Home: free space across all your clouds and each cloud's status in plain words
+
+**Clouds**
+
+- Guided Add Cloud driven by rclone's own config state machine, so new backends need no app changes
+- Combine Clouds: merge clouds you already have into one, with a folder for each
+- New Encrypted Folder: a guided setup for an encrypted folder inside any cloud
+- Your own Google sign-in for Google Drive, with a step-by-step setup, so folders stop timing out on rclone's shared ID
+- Sign-ins locked with the Keychain (opt-in, [see below](#sign-ins-and-the-keychain))
+
+**Finder**
+
+- Finder integration through the File Provider extension (requires a signed build): files download on demand, Keep Downloaded pins them, photos and PDFs get thumbnails before they are downloaded, and changes made elsewhere show up within about a minute in folders you are working in (about ten minutes elsewhere)
+- Keep Finder drives' downloaded files on an external encrypted APFS drive instead of your Mac's disk
+- See how much space downloads take on each Finder drive, and remove them
+- Copy Share Link in Finder and the inspector, with expiry and Stop Sharing where the service supports them (rclone 1.76 or later)
+- Finder badges for pinned files and failed uploads; Spotlight finds cloud files by name in the folders you have opened
+- Finder's `.DS_Store`, `._` and `.localized` files stay on your Mac instead of cluttering your clouds
+- NFS network drives with auto-mount and restore on launch, if you prefer a classic mount
+
+**Backups and transfers**
+
+- Backups on a schedule, from a folder or a cloud to another cloud or folder, with a preview before the first run, exclude lists, a versions folder for replaced and removed files, and a removal limit
 - Backups that keep running while Nimbus is closed (opt-in)
+- On an iPhone hotspot or in Low Data Mode, scheduled backups and kept-downloaded folders wait for a regular network
+- Copy and sync between any two clouds or local folders, with a transfer queue, history, bandwidth limit and notifications; transfers say whether rclone verified them by checksum or only by size
+
+**On your Mac**
+
+- Menu bar panel, launch at login, and a menu-bar-only mode with no Dock icon
+- Disconnect when idle; opening Nimbus or one of its drives in Finder connects again
+- Send to Nimbus in other apps' Services menus, Nimbus in their Share menus, and Share… for cloud files in the browser
 - Shortcuts actions: Run Backup, Copy Share Link, Keep Downloaded
-- Finder badges for pinned files and failed uploads
+- Updates from inside the app, signed and opt-in
 - Downloads the official rclone build for you when none is installed
-- Gallery view in the browser: a large preview over a filmstrip, with pictures for photos and PDFs
-- Send to Nimbus in other apps' Services menus, and Share… for cloud files in the browser
-- Nimbus in other apps' Share menus: share files, images or text from any app into a cloud
-- Spotlight finds cloud files by name in the folders you have opened in Finder, downloaded or not
+- Diagnostics: copy a sanitized system report, open the app's logs in Console
 
 Not done yet (tracked in [issues](https://github.com/CasaVargas/Nimbus/issues); how Nimbus compares feature by feature is in the [parity report](docs/superpowers/reports/2026-11-11-feature-parity.md)):
 
 - Column view, tabs and dual pane in the browser
+- One Finder location for all your clouds ([#241](https://github.com/CasaVargas/Nimbus/issues/241)–[#244](https://github.com/CasaVargas/Nimbus/issues/244))
 
 Design specs and per-phase exit gates live in [`docs/superpowers/specs/`](docs/superpowers/specs/).
 
@@ -182,6 +202,14 @@ Nimbus costs nothing: not the source, not the signed app, and that will not chan
 - **[OneScribe](https://apps.apple.com/us/app/onescribe-ai-note-scanner/id6756506734)**: a document scanner for iPhone and iPad that reads what it scans, with the AI running on the device. Free to scan; Pro is $9.99 once.
 
 Stars, bug reports and pull requests are welcome too.
+
+## Thanks
+
+Nimbus is better for the people who build it with us:
+
+- [@mgrupenhoff](https://github.com/mgrupenhoff): Combine Clouds, and making combine remotes work everywhere in the app and in Finder
+- [@sklahr](https://github.com/sklahr): the German translation, external drive storage, and waiting on hotspots
+- [@TrueBlueRoo](https://github.com/TrueBlueRoo), [@vikr01](https://github.com/vikr01) and everyone who files issues: reports and ideas that became fixes and features
 
 ## Contributing
 
