@@ -31,7 +31,6 @@ final class AppSettings {
         inspectorVisible = defaults.bool(forKey: "inspectorVisible")
         disabledFileProviderDomains = Set(defaults.stringArray(forKey: "disabledFileProviderDomains") ?? [])
         addNewRemotesToFinder = defaults.object(forKey: "addNewRemotesToFinder") as? Bool ?? true
-        combineFinderLocations = defaults.bool(forKey: "combineFinderLocations")
         newMountAccess = MountAccessDefault(rawValue: defaults.string(forKey: "newMountAccess") ?? "") ?? .readWrite
         newMountAutoMount = defaults.bool(forKey: "newMountAutoMount")
         lastSendRemote = defaults.string(forKey: "lastSendRemote")
@@ -140,13 +139,6 @@ final class AppSettings {
 
     var addNewRemotesToFinder: Bool {
         didSet { defaults.set(addNewRemotesToFinder, forKey: "addNewRemotesToFinder") }
-    }
-
-    /// One Finder location with a folder per cloud (#205), off by default.
-    /// Not in Settings yet: turning it on goes through the switch (#244),
-    /// which needs the extension to serve the one location (#242).
-    var combineFinderLocations: Bool {
-        didSet { defaults.set(combineFinderLocations, forKey: "combineFinderLocations") }
     }
 
     var newMountAccess: MountAccessDefault {

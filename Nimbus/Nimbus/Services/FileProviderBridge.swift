@@ -89,7 +89,7 @@ final class FileProviderBridge {
     }
 
     /// Whether the cloud was added to an external drive just now.
-    private func registerDomain(identifier: String, displayName: String) async throws -> Bool {
+    func registerDomain(identifier: String, displayName: String) async throws -> Bool {
         try await runningAdds.run(identifier) {
             try await self.performRegister(identifier: identifier, displayName: displayName)
         }
@@ -317,6 +317,25 @@ final class FileProviderBridge {
         if reconcileTask == task { reconcileTask = nil }
     }
 
+    /// Turns the one Finder location on or off (`FinderModeSwitch`), never
+    /// at the same time as a reconcile.
+    func switchFinderMode(to combine: Bool, remotes: [String], settings: AppSettings) async
+        -> FinderModeSwitch.Outcome {
+        let previous = reconcileTask
+        let task = Task { () -> FinderModeSwitch.Outcome in
+            await previous?.value
+            let inputs = FinderModeSwitch.Inputs(
+                remotes: remotes, disabled: settings.disabledFileProviderDomains,
+                assigned: Set(DriveAssignments.all().keys), now: Date())
+            let outcome = await FinderModeSwitch.run(to: combine, inputs: inputs, host: self,
+                                                     store: .shared, pins: PinStore.shared)
+            await self.refreshDomains()
+            return outcome
+        }
+        reconcileTask = Task { _ = await task.value }
+        return await task.value
+    }
+
     private static let knownRemotesKey = "fpKnownRemotes"
     private static let pendingStaleSinceKey = "fpPendingStaleSince"
     private static let legacyPendingStaleKey = "fpPendingStaleDomains"
@@ -387,6 +406,17 @@ final class FileProviderBridge {
             logger.info("Kept \(plan.newlyDisabled.count) new cloud(s) out of Finder because \"Show new clouds in Finder\" is off")
         }
 
+        // The saved Finder mode decides which domains are wanted (#244):
+        // off, exactly the reconciler's; on, the one location for members.
+        let modeStore = FinderModeStore.shared
+        let membership = FinderModeSwitch.membership(
+            .init(remotes: remotes, disabled: settings.disabledFileProviderDomains,
+                  assigned: Set(pass.assignments.keys), now: now),
+            store: modeStore)
+        let modePlan = FinderModePlanner.plan(
+            combine: modeStore.combine, remotes: remotes, disabled: settings.disabledFileProviderDomains,
+            membership: membership, registered: registered, reconcilerAdds: plan.toAdd)
+
         for domain in domains {
             let id = domain.remoteName
             guard remoteSet.contains(id), !settings.disabledFileProviderDomains.contains(id) else { continue }
@@ -400,7 +430,15 @@ final class FileProviderBridge {
         await updateConnections(of: allDomains, remotes: remoteSet, settings: settings)
 
         var addedToDrive: [String] = []
-        for name in plan.toAdd {
+        for name in modePlan.toAdd {
+            if name == OneLocation.domain {
+                do {
+                    try await addDomain(name)
+                } catch {
+                    logger.warning("Failed to add the one Finder location: \(FileProviderErrorText.describe(error), privacy: .public)")
+                }
+                continue
+            }
             if settings.disabledFileProviderDomains.contains(name) { continue }
             do {
                 if try await registerDomain(identifier: name, displayName: name) { addedToDrive.append(name) }
@@ -438,6 +476,19 @@ final class FileProviderBridge {
             } catch {
                 logger.warning("Failed to remove stale domain \(id): \(FileProviderErrorText.describe(error), privacy: .public)")
                 failedRemovals.insert(id)
+            }
+        }
+
+        // Step 4 of a switch, for one a crash interrupted (`FinderModeSwitch`).
+        let retiring = modePlan.retiring.filter { !plan.toRemove.contains($0) }
+        if !retiring.isEmpty {
+            let result = await FinderModeSwitch.converge(retiring: retiring, members: membership.members,
+                                                         host: self, pins: PinStore.shared)
+            for url in result.keptAt {
+                logger.notice("Edits that weren't uploaded were kept in \(url.path, privacy: .private)")
+            }
+            if !result.held.isEmpty {
+                logger.info("Kept \(result.held.count) Finder location(s) the mode no longer wants: edits are waiting")
             }
         }
 
@@ -771,7 +822,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         return refused
     }
 
-    private func enumeratePage(
+    func enumeratePage(
         enumerator: any NSFileProviderEnumerator,
         startingAt page: NSFileProviderPage
     ) async -> ([MaterializedEntry], NSFileProviderPage?) {

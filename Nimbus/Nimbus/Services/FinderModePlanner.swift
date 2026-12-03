@@ -53,4 +53,20 @@ enum FinderModePlanner {
 
         return Plan(wanted: wanted, toAdd: toAdd, retiring: retiring)
     }
+
+    /// The one location's display name: "All Clouds", not localized so its
+    /// folder's path never changes; "All Clouds 2" (and so on) when a domain
+    /// already shows as that, ignoring capitals and spaces. Two domains can't
+    /// share a folder, and both exist during a switch.
+    static func displayName(taken: [String]) -> String {
+        func key(_ name: String) -> String {
+            name.filter { !$0.isWhitespace }.folding(options: .caseInsensitive, locale: nil)
+        }
+        let used = Set(taken.map(key))
+        let base = "All Clouds"
+        if !used.contains(key(base)) { return base }
+        var n = 2
+        while used.contains(key("\(base) \(n)")) { n += 1 }
+        return "\(base) \(n)"
+    }
 }
