@@ -92,9 +92,9 @@ extension CombineClouds {
     /// later takes the name.
     static func forgetFolder(_ folder: String, combine: String,
                              pinStore: PinStore?, uploadFailureStore: UploadFailureStore?) {
-        let id = "\(combine):\(folder)"
-        try? pinStore?.removed(id, domain: combine)
-        try? uploadFailureStore?.removed(id, domain: combine)
+        let item = FinderLocation.resolve(remote: combine, path: folder)
+        try? pinStore?.removed(item.identifier, domain: item.domain)
+        try? uploadFailureStore?.removed(item.identifier, domain: item.domain)
     }
 }
 
@@ -338,8 +338,8 @@ struct PendingRemoval: Identifiable, Sendable {
     ) {
         self.remote = remote
         self.plan = plan
-        self.confirmation = RemovalConfirmation(plan: plan, waiting: waiting) { domain in
-            uploadFailureStore?.failures(domain: domain) ?? []
+        self.confirmation = RemovalConfirmation(plan: plan, waiting: waiting) { cloud in
+            FinderLocation.ownEntries(of: cloud) { uploadFailureStore?.failures(domain: $0) ?? [] }
         }
     }
 

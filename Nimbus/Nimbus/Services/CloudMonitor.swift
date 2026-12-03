@@ -359,8 +359,7 @@ final class CloudMonitor {
                              reportedStateBase: URL?) {
         afterRemove(name)
         status.clear(name)
-        pinStore?.removeAll(domain: name)
-        uploadFailureStore?.removeAll(domain: name)
+        FinderLocation.forget(remote: name, pinStore: pinStore, uploadFailureStore: uploadFailureStore)
         if let reportedStateBase {
             FixedTopLevelPolicy.clearReportedState(remoteName: name, base: reportedStateBase)
         }
