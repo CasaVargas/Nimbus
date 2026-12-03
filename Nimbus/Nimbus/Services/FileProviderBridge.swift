@@ -51,10 +51,12 @@ final class FileProviderBridge {
     private static let itemSchemaVersion = 3
     private static let itemSchemaKey = "fpItemSchemaVersion"
 
-    /// Per-domain cache of basenames currently materialized to the FP cache.
-    /// The materialized enumerator is domain-wide, not folder-scoped, so we
-    /// key by remote only. TTL = 5s to avoid hammering FP on every scroll.
-    private let materializedCache = TimedCache<String, Set<String>>(ttl: .seconds(5))
+    /// Per-domain cache of the items currently materialized to the FP cache,
+    /// keyed by the domain's store key (`FinderLocation`): the one location
+    /// holds every member, so entries keep their identifiers to tell the
+    /// members apart. The materialized enumerator is domain-wide, not
+    /// folder-scoped. TTL = 5s to avoid hammering FP on every scroll.
+    private let materializedCache = TimedCache<String, [MaterializedLookup.Entry]>(ttl: .seconds(5))
 
     /// Serializes `reconcileDomains` calls so overlapping daemon-connect and
     /// monitor refreshes never interleave their awaits.
@@ -592,12 +594,13 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// its new content policy, and ask for the download right away.
     func setKeepDownloaded(_ keep: Bool, remote: String, path: String) async throws {
         guard let store = PinStore.shared else { return }
-        let identifier = "\(remote):\(path)"
-        try store.setPinned(keep, identifiers: [identifier], domain: remote)
-        try store.markChanged([identifier], domain: remote)
+        let item = FinderLocation.resolve(remote: remote, path: path)
+        let identifier = item.identifier
+        try store.setPinned(keep, identifiers: [identifier], domain: item.domain)
+        try store.markChanged([identifier], domain: item.domain)
         NotificationCenter.default.post(name: .nimbusPinsChanged, object: nil)
 
-        guard let domain = await FinderDomains.domain(for: remote),
+        guard let domain = await FinderDomains.domain(for: item.domain),
               let manager = NSFileProviderManager(for: domain) else { return }
         // Replicated File Provider: only working-set signals are honoured; the
         // extension's working-set enumerator reports the changed pin.
@@ -611,7 +614,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
                 logger.info("requestDownload after pin: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             }
         }
-        materializedCache.invalidate(remote)
+        materializedCache.invalidate(item.domain)
     }
 
     /// After a hotspot hold ends: asks every Finder drive for its kept items
@@ -632,13 +635,13 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// `NSFileProviderManager` (e.g. the extension hasn't finished registering
     /// yet). Callers should fall back to a temp-download path.
     func urlForItem(remote: String, path: String) async -> URL? {
-        guard let domain = await FinderDomains.domain(for: remote),
+        let item = FinderLocation.resolve(remote: remote, path: path)
+        guard let domain = await FinderDomains.domain(for: item.domain),
               let manager = NSFileProviderManager(for: domain) else { return nil }
         guard let rootURL = try? await manager.getUserVisibleURL(for: .rootContainer) else {
             return nil
         }
-        let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
-        return rootURL.appendingPathComponent(trimmed)
+        return rootURL.appendingPathComponent(item.path)
     }
 
     /// Query whether the (remote, path) item has been materialized to the
@@ -654,12 +657,16 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// report `true` if either is materialized. Accepted approximation
     /// for a non-critical badge surface.
     func isItemMaterialized(remote: String, path: String) async -> Bool {
-        if let cached = materializedCache.value(for: remote) {
-            return cached.contains((path as NSString).lastPathComponent)
+        let domain = FinderLocation.resolve(remote: remote, path: path).domain
+        let entries: [MaterializedLookup.Entry]
+        if let cached = materializedCache.value(for: domain) {
+            entries = cached
+        } else {
+            entries = await domainMaterializedEntries(domain: domain, maxPages: 32, readsDisk: false)
+                .map { MaterializedLookup.Entry(identifier: $0.identifier, filename: $0.filename) }
+            materializedCache.store(entries, for: domain)
         }
-        let names = await loadMaterializedBasenames(remote: remote)
-        materializedCache.store(names, for: remote)
-        return names.contains((path as NSString).lastPathComponent)
+        return MaterializedLookup.isMaterialized(remote: remote, path: path, entries: entries)
     }
 
     /// File Provider does not expose an evicted-items enumerator on
@@ -672,15 +679,21 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         false
     }
 
-    private func loadMaterializedBasenames(remote: String) async -> Set<String> {
-        Set(await materializedEntries(remote: remote, maxPages: 32, readsDisk: false).map(\.filename))
+    /// Every item the system holds downloaded for `remote`, from its
+    /// domain's materialized-items enumerator: in the one location, only the
+    /// items in its folder. Never walks the Finder folder: that would make
+    /// Finder list the whole cloud.
+    func materializedEntries(remote: String, maxPages: Int = 2_000, readsDisk: Bool = true) async -> [MaterializedEntry] {
+        let domain = FinderLocation.resolve(remote: remote, path: "").domain
+        return await domainMaterializedEntries(domain: domain, maxPages: maxPages, readsDisk: readsDisk)
+            .filter { MaterializedLookup.belongs($0.identifier, to: remote, domain: domain) }
     }
 
-    /// Every item the system holds downloaded for `remote`'s domain, from
-    /// its materialized-items enumerator. Never walks the Finder folder:
-    /// that would make Finder list the whole cloud.
-    func materializedEntries(remote: String, maxPages: Int = 2_000, readsDisk: Bool = true) async -> [MaterializedEntry] {
-        guard let domain = await FinderDomains.domain(for: remote),
+    /// Every item the system holds downloaded in the domain with store key
+    /// `domainKey`.
+    private func domainMaterializedEntries(domain domainKey: String, maxPages: Int,
+                                           readsDisk: Bool) async -> [MaterializedEntry] {
+        guard let domain = await FinderDomains.domain(for: domainKey),
               let manager = NSFileProviderManager(for: domain) else {
             return []
         }
@@ -705,7 +718,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
             pagesWalked += 1
         }
         if nextPage != nil {
-            logger.warning("materializedEntries: hit \(maxPages)-page cap for remote '\(remote)'; materialized set may be incomplete")
+            logger.warning("materializedEntries: hit \(maxPages)-page cap for domain '\(domainKey)'; materialized set may be incomplete")
         }
         enumerator.invalidate()
         return readsDisk ? await withDiskFacts(collected, manager: manager) : collected
@@ -741,7 +754,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// and in Finder as placeholders). Returns how many the system refused:
     /// open files, unsynced edits.
     func evict(remote: String, identifiers: [String]) async -> Int {
-        guard let domain = await FinderDomains.domain(for: remote),
+        let domainKey = FinderLocation.resolve(remote: remote, path: "").domain
+        guard let domain = await FinderDomains.domain(for: domainKey),
               let manager = NSFileProviderManager(for: domain) else { return identifiers.count }
         var refused = 0
         for identifier in identifiers {
@@ -752,7 +766,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
                 logger.info("evict refused: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             }
         }
-        materializedCache.invalidate(remote)
+        materializedCache.invalidate(domainKey)
         return refused
     }
 

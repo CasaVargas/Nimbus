@@ -68,10 +68,10 @@ struct CloudStatusColumn: View {
     }
 
     private func refreshKept() {
-        let identifier = "\(remote):\(file.path)"
-        let pins = PinStore.shared?.pins(domain: remote) ?? []
-        isKept = pins.contains(identifier) || PinPolicy.keptByAncestor(
-            identifier, pins: pins, rootKey: PinPolicy.rootKey)
+        let item = FinderLocation.resolve(remote: remote, path: file.path)
+        let pins = PinStore.shared?.pins(domain: item.domain) ?? []
+        isKept = pins.contains(item.identifier) || PinPolicy.keptByAncestor(
+            item.identifier, pins: pins, rootKey: PinPolicy.rootKey)
     }
 
     /// Re-fire the FP-status task only when the row identity changes.
