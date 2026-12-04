@@ -352,10 +352,6 @@ final class FileProviderBridge {
             let outcome = await FinderModeSwitch.run(to: combine, inputs: inputs, host: self,
                                                      store: .shared, pins: PinStore.shared)
             await self.refreshDomains()
-            // The new locations start with the carried-over pins, but a kept
-            // file only downloads once Finder lists its folder. Ask for them
-            // now, so Keep Downloaded holds without opening every folder.
-            if case .switched = outcome { await self.resumeKeptDownloads() }
             return outcome
         }
         reconcileTask = Task { _ = await task.value }
@@ -695,9 +691,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         materializedCache.invalidate(item.domain)
     }
 
-    /// Asks every Finder drive for its kept items again: after a hotspot hold
-    /// ends, so downloads the extension held back run now (#209), and after a
-    /// Finder mode switch, so the new locations fetch their pins (#244).
+    /// After a hotspot hold ends: asks every Finder drive for its kept items
+    /// again, so downloads the extension held back run now (#209).
     func resumeKeptDownloads() async {
         guard let store = PinStore.shared, let domains = try? await FinderDomains.own() else { return }
         for domain in domains {
