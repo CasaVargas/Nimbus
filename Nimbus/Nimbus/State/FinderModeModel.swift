@@ -60,9 +60,11 @@ final class FinderModeModel {
         confirming = target
     }
 
-    func confirm() async {
-        guard let target = confirming else { return }
+    /// The question's button. It passes the mode it asked about: the alert
+    /// clears `confirming` as it closes, before the button's task runs.
+    func confirm(_ target: Bool) async {
         confirming = nil
+        guard target != combine else { return }
         await run(target)
     }
 

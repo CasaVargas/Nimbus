@@ -34,7 +34,7 @@ struct FinderModeModelTests {
         #expect(targets.values.isEmpty)
         #expect(model.combine == false)
 
-        await model.confirm()
+        await model.confirm(true)
         #expect(targets.values == [true])
         #expect(model.combine == true)
         #expect(model.confirming == nil)
@@ -47,14 +47,32 @@ struct FinderModeModelTests {
         #expect(model.confirming == nil)
     }
 
-    @Test func cancellingChangesNothing() async {
+    @Test func cancellingChangesNothing() {
         let targets = Recorder()
         let model = model([], targets: targets)
         model.request(true)
         model.confirming = nil
-        await model.confirm()
         #expect(targets.values.isEmpty)
         #expect(model.combine == false)
+    }
+
+    /// The alert clears `confirming` as it closes, before the button's task
+    /// runs: confirming must still switch (found in the signed-build check).
+    @Test func confirmingAfterTheAlertClosedStillSwitches() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        model.request(true)
+        model.confirming = nil
+        await model.confirm(true)
+        #expect(targets.values == [true])
+        #expect(model.combine == true)
+    }
+
+    @Test func confirmingTheSavedModeDoesNothing() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        await model.confirm(false)
+        #expect(targets.values.isEmpty)
     }
 
     // MARK: Outcomes
@@ -63,7 +81,7 @@ struct FinderModeModelTests {
         let targets = Recorder()
         let model = model([.refused(clouds: ["Personal", "Work"]), .switched(keptAt: [], held: [])], targets: targets)
         model.request(true)
-        await model.confirm()
+        await model.confirm(true)
         #expect(model.combine == false)
         let report = try? #require(model.report)
         #expect(report?.canRetry == true)
@@ -79,7 +97,7 @@ struct FinderModeModelTests {
     @Test func listingFailureChangesNothingAndRetries() async {
         let model = model([nil])
         model.request(true)
-        await model.confirm()
+        await model.confirm(true)
         #expect(model.combine == false)
         #expect(model.report?.canRetry == true)
     }
@@ -89,7 +107,7 @@ struct FinderModeModelTests {
         let targets = Recorder()
         let model = model([.unavailable], targets: targets)
         model.request(false)
-        await model.confirm()
+        await model.confirm(false)
         #expect(model.combine == true)
         await model.retry()
         #expect(targets.values == [false, false])

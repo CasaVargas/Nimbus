@@ -224,39 +224,46 @@ private struct CombineLocationsRow: View {
         .task { model.refresh() }
         .alert(
             confirmTitle(model),
-            isPresented: Binding(get: { model.confirming != nil }, set: { if !$0 { model.confirming = nil } })
-        ) {
-            Button(model.confirming == true
+            isPresented: Binding(get: { model.confirming != nil }, set: { if !$0 { model.confirming = nil } }),
+            presenting: model.confirming
+        ) { target in
+            Button(target
                    ? String(localized: "Combine", comment: "Button that confirms turning on Combine clouds into one Finder location.")
                    : String(localized: "Separate", comment: "Button that confirms turning off Combine clouds into one Finder location, giving each cloud its own Finder location again.")) {
-                Task { await model.confirm() }
+                // `target`, not `model.confirming`: closing the alert has
+                // cleared that by the time the task runs.
+                Task { await model.confirm(target) }
             }
             Button("Cancel", role: .cancel) { model.confirming = nil }
-        } message: {
+        } message: { _ in
             Text("Files you downloaded are downloaded again when you open them. Files set to Keep Downloaded stay downloaded.",
                  comment: "In the question before turning Combine clouds into one Finder location on or off.")
         }
-        .alert(
-            model.report?.title ?? "",
-            isPresented: Binding(get: { model.report != nil }, set: { if !$0 { model.report = nil } }),
-            presenting: model.report
-        ) { report in
-            if report.canRetry {
-                Button(String(localized: "Try Again", comment: "Button that tries switching Combine clouds into one Finder location again.")) {
-                    Task { await model.retry() }
-                }
-                Button("Cancel", role: .cancel) { model.report = nil }
-            } else {
-                if !report.keptAt.isEmpty {
-                    Button(String(localized: "Show Kept Changes in Finder", defaultValue: "Show in Finder", comment: "Button that shows the folders where macOS kept changes that weren't uploaded.")) {
-                        NSWorkspace.shared.activateFileViewerSelecting(report.keptAt)
-                        model.report = nil
+        .background {
+            // The report's alert on a view of its own, apart from the question's.
+            Color.clear
+                .alert(
+                    model.report?.title ?? "",
+                    isPresented: Binding(get: { model.report != nil }, set: { if !$0 { model.report = nil } }),
+                    presenting: model.report
+                ) { report in
+                    if report.canRetry {
+                        Button(String(localized: "Try Again", comment: "Button that tries switching Combine clouds into one Finder location again.")) {
+                            Task { await model.retry() }
+                        }
+                        Button("Cancel", role: .cancel) { model.report = nil }
+                    } else {
+                        if !report.keptAt.isEmpty {
+                            Button(String(localized: "Show Kept Changes in Finder", defaultValue: "Show in Finder", comment: "Button that shows the folders where macOS kept changes that weren't uploaded.")) {
+                                NSWorkspace.shared.activateFileViewerSelecting(report.keptAt)
+                                model.report = nil
+                            }
+                        }
+                        Button("OK", role: .cancel) { model.report = nil }
                     }
+                } message: { report in
+                    Text(verbatim: report.message)
                 }
-                Button("OK", role: .cancel) { model.report = nil }
-            }
-        } message: { report in
-            Text(verbatim: report.message)
         }
     }
 
