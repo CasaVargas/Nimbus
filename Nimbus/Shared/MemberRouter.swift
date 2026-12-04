@@ -70,9 +70,10 @@ struct MemberRouter: Sendable {
     }
 
     /// The single bypass point deciding whether `remoteName`'s members are routed directly.
+    /// The one location is routed even with no members: its root is then an empty folder, not a remote.
     static func routesMembers(of remoteName: String, entries: [String: CloudCapabilities.Entry]) -> Bool {
         guard let targets = entries[remoteName]?.memberTargets else { return false }
-        return !targets.isEmpty
+        return !targets.isEmpty || remoteName == OneLocation.domain
     }
 
     var isRouted: Bool {
@@ -111,6 +112,13 @@ struct MemberRouter: Sendable {
         case .virtualFolders(let prefix, _):
             return .topLevel(folder: prefix)
         }
+    }
+
+    /// Whether `path` is a folder of a combine's own top level: the routed root's, or a
+    /// nested combine's reached through a member. Those folders come from configuration.
+    func isTopLevelFolder(_ path: String) -> Bool {
+        if case .topLevel = route(path) { return true }
+        return false
     }
 
     /// Resolves where to list the children of directory `path`.

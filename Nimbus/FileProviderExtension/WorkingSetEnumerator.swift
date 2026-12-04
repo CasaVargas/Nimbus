@@ -166,7 +166,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             // The system keeps the root item it fetched first and never asks
             // again, so a fixed-top-level transition must re-report both the
             // root and its cached top-level folders using the flag read here.
-            let hasFixedTopLevel = CloudCapabilities.shared?.hasFixedTopLevel(cloud: remoteName) ?? false
+            let hasFixedTopLevel = CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)
             let lastReported = SyncSnapshotStore.reportedFixedTopLevel(remoteName: remoteName)
             let rootChanged = FixedTopLevelPolicy.shouldReportRootChange(current: hasFixedTopLevel, lastReported: lastReported)
             var generation = SyncSnapshotStore.remoteGeneration(remoteName: remoteName)

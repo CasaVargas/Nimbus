@@ -95,6 +95,9 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
             } catch DomainFSRefusal.unknownFolder {
                 logger.error("enumerateItems unknown folder for \(remoteName):\(remotePath)")
                 boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.noSuchItem))
+            } catch DomainFSRefusal.membersUnavailable {
+                logger.error("enumerateItems: the one location's members are unavailable")
+                boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
             } catch {
                 logger.error("enumerateItems exhausted retries for \(remoteName):\(remotePath): \(String(describing: error))")
                 boxedObserver.value.finishEnumeratingWithError(error)
@@ -146,6 +149,9 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
             } catch DomainFSRefusal.unknownFolder {
                 logger.error("enumerateChanges unknown folder for \(remoteName):\(remotePath)")
                 boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.noSuchItem))
+            } catch DomainFSRefusal.membersUnavailable {
+                logger.error("enumerateChanges: the one location's members are unavailable")
+                boxedObserver.value.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
             } catch {
                 logger.error("enumerateChanges failed for \(remoteName):\(remotePath): \(String(describing: error))")
                 boxedObserver.value.finishEnumeratingWithError(error)

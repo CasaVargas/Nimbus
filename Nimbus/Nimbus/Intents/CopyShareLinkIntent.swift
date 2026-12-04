@@ -46,8 +46,8 @@ struct CopyShareLinkIntent: AppIntent {
         let expiry = await Self.defaultExpiry(remote: target.remote, monitor: services.cloudMonitor)
         let link: URL?
         do {
-            let location = try await services.daemon.client.publicLinkLocation(
-                fs: "\(target.remote):", remote: target.path)
+            let location = try await DomainFS.current(client: services.daemon.client, remoteName: target.remote)
+                .shareLinkLocation(target.path)
             link = try await services.daemon.client.publicLink(
                 fs: location.fs, remote: location.remote, expire: expiry?.duration)
         } catch {

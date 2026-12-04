@@ -338,4 +338,29 @@ struct MemberRouterTests {
                 == .location(MemberLocation(fs: "a:", remote: "", prefix: "m/m"))
         )
     }
+
+    @Test func topLevelFoldersAreFoundAtEveryDepth() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "outer": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["docs": "gdrive:Work", "in": "inner:"]),
+            "inner": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["x": "gdrive:X"]),
+        ]
+        let router = MemberRouter(remoteName: "outer", entries: entries)
+        #expect(router.isTopLevelFolder("docs"))
+        #expect(router.isTopLevelFolder("in"))
+        #expect(router.isTopLevelFolder("in/x"))
+        #expect(!router.isTopLevelFolder("in/x/y"))
+        #expect(!router.isTopLevelFolder("docs/a"))
+        #expect(!router.isTopLevelFolder("nope"))
+        #expect(!MemberRouter(remoteName: "gdrive", entries: entries).isTopLevelFolder("a"))
+    }
+
+    @Test func theOneLocationIsRoutedEvenWithoutMembers() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "#clouds": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: [:], memberTargets: [:]),
+            "work": .init(shareLinks: false, fixedTopLevel: true, memberTargets: [:]),
+        ]
+        #expect(MemberRouter(remoteName: "#clouds", entries: entries).route("") == .root)
+        #expect(MemberRouter(remoteName: "#clouds", entries: entries).route("a") == .unknownFolder)
+        #expect(!MemberRouter(remoteName: "work", entries: entries).isRouted)
+    }
 }

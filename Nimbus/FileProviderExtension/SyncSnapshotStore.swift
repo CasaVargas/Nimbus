@@ -122,11 +122,14 @@ enum SyncSnapshotStore {
         load(remoteName: remoteName, containerIdentifier: containerIdentifier)?.items
     }
 
-    /// Modification time stored for `identifier` in the root container's
+    /// Modification time stored for `identifier` in `containerIdentifier`'s
     /// snapshot, or nil when absent. Used to keep fixed top-level folder dates
-    /// stable across rclone Fs recreations.
-    static func storedModTime(remoteName: String, identifier: String) -> TimeInterval? {
-        load(remoteName: remoteName, containerIdentifier: .rootContainer)?
+    /// stable across rclone Fs recreations: the root's, or a nested combine's
+    /// parent folder's.
+    static func storedModTime(
+        remoteName: String, containerIdentifier: NSFileProviderItemIdentifier, identifier: String
+    ) -> TimeInterval? {
+        load(remoteName: remoteName, containerIdentifier: containerIdentifier)?
             .items
             .first(where: { $0.identifier == identifier })?
             .modTime

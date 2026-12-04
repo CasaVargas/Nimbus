@@ -20,8 +20,15 @@ struct FinderModeStore {
         nonmutating set { defaults?.set(newValue, forKey: Self.combineKey) }
     }
 
+    /// The saved members, nil when they were never saved or can't be read:
+    /// the extension must tell that from saved and empty (every cloud kept
+    /// out of Finder).
+    var savedMembers: [String]? {
+        defaults?.stringArray(forKey: Self.membersKey)
+    }
+
     var members: [String] {
-        get { defaults?.stringArray(forKey: Self.membersKey) ?? [] }
+        get { savedMembers ?? [] }
         nonmutating set { defaults?.set(newValue, forKey: Self.membersKey) }
     }
 

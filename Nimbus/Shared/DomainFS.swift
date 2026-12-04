@@ -7,6 +7,7 @@ protocol DomainRclone: Sendable {
     func item(fs: String, remote: String) async throws -> FileItem?
     func search(fs: String, query: String) async throws -> [FileItem]
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]?
+    func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String)
 }
 
 extension RcloneClient: DomainRclone {
@@ -16,13 +17,17 @@ extension RcloneClient: DomainRclone {
 }
 
 /// Refusal raised when a write or listing targets a protected or unknown
-/// path on a routed combine.
+/// path on a routed combine, or when the one location's members can't be read.
 enum DomainFSRefusal: Error, Equatable, Sendable {
     case fixedTopLevel
     case unknownFolder
+    /// The one location has no members to serve (they couldn't be read). Raised
+    /// before any call to rclone, so an unreadable store never shows as an empty folder.
+    case membersUnavailable
 }
 
-/// Domain-relative wrapper over rclone for the File Provider extension.
+/// Domain-relative wrapper over rclone for the File Provider extension (the
+/// app uses it too, to resolve share links the same way).
 /// Routes combine member paths straight to each member's target and maps
 /// result paths back into the domain's namespace.
 struct DomainFS: Sendable {
@@ -58,9 +63,18 @@ struct DomainFS: Sendable {
         return DomainFS(client: client, remoteName: remoteName, entries: entries)
     }
 
+    /// Every entry point calls this first: the one location is routed only when
+    /// its members were read, and without them nothing may reach rclone.
+    private func requireMembers() throws {
+        if remoteName == OneLocation.domain, !isRouted {
+            throw DomainFSRefusal.membersUnavailable
+        }
+    }
+
     /// Where a write or transfer at `path` goes. Throws `DomainFSRefusal` for
     /// root, top-level, or unknown folders on a routed combine.
     func location(_ path: String) throws -> MemberLocation {
+        try requireMembers()
         switch router.route(path) {
         case .whole(let loc), .member(let loc):
             return loc
@@ -71,9 +85,20 @@ struct DomainFS: Sendable {
         }
     }
 
+    /// Where the share link for `path` comes from: the routed location, then the one
+    /// hop through an unrouted combine that `publicLinkLocation` follows. The rule
+    /// `CloudCapabilities.canShare` mirrors, shared by every caller that makes links.
+    /// Throws `DomainFSRefusal` like `location(_:)`.
+    func shareLinkLocation(_ path: String) async throws -> (fs: String, remote: String) {
+        let location = try location(path)
+        return try await client.publicLinkLocation(fs: location.fs, remote: location.remote)
+    }
+
     /// `nil` when not routed (callers keep the `rclone.hasFixedTopLevel` check);
     /// `true` for root or top-level folders on a routed combine, `false` otherwise.
-    func refusesWrite(at path: String) -> Bool? {
+    /// Throws `DomainFSRefusal.membersUnavailable` for the one location without members.
+    func refusesWrite(at path: String) throws -> Bool? {
+        try requireMembers()
         guard isRouted else { return nil }
         switch router.route(path) {
         case .root, .topLevel:
@@ -85,7 +110,9 @@ struct DomainFS: Sendable {
 
     /// `nil` when not routed; `true` when `parentPath` is a combine root
     /// (top-level or nested) where direct children cannot be created or moved in.
-    func refusesCreate(in parentPath: String) -> Bool? {
+    /// Throws `DomainFSRefusal.membersUnavailable` for the one location without members.
+    func refusesCreate(in parentPath: String) throws -> Bool? {
+        try requireMembers()
         guard isRouted else { return nil }
         switch router.listingTarget(parentPath) {
         case .virtualFolders:
@@ -95,7 +122,18 @@ struct DomainFS: Sendable {
         }
     }
 
+    /// `nil` when not routed; otherwise whether renaming or moving `sourcePath` to
+    /// `destinationPath`, inside `destinationParent`, touches a protected folder: the
+    /// source, the destination or its parent. Throws like `refusesWrite(at:)`.
+    func refusesMove(from sourcePath: String, to destinationPath: String, inParent destinationParent: String) throws -> Bool? {
+        guard let refusesSource = try refusesWrite(at: sourcePath) else { return nil }
+        return try refusesSource
+            || refusesCreate(in: destinationParent) == true
+            || refusesWrite(at: destinationPath) == true
+    }
+
     func list(_ path: String) async throws -> [FileItem] {
+        try requireMembers()
         guard isRouted else {
             return try await client.listFiles(fs: "\(remoteName):", remote: path)
         }
@@ -114,6 +152,7 @@ struct DomainFS: Sendable {
     }
 
     func item(_ path: String) async throws -> FileItem? {
+        try requireMembers()
         switch router.route(path) {
         case .whole(let loc):
             return try await client.item(fs: loc.fs, remote: loc.remote)
@@ -133,6 +172,7 @@ struct DomainFS: Sendable {
         _ query: String,
         onMemberFailure: @escaping @Sendable (String, any Error) -> Void
     ) async throws -> [FileItem] {
+        try requireMembers()
         let upstreams: [CombineUpstream]
         if isRouted {
             upstreams = router.memberUpstreams
@@ -150,7 +190,8 @@ struct DomainFS: Sendable {
         }
 
         guard !upstreams.isEmpty else {
-            return try await client.search(fs: "\(remoteName):", query: query)
+            // A routed combine without members has nothing to search, and no remote to ask.
+            return isRouted ? [] : try await client.search(fs: "\(remoteName):", query: query)
         }
 
         let client = self.client

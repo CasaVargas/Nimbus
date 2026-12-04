@@ -66,6 +66,15 @@ private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
         return try result.get()
     }
 
+    /// As `RcloneClient` does: one hop through a combine given at its root.
+    func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String) {
+        guard let upstreams = try await combineUpstreams(fs: fs),
+              let located = CombineUpstreams.locate(remote, in: upstreams) else {
+            return (fs, remote)
+        }
+        return (located.upstream.target, located.remote)
+    }
+
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]? {
         let result = state.withLock { state -> Result<[CombineUpstream]?, any Error> in
             state.calls.append(.combineUpstreams(fs: fs))
@@ -167,7 +176,7 @@ struct DomainFSTests {
         #expect(fake.calls.isEmpty)
     }
 
-    @Test func topLevelWritesRefusedWithoutRclone() {
+    @Test func topLevelWritesRefusedWithoutRclone() throws {
         let fake = FakeDomainRclone()
         let entries: [String: CloudCapabilities.Entry] = [
             "work": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["docs": "gdrive:Work"]),
@@ -183,9 +192,9 @@ struct DomainFSTests {
         #expect(throws: DomainFSRefusal.unknownFolder) {
             _ = try fs.location("nope/x")
         }
-        #expect(fs.refusesWrite(at: "") == true)
-        #expect(fs.refusesWrite(at: "docs") == true)
-        #expect(fs.refusesWrite(at: "docs/a") == false)
+        #expect(try fs.refusesWrite(at: "") == true)
+        #expect(try fs.refusesWrite(at: "docs") == true)
+        #expect(try fs.refusesWrite(at: "docs/a") == false)
         #expect(fake.calls.isEmpty)
     }
 
@@ -196,7 +205,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "work", entries: [:])
 
         #expect(!fs.isRouted)
-        #expect(fs.refusesWrite(at: "docs") == nil)
+        #expect(try fs.refusesWrite(at: "docs") == nil)
         let items = try await fs.list("")
         #expect(fake.calls == [.listFiles(fs: "work:", remote: "")])
         #expect(items.count == 1)
@@ -215,7 +224,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "gdrive", entries: entries)
 
         #expect(!fs.isRouted)
-        #expect(fs.refusesWrite(at: "a") == nil)
+        #expect(try fs.refusesWrite(at: "a") == nil)
         #expect(try fs.location("a/b.txt") == MemberLocation(fs: "gdrive:", remote: "a/b.txt", prefix: ""))
         let listed = try await fs.list("a")
         #expect(listed.map(\.path) == ["a/b.txt"])
@@ -272,7 +281,7 @@ struct DomainFSTests {
         #expect(fake.calls.isEmpty)
     }
 
-    @Test func refusesCreateChecksCombineRoots() {
+    @Test func refusesCreateChecksCombineRoots() throws {
         let fake = FakeDomainRclone()
         let entries: [String: CloudCapabilities.Entry] = [
             "outer": .init(
@@ -287,15 +296,15 @@ struct DomainFSTests {
             ),
         ]
         let routed = DomainFS(client: fake, remoteName: "outer", entries: entries)
-        #expect(routed.refusesCreate(in: "") == true)
-        #expect(routed.refusesCreate(in: "docs") == false)
-        #expect(routed.refusesCreate(in: "docs/sub") == false)
-        #expect(routed.refusesCreate(in: "in") == true)
-        #expect(routed.refusesCreate(in: "in/x") == false)
+        #expect(try routed.refusesCreate(in: "") == true)
+        #expect(try routed.refusesCreate(in: "docs") == false)
+        #expect(try routed.refusesCreate(in: "docs/sub") == false)
+        #expect(try routed.refusesCreate(in: "in") == true)
+        #expect(try routed.refusesCreate(in: "in/x") == false)
 
         let unrouted = DomainFS(client: fake, remoteName: "outer", entries: [:])
-        #expect(unrouted.refusesCreate(in: "") == nil)
-        #expect(unrouted.refusesCreate(in: "docs") == nil)
+        #expect(try unrouted.refusesCreate(in: "") == nil)
+        #expect(try unrouted.refusesCreate(in: "docs") == nil)
     }
 
     @Test func listMemberRootNestedRootAndUnknown() async throws {
@@ -528,5 +537,155 @@ struct DomainFSTests {
         fake.stubItem(fs: "gdrive:Work", remote: "a", result: .success(nil))
         fake.stubItem(fs: "photos:", remote: "b", result: .success(nil))
         #expect(try await !fs.alreadyMoved(from: "docs/a", to: "pics/b", isDirectory: true))
+    }
+
+    // MARK: - The one location
+
+    /// `#clouds` as `CloudCapabilities` publishes it, over a combine member `work`.
+    private static let cloudsEntries: [String: CloudCapabilities.Entry] = [
+        "#clouds": .init(
+            shareLinks: false, fixedTopLevel: true,
+            memberRemotes: ["a": "a", "work": "work"], memberTargets: ["a": "a:", "work": "work:"]
+        ),
+        "work": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["docs": "gdrive:Work"]),
+    ]
+
+    @Test func oneLocationRootListsMembersWithoutRclone() async throws {
+        let fake = FakeDomainRclone()
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries)
+
+        let items = try await fs.list("")
+        #expect(items.map(\.path) == ["a", "work"])
+        #expect(items.map(\.qualifiedRemotePath) == ["#clouds:a", "#clouds:work"])
+        #expect(fake.calls.isEmpty)
+    }
+
+    @Test func oneLocationMemberPathsRouteToTheMember() async throws {
+        let fake = FakeDomainRclone()
+        fake.stubList(fs: "a:", remote: "x", result: .success([Self.makeFile(path: "x/f", name: "f")]))
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries)
+
+        let items = try await fs.list("a/x")
+        #expect(fake.calls == [.listFiles(fs: "a:", remote: "x")])
+        #expect(items.map(\.path) == ["a/x/f"])
+        #expect(items.map(\.qualifiedRemotePath) == ["#clouds:a/x/f"])
+    }
+
+    @Test func savedEmptyMembersListNothing() async throws {
+        let fake = FakeDomainRclone()
+        let entries: [String: CloudCapabilities.Entry] = [
+            "#clouds": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: [:], memberTargets: [:]),
+        ]
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: entries)
+
+        #expect(try await fs.list("").isEmpty)
+        #expect(try await fs.item("") != nil)
+        #expect(try await fs.search("q", onMemberFailure: { _, _ in }).isEmpty)
+        #expect(fake.calls.isEmpty)
+    }
+
+    @Test func aCombineMemberRoutesThroughItsOwnMembers() async throws {
+        let fake = FakeDomainRclone()
+        fake.stubList(fs: "gdrive:Work", remote: "f", result: .success([Self.makeFile(path: "f/g", name: "g")]))
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries)
+
+        let items = try await fs.list("work/docs/f")
+        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "f")])
+        #expect(items.map(\.path) == ["work/docs/f/g"])
+        #expect(try fs.refusesWrite(at: "work/docs") == true)
+        #expect(try fs.refusesWrite(at: "work/docs/f") == false)
+        #expect(try fs.refusesWrite(at: "work") == true)
+    }
+
+    @Test func aLeavingMemberStaysListedAndItsFolderFails() async throws {
+        let fake = FakeDomainRclone()
+        fake.stubList(fs: "gone:", remote: "", result: .failure(FakeSearchError.memberDown))
+        let entries: [String: CloudCapabilities.Entry] = [
+            "#clouds": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["gone": "gone:"]),
+        ]
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: entries)
+
+        #expect(try await fs.list("").map(\.path) == ["gone"])
+        await #expect(throws: FakeSearchError.memberDown) { _ = try await fs.list("gone") }
+        #expect(try await fs.item("gone")?.isDir == true)
+        #expect(try await fs.item("gone/x") == nil)
+        #expect(fake.calls.contains(.item(fs: "gone:", remote: "x")))
+    }
+
+    @Test func refusesMoveChecksSourceDestinationAndItsParent() throws {
+        let fs = DomainFS(client: FakeDomainRclone(), remoteName: "#clouds", entries: Self.cloudsEntries)
+
+        #expect(try fs.refusesMove(from: "a/x", to: "a/y", inParent: "a") == false)
+        #expect(try fs.refusesMove(from: "a", to: "b", inParent: "") == true)
+        #expect(try fs.refusesMove(from: "a/x", to: "x", inParent: "") == true)
+        #expect(try fs.refusesMove(from: "a/x", to: "work/x", inParent: "work") == true)
+        #expect(try fs.refusesMove(from: "a/x", to: "work/docs/x", inParent: "work/docs") == false)
+        let plain = DomainFS(client: FakeDomainRclone(), remoteName: "gdrive", entries: [:])
+        #expect(try plain.refusesMove(from: "a", to: "b", inParent: "") == nil)
+        let missing = DomainFS(client: FakeDomainRclone(), remoteName: "#clouds", entries: [:])
+        #expect(throws: DomainFSRefusal.membersUnavailable) {
+            _ = try missing.refusesMove(from: "a", to: "b", inParent: "")
+        }
+    }
+
+    @Test func withoutMembersEveryEntryPointRefuses() async {
+        let fake = FakeDomainRclone()
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: [:])
+
+        await #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try await fs.list("") }
+        await #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try await fs.item("a") }
+        await #expect(throws: DomainFSRefusal.membersUnavailable) {
+            _ = try await fs.search("q", onMemberFailure: { _, _ in })
+        }
+        await #expect(throws: DomainFSRefusal.membersUnavailable) {
+            _ = try await fs.alreadyMoved(from: "a", to: "b", isDirectory: false)
+        }
+        #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try fs.location("a/x") }
+        #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try fs.refusesWrite(at: "a") }
+        #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try fs.refusesCreate(in: "") }
+        await #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try await fs.shareLinkLocation("a/x") }
+        #expect(fake.calls.isEmpty)
+    }
+
+    @Test func aPlainCloudWithNoEntriesStillRoutesWhole() async throws {
+        let fake = FakeDomainRclone()
+        let fs = DomainFS(client: fake, remoteName: "gdrive", entries: [:])
+
+        #expect(try fs.location("a/b") == MemberLocation(fs: "gdrive:", remote: "a/b", prefix: ""))
+        _ = try await fs.list("a")
+        #expect(fake.calls == [.listFiles(fs: "gdrive:", remote: "a")])
+    }
+
+    // MARK: - Share link location
+
+    @Test func shareLinkLocationOfAPlainCloudIsItsOwn() async throws {
+        let fs = DomainFS(client: FakeDomainRclone(), remoteName: "gdrive", entries: [:])
+        let target = try await fs.shareLinkLocation("a/b.pdf")
+        #expect(target == ("gdrive:", "a/b.pdf"))
+    }
+
+    @Test func shareLinkLocationFollowsRoutedNestedCombines() async throws {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "outer": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["in": "inner:"]),
+            "inner": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["g": "gdrive:Work"]),
+        ]
+        let fake = FakeDomainRclone()
+        let fs = DomainFS(client: fake, remoteName: "outer", entries: entries)
+        let target = try await fs.shareLinkLocation("in/g/a.pdf")
+        #expect(target == ("gdrive:Work", "a.pdf"))
+    }
+
+    @Test func shareLinkLocationTakesOneMoreHopThroughAnUnroutedCombine() async throws {
+        let fake = FakeDomainRclone()
+        fake.stubCombineUpstreams(fs: "work:", result: .success([CombineUpstream(folder: "docs", target: "gdrive:Work")]))
+        let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries.filter { $0.key == "#clouds" })
+        let target = try await fs.shareLinkLocation("work/docs/a.pdf")
+        #expect(target == ("gdrive:Work", "a.pdf"))
+    }
+
+    @Test func shareLinkLocationRefusesTopLevelFolders() async {
+        let fs = DomainFS(client: FakeDomainRclone(), remoteName: "#clouds", entries: Self.cloudsEntries)
+        await #expect(throws: DomainFSRefusal.fixedTopLevel) { _ = try await fs.shareLinkLocation("a") }
+        await #expect(throws: DomainFSRefusal.unknownFolder) { _ = try await fs.shareLinkLocation("nope/x") }
     }
 }

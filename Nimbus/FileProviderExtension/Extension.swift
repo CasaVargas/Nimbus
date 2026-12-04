@@ -278,7 +278,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     handler.value(nil, [], false, NSFileProviderError(.excludedFromSync))
                     return
                 }
-                let routedRefusal = domainFS.refusesCreate(in: parentPath)
+                let routedRefusal = try domainFS.refusesCreate(in: parentPath)
                 if (routedRefusal ?? parentPath.isEmpty), try await Self.refusesAtFixedTopLevel(
                     rclone: rclone, domainFS: domainFS, path: requestedPath,
                     routedRefusal: routedRefusal, operation: "createItem", logger: logger
@@ -478,31 +478,29 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     handler.value(nil, [], false, NSFileProviderError(.excludedFromSync))
                     return
                 }
-                let routedRefusal: Bool? = domainFS.isRouted
-                    ? ((domainFS.refusesWrite(at: currentPath) == true)
-                        || (domainFS.refusesCreate(in: newParentPath) == true)
-                        || (domainFS.refusesWrite(at: requestedPath) == true))
-                    : nil
-                if isRenameOrMove, requestedPath != currentPath,
-                   (routedRefusal ?? (FixedTopLevelPolicy.isTopLevelPath(currentPath) || newParentPath.isEmpty)),
-                   try await Self.refusesAtFixedTopLevel(
-                       rclone: rclone, domainFS: domainFS, path: currentPath,
-                       routedRefusal: routedRefusal, operation: "modifyItem", logger: logger
-                   ) {
-                    // Returning the item as it is on the server makes the
-                    // system undo the local rename or move. A content change
-                    // can't reach this path because the root is read-only on
-                    // disk and top-level folders have no contents.
-                    let serverItem = try await FileProviderRetry.withReadRetry(
-                        rclone: rclone, logger: logger, operation: "modifyItem.revert"
-                    ) {
-                        try await Self.fetchItemStatic(
-                            domainFS: domainFS, identifier: NSFileProviderItemIdentifier(systemIdentifier)
-                        )
+                if isRenameOrMove, requestedPath != currentPath {
+                    let routedRefusal = try domainFS.refusesMove(
+                        from: currentPath, to: requestedPath, inParent: newParentPath)
+                    if (routedRefusal ?? (FixedTopLevelPolicy.isTopLevelPath(currentPath) || newParentPath.isEmpty)),
+                       try await Self.refusesAtFixedTopLevel(
+                           rclone: rclone, domainFS: domainFS, path: currentPath,
+                           routedRefusal: routedRefusal, operation: "modifyItem", logger: logger
+                       ) {
+                        // Returning the item as it is on the server makes the
+                        // system undo the local rename or move. A content change
+                        // can't reach this path because the root is read-only on
+                        // disk and top-level folders have no contents.
+                        let serverItem = try await FileProviderRetry.withReadRetry(
+                            rclone: rclone, logger: logger, operation: "modifyItem.revert"
+                        ) {
+                            try await Self.fetchItemStatic(
+                                domainFS: domainFS, identifier: NSFileProviderItemIdentifier(systemIdentifier)
+                            )
+                        }
+                        progress.completedUnitCount = progress.totalUnitCount
+                        handler.value(serverItem, [], false, nil)
+                        return
                     }
-                    progress.completedUnitCount = progress.totalUnitCount
-                    handler.value(serverItem, [], false, nil)
-                    return
                 }
                 if mayAlreadyExist {
                     logger.info("modifyItem called with mayAlreadyExist for \(systemIdentifier, privacy: .private)")
@@ -878,7 +876,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
                 try Task.checkCancellation()
-                let routedRefusal = domainFS.refusesWrite(at: remotePath)
+                let routedRefusal = try domainFS.refusesWrite(at: remotePath)
                 if (routedRefusal ?? FixedTopLevelPolicy.isTopLevelPath(remotePath)), try await Self.refusesAtFixedTopLevel(
                     rclone: rclone, domainFS: domainFS, path: remotePath,
                     routedRefusal: routedRefusal, operation: "deleteItem", logger: logger
@@ -943,6 +941,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 return NSFileProviderError(.excludedFromSync)
             case .unknownFolder:
                 return NSFileProviderError(.noSuchItem)
+            case .membersUnavailable:
+                return NSFileProviderError(.serverUnreachable)
             }
         }
         guard let rcloneError = error as? RcloneError else { return error }
