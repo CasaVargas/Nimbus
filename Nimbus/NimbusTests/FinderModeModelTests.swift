@@ -181,3 +181,29 @@ struct OneLocationShowTests {
         #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .unknown))
     }
 }
+
+/// macOS returns a "kept" URL even when nothing was kept.
+@Suite("One location: kept edits")
+struct OneLocationKeptEditsTests {
+    let base = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KeptEdits-\(UUID().uuidString)", isDirectory: true)
+
+    @Test func noURLOrNoFolderIsNothingKept() {
+        #expect(FinderModeSwitch.keptEdits(at: nil) == nil)
+        #expect(FinderModeSwitch.keptEdits(at: base.appendingPathComponent("missing")) == nil)
+    }
+
+    @Test func anEmptyFolderIsNothingKept() throws {
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        #expect(FinderModeSwitch.keptEdits(at: base) == nil)
+    }
+
+    @Test func aFolderWithAnEditIsReported() throws {
+        let folder = base.appendingPathComponent("Nimbus-GoogleDrive (kept)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        try Data("edit".utf8).write(to: folder.appendingPathComponent("a.txt"))
+        #expect(FinderModeSwitch.keptEdits(at: folder) == folder)
+    }
+}

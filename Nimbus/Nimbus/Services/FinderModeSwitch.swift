@@ -101,6 +101,17 @@ enum FinderModeSwitch {
                                members: [name]).contains(name)
     }
 
+    /// Where macOS kept edits, if it kept any. `remove(_:mode:
+    /// .preserveDirtyUserData)` returns a URL even when there was nothing to
+    /// keep, and no folder is made there (seen in the signed-build check), so
+    /// only a folder that exists and holds something is reported.
+    static func keptEdits(at url: URL?, fileManager: FileManager = .default) -> URL? {
+        guard let url,
+              let contents = try? fileManager.contentsOfDirectory(atPath: url.path),
+              !contents.isEmpty else { return nil }
+        return url
+    }
+
     /// The membership for `inputs`, saved, from the saved previous one.
     @MainActor
     static func membership(_ inputs: Inputs, store: FinderModeStore) -> OneLocationMembership {
