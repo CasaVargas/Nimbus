@@ -34,7 +34,7 @@ struct FinderModeModelTests {
         #expect(targets.values.isEmpty)
         #expect(model.combine == false)
 
-        await model.confirm()
+        await model.confirm(true)
         #expect(targets.values == [true])
         #expect(model.combine == true)
         #expect(model.confirming == nil)
@@ -47,14 +47,32 @@ struct FinderModeModelTests {
         #expect(model.confirming == nil)
     }
 
-    @Test func cancellingChangesNothing() async {
+    @Test func cancellingChangesNothing() {
         let targets = Recorder()
         let model = model([], targets: targets)
         model.request(true)
         model.confirming = nil
-        await model.confirm()
         #expect(targets.values.isEmpty)
         #expect(model.combine == false)
+    }
+
+    /// The alert clears `confirming` as it closes, before the button's task
+    /// runs: confirming must still switch (found in the signed-build check).
+    @Test func confirmingAfterTheAlertClosedStillSwitches() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        model.request(true)
+        model.confirming = nil
+        await model.confirm(true)
+        #expect(targets.values == [true])
+        #expect(model.combine == true)
+    }
+
+    @Test func confirmingTheSavedModeDoesNothing() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        await model.confirm(false)
+        #expect(targets.values.isEmpty)
     }
 
     // MARK: Outcomes
@@ -63,7 +81,7 @@ struct FinderModeModelTests {
         let targets = Recorder()
         let model = model([.refused(clouds: ["Personal", "Work"]), .switched(keptAt: [], held: [])], targets: targets)
         model.request(true)
-        await model.confirm()
+        await model.confirm(true)
         #expect(model.combine == false)
         let report = try? #require(model.report)
         #expect(report?.canRetry == true)
@@ -79,7 +97,7 @@ struct FinderModeModelTests {
     @Test func listingFailureChangesNothingAndRetries() async {
         let model = model([nil])
         model.request(true)
-        await model.confirm()
+        await model.confirm(true)
         #expect(model.combine == false)
         #expect(model.report?.canRetry == true)
     }
@@ -89,7 +107,7 @@ struct FinderModeModelTests {
         let targets = Recorder()
         let model = model([.unavailable], targets: targets)
         model.request(false)
-        await model.confirm()
+        await model.confirm(false)
         #expect(model.combine == true)
         await model.retry()
         #expect(targets.values == [false, false])
@@ -161,5 +179,31 @@ struct OneLocationShowTests {
         #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: theirs))
         #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .none))
         #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .unknown))
+    }
+}
+
+/// macOS returns a "kept" URL even when nothing was kept.
+@Suite("One location: kept edits")
+struct OneLocationKeptEditsTests {
+    let base = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KeptEdits-\(UUID().uuidString)", isDirectory: true)
+
+    @Test func noURLOrNoFolderIsNothingKept() {
+        #expect(FinderModeSwitch.keptEdits(at: nil) == nil)
+        #expect(FinderModeSwitch.keptEdits(at: base.appendingPathComponent("missing")) == nil)
+    }
+
+    @Test func anEmptyFolderIsNothingKept() throws {
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        #expect(FinderModeSwitch.keptEdits(at: base) == nil)
+    }
+
+    @Test func aFolderWithAnEditIsReported() throws {
+        let folder = base.appendingPathComponent("Nimbus-GoogleDrive (kept)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        try Data("edit".utf8).write(to: folder.appendingPathComponent("a.txt"))
+        #expect(FinderModeSwitch.keptEdits(at: folder) == folder)
     }
 }

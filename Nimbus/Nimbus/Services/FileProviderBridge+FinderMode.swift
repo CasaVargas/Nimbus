@@ -65,9 +65,8 @@ extension FileProviderBridge: FinderModeHost {
     func removeDomainKeepingEdits(_ key: String) async throws -> URL? {
         var keptAt: URL?
         for domain in try await FinderDomains.allOwn() where domain.remoteName == key {
-            if let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData) {
-                keptAt = url
-            }
+            let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
+            if let kept = FinderModeSwitch.keptEdits(at: url) { keptAt = kept }
         }
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: key, base: base)
