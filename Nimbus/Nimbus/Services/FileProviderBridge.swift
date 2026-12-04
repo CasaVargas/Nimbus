@@ -352,10 +352,26 @@ final class FileProviderBridge {
             let outcome = await FinderModeSwitch.run(to: combine, inputs: inputs, host: self,
                                                      store: .shared, pins: PinStore.shared)
             await self.refreshDomains()
+            if case .switched = outcome { self.fetchKeptAfterSwitch() }
             return outcome
         }
         reconcileTask = Task { _ = await task.value }
         return await task.value
+    }
+
+    /// After a switch, asks the new locations for their kept files (#269).
+    /// Each new location lists its kept items in its first working-set
+    /// listing, but the system only downloads them on its own after a minute
+    /// or more; asked, it fetches them at once. It ignores a file it doesn't
+    /// know yet, and a large cloud's first listing takes half a minute or
+    /// more, so it asks again later.
+    private func fetchKeptAfterSwitch() {
+        Task {
+            for delay in [0, 15, 45] {
+                if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+                await resumeKeptDownloads()
+            }
+        }
     }
 
     private static let knownRemotesKey = "fpKnownRemotes"
@@ -691,8 +707,9 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         materializedCache.invalidate(item.domain)
     }
 
-    /// After a hotspot hold ends: asks every Finder drive for its kept items
-    /// again, so downloads the extension held back run now (#209).
+    /// Asks every Finder drive for its kept items again: after a hotspot hold
+    /// ends, so downloads the extension held back run now (#209), and after a
+    /// Finder mode switch (#269).
     func resumeKeptDownloads() async {
         guard let store = PinStore.shared, let domains = try? await FinderDomains.own() else { return }
         for domain in domains {
@@ -919,3 +936,5 @@ private final class MaterializationObserver: NSObject, NSFileProviderEnumeration
         completion(collected, nil)
     }
 }
+
+
