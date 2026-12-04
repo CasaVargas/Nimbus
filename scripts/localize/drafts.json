@@ -581,6 +581,12 @@
         "value": "7fd041db6d33c7e6"
       }
     },
+    "%lld days": {
+      "es": {
+        "en": "c74321a6fba4ec24",
+        "value": "47e54e43cfbd6f82"
+      }
+    },
     "%lld files are the same in both places.": {
       "es": {
         "en": "a4412053ae08b2c8",
@@ -1673,6 +1679,12 @@
         "value": "08a02294aad3c8d5"
       }
     },
+    "Auto free off": {
+      "es": {
+        "en": "bff70211493438ff",
+        "value": "bca97d9f75c46850"
+      }
+    },
     "Available at %@.": {
       "es": {
         "en": "458f2f9dc21b0719",
@@ -1945,6 +1957,41 @@
       "es": {
         "en": "b5a5794186bc2e24",
         "value": "ce635b29979142b6"
+      }
+    },
+    "Changes are still uploading": {
+      "es": {
+        "en": "7e30ad3187da5b47",
+        "value": "60285bf0504e9a08"
+      }
+    },
+    "Changes in %@ haven't been uploaded yet. Nothing was changed. Try again once they're uploaded.": {
+      "es": {
+        "en": "ff1b6bb4267701fe",
+        "value": "9c60dba6b375b8a3"
+      }
+    },
+    "Changes in %@ haven't been uploaded yet. Try again once they're uploaded.": {
+      "es": {
+        "en": "76e7e5a343594b47",
+        "value": "4982bf28a3b404ad"
+      }
+    },
+    "Changes that weren't uploaded were kept in %@.": {
+      "es": {
+        "en": "22bac88470ce0119",
+        "value": "32e6b2257f240bcc"
+      }
+    },
+    "Changes waiting in %@ are uploaded first. Nimbus removes the old Finder location after that.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "First, the pending changes in %@ are uploaded. Then, Nimbus removes the previous Finder location."
+          }
+        },
+        "en": "9e94310e315c85ab",
+        "value": "8deb5a57d18470b8"
       }
     },
     "Change…": {
@@ -2258,6 +2305,12 @@
         "value": "a769b276b0cfe450"
       }
     },
+    "Clouds are combined into one Finder location on this Mac. To choose a drive, turn off Combine clouds into one Finder location in Settings › Finder.": {
+      "es": {
+        "en": "65e535f7eecefad5",
+        "value": "362a1ce2ee0561f3"
+      }
+    },
     "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off.": {
       "es": {
         "en": "60eb8058e034bc4e",
@@ -2288,6 +2341,12 @@
         "value": "cf72dd42a8a9f5f1"
       }
     },
+    "Combine": {
+      "es": {
+        "en": "78188e33a0fe77e6",
+        "value": "25d9fc1296734a65"
+      }
+    },
     "Combine Clouds": {
       "es": {
         "en": "bfe53213bf75b33e",
@@ -2298,6 +2357,18 @@
       "es": {
         "en": "9b5407bce0dadbc9",
         "value": "77a6251871e879d7"
+      }
+    },
+    "Combine clouds into one Finder location": {
+      "es": {
+        "en": "4668f74986451cb6",
+        "value": "18f489f489a99ce2"
+      }
+    },
+    "Combine your clouds into one Finder location?": {
+      "es": {
+        "en": "f56913db563a0840",
+        "value": "6e39617eb1aea3e9"
       }
     },
     "Combines using this cloud": {
@@ -2746,6 +2817,12 @@
         "value": "26ac66a806477218"
       }
     },
+    "Couldn't combine your clouds": {
+      "es": {
+        "en": "94d50e55e656a51d",
+        "value": "33b2925a2df94967"
+      }
+    },
     "Couldn't compare": {
       "es": {
         "en": "f7b9ae0013bac1e3",
@@ -2852,6 +2929,12 @@
       "es": {
         "en": "67ae839efebc19b3",
         "value": "c702a8465212abf8"
+      }
+    },
+    "Couldn't separate your clouds": {
+      "es": {
+        "en": "5b9a2d5afe03f198",
+        "value": "ed389cd4728886eb"
       }
     },
     "Couldn't start": {
@@ -3243,6 +3326,12 @@
         "value": "2250eeb371aa70f0"
       }
     },
+    "Each cloud is a folder in one location, %@, instead of a location of its own.": {
+      "es": {
+        "en": "6a0526b09f168ec8",
+        "value": "982bc1d91b7070a8"
+      }
+    },
     "Earlier copies the service kept of this file.": {
       "es": {
         "back": {
@@ -3617,6 +3706,12 @@
         "value": "68b1945fab082621"
       }
     },
+    "Files you downloaded are downloaded again when you open them. Files set to Keep Downloaded stay downloaded.": {
+      "es": {
+        "en": "535a0c7f4d2c46e9",
+        "value": "a563ee59cea51f2b"
+      }
+    },
     "Filter": {
       "es": {
         "en": "8408ab69c164a556",
@@ -3686,6 +3781,18 @@
         },
         "en": "9af4ec89bd1edceb",
         "value": "e67a0e044d05ca49"
+      }
+    },
+    "Finder couldn't add %@. Nothing was changed.": {
+      "es": {
+        "en": "eb6e260c0625a8fd",
+        "value": "8256be3df503092a"
+      }
+    },
+    "Finder didn't answer. Nothing was changed.": {
+      "es": {
+        "en": "ffd6af49163a5127",
+        "value": "f5cfe565bc78a6e7"
       }
     },
     "Finish signing in in your browser…": {
@@ -3816,6 +3923,12 @@
       "es": {
         "en": "238dd84e709f994a",
         "value": "c99925ce6c6d3c29"
+      }
+    },
+    "Give each cloud its own Finder location?": {
+      "es": {
+        "en": "da077233ddf82119",
+        "value": "f3c8d218b06d0930"
       }
     },
     "Go": {
@@ -4243,6 +4356,18 @@
         "value": "0aaceb3ce1084a42"
       }
     },
+    "Keep all": {
+      "es": {
+        "en": "c0f645c11df46a0f",
+        "value": "d2869db1878700f4"
+      }
+    },
+    "Keep downloads under": {
+      "es": {
+        "en": "f5e44d9bf6a32104",
+        "value": "52c393f42be0d9e8"
+      }
+    },
     "Keep for": {
       "es": {
         "back": {
@@ -4320,6 +4445,12 @@
       "es": {
         "en": "ed7f5c246fa0c450",
         "value": "eeca5b96b3c45af8"
+      }
+    },
+    "Kept on %@, so it has its own Finder location.": {
+      "es": {
+        "en": "82b129a4cceee3d6",
+        "value": "bf4dffe52ae4c6a9"
       }
     },
     "Kept on this Mac": {
@@ -4934,6 +5065,12 @@
         "value": "bf00a58d88f4020d"
       }
     },
+    "Nimbus couldn't read your list of clouds. Nothing was changed.": {
+      "es": {
+        "en": "a05f7176dcf1c432",
+        "value": "a84ab0b46ed147fc"
+      }
+    },
     "Nimbus couldn't read your saved backups, so it set the file aside and started a new list.": {
       "es": {
         "back": {
@@ -5269,6 +5406,12 @@
         "value": "bca97d9f75c46850"
       }
     },
+    "Off while new Finder drives are kept on %@. The combined location is on this Mac. Change it in Settings › Storage.": {
+      "es": {
+        "en": "3dc3351936660657",
+        "value": "89c5e7d071eaad3f"
+      }
+    },
     "Offline": {
       "es": {
         "en": "36d70177d687c06b",
@@ -5465,6 +5608,12 @@
       "es": {
         "en": "2b6f4958b0b3ea74",
         "value": "375c9bf6f2d73bd1"
+      }
+    },
+    "Over %@": {
+      "es": {
+        "en": "6c77e4b4f1c03665",
+        "value": "b883587e24994f4b"
       }
     },
     "Overwrite": {
@@ -5938,6 +6087,28 @@
         "value": "daf604fda9c46ff4"
       }
     },
+    "Remove downloads from %@ on their own": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Automatically delete downloads from %@"
+          }
+        },
+        "en": "98888241b5ff4224",
+        "value": "9da768d5e258e122"
+      }
+    },
+    "Remove files not used for": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Delete unused files for"
+          }
+        },
+        "en": "dcfc6cce3d7a20d7",
+        "value": "c24787240bc7d529"
+      }
+    },
     "Remove from List": {
       "es": {
         "en": "39ad9556091f53f5",
@@ -5986,6 +6157,17 @@
         },
         "en": "4366e89e8f9b87c3",
         "value": "9db880c0540eb3cf"
+      }
+    },
+    "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed. The menu next to a drive removes downloads on its own: files you haven't used for a while, or the oldest ones when the drive is over a size.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Deleting downloads frees up space on this Mac. The files remain in your clouds and in the Finder, and are downloaded again when you open them. The files that you keep on the device are not deleted. The menu next to a drive deletes downloads automatically: the files that you have not used for a while, or the oldest ones when the drive exceeds a size."
+          }
+        },
+        "en": "a11e5a8743fcae60",
+        "value": "a08cbf28e3a3212a"
       }
     },
     "Removing downloads from %@": {
@@ -6458,6 +6640,12 @@
         "value": "3df2750d7bd0e208"
       }
     },
+    "Separate": {
+      "es": {
+        "en": "d24ad6f8131d5ee6",
+        "value": "aaee87a8b99e6df0"
+      }
+    },
     "Server URL": {
       "es": {
         "en": "fa61bdf4f11ca954",
@@ -6641,6 +6829,12 @@
       "es": {
         "en": "b4533c3ecb96592a",
         "value": "50e71573fa2c5063"
+      }
+    },
+    "Show Kept Changes in Finder": {
+      "es": {
+        "en": "07306b66f7a4715b",
+        "value": "b9a3b6a932895a81"
       }
     },
     "Show Transfers": {
@@ -8073,6 +8267,18 @@
         "value": "3b20d188c6d62b98"
       }
     },
+    "Unused %lld days": {
+      "es": {
+        "en": "5ffdf72993742ffe",
+        "value": "7fe27d1647d62a36"
+      }
+    },
+    "Unused %lld days, over %@": {
+      "es": {
+        "en": "bf83fa9abc8d4a65",
+        "value": "eb99be2d5fa5c3a8"
+      }
+    },
     "Up to %lld at once": {
       "es": {
         "en": "935a4e585e99378c",
@@ -8482,6 +8688,18 @@
       "es": {
         "en": "e7a0043ad745b8e9",
         "value": "49c68713799a376c"
+      }
+    },
+    "Your clouds are combined": {
+      "es": {
+        "en": "5df30a51e45a0ceb",
+        "value": "c3a93c7479417193"
+      }
+    },
+    "Your clouds are separate again": {
+      "es": {
+        "en": "ac9b88fee8c42baa",
+        "value": "48d435433acb0426"
       }
     },
     "Your clouds in Finder": {

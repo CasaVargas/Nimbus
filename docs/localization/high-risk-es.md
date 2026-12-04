@@ -38,6 +38,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | At least %lld characters | Al menos %lld caracteres | At least %lld characters |  |
 | Back Up Now | Realizar copia de seguridad ahora | Perform backup now |  |
 | Can't put this cloud on %&#64;: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then. | No se puede poner esta nube en %&#64;: la unidad no está conectada. Conecta la unidad para usar esta nube. Si borraste la unidad o ya no la tienes, desactiva la nube en el Finder y vuelve a activarla. En ese caso, se perderán los cambios de la unidad que no se hayan cargado. | This cloud can't be put on %&#64;: the drive is not connected. Connect the drive to use this cloud. If you deleted the drive or no longer have it, turn off the cloud in the Finder and turn it back on. In that case, the changes on the drive that were not uploaded will be lost. |  |
+| Changes waiting in %&#64; are uploaded first. Nimbus removes the old Finder location after that. | Primero se cargan los cambios pendientes en %&#64;. Después, Nimbus quita la ubicación del Finder anterior. | First, the pending changes in %&#64; are uploaded. Then, Nimbus removes the previous Finder location. |  |
 | Choose an empty or new folder, or one you encrypted before with Nimbus or rclone. | Elige una carpeta vacía o nueva, o una que ya hayas encriptado con Nimbus o rclone. | Choose an empty or new folder, or one that you have already encrypted with Nimbus or rclone. |  |
 | Confirm Password | Confirmar contraseña | Confirm password |  |
 | Copy | Copiar | Copy |  |
@@ -127,10 +128,13 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Remove | Quitar | Remove |  |
 | Remove downloaded files from %&#64;? | ¿Eliminar los archivos descargados de %&#64;? | Delete the downloaded files from %&#64;? |  |
 | Remove downloads from %&#64; | Eliminar descargas de %&#64; | Delete downloads from %&#64; |  |
+| Remove downloads from %&#64; on their own | Eliminar automáticamente las descargas de %&#64; | Automatically delete downloads from %&#64; |  |
+| Remove files not used for | Eliminar archivos sin usar durante | Delete unused files for |  |
 | Remove this cloud before saving. | Quita esta nube antes de guardar. | Remove this cloud before saving. |  |
 | Removed | Quitada | Removed |  |
 | Remove… | Quitar… | Remove… |  |
 | Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed. | Al eliminar las descargas se libera espacio en este Mac. Los archivos siguen en tus nubes y en el Finder, y se descargan de nuevo cuando los abres. Los archivos que conservas en el dispositivo no se eliminan. | Deleting the downloads frees up space on this Mac. The files remain in your clouds and in the Finder, and are downloaded again when you open them. The files you keep on the device are not deleted. |  |
+| Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed. The menu next to a drive removes downloads on its own: files you haven't used for a while, or the oldest ones when the drive is over a size. | Eliminar descargas libera espacio en este Mac. Los archivos siguen en tus nubes y en el Finder, y se vuelven a descargar al abrirlos. Los archivos que conservas en el dispositivo no se eliminan. El menú junto a una unidad elimina descargas automáticamente: los archivos que no has usado en un tiempo, o los más antiguos cuando la unidad supera un tamaño. | Deleting downloads frees up space on this Mac. The files remain in your clouds and in the Finder, and are downloaded again when you open them. The files that you keep on the device are not deleted. The menu next to a drive deletes downloads automatically: the files that you have not used for a while, or the oldest ones when the drive exceeds a size. |  |
 | Removing downloads from %&#64; | Eliminando descargas de %&#64; | Deleting downloads from %&#64; |  |
 | Removing… | Quitando… | Removing… |  |
 | Rename | Renombrar | Rename |  |
