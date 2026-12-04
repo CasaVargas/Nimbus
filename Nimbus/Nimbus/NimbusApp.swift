@@ -217,7 +217,7 @@ struct NimbusApp: App {
         Settings {
             SceneAppearanceRoot(settings: settings) {
                 SettingsView(generalModel: generalSettingsModel, storageModel: storageModel,
-                             locationModel: storageLocation)
+                             locationModel: storageLocation, autoFreeRules: $settings.autoFreeRules)
                     .environment(finderMode)
                     .environment(daemon)
                     .environment(mountManager)

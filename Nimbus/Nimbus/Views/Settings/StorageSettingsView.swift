@@ -8,6 +8,9 @@ import SwiftUI
 struct StorageSettingsView: View {
     @State private var model: DownloadedStorageModel
     private let location: StorageLocationModel?
+    /// Each cloud's rule for freeing downloads on its own (#207). nil hides
+    /// the menu.
+    private let autoFreeRules: Binding<[String: AutoFreeRule]>?
     @State private var confirmation: Confirmation?
     /// Each cloud's provider, for its logo and colour. Empty until read,
     /// and in hosts without a daemon.
@@ -26,16 +29,20 @@ struct StorageSettingsView: View {
         }
     }
 
-    init(model: DownloadedStorageModel, location: StorageLocationModel? = nil) {
+    init(model: DownloadedStorageModel, location: StorageLocationModel? = nil,
+         autoFreeRules: Binding<[String: AutoFreeRule]>? = nil) {
         _model = State(initialValue: model)
         self.location = location
+        self.autoFreeRules = autoFreeRules
     }
 
     var body: some View {
         SettingsPane(tab: .storage, identifier: "settings-storage") {
             FormSection(
                 title: nil,
-                footer: "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed."
+                footer: autoFreeRules == nil
+                    ? "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed."
+                    : "Removing downloads frees space on this Mac. Files stay in your clouds and in Finder, and download again when you open them. Files you keep downloaded aren't removed. The menu next to a drive removes downloads on its own: files you haven't used for a while, or the oldest ones when the drive is over a size."
             ) {
                 content
             }
@@ -87,7 +94,11 @@ struct StorageSettingsView: View {
             hero
             ForEach(model.drives) { drive in
                 DriveRow(drive: drive, provider: providerTypes[drive.remote], color: colors[drive.remote],
-                         isRemoving: model.removing.contains(drive.remote)) {
+                         isRemoving: model.removing.contains(drive.remote),
+                         rule: autoFreeRules.map { rules in
+                             Binding(get: { rules.wrappedValue[drive.remote] ?? AutoFreeRule() },
+                                     set: { rules.wrappedValue[drive.remote] = $0.isOff ? nil : $0 })
+                         }) {
                     confirmation = .drive(drive.remote)
                 }
             }
@@ -229,6 +240,7 @@ private struct DriveRow: View {
     let provider: String?
     let color: DesignSystem.Stratosphere.CloudColor?
     let isRemoving: Bool
+    var rule: Binding<AutoFreeRule>?
     let remove: () -> Void
 
     @Environment(\.stratosphere) private var palette
@@ -284,6 +296,9 @@ private struct DriveRow: View {
                 Button(String(localized: "Remove Downloads…", comment: "Button that asks before removing the downloaded copies of one cloud's files from this Mac. The files stay in the cloud."), action: remove)
                     .disabled(drive.fileCount == 0 || isRemoving)
                     .accessibilityLabel(String(localized: "Remove downloads from \(drive.remote)", comment: "VoiceOver label of a button that removes downloaded copies from this Mac; the files stay in the cloud. The text is the cloud's name."))
+                if let rule {
+                    AutoFreeMenu(rule: rule, remote: drive.remote)
+                }
             }
         }
         .leading {
@@ -306,6 +321,76 @@ private struct DriveRow: View {
         }
     }
 
+}
+
+/// The rule for removing one drive's downloads on its own (#207).
+private struct AutoFreeMenu: View {
+    @Binding var rule: AutoFreeRule
+    let remote: String
+
+    var body: some View {
+        Menu {
+            Picker(String(localized: "Remove files not used for",
+                          comment: "Heading in a menu in Settings > Storage. After it come: Off, or a number of days. Files not opened or edited for that long are removed from this Mac; they stay in the cloud."),
+                   selection: $rule.unopenedDays) {
+                Text(AutoFreeText.off).tag(Int?.none)
+                ForEach(AutoFreeText.dayChoices, id: \.self) { days in
+                    Text(AutoFreeText.days(days)).tag(Int?.some(days))
+                }
+            }
+            .pickerStyle(.inline)
+            Picker(String(localized: "Keep downloads under",
+                          comment: "Heading in a menu in Settings > Storage. After it come: Off, or a size. When the drive's downloads are over that size, the oldest are removed from this Mac; they stay in the cloud."),
+                   selection: $rule.limitBytes) {
+                Text(AutoFreeText.off).tag(Int64?.none)
+                ForEach(AutoFreeText.limitChoices, id: \.self) { bytes in
+                    Text(verbatim: AutoFreeText.size(bytes)).tag(Int64?.some(bytes))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text(verbatim: AutoFreeText.title(rule))
+        }
+        .menuStyle(.button)
+        .controlSize(.small)
+        .fixedSize()
+        .accessibilityLabel(String(localized: "Remove downloads from \(remote) on their own",
+                                   comment: "VoiceOver label of a menu in Settings > Storage that sets when downloaded copies are removed from this Mac without asking. The text is the cloud's name."))
+        .accessibilityValue(Text(verbatim: AutoFreeText.title(rule)))
+    }
+}
+
+/// The words for an auto-free rule (#207).
+enum AutoFreeText {
+    static let dayChoices = [7, 30, 90]
+    static let limitChoices: [Int64] = [10, 50, 100, 250].map { $0 * 1_000_000_000 }
+
+    static var off: String {
+        String(localized: "Auto free off", defaultValue: "Off",
+               comment: "Menu item in Settings > Storage: this rule for removing downloads on their own is off.")
+    }
+
+    static func days(_ days: Int) -> String {
+        String(localized: "\(days) days", comment: "Menu item in Settings > Storage, under Remove files not used for. The number is days.")
+    }
+
+    static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    /// The menu's title: what the rule does, or that it keeps everything.
+    static func title(_ rule: AutoFreeRule) -> String {
+        switch (rule.unopenedDays, rule.limitBytes) {
+        case (nil, nil):
+            String(localized: "Keep all", comment: "Title of a menu in Settings > Storage when no downloads are removed on their own.")
+        case let (days?, nil):
+            String(localized: "Unused \(days) days", comment: "Title of a menu in Settings > Storage: downloads not used for this many days are removed on their own. The number is days.")
+        case let (nil, bytes?):
+            String(localized: "Over \(size(bytes))", comment: "Title of a menu in Settings > Storage: when the drive's downloads are over this size, the oldest are removed on their own. The text is a size such as 50 GB.")
+        case let (days?, bytes?):
+            String(localized: "Unused \(days) days, over \(size(bytes))", comment: "Title of a menu in Settings > Storage with both rules on. The number is days; the text is a size such as 50 GB.")
+        }
+    }
 }
 
 /// What a drive row says about its files. Each count is a plural of its own;

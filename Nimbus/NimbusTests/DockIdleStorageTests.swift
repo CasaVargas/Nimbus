@@ -207,4 +207,42 @@ struct StorageSettingsViewTests {
             named: "Settings-Storage"
         )
     }
+
+    /// #207: each drive gets a menu with its rule for removing downloads.
+    @Test func rendersTheAutoFreeMenuPerDrive() async throws {
+        let entry = { (id: String, size: Int64) in
+            MaterializedEntry(identifier: id, filename: id, size: size, isFolder: false)
+        }
+        let model = DownloadedStorageModel(source: .init(
+            domains: { ["Google Drive", "Dropbox"] },
+            entries: { remote in
+                remote == "Dropbox" ? [entry("d:c.zip", 86_000_000)] : [entry("g:a.mov", 1_400_000_000)]
+            },
+            pins: { _ in [] },
+            evict: { _, _ in 0 }
+        ))
+        await model.load()
+        let rules = ["Google Drive": AutoFreeRule(unopenedDays: 30, limitBytes: 50_000_000_000)]
+        try SnapshotHelpers.assertHostedSnapshot(
+            StorageSettingsView(model: model, autoFreeRules: .constant(rules)).preferredColorScheme(.dark),
+            size: CGSize(width: 680, height: 520),
+            named: "Settings-Storage-AutoFree"
+        )
+    }
+}
+
+struct AutoFreeTextTests {
+    @Test func theMenuTitleSaysWhatTheRuleDoes() {
+        let gb: Int64 = 1_000_000_000
+        #expect(AutoFreeText.title(AutoFreeRule()) == "Keep all")
+        #expect(AutoFreeText.title(AutoFreeRule(unopenedDays: 30)) == "Unused 30 days")
+        #expect(AutoFreeText.title(AutoFreeRule(limitBytes: 50 * gb)) == "Over \(AutoFreeText.size(50 * gb))")
+        #expect(AutoFreeText.title(AutoFreeRule(unopenedDays: 7, limitBytes: 10 * gb))
+            == "Unused 7 days, over \(AutoFreeText.size(10 * gb))")
+    }
+
+    @Test func theChoicesMatchTheSpec() {
+        #expect(AutoFreeText.dayChoices == [7, 30, 90])
+        #expect(AutoFreeText.limitChoices == [10, 50, 100, 250].map { Int64($0) * 1_000_000_000 })
+    }
 }
