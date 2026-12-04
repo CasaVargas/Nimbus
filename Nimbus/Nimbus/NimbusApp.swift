@@ -33,6 +33,8 @@ struct NimbusApp: App {
     /// Settings → Storage: downloaded files per Finder drive.
     @State private var storageModel: DownloadedStorageModel
     @State private var storageLocation: StorageLocationModel
+    /// Settings › Finder › Combine clouds into one Finder location (#244).
+    @State private var finderMode: FinderModeModel
 
     /// Guards the parts of daemon-connect handling that must run once per
     /// process (pollers, monitors); the rest of `onDaemonConnected` is
@@ -58,6 +60,7 @@ struct NimbusApp: App {
         _fileProviderBridge = State(initialValue: bridge)
         _storageModel = State(initialValue: DownloadedStorageModel(source: .live(settings: settings, bridge: bridge)))
         _storageLocation = State(initialValue: StorageLocationModel(source: .live(settings: settings, bridge: bridge)))
+        _finderMode = State(initialValue: FinderModeModel.live(daemon: d, bridge: bridge, settings: settings))
         _settings = State(initialValue: settings)
         _diagnosticsService = State(initialValue: DiagnosticsService())
         _transferNotifier = State(initialValue: transferNotifier)
@@ -211,6 +214,7 @@ struct NimbusApp: App {
             SceneAppearanceRoot(settings: settings) {
                 SettingsView(generalModel: generalSettingsModel, storageModel: storageModel,
                              locationModel: storageLocation)
+                    .environment(finderMode)
                     .environment(daemon)
                     .environment(mountManager)
                     .environment(fileProviderBridge)

@@ -34,6 +34,14 @@ enum FinderIntegration {
     static func hide(
         remote name: String, settings: AppSettings, bridge: FileProviderBridge, lettingGo: Bool = false
     ) async throws {
+        // A folder of the one location (#244): checked before the intent
+        // changes, so a reconcile can't drop it while its edits wait.
+        if bridge.isOneLocationMember(name) {
+            try await bridge.hideFromOneLocation(name)
+            settings.disabledFileProviderDomains.insert(name)
+            await bridge.refreshDomains()
+            return
+        }
         settings.disabledFileProviderDomains.insert(name)
         do {
             try await bridge.removeDomain(identifier: name, lettingGo: lettingGo)

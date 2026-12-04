@@ -83,6 +83,24 @@ enum FinderModeSwitch {
         return clouds.sorted()
     }
 
+    /// Whether showing `name` while the saved mode is `combine` makes it a
+    /// folder of the one location, by the same rules as the membership plan.
+    static func joinsOneLocation(_ name: String, combine: Bool, members: [String],
+                                 assigned: Set<String>) -> Bool {
+        guard combine else { return false }
+        let plan = OneLocationMembership.plan(
+            remotes: Array(Set(members).union([name])), disabled: [], assigned: assigned,
+            previousMembers: Set(members), pendingStale: [:], now: Date())
+        return plan.members.contains(name)
+    }
+
+    /// Whether the one location has edits waiting in `name`'s folder. An
+    /// unreadable pending set counts as yes.
+    static func editsWaiting(in name: String, oneLocation waiting: Waiting) -> Bool {
+        cloudsWithWaitingEdits(retiring: [OneLocation.domain], waiting: [OneLocation.domain: waiting],
+                               members: [name]).contains(name)
+    }
+
     /// The membership for `inputs`, saved, from the saved previous one.
     @MainActor
     static func membership(_ inputs: Inputs, store: FinderModeStore) -> OneLocationMembership {

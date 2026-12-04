@@ -1,0 +1,165 @@
+import Foundation
+import Testing
+@testable import Nimbus
+
+private struct ListingFailed: Error {}
+
+@MainActor
+@Suite("FinderModeModel")
+struct FinderModeModelTests {
+    let store = FinderModeStore(defaults: UserDefaults(suiteName: "FinderModeModelTests-\(UUID().uuidString)"))
+
+    /// A model whose switch saves `target` when `outcome` is `.switched`.
+    private func model(_ outcomes: [FinderModeSwitch.Outcome?], targets: Recorder = Recorder()) -> FinderModeModel {
+        var queue = outcomes
+        let store = self.store
+        return FinderModeModel(store: store) { target in
+            targets.values.append(target)
+            let next = queue.isEmpty ? .switched(keptAt: [], held: []) : queue.removeFirst()
+            guard let next else { throw ListingFailed() }
+            if case .switched = next { store.combine = target }
+            return next
+        }
+    }
+
+    @MainActor final class Recorder { var values: [Bool] = [] }
+
+    // MARK: Asking first
+
+    @Test func togglingAsksBeforeSwitching() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        model.request(true)
+        #expect(model.confirming == true)
+        #expect(targets.values.isEmpty)
+        #expect(model.combine == false)
+
+        await model.confirm()
+        #expect(targets.values == [true])
+        #expect(model.combine == true)
+        #expect(model.confirming == nil)
+        #expect(model.report == nil)
+    }
+
+    @Test func askingForTheSavedModeDoesNothing() {
+        let model = model([])
+        model.request(false)
+        #expect(model.confirming == nil)
+    }
+
+    @Test func cancellingChangesNothing() async {
+        let targets = Recorder()
+        let model = model([], targets: targets)
+        model.request(true)
+        model.confirming = nil
+        await model.confirm()
+        #expect(targets.values.isEmpty)
+        #expect(model.combine == false)
+    }
+
+    // MARK: Outcomes
+
+    @Test func refusedNamesTheCloudsAndRetries() async {
+        let targets = Recorder()
+        let model = model([.refused(clouds: ["Personal", "Work"]), .switched(keptAt: [], held: [])], targets: targets)
+        model.request(true)
+        await model.confirm()
+        #expect(model.combine == false)
+        let report = try? #require(model.report)
+        #expect(report?.canRetry == true)
+        #expect(report?.message.contains("Personal") == true)
+        #expect(report?.message.contains("Work") == true)
+
+        await model.retry()
+        #expect(targets.values == [true, true])
+        #expect(model.combine == true)
+        #expect(model.report == nil)
+    }
+
+    @Test func listingFailureChangesNothingAndRetries() async {
+        let model = model([nil])
+        model.request(true)
+        await model.confirm()
+        #expect(model.combine == false)
+        #expect(model.report?.canRetry == true)
+    }
+
+    @Test func turningOffKeepsTheTarget() async {
+        store.combine = true
+        let targets = Recorder()
+        let model = model([.unavailable], targets: targets)
+        model.request(false)
+        await model.confirm()
+        #expect(model.combine == true)
+        await model.retry()
+        #expect(targets.values == [false, false])
+        #expect(model.combine == false)
+    }
+
+    @Test func addFailedNamesTheOneLocation() {
+        let report = FinderModeModel.report(for: .addFailed(domain: OneLocation.domain), turningOn: true)
+        #expect(report?.message.contains("All Clouds") == true)
+        #expect(report?.message.contains(OneLocation.domain) == false)
+        #expect(report?.canRetry == true)
+    }
+
+    @Test func aCleanSwitchSaysNothing() {
+        #expect(FinderModeModel.report(for: .switched(keptAt: [], held: []), turningOn: true) == nil)
+    }
+
+    @Test func keptEditsSayWhere() {
+        let url = URL(fileURLWithPath: "/tmp/Recovered Files", isDirectory: true)
+        let report = FinderModeModel.report(for: .switched(keptAt: [url], held: []), turningOn: false)
+        #expect(report?.message.contains("/tmp/Recovered Files") == true)
+        #expect(report?.keptAt == [url])
+        #expect(report?.canRetry == false)
+    }
+
+    @Test func heldLocationsAreNamed() {
+        let report = FinderModeModel.report(for: .switched(keptAt: [], held: [OneLocation.domain]), turningOn: false)
+        #expect(report?.message.contains("All Clouds") == true)
+    }
+
+    // MARK: Drives
+
+    @Test func disabledOnlyWhileADriveIsChosen() {
+        #expect(FinderModeModel.disabledReason(driveName: nil) == nil)
+        #expect(FinderModeModel.disabledReason(driveName: "Archive")?.contains("Archive") == true)
+    }
+
+    @Test func refreshReadsTheSavedMode() {
+        let model = model([])
+        store.combine = true
+        model.refresh()
+        #expect(model.combine == true)
+    }
+}
+
+/// Show in Finder for a cloud while the one location is on.
+@Suite("One location: Show in Finder")
+struct OneLocationShowTests {
+    @Test func offNothingJoins() {
+        #expect(!FinderModeSwitch.joinsOneLocation("gdrive", combine: false, members: [], assigned: []))
+    }
+
+    @Test func aPlainCloudJoins() {
+        #expect(FinderModeSwitch.joinsOneLocation("gdrive", combine: true, members: ["s3"], assigned: []))
+        #expect(FinderModeSwitch.joinsOneLocation("s3", combine: true, members: ["s3"], assigned: []))
+    }
+
+    @Test func separateCloudsKeepTheirOwnLocation() {
+        #expect(!FinderModeSwitch.joinsOneLocation("gdrive", combine: true, members: [], assigned: ["gdrive"]))
+        #expect(!FinderModeSwitch.joinsOneLocation(".hidden", combine: true, members: [], assigned: []))
+        // The member keeps the folder name; the newcomer differing in capitals stays separate.
+        #expect(!FinderModeSwitch.joinsOneLocation("Work", combine: true, members: ["work"], assigned: []))
+    }
+
+    @Test func hidingWaitsForItsOwnEdits() {
+        let mine: FinderModeSwitch.Waiting = .items([OneLocation.identifier(remote: "gdrive", path: "a.txt")])
+        let theirs: FinderModeSwitch.Waiting = .items([OneLocation.identifier(remote: "s3", path: "b.txt")])
+        #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: mine))
+        #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: theirs))
+        #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .none))
+        #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .unknown))
+    }
+}

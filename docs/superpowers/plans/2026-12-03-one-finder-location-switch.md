@@ -38,15 +38,22 @@ stays off and isn't shown, and nothing here registers `#clouds`.
 
 ### 3. Settings and drives (UI, after #242 lands)
 
-- [ ] Settings calls `FileProviderBridge.switchFinderMode(to:)` and words each `FinderModeSwitch.Outcome`
+- [x] Settings calls `FileProviderBridge.switchFinderMode(to:)` and words each `FinderModeSwitch.Outcome`
       (refused: name the clouds, offer Try Again; kept edits: "Changes that weren't uploaded were kept in …").
-
-- [ ] Settings › General › Finder: "Combine clouds into one Finder location", under Show new clouds in Finder.
+      `FinderModeModel` owns the mode, the question and the report; the clouds are listed from rclone first,
+      and a failed list changes nothing.
+- [x] Settings › Finder › Finder behavior (where Show new clouds in Finder lives now, not General):
+      "Combine clouds into one Finder location", under Show new clouds in Finder.
       The confirmation says downloaded files are fetched again and Keep Downloaded carries over.
-- [ ] Off and disabled, with the reason, while Settings › Storage › Location is a drive; choosing a drive is
+- [x] Off and disabled, with the reason, while Settings › Storage › Location is a drive; choosing a drive is
       disabled while it's on. Clouds already on a drive say they stay separate.
-- [ ] Display name "All Clouds" (not localized), "All Clouds 2" if a remote already shows as that.
-- [ ] Release notes: turn the option off before going back to an older Nimbus.
+- [x] Display name "All Clouds" (not localized), "All Clouds 2" if a remote already shows as that.
+- [x] Show in Finder while on (spec, "Members"): every path goes through `FileProviderBridge.addDomain` /
+      `removeDomain`. A cloud that joins gets no domain of its own: its pins are copied in and a reconcile
+      adds its folder. Hiding a member is refused while its folder has edits waiting (checked before the
+      setting changes, so a reconcile can't drop it meanwhile); its pins stay. The switch adds own domains
+      with `addOwnDomain`, since the saved mode is still the old one then.
+- [ ] Release notes (the next version's): turn the option off before going back to an older Nimbus.
 
 ### 4. Manual (signed build, needs the maintainer)
 

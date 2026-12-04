@@ -156,6 +156,7 @@
 		51928D9ADBCC0691B3771981 /* BrowserViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E656540BFE413CDECD552F /* BrowserViewModel.swift */; };
 		51B8DE3D3348A8F907082A61 /* VolumeHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A464404A4605D4412BFD10D /* VolumeHeader.swift */; };
 		53185BE42E73B300337515B4 /* MountConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5322BA5BF672E9A04097F109 /* MountConfiguration.swift */; };
+		539BF3F2D29FC9F017400A60 /* FinderModeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849168A7272FD5D32E2C8D87 /* FinderModeModel.swift */; };
 		54F4AF93D121A096599CB4DA /* ErrorSignals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C635F73F83A854FB2534C0 /* ErrorSignals.swift */; };
 		553B5E65D594DBA2431307C7 /* CloudTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8706E538B1B2D7C603B0CA48 /* CloudTopology.swift */; };
 		56974151CBC86D846471EBBF /* FetchHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E578E691122501215F0045DD /* FetchHoldTests.swift */; };
@@ -346,6 +347,7 @@
 		B6C1A91AAE8174BDB7322D08 /* CompareResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7DA2DC697D261F18BA31524 /* CompareResultsView.swift */; };
 		B77CE9DC37BBD5AD88C123C4 /* FormSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD7376A5101C0586DF6E6E2F /* FormSection.swift */; };
 		B85590E6C8AA1C9E8B6597BB /* ReconcileFPDomainsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CD4E8CAFFAB8F0A899246EF /* ReconcileFPDomainsTests.swift */; };
+		B8BC14797AFB01390F5CB7B4 /* FinderModeModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11A6B7C886CF32B91A3647A /* FinderModeModelTests.swift */; };
 		B8D034713B40161C9FBD4C42 /* BackgroundWorkHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70D08D28453A6980A3EA09DC /* BackgroundWorkHoldTests.swift */; };
 		B8DEF3BB70075F60A7D7DE43 /* MemberRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06375FCC344C9B090A4F434 /* MemberRouter.swift */; };
 		BA6145E28E9B14BEE0D30C12 /* BackupRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B0BE0FD5C01136E59B416F /* BackupRunner.swift */; };
@@ -761,6 +763,7 @@
 		825683B2FE79BAF87AF2701A /* CombineCloudsFinderSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombineCloudsFinderSteps.swift; sourceTree = "<group>"; };
 		82BDE5116D17F104D93791BA /* BackupStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupStatusTests.swift; sourceTree = "<group>"; };
 		84609C73887AD0B60570E9E4 /* ConfigFieldViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFieldViewTests.swift; sourceTree = "<group>"; };
+		849168A7272FD5D32E2C8D87 /* FinderModeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderModeModel.swift; sourceTree = "<group>"; };
 		84E656540BFE413CDECD552F /* BrowserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserViewModel.swift; sourceTree = "<group>"; };
 		8557E940D1B7790FDD7F35AD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		85B0BE0FD5C01136E59B416F /* BackupRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRunner.swift; sourceTree = "<group>"; };
@@ -953,6 +956,7 @@
 		EFDFD6B91C6E9C08C1FFDE89 /* SelectionIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionIntentTests.swift; sourceTree = "<group>"; };
 		F02845E63011B958D55F9CCF /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		F0B2F0DEB49277B20924FD2F /* RcloneDaemon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneDaemon.swift; sourceTree = "<group>"; };
+		F11A6B7C886CF32B91A3647A /* FinderModeModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderModeModelTests.swift; sourceTree = "<group>"; };
 		F1775BBD9B4BA6708A36F134 /* SendToNimbusSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendToNimbusSheet.swift; sourceTree = "<group>"; };
 		F19EE6B53B75B300BEE33CD7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F2402BED8CC66F92772AC9E4 /* ProviderLogos.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ProviderLogos.xcassets; sourceTree = "<group>"; };
@@ -1472,6 +1476,7 @@
 				7D2921088EDC82F0A95AEEAB /* BookmarkStore.swift */,
 				7EE9A52C43C01A3C9210BDE5 /* CloudSummary.swift */,
 				09C635F73F83A854FB2534C0 /* ErrorSignals.swift */,
+				849168A7272FD5D32E2C8D87 /* FinderModeModel.swift */,
 				5322BA5BF672E9A04097F109 /* MountConfiguration.swift */,
 				DD46B92F934C6AADF654A9BA /* NimbusError.swift */,
 				B07CFC4EA5E09B550DC18B2C /* SendRequest.swift */,
@@ -1675,6 +1680,7 @@
 				9E786A3EC72630B79374EE38 /* FileProviderErrorTextTests.swift */,
 				75F5A8E026E6C2BD49858289 /* FileTablePerfTests.swift */,
 				27841165760F206B5C6CA7D0 /* FinderLocationTests.swift */,
+				F11A6B7C886CF32B91A3647A /* FinderModeModelTests.swift */,
 				8069C70C230DAF0097103BA7 /* FinderModePlannerTests.swift */,
 				7E6E02471D7D410128CCECA9 /* FinderModeSwitchTests.swift */,
 				87FD94EF059DEBBE46EEC059 /* FixedTopLevelPolicyTests.swift */,
@@ -2121,6 +2127,7 @@
 				E3D32028AE7A2E0F81340C5B /* FinderIntegration.swift in Sources */,
 				38208BCD482673A2FD3A8BC2 /* FinderIntegrationWarning.swift in Sources */,
 				617364B25A2768E0ED6A692E /* FinderLocation.swift in Sources */,
+				539BF3F2D29FC9F017400A60 /* FinderModeModel.swift in Sources */,
 				E8A89613AC1DAE08830D3581 /* FinderModePlanner.swift in Sources */,
 				6C4B9BDD10DD374F6E56276E /* FinderModeStore.swift in Sources */,
 				5F979991A4ACF1A3E7793A3A /* FinderModeSwitch.swift in Sources */,
@@ -2405,6 +2412,7 @@
 				A7A9FEC67AC14E6731E22D62 /* FileProviderErrorTextTests.swift in Sources */,
 				7F2D61DC7E7CDD14F57173E7 /* FileTablePerfTests.swift in Sources */,
 				BE70DE5C160FAD508D2F4898 /* FinderLocationTests.swift in Sources */,
+				B8BC14797AFB01390F5CB7B4 /* FinderModeModelTests.swift in Sources */,
 				DBF51D7769C74DF064F8DDDE /* FinderModePlannerTests.swift in Sources */,
 				EA6EF1292A476763C2BCB945 /* FinderModeSwitchTests.swift in Sources */,
 				875AE8CCC19A900A302CCE98 /* FixedTopLevelPolicyTests.swift in Sources */,
