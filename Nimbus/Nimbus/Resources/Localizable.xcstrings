@@ -7188,6 +7188,12 @@
             "state" : "translated",
             "value" : "Änderungen werden noch hochgeladen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aún se están cargando cambios"
+          }
         }
       }
     },
@@ -7198,6 +7204,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Änderungen in %@ sind noch nicht hochgeladen. Es wurde nichts geändert. Versuche es erneut, wenn sie hochgeladen sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios en %@ aún no se han cargado. No se ha cambiado nada. Vuelve a intentarlo cuando se hayan cargado."
           }
         }
       }
@@ -7210,6 +7222,12 @@
             "state" : "translated",
             "value" : "Änderungen in %@ sind noch nicht hochgeladen. Versuche es erneut, wenn sie hochgeladen sind."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios en %@ aún no se han cargado. Vuelve a intentarlo cuando se hayan cargado."
+          }
         }
       }
     },
@@ -7221,6 +7239,12 @@
             "state" : "translated",
             "value" : "Nicht hochgeladene Änderungen wurden in %@ aufbewahrt."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios que no se cargaron se conservaron en %@."
+          }
         }
       }
     },
@@ -7231,6 +7255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wartende Änderungen in %@ werden zuerst hochgeladen. Danach entfernt Nimbus den alten Ort im Finder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Primero se cargan los cambios pendientes en %@. Después, Nimbus quita la ubicación del Finder anterior."
           }
         }
       }
@@ -8107,6 +8137,12 @@
             "state" : "translated",
             "value" : "Die Clouds sind auf diesem Mac zu einem Ort im Finder zusammengeführt. Um ein Laufwerk zu wählen, schalte „Clouds zu einem Ort im Finder zusammenführen“ unter Einstellungen › Finder aus."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las nubes están combinadas en una sola ubicación del Finder en este Mac. Para elegir una unidad, desactiva “Combinar las nubes en una sola ubicación del Finder” en Ajustes › Finder."
+          }
         }
       }
     },
@@ -8200,6 +8236,12 @@
             "state" : "translated",
             "value" : "Zusammenführen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinar"
+          }
         }
       }
     },
@@ -8245,6 +8287,12 @@
             "state" : "translated",
             "value" : "Clouds zu einem Ort im Finder zusammenführen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Combinar las nubes en una sola ubicación del Finder"
+          }
         }
       }
     },
@@ -8255,6 +8303,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Clouds zu einem Ort im Finder zusammenführen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Combinar tus nubes en una sola ubicación del Finder?"
           }
         }
       }
@@ -9764,6 +9818,12 @@
             "state" : "translated",
             "value" : "Clouds konnten nicht zusammengeführt werden"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se han podido combinar tus nubes"
+          }
         }
       }
     },
@@ -10090,6 +10150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clouds konnten nicht getrennt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se han podido separar tus nubes"
           }
         }
       }
@@ -11178,6 +11244,12 @@
             "state" : "translated",
             "value" : "Jede Cloud ist ein Ordner im gemeinsamen Ort %@ statt eines eigenen Orts."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada nube es una carpeta dentro de una sola ubicación, %@, en lugar de tener su propia ubicación."
+          }
         }
       }
     },
@@ -12115,6 +12187,12 @@
             "state" : "translated",
             "value" : "Geladene Dateien werden erneut geladen, wenn du sie öffnest. Dateien mit „Laden und behalten“ bleiben geladen."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los archivos que descargaste se vuelven a descargar al abrirlos. Los archivos marcados con “Conservar en dispositivo” siguen descargados."
+          }
         }
       }
     },
@@ -12315,6 +12393,12 @@
             "state" : "translated",
             "value" : "Der Finder konnte %@ nicht hinzufügen. Es wurde nichts geändert."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Finder no ha podido añadir %@. No se ha cambiado nada."
+          }
         }
       }
     },
@@ -12325,6 +12409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Finder hat nicht geantwortet. Es wurde nichts geändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Finder no ha respondido. No se ha cambiado nada."
           }
         }
       }
@@ -12678,6 +12768,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jeder Cloud einen eigenen Ort im Finder geben?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Dar a cada nube su propia ubicación del Finder?"
           }
         }
       }
@@ -13893,6 +13989,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liegt auf %@ und hat deshalb einen eigenen Ort im Finder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se guarda en %@, así que tiene su propia ubicación del Finder."
           }
         }
       }
@@ -15465,6 +15567,12 @@
             "state" : "translated",
             "value" : "Nimbus konnte die Liste deiner Clouds nicht lesen. Es wurde nichts geändert."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no ha podido leer tu lista de nubes. No se ha cambiado nada."
+          }
         }
       }
     },
@@ -16367,6 +16475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aus, solange neue Finder-Laufwerke auf %@ liegen. Der gemeinsame Ort liegt auf diesem Mac. Ändere das unter Einstellungen › Speicher."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactivado mientras las nuevas unidades del Finder se guarden en %@. La ubicación combinada está en este Mac. Cámbialo en Ajustes › Almacenamiento."
           }
         }
       }
@@ -19422,6 +19536,12 @@
             "state" : "translated",
             "value" : "Trennen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Separar"
+          }
         }
       }
     },
@@ -19990,6 +20110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im Finder zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar en el Finder"
           }
         }
       }
@@ -24948,6 +25074,12 @@
             "state" : "translated",
             "value" : "Deine Clouds sind zusammengeführt"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus nubes están combinadas"
+          }
         }
       }
     },
@@ -24958,6 +25090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Clouds sind wieder getrennt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus nubes vuelven a estar separadas"
           }
         }
       }
@@ -26025,6 +26163,30 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld días"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld día"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld días"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -26043,6 +26205,12 @@
             "state" : "new",
             "value" : "Off"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactivado"
+          }
         }
       }
     },
@@ -26053,6 +26221,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle behalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conservar todo"
           }
         }
       }
@@ -26065,6 +26239,12 @@
             "state" : "translated",
             "value" : "Downloads begrenzen auf"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantener las descargas por debajo de"
+          }
         }
       }
     },
@@ -26075,6 +26255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Über %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más de %@"
           }
         }
       }
@@ -26087,6 +26273,12 @@
             "state" : "translated",
             "value" : "Downloads von %@ selbsttätig entfernen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar automáticamente las descargas de %@"
+          }
         }
       }
     },
@@ -26098,6 +26290,12 @@
             "state" : "translated",
             "value" : "Nach Tagen ohne Nutzung entfernen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar archivos sin usar durante"
+          }
         }
       }
     },
@@ -26107,6 +26305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Entfernen von Downloads gibt Speicherplatz auf diesem Mac frei. Die Dateien bleiben in deinen Clouds und im Finder und werden beim Öffnen wieder geladen. Dateien, die du geladen behältst, werden nicht entfernt. Das Menü neben einem Laufwerk entfernt Downloads selbsttätig: Dateien, die du länger nicht benutzt hast, oder die ältesten, wenn das Laufwerk über einer Größe liegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar descargas libera espacio en este Mac. Los archivos siguen en tus nubes y en el Finder, y se vuelven a descargar al abrirlos. Los archivos que conservas en el dispositivo no se eliminan. El menú junto a una unidad elimina descargas automáticamente: los archivos que no has usado en un tiempo, o los más antiguos cuando la unidad supera un tamaño."
           }
         }
       }
@@ -26149,6 +26353,30 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %lld días"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %lld día"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %lld días"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -26186,6 +26414,30 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Unused %1$lld days, over %2$@"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %1$lld días, más de %2$@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %1$lld día, más de %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Sin usar %1$lld días, más de %2$@"
                 }
               }
             }
