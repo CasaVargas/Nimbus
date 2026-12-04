@@ -59,11 +59,40 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         let items = entries[start..<end].map {
             FileProviderItem(record: $0.record, parentIdentifier: NSFileProviderItemIdentifier($0.parent), remoteName: remoteName)
         }
+        let unlisted = offset == 0
+            ? WorkingSetListing.unlistedKept(
+                pins: PinStore.shared?.pins(domain: remoteName) ?? [],
+                listed: Set(entries.map(\.record.identifier)), remoteName: remoteName, rootKey: PinPolicy.rootKey)
+            : []
+        guard !unlisted.isEmpty else {
+            finish(items: items, end: end, total: entries.count, remoteName: remoteName, observer: observer)
+            return
+        }
+        // Kept items the snapshots don't reach: fetched, then listed first.
+        let fetchItem = self.fetchItem
+        let box = EnumerationObserverBox(observer: observer, enumerator: self)
+        let logger = self.logger
+        Task {
+            var kept: [NSFileProviderItem] = []
+            for raw in unlisted {
+                do {
+                    kept.append(try await fetchItem(NSFileProviderItemIdentifier(raw)))
+                } catch {
+                    logger.info("working set: a kept item didn't resolve, skipped")
+                }
+            }
+            box.observer.didEnumerate(kept)
+            box.enumerator.finish(items: items, end: end, total: entries.count, remoteName: remoteName, observer: box.observer)
+        }
+    }
+
+    private func finish(items: [FileProviderItem], end: Int, total: Int, remoteName: String,
+                        observer: any NSFileProviderEnumerationObserver) {
         observer.didEnumerate(items)
-        if end < entries.count {
+        if end < total {
             observer.finishEnumerating(upTo: Self.page(offset: end))
         } else {
-            logger.info("working set \(remoteName, privacy: .public): listed \(entries.count) items")
+            logger.info("working set \(remoteName, privacy: .public): listed \(total) items")
             listing = nil
             observer.finishEnumerating(upTo: nil)
         }
@@ -236,4 +265,11 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
 
 private struct ObserverBox: @unchecked Sendable {
     let observer: any NSFileProviderChangeObserver
+}
+
+/// The observer and enumerator, carried into the task that fetches kept
+/// items. The system calls one enumeration at a time per enumerator.
+private struct EnumerationObserverBox: @unchecked Sendable {
+    let observer: any NSFileProviderEnumerationObserver
+    let enumerator: WorkingSetEnumerator
 }

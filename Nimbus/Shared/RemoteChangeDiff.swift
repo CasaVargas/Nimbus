@@ -159,6 +159,38 @@ enum WorkingSetListing {
     }
 }
 
+extension WorkingSetListing {
+    /// Kept items (#269) that the snapshot walk doesn't reach, each after the
+    /// folders above it that aren't listed either, parents first.
+    ///
+    /// A new Finder location (after a mode switch, or a cloud shown again)
+    /// starts with pins copied from the old one but hasn't listed their
+    /// folders, so the walk misses them; and the pins were recorded before
+    /// the location's first sync anchor, so they're never reported as
+    /// changes. Listing them here is how the system learns of them and
+    /// downloads them (their content policy is keep-downloaded); asking for
+    /// a download of an item it doesn't know does nothing.
+    static func unlistedKept(pins: Set<String>, listed: Set<String>, remoteName: String,
+                             rootKey: String, limit: Int = 200) -> [String] {
+        let prefix = "\(remoteName):"
+        var result: [String] = []
+        var added = Set<String>()
+        for pin in pins.sorted() where pin != rootKey && pin.hasPrefix(prefix) && !listed.contains(pin) {
+            let parts = pin.dropFirst(prefix.count).split(separator: "/", omittingEmptySubsequences: true)
+            guard !parts.isEmpty else { continue }
+            var chain: [String] = []
+            for depth in 1...parts.count {
+                chain.append(prefix + parts.prefix(depth).joined(separator: "/"))
+            }
+            for identifier in chain where !listed.contains(identifier) && added.insert(identifier).inserted {
+                result.append(identifier)
+            }
+            if result.count >= limit { return Array(result.prefix(limit)) }
+        }
+        return result
+    }
+}
+
 /// The containers whose snapshots go stale when a folder moves: the folder
 /// itself and every descendant folder that was listed (has a snapshot).
 /// Walks the snapshots from `root`, no network; each identifier once.
