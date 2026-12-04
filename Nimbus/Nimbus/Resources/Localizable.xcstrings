@@ -6367,6 +6367,12 @@
             "state" : "needs_review",
             "value" : "A máxima velocidad, sin límite de velocidad."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit voller Geschwindigkeit, ohne Geschwindigkeitslimit."
+          }
         }
       }
     },
@@ -8549,6 +8555,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Conexión y actualizaciones"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung und Updates"
           }
         }
       }
@@ -12108,6 +12120,12 @@
             "state" : "needs_review",
             "value" : "Comportamiento del Finder"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verhalten im Finder"
+          }
         }
       }
     },
@@ -12457,6 +12475,12 @@
             "state" : "needs_review",
             "value" : "Gratis y de código abierto, de un estudio de una sola persona."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos und quelloffen, von einem Ein-Personen-Studio."
+          }
         }
       }
     },
@@ -12736,6 +12760,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lo rápido que copia Nimbus y qué hace cuando ya existe un archivo con el mismo nombre."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie schnell Nimbus kopiert und was bei gleichnamigen Dateien passiert."
           }
         }
       }
@@ -14020,6 +14050,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Obteniendo la lista de nubes…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clouds werden abgerufen …"
           }
         }
       }
@@ -15476,6 +15512,12 @@
             "state" : "needs_review",
             "value" : "Nimbus se abre al iniciar sesión y deja tus nubes a un clic."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus startet bei der Anmeldung. Deine Clouds sind dann einen Klick entfernt."
+          }
         }
       }
     },
@@ -15834,6 +15876,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Todavía no hay nubes. Añade una en Nimbus y aparecerá aquí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Clouds. Füge in Nimbus eine hinzu, dann erscheint sie hier."
           }
         }
       }
@@ -16777,6 +16825,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Al abrir Nimbus o una unidad en el Finder, se vuelve a conectar. Las transferencias, las copias de seguridad y las unidades de red lo mantienen conectado."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du Nimbus oder ein Laufwerk im Finder öffnest, wird die Verbindung wiederhergestellt. Übertragungen, Backups und Netzlaufwerke halten die Verbindung aufrecht."
           }
         }
       }
@@ -19418,6 +19472,12 @@
             "state" : "needs_review",
             "value" : "Finder"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
         }
       }
     },
@@ -20137,6 +20197,12 @@
             "state" : "needs_review",
             "value" : "Las nubes que se muestran aparecen en Ubicaciones, en la barra lateral del Finder. Para quitar una del Finder, ábrela en Nimbus."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezeigte Clouds erscheinen in der Seitenleiste des Finders unter „Orte“. Um eine aus dem Finder zu nehmen, öffne sie in Nimbus."
+          }
         }
       }
     },
@@ -20773,6 +20839,12 @@
             "state" : "needs_review",
             "value" : "Espacio que ocupan en este Mac las copias descargadas de los archivos de tus nubes."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherplatz, den geladene Kopien deiner Cloud-Dateien auf diesem Mac belegen."
+          }
         }
       }
     },
@@ -20966,6 +21038,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Inicio"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starten"
           }
         }
       }
@@ -21871,6 +21949,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "El motor en el que se basa Nimbus y herramientas para cuando algo falla."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Verbindungsdienst von Nimbus und Werkzeuge für den Fehlerfall."
           }
         }
       }
@@ -23530,6 +23614,12 @@
             "state" : "needs_review",
             "value" : "Hasta %lld a la vez"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu %lld gleichzeitig"
+          }
         }
       }
     },
@@ -23673,6 +23763,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Las cargas y las descargas están limitadas a %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploads und Downloads sind auf %@ begrenzt."
           }
         }
       }
@@ -24298,6 +24394,12 @@
             "state" : "needs_review",
             "value" : "Qué nubes se muestran en el Finder y cómo se comportan sus unidades."
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Clouds im Finder erscheinen und wie sich ihre Laufwerke verhalten."
+          }
         }
       }
     },
@@ -24686,6 +24788,12 @@
             "state" : "needs_review",
             "value" : "Tus nubes en el Finder"
           }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Clouds im Finder"
+          }
         }
       }
     },
@@ -24894,6 +25002,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "descargado en este Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auf diesem Mac geladen"
           }
         }
       }

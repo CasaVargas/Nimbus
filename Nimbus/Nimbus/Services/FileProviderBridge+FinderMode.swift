@@ -74,10 +74,14 @@ extension FileProviderBridge: FinderModeHost {
         return keptAt
     }
 
-    /// Items the system hasn't uploaded yet (its pending set) and uploads
-    /// that failed (`UploadFailureStore`).
+    /// Uploads running now (`UploadsInProgress`), uploads that failed
+    /// (`UploadFailureStore`), and items in the system's pending set. The
+    /// pending set alone misses new files (#269).
     func waitingEdits(in key: String) async -> FinderModeSwitch.Waiting {
         var ids = UploadFailureStore.shared?.failures(domain: key) ?? []
+        if let container = AppGroup.containerURL {
+            ids.formUnion(UploadsInProgress.running(domain: key, in: container))
+        }
         guard let domain = await FinderDomains.domain(for: key) else {
             return ids.isEmpty ? .none : .items(ids)
         }

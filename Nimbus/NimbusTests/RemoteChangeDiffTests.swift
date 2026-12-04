@@ -340,3 +340,37 @@ struct NewlyListedLogTests {
         #expect(NewlyListedLog.parse(Data("\n\n".utf8)).isEmpty)
     }
 }
+
+/// #269: a new Finder location lists its kept items before it lists their folders.
+@Suite("WorkingSetListing: unlisted kept items")
+struct UnlistedKeptTests {
+    private static let root = "NSFileProviderRootContainerItemIdentifier"
+
+    private func unlisted(_ pins: Set<String>, listed: Set<String> = [], remote: String = "#clouds") -> [String] {
+        WorkingSetListing.unlistedKept(pins: pins, listed: listed, remoteName: remote, rootKey: Self.root)
+    }
+
+    @Test func aKeptFileComesAfterTheFoldersAboveIt() {
+        #expect(unlisted(["#clouds:Google Drive/Test/pinned.txt"], listed: ["#clouds:Google Drive"])
+                == ["#clouds:Google Drive/Test", "#clouds:Google Drive/Test/pinned.txt"])
+    }
+
+    @Test func listedItemsAndTheRootAreLeftOut() {
+        #expect(unlisted(["#clouds:A/b.txt", Self.root], listed: ["#clouds:A", "#clouds:A/b.txt"]).isEmpty)
+    }
+
+    @Test func sharedFoldersAppearOnce() {
+        #expect(unlisted(["#clouds:A/x.txt", "#clouds:A/y.txt"])
+                == ["#clouds:A", "#clouds:A/x.txt", "#clouds:A/y.txt"])
+    }
+
+    @Test func anotherCloudsPinsAreIgnored() {
+        #expect(unlisted(["Google Drive:A/x.txt"]).isEmpty)
+    }
+
+    @Test func theListIsCapped() {
+        let pins = Set((0..<50).map { "#clouds:F\($0)/x.txt" })
+        #expect(WorkingSetListing.unlistedKept(pins: pins, listed: [], remoteName: "#clouds",
+                                               rootKey: Self.root, limit: 10).count == 10)
+    }
+}
