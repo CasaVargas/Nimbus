@@ -33,6 +33,8 @@ struct NimbusApp: App {
     /// Settings → Storage: downloaded files per Finder drive.
     @State private var storageModel: DownloadedStorageModel
     @State private var storageLocation: StorageLocationModel
+    /// Frees downloaded files by each cloud's rule (#207).
+    @State private var autoFree: AutoFreeRunner
 
     /// Guards the parts of daemon-connect handling that must run once per
     /// process (pollers, monitors); the rest of `onDaemonConnected` is
@@ -57,6 +59,8 @@ struct NimbusApp: App {
         _cloudMonitor = State(initialValue: monitor)
         _fileProviderBridge = State(initialValue: bridge)
         _storageModel = State(initialValue: DownloadedStorageModel(source: .live(settings: settings, bridge: bridge)))
+        _autoFree = State(initialValue: AutoFreeRunner(source: .live(settings: settings, bridge: bridge),
+                                                       rules: { settings.autoFreeRules }))
         _storageLocation = State(initialValue: StorageLocationModel(source: .live(settings: settings, bridge: bridge)))
         _settings = State(initialValue: settings)
         _diagnosticsService = State(initialValue: DiagnosticsService())
@@ -353,7 +357,7 @@ struct NimbusApp: App {
     /// for two checks five seconds apart. Stops watching when the user takes over.
     private func watchBackgroundSession() {
         let started = Date()
-        let delegate = appDelegate, scheduler = backupScheduler, runner = backupRunner
+        let delegate = appDelegate, scheduler = backupScheduler, runner = backupRunner, autoFree = autoFree
         Task { @MainActor in
             var idleChecks = 0
             while !delegate.userTookOver {
@@ -364,6 +368,7 @@ struct NimbusApp: App {
                     schedulerStarted: scheduler.hasStarted,
                     isCatchUpPending: scheduler.isCatchUpPending,
                     isBackupBusy: runner.isRunningAnything,
+                    isAutoFreeBusy: autoFree.isBusy,
                     elapsed: Date().timeIntervalSince(started)
                 )
                 idleChecks = quit ? idleChecks + 1 : 0
@@ -418,6 +423,8 @@ struct NimbusApp: App {
             mountManager.startHealthMonitor()
             cloudMonitor.startPeriodicRefresh()
             remoteChangeTicker.start()
+            // Also on a background launch: once before the quit decision.
+            autoFree.start()
             backupScheduler.start()
             let ticker = remoteChangeTicker
             idleController.onSleep = { ticker.stop() }

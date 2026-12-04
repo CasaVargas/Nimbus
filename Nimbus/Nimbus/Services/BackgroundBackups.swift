@@ -27,6 +27,7 @@ enum BackgroundQuitDecision {
     ///   - schedulerStarted: the daemon connected and the scheduler is running.
     ///   - isCatchUpPending: a catch-up pass is scheduled or enqueueing.
     ///   - isBackupBusy: a backup is queued, starting or running.
+    ///   - isAutoFreeBusy: freeing downloaded files is due or running (#207).
     ///   - elapsed: seconds since launch.
     static func shouldQuit(
         isBackgroundLaunch: Bool,
@@ -34,11 +35,12 @@ enum BackgroundQuitDecision {
         schedulerStarted: Bool,
         isCatchUpPending: Bool,
         isBackupBusy: Bool,
+        isAutoFreeBusy: Bool = false,
         elapsed: TimeInterval
     ) -> Bool {
         guard isBackgroundLaunch, !userTookOver else { return false }
         guard schedulerStarted else { return elapsed >= startDeadline }
-        return !isCatchUpPending && !isBackupBusy
+        return !isCatchUpPending && !isBackupBusy && !isAutoFreeBusy
     }
 }
 

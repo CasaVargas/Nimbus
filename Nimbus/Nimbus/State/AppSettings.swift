@@ -44,6 +44,14 @@ final class AppSettings {
         opensAppFromFinder = defaults.object(forKey: "opensAppFromFinder") as? Bool ?? true
         holdsBackgroundWorkOnMeteredNetworks = defaults.object(forKey: "holdsBackgroundWorkOnMeteredNetworks") as? Bool ?? true
         externalStoragePath = defaults.string(forKey: ExternalStorage.settingKey) ?? ""
+        autoFreeRules = defaults.data(forKey: "autoFreeRules")
+            .flatMap { try? JSONDecoder().decode([String: AutoFreeRule].self, from: $0) } ?? [:]
+    }
+
+    /// Rules for freeing downloaded files on their own, by remote name
+    /// (#207). A remote without a rule, or with both parts off, frees nothing.
+    var autoFreeRules: [String: AutoFreeRule] {
+        didSet { defaults.set(try? JSONEncoder().encode(autoFreeRules), forKey: "autoFreeRules") }
     }
 
     /// Off: Nimbus lives in the menu bar only (`DockPolicy`).
