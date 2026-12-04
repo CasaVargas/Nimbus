@@ -7174,6 +7174,21 @@
         }
       }
     },
+    "Changes are still uploading" : {
+      "comment" : "Title of an alert: Combine clouds into one Finder location can't be switched yet because edits made in Finder haven't been uploaded."
+    },
+    "Changes in %@ haven't been uploaded yet. Nothing was changed. Try again once they're uploaded." : {
+      "comment" : "Alert when Combine clouds into one Finder location can't be switched yet. The text is one or more cloud names, such as Work and Personal."
+    },
+    "Changes in %@ haven't been uploaded yet. Try again once they're uploaded." : {
+      "comment" : "Error when taking a cloud out of Finder while Combine clouds into one Finder location is on. The text is the cloud's name."
+    },
+    "Changes that weren't uploaded were kept in %@." : {
+      "comment" : "After switching Combine clouds into one Finder location. The text is one or more folder paths."
+    },
+    "Changes waiting in %@ are uploaded first. Nimbus removes the old Finder location after that." : {
+      "comment" : "After switching Combine clouds into one Finder location. The text is one or more Finder location names: cloud names, or All Clouds."
+    },
     "Change…" : {
       "comment" : "Button that chooses another folder in place of the one shown. A verb.",
       "localizations" : {
@@ -8038,6 +8053,9 @@
         }
       }
     },
+    "Clouds are combined into one Finder location on this Mac. To choose a drive, turn off Combine clouds into one Finder location in Settings › Finder." : {
+      "comment" : "Settings > Storage, under the disabled Choose Drive… button."
+    },
     "Clouds on a drive start turned off. Turn it on under General, Login Items & Extensions, File Providers. Settings › Storage shows which clouds are still off." : {
       "comment" : "Alert text about one cloud. General, Login Items & Extensions and File Providers are macOS's names in System Settings. Settings › Storage is in Nimbus.",
       "localizations" : {
@@ -8120,6 +8138,9 @@
         }
       }
     },
+    "Combine" : {
+      "comment" : "Button that confirms turning on Combine clouds into one Finder location."
+    },
     "Combine Clouds" : {
       "comment" : "Title of the sheet that shows several clouds as folders of one place. Combine is a verb.",
       "localizations" : {
@@ -8153,6 +8174,12 @@
           }
         }
       }
+    },
+    "Combine clouds into one Finder location" : {
+      "comment" : "Setting in Settings > Finder. On: every cloud shown in Finder is a folder in one Finder location instead of a location of its own."
+    },
+    "Combine your clouds into one Finder location?" : {
+      "comment" : "Title of the question before turning on Combine clouds into one Finder location."
     },
     "Combines using this cloud" : {
       "comment" : "Section heading in the Remove Cloud sheet above the list of combines (clouds made of other clouds) that include the cloud being removed.",
@@ -9645,6 +9672,9 @@
         }
       }
     },
+    "Couldn't combine your clouds" : {
+      "comment" : "Title of an alert: turning on Combine clouds into one Finder location failed."
+    },
     "Couldn't compare" : {
       "localizations" : {
         "de" : {
@@ -9960,6 +9990,9 @@
           }
         }
       }
+    },
+    "Couldn't separate your clouds" : {
+      "comment" : "Title of an alert: turning off Combine clouds into one Finder location failed, so each cloud didn't get its own Finder location back."
     },
     "Couldn't start" : {
       "comment" : "Title of an error: a copy or sync between clouds couldn't start.",
@@ -11037,6 +11070,9 @@
         }
       }
     },
+    "Each cloud is a folder in one location, %@, instead of a location of its own." : {
+      "comment" : "Under Combine clouds into one Finder location in Settings > Finder. The text is the location's name, All Clouds, which isn't translated."
+    },
     "Earlier copies the service kept of this file." : {
       "localizations" : {
         "de" : {
@@ -11963,6 +11999,9 @@
         }
       }
     },
+    "Files you downloaded are downloaded again when you open them. Files set to Keep Downloaded stay downloaded." : {
+      "comment" : "In the question before turning Combine clouds into one Finder location on or off."
+    },
     "Filter" : {
       "comment" : "Toolbar menu that chooses which transfers the list shows.",
       "localizations" : {
@@ -12145,6 +12184,12 @@
           }
         }
       }
+    },
+    "Finder couldn't add %@. Nothing was changed." : {
+      "comment" : "Alert after a failed switch of Combine clouds into one Finder location. The text is the name of a Finder location: a cloud's name, or All Clouds."
+    },
+    "Finder didn't answer. Nothing was changed." : {
+      "comment" : "Alert after a failed switch of Combine clouds into one Finder location: macOS couldn't list Nimbus's Finder locations."
     },
     "Finish signing in in your browser…" : {
       "localizations" : {
@@ -12481,6 +12526,9 @@
           }
         }
       }
+    },
+    "Give each cloud its own Finder location?" : {
+      "comment" : "Title of the question before turning off Combine clouds into one Finder location."
     },
     "Go" : {
       "comment" : "Title of the menu bar menu that moves between places in Nimbus, like the Finder's Go menu.",
@@ -13679,6 +13727,9 @@
           }
         }
       }
+    },
+    "Kept on %@, so it has its own Finder location." : {
+      "comment" : "Under a cloud in Settings › Finder while Combine clouds into one Finder location is on. The text is the name of a disk."
     },
     "Kept on this Mac" : {
       "comment" : "Status of a file or folder that stays downloaded to this Mac.",
@@ -15234,6 +15285,9 @@
         }
       }
     },
+    "Nimbus couldn't read your list of clouds. Nothing was changed." : {
+      "comment" : "Alert after a failed switch of Combine clouds into one Finder location."
+    },
     "Nimbus couldn't read your saved backups, so it set the file aside and started a new list." : {
       "localizations" : {
         "de" : {
@@ -16113,6 +16167,9 @@
           }
         }
       }
+    },
+    "Off while new Finder drives are kept on %@. The combined location is on this Mac. Change it in Settings › Storage." : {
+      "comment" : "Under Combine clouds into one Finder location in Settings, when it can't be turned on. The text is the name of a disk."
     },
     "Offline" : {
       "comment" : "Category of Shortcuts actions that keep files on this Mac. Adjective: available without a connection.",
@@ -19151,6 +19208,9 @@
         }
       }
     },
+    "Separate" : {
+      "comment" : "Button that confirms turning off Combine clouds into one Finder location, giving each cloud its own Finder location again."
+    },
     "Server URL" : {
       "comment" : "Label of the rclone option `url` on a setup or edit page.",
       "localizations" : {
@@ -19692,6 +19752,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mostrar historial"
+          }
+        }
+      }
+    },
+    "Show Kept Changes in Finder" : {
+      "comment" : "Button that shows the folders where macOS kept changes that weren't uploaded.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show in Finder"
           }
         }
       }
@@ -23025,6 +23097,7 @@
       }
     },
     "Try Again" : {
+      "comment" : "Button that tries switching Combine clouds into one Finder location again.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -24598,6 +24671,12 @@
           }
         }
       }
+    },
+    "Your clouds are combined" : {
+      "comment" : "Title of an alert after Combine clouds into one Finder location was turned on."
+    },
+    "Your clouds are separate again" : {
+      "comment" : "Title of an alert after Combine clouds into one Finder location was turned off: each cloud has its own Finder location again."
     },
     "Your clouds in Finder" : {
       "comment" : "Heading in Settings > Finder above the list of clouds and whether each shows in Finder.",

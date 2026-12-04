@@ -1,3 +1,4 @@
+import AppKit
 import RcloneKit
 import SwiftUI
 
@@ -27,6 +28,7 @@ private struct CloudsInFinderSection: View {
     @Environment(ProviderDirectory.self) private var providers: ProviderDirectory?
     @Environment(FileProviderBridge.self) private var bridge: FileProviderBridge?
     @Environment(MountConfigStore.self) private var mountConfigs: MountConfigStore?
+    @Environment(FinderModeModel.self) private var finderMode: FinderModeModel?
 
     @State private var remotes: [Remote]?
     @State private var adding: String?
@@ -80,6 +82,11 @@ private struct CloudsInFinderSection: View {
                 Text(verbatim: providerName(remote.type))
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(.themeText(.tertiary))
+                if shown, finderMode?.combine == true, let drive = DriveAssignments.drive(for: remote.name) {
+                    Text(verbatim: FinderModeModel.staysSeparateNote(driveName: drive.name))
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundStyle(.themeText(.secondary))
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if shown {
@@ -160,6 +167,7 @@ private struct FinderBehaviorSection: View {
                     .accessibilityLabel("Show new clouds in Finder")
             }
             .icon("plus.rectangle.on.folder")
+            CombineLocationsRow()
             FormRow(label: "Open Nimbus when a drive is used in Finder",
                     help: "If Nimbus isn't running, it opens in the menu bar so your Finder drives work.") {
                 Toggle("", isOn: $settings.opensAppFromFinder)
@@ -173,6 +181,95 @@ private struct FinderBehaviorSection: View {
                 NimbusWake.writePrefs(opensApp: opens, in: AppGroup.containerURL)
             }
         }
+    }
+}
+
+/// Combine clouds into one Finder location (#244): asks before switching,
+/// then says what the switch reported. Off and disabled while new Finder
+/// drives go on an external drive: the one location is on this Mac.
+private struct CombineLocationsRow: View {
+    @Environment(FinderModeModel.self) private var model: FinderModeModel?
+    @Environment(AppSettings.self) private var settings
+
+    private static var label: String {
+        String(localized: "Combine clouds into one Finder location",
+               comment: "Setting in Settings > Finder. On: every cloud shown in Finder is a folder in one Finder location instead of a location of its own.")
+    }
+
+    var body: some View {
+        if let model {
+            row(model)
+        }
+    }
+
+    private func row(_ model: FinderModeModel) -> some View {
+        // A drive chosen while the option is on (an older Nimbus) leaves it
+        // on, so it can still be turned off.
+        let reason = model.combine ? nil : FinderModeModel.disabledReason(driveName: driveName)
+        let help = reason ?? String(localized: "Each cloud is a folder in one location, \(FinderModeModel.locationName), instead of a location of its own.",
+                                    comment: "Under Combine clouds into one Finder location in Settings > Finder. The text is the location's name, All Clouds, which isn't translated.")
+        return FormRow(labelText: Self.label, helpText: help) {
+            HStack(spacing: DesignSystem.Spacing.s) {
+                if model.isSwitching {
+                    ProgressView().controlSize(.small)
+                }
+                Toggle("", isOn: Binding(get: { model.combine }, set: { model.request($0) }))
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .disabled(reason != nil || model.isSwitching)
+                    .accessibilityLabel(Self.label)
+            }
+        }
+        .icon("square.stack.3d.up")
+        .task { model.refresh() }
+        .alert(
+            confirmTitle(model),
+            isPresented: Binding(get: { model.confirming != nil }, set: { if !$0 { model.confirming = nil } })
+        ) {
+            Button(model.confirming == true
+                   ? String(localized: "Combine", comment: "Button that confirms turning on Combine clouds into one Finder location.")
+                   : String(localized: "Separate", comment: "Button that confirms turning off Combine clouds into one Finder location, giving each cloud its own Finder location again.")) {
+                Task { await model.confirm() }
+            }
+            Button("Cancel", role: .cancel) { model.confirming = nil }
+        } message: {
+            Text("Files you downloaded are downloaded again when you open them. Files set to Keep Downloaded stay downloaded.",
+                 comment: "In the question before turning Combine clouds into one Finder location on or off.")
+        }
+        .alert(
+            model.report?.title ?? "",
+            isPresented: Binding(get: { model.report != nil }, set: { if !$0 { model.report = nil } }),
+            presenting: model.report
+        ) { report in
+            if report.canRetry {
+                Button(String(localized: "Try Again", comment: "Button that tries switching Combine clouds into one Finder location again.")) {
+                    Task { await model.retry() }
+                }
+                Button("Cancel", role: .cancel) { model.report = nil }
+            } else {
+                if !report.keptAt.isEmpty {
+                    Button(String(localized: "Show Kept Changes in Finder", defaultValue: "Show in Finder", comment: "Button that shows the folders where macOS kept changes that weren't uploaded.")) {
+                        NSWorkspace.shared.activateFileViewerSelecting(report.keptAt)
+                        model.report = nil
+                    }
+                }
+                Button("OK", role: .cancel) { model.report = nil }
+            }
+        } message: { report in
+            Text(verbatim: report.message)
+        }
+    }
+
+    private func confirmTitle(_ model: FinderModeModel) -> String {
+        model.confirming == false
+            ? String(localized: "Give each cloud its own Finder location?",
+                     comment: "Title of the question before turning off Combine clouds into one Finder location.")
+            : String(localized: "Combine your clouds into one Finder location?",
+                     comment: "Title of the question before turning on Combine clouds into one Finder location.")
+    }
+
+    private var driveName: String? {
+        settings.externalStoragePath.isEmpty ? nil : URL(fileURLWithPath: settings.externalStoragePath).lastPathComponent
     }
 }
 

@@ -5,6 +5,48 @@ import Foundation
 /// added while Finder drives go on an external drive.
 struct OneLocationOnDriveError: Error {}
 
+/// Show in Finder turned off for a folder of the one location while edits in
+/// it are waiting to upload (spec, "Members").
+struct OneLocationEditsWaiting: LocalizedError {
+    let cloud: String
+
+    var errorDescription: String? {
+        String(localized: "Changes in \(cloud) haven't been uploaded yet. Try again once they're uploaded.",
+               comment: "Error when taking a cloud out of Finder while Combine clouds into one Finder location is on. The text is the cloud's name.")
+    }
+}
+
+/// Show in Finder for a cloud while the one location is on (#244).
+extension FileProviderBridge {
+    /// Whether showing `name` makes it a folder of the one location.
+    func joinsOneLocation(_ name: String, store: FinderModeStore = .shared) -> Bool {
+        FinderModeSwitch.joinsOneLocation(name, combine: store.combine, members: store.members,
+                                          assigned: Set(DriveAssignments.all().keys))
+    }
+
+    func isOneLocationMember(_ name: String, store: FinderModeStore = .shared) -> Bool {
+        store.combine && store.members.contains(name)
+    }
+
+    /// Its own pins join the one location, then a reconcile plans its folder.
+    func showInOneLocation(_ name: String) {
+        if let pins = PinStore.shared {
+            try? OneLocationPins.copyIntoOneLocation(members: [name], store: pins)
+        }
+        NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
+    }
+
+    /// Refuses while the folder has edits waiting; otherwise a reconcile
+    /// drops it. Its pins stay in the one location (spec, "Pins").
+    func hideFromOneLocation(_ name: String) async throws {
+        let waiting = await waitingEdits(in: OneLocation.domain)
+        guard !FinderModeSwitch.editsWaiting(in: name, oneLocation: waiting) else {
+            throw OneLocationEditsWaiting(cloud: name)
+        }
+        NotificationCenter.default.post(name: .nimbusRemotesChanged, object: nil)
+    }
+}
+
 extension FileProviderBridge: FinderModeHost {
     func registeredDomains() async throws -> Set<String> {
         Set(try await FinderDomains.allOwn().map(\.remoteName))
@@ -16,7 +58,7 @@ extension FileProviderBridge: FinderModeHost {
             let shown = (try? await FinderDomains.allOwn().map(\.displayName)) ?? []
             _ = try await registerDomain(identifier: key, displayName: FinderModePlanner.displayName(taken: shown))
         } else {
-            try await addDomain(identifier: key, displayName: key)
+            try await addOwnDomain(identifier: key, displayName: key)
         }
     }
 

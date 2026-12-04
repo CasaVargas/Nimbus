@@ -156,6 +156,11 @@ struct StorageSettingsView: View {
 private struct LocationSection: View {
     let model: StorageLocationModel
     @Environment(\.stratosphere) private var palette
+    @Environment(FinderModeModel.self) private var finderMode: FinderModeModel?
+
+    /// The one Finder location is on this Mac (#244), so no drive is chosen
+    /// while it's on.
+    private var combined: Bool { finderMode?.combine == true }
 
     var body: some View {
         FormSection(
@@ -171,12 +176,23 @@ private struct LocationSection: View {
                         .foregroundStyle(.themeText(.secondary))
                     Button(String(localized: "Choose Drive…", comment: "Button in Settings > Storage. It opens a panel to pick the disk that new Finder drives are kept on."),
                            action: choose)
+                        .disabled(combined)
                     if model.drive != nil {
                         Button(String(localized: "Use This Mac", comment: "Button in Settings > Storage: keep new Finder drives on this Mac instead of the chosen drive.")) { model.useThisMac() }
                     }
                 }
             }
             .icon("internaldrive")
+            if combined, model.drive == nil {
+                Text("Clouds are combined into one Finder location on this Mac. To choose a drive, turn off Combine clouds into one Finder location in Settings › Finder.",
+                     comment: "Settings > Storage, under the disabled Choose Drive… button.")
+                    .font(DesignSystem.Stratosphere.Typography.detail)
+                    .foregroundStyle(.themeText(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, DesignSystem.Spacing.xs)
+                    .accessibilityIdentifier("storage-location-combined")
+            }
             if let text = model.choiceProblem ?? model.status?.text {
                 Text(verbatim: text)
                     .font(DesignSystem.Stratosphere.Typography.detail)

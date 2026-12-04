@@ -74,7 +74,22 @@ final class FileProviderBridge {
         }
     }
 
+    /// Shows the cloud in Finder. While its clouds are combined into one
+    /// location (#244), a cloud that is a folder there gets no location of
+    /// its own: its pins join the one location and the next reconcile adds
+    /// its folder.
     func addDomain(identifier: String, displayName: String) async throws {
+        if joinsOneLocation(identifier) {
+            recordKnownRemote(identifier)
+            showInOneLocation(identifier)
+            return
+        }
+        try await addOwnDomain(identifier: identifier, displayName: displayName)
+    }
+
+    /// A location of the cloud's own, whatever the Finder mode: the switch
+    /// adds these while the saved mode is still the old one.
+    func addOwnDomain(identifier: String, displayName: String) async throws {
         if try await registerDomain(identifier: identifier, displayName: displayName) {
             await noteTurnedOff(added: [identifier])
         }
@@ -173,6 +188,13 @@ final class FileProviderBridge {
     /// - Parameter lettingGo: the user agreed to let go of the drive the
     ///   cloud waits for (`waitingCloud`).
     func removeDomain(identifier: String, lettingGo: Bool = false) async throws {
+        // A folder in the one location (#244) has no domain to remove: the
+        // reconcile drops it once Show in Finder is off. Not while it has
+        // edits waiting, which would go with it.
+        if isOneLocationMember(identifier) {
+            try await hideFromOneLocation(identifier)
+            return
+        }
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
