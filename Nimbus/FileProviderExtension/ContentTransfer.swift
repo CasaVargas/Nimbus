@@ -62,6 +62,9 @@ enum ContentTransfer {
     ///
     /// When `immutable` is `true`, refuses to overwrite a differing destination
     /// file (throwing 409 / `RcloneError.isDestinationConflict`).
+    ///
+    /// The upload is marked as running (`UploadsInProgress`) while it runs, so
+    /// the app won't switch Finder modes in the middle of it (#269).
     static func upload(
         rclone: RcloneClient,
         from localURL: URL,
@@ -73,6 +76,25 @@ enum ContentTransfer {
         immutable: Bool = false
     ) async throws {
         let destination = directory.isEmpty ? filename : "\(directory)/\(filename)"
+        try await UploadsInProgress.marking(
+            identifier: "\(domainFS.remoteName):\(destination)", domain: domainFS.remoteName,
+            in: AppGroup.containerURL
+        ) {
+            try await send(rclone: rclone, from: localURL, domainFS: domainFS, destination: destination,
+                           filename: filename, progress: progress, logger: logger, immutable: immutable)
+        }
+    }
+
+    private static func send(
+        rclone: RcloneClient,
+        from localURL: URL,
+        domainFS: DomainFS,
+        destination: String,
+        filename: String,
+        progress: Progress,
+        logger: Logger,
+        immutable: Bool
+    ) async throws {
         let loc = try domainFS.location(destination)
         guard let container = await stagingContainer(rclone: rclone, logger: logger) else {
             if immutable {

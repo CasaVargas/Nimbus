@@ -122,15 +122,23 @@ Copying twice is harmless (a union).
 
 In both directions:
 
-1. **Refuse while edits are waiting,** naming the clouds: any item in the domain's pending set
-   (`enumeratorForPendingItems`), any failed upload (`UploadFailureStore`), or a pending set that can't be
-   read or is capped (`isMaximumSizeReached`). Offer Try Again.
+1. **Refuse while edits are waiting,** naming the clouds: an upload the extension is running
+   (`UploadsInProgress`), any failed upload (`UploadFailureStore`), any item in the domain's pending set
+   (`enumeratorForPendingItems`), or a pending set that can't be read or is capped (`isMaximumSizeReached`).
+   Offer Try Again. The pending set alone isn't enough (#269): it leaves out a new file until the provider
+   knows it, and the system's other signals don't work from the app (`waitForChanges(below:)` fails with
+   an XPC error; `globalProgress(for: .uploading)` read finished during a 300 MB upload).
 2. Say that downloaded files are fetched again and Keep Downloaded carries over. Ask.
 3. Copy pins, then add the new domain(s). If an add fails, undo what was added and keep the old mode.
 4. Save the mode.
 5. Remove the old domains with **`.preserveDirtyUserData`**, because an edit can land after step 1 and the
-   pending set refreshes with a delay. If macOS returns a location, show it: "Changes that weren't uploaded
-   were kept in …".
+   pending set refreshes with a delay. If macOS returns a location and the folder there holds something,
+   show it: "Changes that weren't uploaded were kept in …". (macOS returns a location even when it kept
+   nothing, and makes no folder there.)
+6. Ask the new domains for their kept files at once and twice more within a minute (#269). Each new
+   domain's first working-set listing includes kept items its snapshots don't reach, with the folders above
+   them: without that the system doesn't know a kept file in a folder the new location never listed, and
+   neither the keep-downloaded policy nor `requestDownloadForItem` does anything for it.
 
 A crash between steps leaves the saved mode and extra domains. Each reconcile works out the wanted domains
 from the mode and continues at step 5, with the same checks.
@@ -167,8 +175,9 @@ member-aware: two clouds often hold a file with the same name.
 - An **empty or very short display name** wasn't tried: it needs a signed build that adds a domain to this
   Mac's Finder, and the label rule above makes it unnecessary.
 - `#` in a domain identifier is allowed by the header, not tried. First thing to check in #242.
-- How `.preserveDirtyUserData` behaves, and how soon the pending set shows an edit. Checked with a signed
-  build in #244, with a pending upload, before it's merged.
+- ~~How `.preserveDirtyUserData` behaves, and how soon the pending set shows an edit.~~ Checked with signed
+  builds in #244 and #269: an upload cut off by the switch is kept in a folder beside the location (and is
+  not in the cloud); the pending set never listed a new file being uploaded.
 - Moves and uploads were tried on local aliases, not on a real cloud.
 
 ## Tests
