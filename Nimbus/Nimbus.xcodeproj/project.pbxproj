@@ -117,6 +117,7 @@
 		39953DEAD513CA4FA1A33DBF /* NewRemoteIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7226131B0502A42A3EE25653 /* NewRemoteIntegrationTests.swift */; };
 		3A2213D7E076AD922C03DA9C /* FileRowHostingCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 025E9AE6BB70AE2224D48C6F /* FileRowHostingCell.swift */; };
 		3A3F4A92A760252268482C97 /* MountedVolume.swift in Sources */ = {isa = PBXBuildFile; fileRef = A18CEBC3E8A9D5F928E2440F /* MountedVolume.swift */; };
+		3A52027D37B513F7A372E8E5 /* AutoFreeRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A585B0D51BD847D86F11E740 /* AutoFreeRunner.swift */; };
 		3B570AF7E92B487AA5A10BCE /* KeyboardCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE6352CE9D017F8C0445AE17 /* KeyboardCoordinatorTests.swift */; };
 		3C0544B73E6C23531712C8FB /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B976E2E8DB7B0336787C11F /* AppGroupTests.swift */; };
 		3C060FF052C454049745004C /* SnapshotHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C4E572632B0FC138085082 /* SnapshotHelpers.swift */; };
@@ -233,6 +234,7 @@
 		7E2E3BEA907B970B266C1400 /* TransferStaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236E6B34CE6F3A169BE2138E /* TransferStaging.swift */; };
 		7E4867458205D1821ACD4817 /* OneLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE026AD0A33A9B0B2DE379FA /* OneLocation.swift */; };
 		7E7BCF9E06A5751660037DAF /* BackupRcloneClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A205DF8C867C4D59917A09 /* BackupRcloneClient.swift */; };
+		7F11DB95E48C7A9B2E760FFD /* AutoFreeRunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F287CC21BA4B8824C849B617 /* AutoFreeRunnerTests.swift */; };
 		7F25EC30B3DC5FE06BA4F88B /* StratosphereButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 207D3ACD889B6EB6A2123FC0 /* StratosphereButtonStyles.swift */; };
 		7F2D61DC7E7CDD14F57173E7 /* FileTablePerfTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F5A8E026E6C2BD49858289 /* FileTablePerfTests.swift */; };
 		7F998F9F5E0C909BE0351220 /* ShareHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1D2CFD2219D38CCBBB29BB /* ShareHost.swift */; };
@@ -835,6 +837,7 @@
 		A4941C4E1A5484F7CE08EDA6 /* EncryptedFolderSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptedFolderSheet.swift; sourceTree = "<group>"; };
 		A4C5BB4DB35ED60D3E6FAA5C /* CloudNaming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudNaming.swift; sourceTree = "<group>"; };
 		A542CD30E5A36026933012E0 /* ExternalStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalStorage.swift; sourceTree = "<group>"; };
+		A585B0D51BD847D86F11E740 /* AutoFreeRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoFreeRunner.swift; sourceTree = "<group>"; };
 		A59C2F1C642178D0E5224A7D /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
 		A61E9E60ADF2BA2578D08760 /* BrowseTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseTarget.swift; sourceTree = "<group>"; };
 		A68F31BEFF95EB831B0F3ABE /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
@@ -960,6 +963,7 @@
 		F1775BBD9B4BA6708A36F134 /* SendToNimbusSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendToNimbusSheet.swift; sourceTree = "<group>"; };
 		F19EE6B53B75B300BEE33CD7 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F2402BED8CC66F92772AC9E4 /* ProviderLogos.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ProviderLogos.xcassets; sourceTree = "<group>"; };
+		F287CC21BA4B8824C849B617 /* AutoFreeRunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoFreeRunnerTests.swift; sourceTree = "<group>"; };
 		F2C314376120423C1E134660 /* ConfigFieldLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFieldLabelTests.swift; sourceTree = "<group>"; };
 		F2CB5729D5F43D8787260D73 /* CloudSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSummaryTests.swift; sourceTree = "<group>"; };
 		F32C605A79BB39D3677407F6 /* ShimmerModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShimmerModifier.swift; sourceTree = "<group>"; };
@@ -1116,6 +1120,7 @@
 			isa = PBXGroup;
 			children = (
 				02B191685F136C56A0E778D6 /* AutoFree.swift */,
+				A585B0D51BD847D86F11E740 /* AutoFreeRunner.swift */,
 				8CC8177B6B87054F854A372A /* BackgroundBackups.swift */,
 				13F6CA23C00CE4545D58C16B /* BackgroundWorkHold.swift */,
 				1F24DE6DCE8681A54CC02B4A /* BackupPreviewer.swift */,
@@ -1628,6 +1633,7 @@
 				925D421BD7102774371B0F56 /* AdvancedSettingsViewTests.swift */,
 				2B976E2E8DB7B0336787C11F /* AppGroupTests.swift */,
 				3246BE2376A48EF376CA0FCC /* AppSettingsTests.swift */,
+				F287CC21BA4B8824C849B617 /* AutoFreeRunnerTests.swift */,
 				909D05119BA255B86E8BF73C /* AutoFreeTests.swift */,
 				278654FA976C1554EE311B98 /* BackgroundBackupsTests.swift */,
 				70D08D28453A6980A3EA09DC /* BackgroundWorkHoldTests.swift */,
@@ -2028,6 +2034,7 @@
 				BF4C4ECA5AB41E4A398192F1 /* AppRouter.swift in Sources */,
 				BFF22B953FB079BC7AE62130 /* AppSettings.swift in Sources */,
 				8DFD87BF3913705671C39262 /* AutoFree.swift in Sources */,
+				3A52027D37B513F7A372E8E5 /* AutoFreeRunner.swift in Sources */,
 				A16DAB92995B19CF226134DD /* BackgroundBackups.swift in Sources */,
 				422F1F81ADE6B9F8ACF1F263 /* BackgroundWorkHold.swift in Sources */,
 				87D66F922B134A833DBCC879 /* BackupEditorSheet.swift in Sources */,
@@ -2360,6 +2367,7 @@
 				7A02124117B9F0D4A3988039 /* AdvancedSettingsViewTests.swift in Sources */,
 				3C0544B73E6C23531712C8FB /* AppGroupTests.swift in Sources */,
 				AAB2773DD8816BB582370CEB /* AppSettingsTests.swift in Sources */,
+				7F11DB95E48C7A9B2E760FFD /* AutoFreeRunnerTests.swift in Sources */,
 				3D19B0313C9BC8ECC96A9ED0 /* AutoFreeTests.swift in Sources */,
 				449647E9FCE2A266A922F7F6 /* BackgroundBackupsTests.swift in Sources */,
 				B8D034713B40161C9FBD4C42 /* BackgroundWorkHoldTests.swift in Sources */,
