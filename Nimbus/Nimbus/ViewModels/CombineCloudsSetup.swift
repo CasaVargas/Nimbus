@@ -168,6 +168,7 @@ final class CombineCloudsSetup {
     private let initiallyInFinder: Set<String>
     private let pinStore: PinStore?
     private let uploadFailureStore: UploadFailureStore?
+    private let downloadedSizeStore: DownloadedSizeStore?
 
     private static func iconTypes(for remotes: [Remote]) -> [String: String] {
         Dictionary(
@@ -185,6 +186,7 @@ final class CombineCloudsSetup {
         isInFinder: (String) -> Bool,
         pinStore: PinStore? = PinStore.shared,
         uploadFailureStore: UploadFailureStore? = UploadFailureStore.shared,
+        downloadedSizeStore: DownloadedSizeStore? = DownloadedSizeStore.shared,
         initialRows: [Row]? = nil
     ) {
         self.mode = .create
@@ -197,6 +199,7 @@ final class CombineCloudsSetup {
         self.initiallyInFinder = Set(remotes.map(\.name).filter(isInFinder))
         self.pinStore = pinStore
         self.uploadFailureStore = uploadFailureStore
+        self.downloadedSizeStore = downloadedSizeStore
         self.savedRows = []
         self.savedByLowercasedFolder = [:]
         self.rows = initialRows ?? [Self.makeBlankRow()]
@@ -211,7 +214,8 @@ final class CombineCloudsSetup {
         combineInitiallyInFinder: Bool,
         isInFinder: (String) -> Bool,
         pinStore: PinStore? = PinStore.shared,
-        uploadFailureStore: UploadFailureStore? = UploadFailureStore.shared
+        uploadFailureStore: UploadFailureStore? = UploadFailureStore.shared,
+        downloadedSizeStore: DownloadedSizeStore? = DownloadedSizeStore.shared
     ) {
         self.mode = .edit(name: remoteName)
         self.client = client
@@ -223,6 +227,7 @@ final class CombineCloudsSetup {
         self.initiallyInFinder = Set(remotes.map(\.name).filter(isInFinder))
         self.pinStore = pinStore
         self.uploadFailureStore = uploadFailureStore
+        self.downloadedSizeStore = downloadedSizeStore
 
         var initialRows: [Row] = []
         var baseline: [(id: UUID, folder: String, rawTarget: String)] = []
@@ -758,9 +763,10 @@ final class CombineCloudsSetup {
         }
     }
 
-    /// Updates `PinStore` and `UploadFailureStore` after a successful edit
-    /// write (before the caller reloads the cloud list). Because the one-save
-    /// rule forbids swaps and chains, removals and renames cannot collide.
+    /// Updates `PinStore`, `UploadFailureStore`, and `DownloadedSizeStore`
+    /// after a successful edit write (before the caller reloads the cloud
+    /// list). Because the one-save rule forbids swaps and chains, removals and
+    /// renames cannot collide.
     private func applyPostSaveStoreUpdates(combineName: String) {
         var toForget: [String] = []
         var toMove: [(from: String, to: String)] = []
@@ -781,7 +787,8 @@ final class CombineCloudsSetup {
 
         for folder in toForget {
             CombineClouds.forgetFolder(folder, combine: combineName,
-                                       pinStore: pinStore, uploadFailureStore: uploadFailureStore)
+                                       pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                                       downloadedSizeStore: downloadedSizeStore)
         }
         // Own identifiers ("<combine>:<folder>") to the store's spelling.
         func stored(_ own: String) -> FinderLocation.Item {
@@ -790,6 +797,7 @@ final class CombineCloudsSetup {
         for move in toMove {
             let from = stored(move.from), to = stored(move.to)
             try? pinStore?.moved(from: from.identifier, to: to.identifier, domain: from.domain)
+            try? downloadedSizeStore?.moved(from: from.identifier, to: to.identifier, domain: from.domain)
         }
         for id in markersToDrop {
             let item = stored(id)

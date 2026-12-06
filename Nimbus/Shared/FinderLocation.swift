@@ -86,17 +86,20 @@ enum FinderLocation {
         ownIdentifiers(of: remote, in: read(resolve(remote: remote, path: "", mode: mode).domain), mode: mode)
     }
 
-    /// A cloud removed from Nimbus: its pins and failed uploads. Its own
-    /// domain's files go; in the one location, only its folder's entries.
+    /// A cloud removed from Nimbus: its pins, failed uploads, and recorded
+    /// downloaded sizes. Its own domain's files go; in the one location, only
+    /// its folder's entries.
     static func forget(remote: String, pinStore: PinStore?, uploadFailureStore: UploadFailureStore?,
-                       mode: Mode = current) {
+                       downloadedSizeStore: DownloadedSizeStore?, mode: Mode = current) {
         let top = resolve(remote: remote, path: "", mode: mode)
         if top.domain == remote {
             pinStore?.removeAll(domain: remote)
             uploadFailureStore?.removeAll(domain: remote)
+            downloadedSizeStore?.removeAll(domain: remote)
         } else {
             try? pinStore?.removed(top.identifier, domain: top.domain)
             try? uploadFailureStore?.removed(top.identifier, domain: top.domain)
+            try? downloadedSizeStore?.removed(top.identifier, domain: top.domain)
         }
     }
 }

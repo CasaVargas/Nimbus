@@ -20,6 +20,10 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     let filename: String
     let contentType: UTType
     let documentSize: NSNumber?
+    /// The byte count rclone listed, or `nil` when rclone doesn't know it;
+    /// `documentSize` may instead be a downloaded size or the 1-byte
+    /// placeholder (`ItemSize.unknownSizePlaceholder`).
+    let knownSize: Int64?
     let contentModificationDate: Date?
     let creationDate: Date?
     let itemVersion: NSFileProviderItemVersion
@@ -98,9 +102,12 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     ///   - parentIdentifier: Identifier of the container that was listed —
     ///     `.rootContainer` for the remote root.
     ///   - remoteName: The rclone remote name (domain identifier).
-    convenience init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String) {
+    ///   - downloadedSize: Size in bytes of local contents handed over or kept
+    ///     after an upload; when set, overrides the listed size as `documentSize`.
+    convenience init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
+                     downloadedSize: Int64? = nil) {
         self.init(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName,
-                  versionSeconds: file.modTime?.timeIntervalSince1970)
+                  versionSeconds: file.modTime?.timeIntervalSince1970, downloadedSize: downloadedSize)
     }
 
     /// An entry from a persisted snapshot (the working set's item listing).
@@ -120,7 +127,8 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     }
 
     private init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
-                 versionSeconds: TimeInterval?, hasFixedTopLevel: Bool? = nil) {
+                 versionSeconds: TimeInterval?, hasFixedTopLevel: Bool? = nil,
+                 downloadedSize: Int64? = nil) {
         let fullPath = file.path
         self.fullPath = fullPath
         let identifier = NSFileProviderItemIdentifier("\(remoteName):\(fullPath)")
@@ -166,9 +174,12 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         self.contentModificationDate = effectiveModTime
         self.creationDate = effectiveModTime
 
+        let contentVersion = ItemVersionBytes.content(seconds: effectiveVersionSeconds, size: file.size, isDir: file.isDir)
+
         if file.isDir {
             self.contentType = .folder
             self.documentSize = nil
+            self.knownSize = nil
             if fixedTopLevel && isTopLevel {
                 // Top-level folders are fixed by the remote's configuration:
                 // they cannot be renamed or deleted, only modified inside.
@@ -178,7 +189,12 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
             }
         } else {
             self.contentType = UTType(filenameExtension: (file.name as NSString).pathExtension) ?? .data
-            self.documentSize = ItemSize.documentSize(listed: file.size).map { NSNumber(value: $0) }
+            let knownSize = ItemSize.knownSize(listed: file.size)
+            self.knownSize = knownSize
+            let downloaded = downloadedSize ?? (knownSize == nil
+                ? DownloadedSizeStore.shared?.size(of: identifier.rawValue, contentVersion: contentVersion, domain: remoteName)
+                : nil)
+            self.documentSize = NSNumber(value: ItemSize.documentSize(listed: file.size, downloaded: downloaded))
             self.capabilities = [.allowsReading, .allowsWriting, .allowsRenaming, .allowsDeleting]
         }
 
@@ -193,7 +209,6 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
             isDir: file.isDir, isTopLevel: isTopLevel, hasFixedTopLevel: fixedTopLevel))
         metadataVersion.append(contentsOf: FixedTopLevelPolicy.shareMetadataSuffix(
             canShare: canShare, routesThroughMembers: routesThroughMembers))
-        let contentVersion = ItemVersionBytes.content(seconds: effectiveVersionSeconds, size: file.size, isDir: file.isDir)
         self.itemVersion = NSFileProviderItemVersion(contentVersion: contentVersion, metadataVersion: metadataVersion)
     }
 
@@ -209,6 +224,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         self.filename = name
         self.contentType = .folder
         self.documentSize = nil
+        self.knownSize = nil
         self.contentModificationDate = nil
         self.creationDate = nil
         let fixedTopLevel = hasFixedTopLevel ?? CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)

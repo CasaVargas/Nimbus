@@ -26,7 +26,8 @@ struct WriteConflictsTests {
     @Test func nilSecondsProducesSingleZeroBytePlusFileSuffix() {
         #expect(ItemVersionBytes.seconds(nil) == Data([0]))
         #expect(ItemVersionBytes.content(seconds: nil, size: 128, isDir: false) == Data([0]))
-        #expect(ItemVersionBytes.content(seconds: nil, size: -1, isDir: false) == Data([0, 1]))
+        #expect(ItemVersionBytes.content(seconds: nil, size: -1, isDir: false)
+                == Data([0]) + Data(ItemSize.contentVersionSuffix(listed: -1)))
         #expect(ItemVersionBytes.content(seconds: nil, size: -1, isDir: true) == Data([0]))
     }
 

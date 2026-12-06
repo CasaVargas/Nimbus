@@ -82,12 +82,16 @@ enum RemoteChangeScanner {
         for folder in diff.deletedFolders {
             SyncSnapshotStore.removeSnapshot(remoteName: remoteName, containerIdentifier: folder)
         }
+        let deletedRaw = diff.deletedIdentifiers.map(\.rawValue)
+        if !deletedRaw.isEmpty {
+            try? DownloadedSizeStore.shared?.removed(deletedRaw, domain: remoteName)
+        }
         return RemoteChangeVisit(
             container: raw,
             listing: records.map(\.record),
             diff: RemoteChangeDiff.Result(
                 changed: diff.updated.map(\.itemIdentifier.rawValue),
-                deleted: diff.deletedIdentifiers.map(\.rawValue),
+                deleted: deletedRaw,
                 deletedFolders: diff.deletedFolders.map(\.rawValue)
             ),
             payload: UncheckedItems(items: diff.updated)

@@ -704,7 +704,7 @@ struct CloudMonitorRemoveTests {
         #expect(plan.namedOnly == ["raw"])
 
         try await monitor.remove(confirmed: plan, client: client, pinStore: nil, uploadFailureStore: nil,
-                                 reportedStateBase: nil)
+                                 downloadedSizeStore: nil, reportedStateBase: nil)
 
         #expect(client.calls == [
             .update(name: "both", parameters: ["upstreams": "B=beta:"], options: options),
@@ -732,7 +732,7 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: RcloneError.self) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: nil, uploadFailureStore: nil,
-                                     reportedStateBase: nil)
+                                     downloadedSizeStore: nil, reportedStateBase: nil)
         }
         #expect(client.calls == [.update(name: "both", parameters: ["upstreams": "B=beta:"], options: options)])
         #expect(afterRemove.names.isEmpty)
@@ -751,7 +751,7 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: RcloneError.self) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: nil, uploadFailureStore: nil,
-                                     reportedStateBase: nil)
+                                     downloadedSizeStore: nil, reportedStateBase: nil)
         }
         #expect(client.calls == [
             .update(name: "both", parameters: ["upstreams": "B=beta:"], options: options),
@@ -776,7 +776,7 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: CloudRemovalError.planChanged) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: nil, uploadFailureStore: nil,
-                                     reportedStateBase: nil)
+                                     downloadedSizeStore: nil, reportedStateBase: nil)
         }
         #expect(client.calls.isEmpty)
         #expect(afterRemove.names.isEmpty)
@@ -794,7 +794,7 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: CloudRemovalError.listUnavailable) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: nil, uploadFailureStore: nil,
-                                     reportedStateBase: nil)
+                                     downloadedSizeStore: nil, reportedStateBase: nil)
         }
         #expect(client.calls.isEmpty)
         #expect(afterRemove.names.isEmpty)
@@ -816,7 +816,7 @@ struct CloudMonitorRemoveTests {
 
         let first = Task { @MainActor in
             try await monitor.remove(confirmed: alphaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         await gate.waitForArrival()
         let loadsAtGate = client.loads
@@ -828,7 +828,7 @@ struct CloudMonitorRemoveTests {
             onSecondStart?.resume()
             onSecondStart = nil
             try await monitor.remove(confirmed: betaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         if !secondStarted {
             await withCheckedContinuation { onSecondStart = $0 }
@@ -863,7 +863,7 @@ struct CloudMonitorRemoveTests {
 
         let first = Task { @MainActor in
             try await monitor.remove(confirmed: alphaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         await gate.waitForArrival()
         let loadsAtGate = client.loads
@@ -875,7 +875,7 @@ struct CloudMonitorRemoveTests {
             onSecondStart?.resume()
             onSecondStart = nil
             try await monitor.remove(confirmed: gammaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         if !secondStarted {
             await withCheckedContinuation { onSecondStart = $0 }
@@ -899,24 +899,34 @@ struct CloudMonitorRemoveTests {
     @Test func updateDropsTheRemovedFoldersStateAndKeepsTheRest() async throws {
         let pinDir = tempDir("pins")
         let failDir = tempDir("failures")
+        let sizeDir = tempDir("sizes")
         let stateDir = tempDir("state")
         defer {
-            for dir in [pinDir, failDir, stateDir] { try? FileManager.default.removeItem(at: dir) }
+            for dir in [pinDir, failDir, sizeDir, stateDir] { try? FileManager.default.removeItem(at: dir) }
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: [
             "both:Work", "both:Work/a.txt", "both:Home/b.txt", "both:B/c.txt", "both:Workshop/d.txt",
         ], domain: "both")
         try failures.record("both:Work/x.txt", domain: "both")
         try failures.record("both:Home", domain: "both")
         try failures.record("both:B/y.txt", domain: "both")
+        try downloadedSizes.recordSample("both:Work/doc.docx", contentVersion: v, size: 100, domain: "both")
+        try downloadedSizes.recordSample("both:Home/sheet.xlsx", contentVersion: v, size: 200, domain: "both")
+        try downloadedSizes.recordSample("both:B/keep.docx", contentVersion: v, size: 300, domain: "both")
+        try downloadedSizes.recordSample("both:Workshop/other.docx", contentVersion: v, size: 400, domain: "both")
         try pins.setPinned(true, identifiers: ["alpha:Docs"], domain: "alpha")
         try failures.record("alpha:Docs/z.txt", domain: "alpha")
+        try downloadedSizes.recordSample("alpha:Docs/doc.docx", contentVersion: v, size: 500, domain: "alpha")
         try pins.setPinned(true, identifiers: ["solo:A/s.txt"], domain: "solo")
         try failures.record("solo:A/t.txt", domain: "solo")
+        try downloadedSizes.recordSample("solo:A/doc.docx", contentVersion: v, size: 600, domain: "solo")
         try pins.setPinned(true, identifiers: ["beta:Keep"], domain: "beta")
         try failures.record("beta:Keep/u.txt", domain: "beta")
+        try downloadedSizes.recordSample("beta:Keep/doc.docx", contentVersion: v, size: 700, domain: "beta")
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "alpha", base: stateDir))
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "solo", base: stateDir))
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "both", base: stateDir))
@@ -928,18 +938,24 @@ struct CloudMonitorRemoveTests {
         #expect(status.statuses["solo"] == .connected)
         let plan = CombineClouds.removalPlan(removing: "alpha", in: monitor.remotes)
         try await monitor.remove(confirmed: plan, client: client, pinStore: pins, uploadFailureStore: failures,
-                                 reportedStateBase: stateDir)
+                                 downloadedSizeStore: downloadedSizes, reportedStateBase: stateDir)
 
         #expect(afterRemove.names == ["solo", "alpha"])
 
         // Both folders on alpha go; other folders, including a shared prefix, stay.
         #expect(pins.pins(domain: "both") == ["both:B/c.txt", "both:Workshop/d.txt"])
         #expect(failures.failures(domain: "both") == ["both:B/y.txt"])
+        #expect(downloadedSizes.size(of: "both:Work/doc.docx", contentVersion: v, domain: "both") == nil)
+        #expect(downloadedSizes.size(of: "both:Home/sheet.xlsx", contentVersion: v, domain: "both") == nil)
+        #expect(downloadedSizes.size(of: "both:B/keep.docx", contentVersion: v, domain: "both") == 300)
+        #expect(downloadedSizes.size(of: "both:Workshop/other.docx", contentVersion: v, domain: "both") == 400)
         // The removed combine and the removed cloud lose their whole domain.
         #expect(pins.pins(domain: "solo").isEmpty)
         #expect(failures.failures(domain: "solo").isEmpty)
+        #expect(downloadedSizes.size(of: "solo:A/doc.docx", contentVersion: v, domain: "solo") == nil)
         #expect(pins.pins(domain: "alpha").isEmpty)
         #expect(failures.failures(domain: "alpha").isEmpty)
+        #expect(downloadedSizes.size(of: "alpha:Docs/doc.docx", contentVersion: v, domain: "alpha") == nil)
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "solo", base: stateDir) == nil)
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "alpha", base: stateDir) == nil)
         #expect(status.statuses["solo"] == nil)
@@ -949,6 +965,7 @@ struct CloudMonitorRemoveTests {
         // An unrelated domain is kept, and an updated combine keeps its reported state.
         #expect(pins.pins(domain: "beta") == ["beta:Keep"])
         #expect(failures.failures(domain: "beta") == ["beta:Keep/u.txt"])
+        #expect(downloadedSizes.size(of: "beta:Keep/doc.docx", contentVersion: v, domain: "beta") == 700)
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "both", base: stateDir) == true)
         #expect(status.statuses["both"] != nil)
         #expect(status.statuses["beta"] != nil)
@@ -958,18 +975,24 @@ struct CloudMonitorRemoveTests {
     func failedWriteLeavesItsStoresAlone(failing: String) async throws {
         let pinDir = tempDir("pins")
         let failDir = tempDir("failures")
+        let sizeDir = tempDir("sizes")
         let stateDir = tempDir("state")
         defer {
-            for dir in [pinDir, failDir, stateDir] { try? FileManager.default.removeItem(at: dir) }
+            for dir in [pinDir, failDir, sizeDir, stateDir] { try? FileManager.default.removeItem(at: dir) }
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: ["both:Work/a.txt"], domain: "both")
         try failures.record("both:Home/b.txt", domain: "both")
+        try downloadedSizes.recordSample("both:Work/doc.docx", contentVersion: v, size: 100, domain: "both")
         try pins.setPinned(true, identifiers: ["solo:A/s.txt"], domain: "solo")
         try failures.record("solo:A/t.txt", domain: "solo")
+        try downloadedSizes.recordSample("solo:A/doc.docx", contentVersion: v, size: 200, domain: "solo")
         try pins.setPinned(true, identifiers: ["alpha:Docs"], domain: "alpha")
         try failures.record("alpha:Docs/z.txt", domain: "alpha")
+        try downloadedSizes.recordSample("alpha:Docs/doc.docx", contentVersion: v, size: 300, domain: "alpha")
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "both", base: stateDir))
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "solo", base: stateDir))
         #expect(FixedTopLevelPolicy.writeReportedState(true, remoteName: "alpha", base: stateDir))
@@ -985,7 +1008,8 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: RcloneError.self) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: pins,
-                                     uploadFailureStore: failures, reportedStateBase: stateDir)
+                                     uploadFailureStore: failures, downloadedSizeStore: downloadedSizes,
+                                     reportedStateBase: stateDir)
         }
 
         #expect(afterRemove.names == (failing == "alpha" ? ["solo"] : []))
@@ -993,10 +1017,12 @@ struct CloudMonitorRemoveTests {
         if failing == "both" {
             #expect(pins.pins(domain: "both") == ["both:Work/a.txt"])
             #expect(failures.failures(domain: "both") == ["both:Home/b.txt"])
+            #expect(downloadedSizes.size(of: "both:Work/doc.docx", contentVersion: v, domain: "both") == 100)
         } else {
             // The update before the failing removal went through.
             #expect(pins.pins(domain: "both").isEmpty)
             #expect(failures.failures(domain: "both").isEmpty)
+            #expect(downloadedSizes.size(of: "both:Work/doc.docx", contentVersion: v, domain: "both") == nil)
         }
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "both", base: stateDir) == true)
         #expect(status.statuses["both"] != nil)
@@ -1006,12 +1032,14 @@ struct CloudMonitorRemoveTests {
             // The combine removal before the cloud's own delete went through.
             #expect(pins.pins(domain: "solo").isEmpty)
             #expect(failures.failures(domain: "solo").isEmpty)
+            #expect(downloadedSizes.size(of: "solo:A/doc.docx", contentVersion: v, domain: "solo") == nil)
             #expect(FixedTopLevelPolicy.readReportedState(remoteName: "solo", base: stateDir) == nil)
             #expect(status.statuses["solo"] == nil)
             #expect(status.lastConnected["solo"] == nil)
         } else {
             #expect(pins.pins(domain: "solo") == ["solo:A/s.txt"])
             #expect(failures.failures(domain: "solo") == ["solo:A/t.txt"])
+            #expect(downloadedSizes.size(of: "solo:A/doc.docx", contentVersion: v, domain: "solo") == 200)
             #expect(FixedTopLevelPolicy.readReportedState(remoteName: "solo", base: stateDir) == true)
             #expect(status.statuses["solo"] != nil)
             #expect(status.lastConnected["solo"] != nil)
@@ -1019,6 +1047,7 @@ struct CloudMonitorRemoveTests {
 
         #expect(pins.pins(domain: "alpha") == ["alpha:Docs"])
         #expect(failures.failures(domain: "alpha") == ["alpha:Docs/z.txt"])
+        #expect(downloadedSizes.size(of: "alpha:Docs/doc.docx", contentVersion: v, domain: "alpha") == 300)
         #expect(FixedTopLevelPolicy.readReportedState(remoteName: "alpha", base: stateDir) == true)
         #expect(status.statuses["alpha"] != nil)
         #expect(status.lastConnected["alpha"] != nil)
@@ -1044,7 +1073,7 @@ struct CloudMonitorRemoveTests {
 
         let first = Task { @MainActor in
             try await monitor.remove(confirmed: alphaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         await firstGate.waitForArrival()
         #expect(monitor.isRemoving)
@@ -1056,7 +1085,7 @@ struct CloudMonitorRemoveTests {
             onSecondStart?.resume()
             onSecondStart = nil
             try await monitor.remove(confirmed: gammaPlan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         if !secondStarted {
             await withCheckedContinuation { onSecondStart = $0 }
@@ -1087,7 +1116,7 @@ struct CloudMonitorRemoveTests {
 
         await #expect(throws: RcloneError.self) {
             try await monitor.remove(confirmed: plan, client: client, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
         }
         #expect(!monitor.isRemoving)
     }

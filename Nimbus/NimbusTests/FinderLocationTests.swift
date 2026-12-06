@@ -100,19 +100,32 @@ struct FinderLocationTests {
     @Test func forgettingACloudClearsOnlyItsEntries() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("FinderLocationTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
         let pins = PinStore(directory: directory.appendingPathComponent("Pins"))
         let failures = UploadFailureStore(directory: directory.appendingPathComponent("Failures"))
+        let downloadedSizes = DownloadedSizeStore(directory: directory.appendingPathComponent("DownloadedSizes"))
+        let version = Data([1, 2])
 
         try pins.setPinned(true, identifiers: ["#clouds:gdrive/a", "#clouds:s3/b"], domain: "#clouds")
         _ = try failures.record("#clouds:gdrive/up", domain: "#clouds")
+        try downloadedSizes.recordSample("#clouds:gdrive/doc", contentVersion: version, size: 6_557, domain: "#clouds")
+        try downloadedSizes.recordSample("#clouds:s3/sheet", contentVersion: version, size: 5_087, domain: "#clouds")
         try pins.setPinned(true, identifiers: ["box:c"], domain: "box")
+        try downloadedSizes.recordSample("box:doc", contentVersion: version, size: 1_024, domain: "box")
 
-        FinderLocation.forget(remote: "gdrive", pinStore: pins, uploadFailureStore: failures, mode: combined)
+        FinderLocation.forget(remote: "gdrive", pinStore: pins, uploadFailureStore: failures,
+                              downloadedSizeStore: downloadedSizes, mode: combined)
         #expect(pins.pins(domain: "#clouds") == ["#clouds:s3/b"])
         #expect(failures.failures(domain: "#clouds").isEmpty)
+        #expect(downloadedSizes.size(of: "#clouds:gdrive/doc", contentVersion: version, domain: "#clouds") == nil)
+        #expect(downloadedSizes.size(of: "#clouds:s3/sheet", contentVersion: version, domain: "#clouds") == 5_087)
+        #expect(downloadedSizes.size(of: "box:doc", contentVersion: version, domain: "box") == 1_024)
 
-        FinderLocation.forget(remote: "box", pinStore: pins, uploadFailureStore: failures, mode: combined)
+        FinderLocation.forget(remote: "box", pinStore: pins, uploadFailureStore: failures,
+                              downloadedSizeStore: downloadedSizes, mode: combined)
         #expect(pins.pins(domain: "box").isEmpty)
+        #expect(downloadedSizes.size(of: "box:doc", contentVersion: version, domain: "box") == nil)
         #expect(pins.pins(domain: "#clouds") == ["#clouds:s3/b"])
+        #expect(downloadedSizes.size(of: "#clouds:s3/sheet", contentVersion: version, domain: "#clouds") == 5_087)
     }
 }

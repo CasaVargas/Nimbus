@@ -88,7 +88,7 @@ private struct ThumbnailContext: Sendable {
             let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.stat") {
                 try await FileProviderExtension.fetchItemStatic(domainFS: domainFS, identifier: identifier)
             }
-            guard let kind = ThumbnailPolicy.kind(for: item.contentType, size: item.documentSize?.int64Value) else {
+            guard let kind = ThumbnailPolicy.kind(for: item.contentType, size: item.knownSize) else {
                 return (nil, nil)
             }
             let key = ThumbnailCache.key(identifier: identifier.rawValue,

@@ -101,7 +101,8 @@ struct CombineCloudsSetupTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
 
         #expect(setup.name == "Clouds 2")
@@ -133,7 +134,8 @@ struct CombineCloudsSetupTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
 
         let rowID = setup.rows[0].id
@@ -161,7 +163,7 @@ struct CombineCloudsSetupTests {
         goneClient.remotes = ["s3"] // gdrive deleted externally
         let goneSetup = CombineCloudsSetup(
             client: goneClient, remotes: all, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         goneSetup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: goneSetup.rows[0].id)
         await goneSetup.submit()
@@ -181,7 +183,7 @@ struct CombineCloudsSetupTests {
         takenClient.listOutcomes["gdrive:"] = .success([])
         let takenSetup = CombineCloudsSetup(
             client: takenClient, remotes: all, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         takenSetup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: takenSetup.rows[0].id)
         await takenSetup.submit()
@@ -209,7 +211,7 @@ struct CombineCloudsSetupTests {
         }
         let raceSetup = CombineCloudsSetup(
             client: raceClient, remotes: all, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         raceSetup.name = "MyCombine"
         raceSetup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: raceSetup.rows[0].id)
@@ -229,7 +231,7 @@ struct CombineCloudsSetupTests {
         caseClient.listOutcomes["gdrive:"] = .success([])
         let caseSetup = CombineCloudsSetup(
             client: caseClient, remotes: lowerAll, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(caseSetup.name == "Clouds 2")
         caseSetup.name = "CLOUDS"
@@ -243,7 +245,7 @@ struct CombineCloudsSetupTests {
         let caseRaceSetup = CombineCloudsSetup(
             client: caseRaceClient, remotes: all.filter { $0.name != "Clouds" },
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(caseRaceSetup.name == "Clouds")
         caseRaceSetup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: caseRaceSetup.rows[0].id)
@@ -259,7 +261,7 @@ struct CombineCloudsSetupTests {
         listFailClient.listRemotesError = RcloneError.requestFailed(status: 500, message: "rcd unreachable")
         let listFailSetup = CombineCloudsSetup(
             client: listFailClient, remotes: all, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         listFailSetup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: listFailSetup.rows[0].id)
         await listFailSetup.submit()
@@ -276,7 +278,7 @@ struct CombineCloudsSetupTests {
         )
         let fileSetup = CombineCloudsSetup(
             client: fileClient, remotes: all, combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         fileSetup.setEndpoint(.cloud(remote: "gdrive", path: "notes.txt"), for: fileSetup.rows[0].id)
         await fileSetup.submit()
@@ -297,7 +299,7 @@ struct CombineCloudsSetupTests {
         client.listOutcomes["gdrive:x"] = .failure(SpanishError(text: text))
         let setup = CombineCloudsSetup(
             client: client, remotes: [remote("gdrive")], combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         setup.setEndpoint(.cloud(remote: "gdrive", path: "x"), for: setup.rows[0].id)
         await setup.submit()
@@ -310,7 +312,7 @@ struct CombineCloudsSetupTests {
         let client = FakeCombineCloudsClient()
         let setup = CombineCloudsSetup(
             client: client, remotes: [remote("gdrive")], combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil, initialRows: []
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil, initialRows: []
         )
         #expect(!setup.canSubmit)
         await setup.submit()
@@ -329,14 +331,19 @@ struct CombineCloudsSetupTests {
     @Test func repickingSavedRowReplacesMemberAndFollowsNewPick() async throws {
         let pinDir = tempDir("repick-pins")
         let failDir = tempDir("repick-fails")
+        let sizeDir = tempDir("repick-sizes")
         defer {
             try? FileManager.default.removeItem(at: pinDir)
             try? FileManager.default.removeItem(at: failDir)
+            try? FileManager.default.removeItem(at: sizeDir)
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: ["clouds:Work/doc.txt"], domain: "clouds")
         try failures.record("clouds:Work/unsent.txt", domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Work/doc.docx", contentVersion: v, size: 6_557, domain: "clouds")
 
         let gdrive = remote("gdrive")
         let b2 = remote("b2", type: "b2")
@@ -352,7 +359,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: pins, uploadFailureStore: failures
+            pinStore: pins, uploadFailureStore: failures, downloadedSizeStore: downloadedSizes
         )
         let savedID = setup.rows[0].id
 
@@ -386,24 +393,30 @@ struct CombineCloudsSetupTests {
         #expect(setup.rows[0].folderName == "Reports")
         #expect(setup.canSubmit)
 
-        // Confirmed save removes the replaced member's pins and failed-upload markers.
+        // Confirmed save removes the replaced member's pins, failed-upload markers, and downloaded sizes.
         await setup.submit(confirmedDiscard: true)
         #expect(setup.phase == .done(name: "clouds", wroteConfig: true))
         #expect(pins.pins(domain: "clouds").isEmpty)
         #expect(failures.failures(domain: "clouds").isEmpty)
+        #expect(downloadedSizes.size(of: "clouds:Work/doc.docx", contentVersion: v, domain: "clouds") == nil)
     }
 
     @Test func repickingSavedRowBackToOriginalTargetRestoresIdentityAndKeepsStableID() async throws {
         let pinDir = tempDir("repick-back-pins")
         let failDir = tempDir("repick-back-fails")
+        let sizeDir = tempDir("repick-back-sizes")
         defer {
             try? FileManager.default.removeItem(at: pinDir)
             try? FileManager.default.removeItem(at: failDir)
+            try? FileManager.default.removeItem(at: sizeDir)
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: ["clouds:Work/doc.txt"], domain: "clouds")
         try failures.record("clouds:Work/unsent.txt", domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Work/doc.docx", contentVersion: v, size: 6_557, domain: "clouds")
 
         let gdrive = remote("gdrive")
         let b2 = remote("b2", type: "b2")
@@ -418,7 +431,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: pins, uploadFailureStore: failures
+            pinStore: pins, uploadFailureStore: failures, downloadedSizeStore: downloadedSizes
         )
         let savedID = setup.rows[0].id
 
@@ -453,7 +466,7 @@ struct CombineCloudsSetupTests {
         #expect(!setup.hasMemberChanges)
         #expect(setup.foldersNeedingDiscardConfirmation.isEmpty)
 
-        // Add a second cloud and save: Work's original raw target and pins stay intact.
+        // Add a second cloud and save: Work's original raw target and stores stay intact.
         setup.addRow()
         setup.setEndpoint(.cloud(remote: "b2", path: ""), for: setup.rows[1].id)
         await setup.submit(confirmedDiscard: false)
@@ -462,6 +475,7 @@ struct CombineCloudsSetupTests {
         #expect(client.updated == [.init(name: "clouds", parameters: ["upstreams": "Work=gdrive:Work/ b2=b2:"])])
         #expect(pins.pins(domain: "clouds") == ["clouds:Work/doc.txt"])
         #expect(failures.failures(domain: "clouds") == ["clouds:Work/unsent.txt"])
+        #expect(downloadedSizes.size(of: "clouds:Work/doc.docx", contentVersion: v, domain: "clouds") == 6_557)
     }
 
     @Test func repickingSavedRowBackKeepsUserRenamedFolderName() async throws {
@@ -482,7 +496,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: pins, uploadFailureStore: nil
+            pinStore: pins, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         let savedID = setup.rows[0].id
 
@@ -531,7 +545,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(!setup.hasMemberChanges)
         #expect(!setup.canSubmit)
@@ -562,7 +576,7 @@ struct CombineCloudsSetupTests {
         let switchSetup = CombineCloudsSetup(
             client: switchOnlyClient, editing: "clouds2", members: rootMembers, remotes: [gdrive, s3, rootCombine],
             combineInitiallyInFinder: true, isInFinder: { $0 == "gdrive" },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(!switchSetup.canSubmit)
         switchSetup.setFinderShown(false, for: "gdrive")
@@ -579,7 +593,7 @@ struct CombineCloudsSetupTests {
         let combineSwitchSetup = CombineCloudsSetup(
             client: combineSwitchClient, editing: "clouds2", members: rootMembers, remotes: [gdrive, s3, rootCombine],
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(!combineSwitchSetup.canSubmit)
         #expect(!combineSwitchSetup.isCombineBeingHidden)
@@ -601,7 +615,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: FakeCombineCloudsClient(), editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(setup.rows[1].isMissing)
         #expect(setup.rowProblem(for: setup.rows[1]) != nil)
@@ -627,6 +641,7 @@ struct CombineCloudsSetupTests {
             isInFinder: { $0 != "hidden" },
             pinStore: nil,
             uploadFailureStore: failures,
+            downloadedSizeStore: nil,
             initialRows: []
         )
 
@@ -715,6 +730,7 @@ struct CombineCloudsSetupTests {
             isInFinder: { $0 != "hidden" },
             pinStore: nil,
             uploadFailureStore: failures,
+            downloadedSizeStore: nil,
             initialRows: []
         )
         startedOff.addRow()
@@ -748,7 +764,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: FakeCombineCloudsClient(), remotes: [remote("gdrive")],
             combineInitiallyInFinder: true, isInFinder: { shown.contains($0) },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         setup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: setup.rows[0].id)
         setup.setFinderShown(false, for: "gdrive")
@@ -765,7 +781,7 @@ struct CombineCloudsSetupTests {
             client: FakeCombineCloudsClient(),
             remotes: [remote("gdrive"), remote("work", type: "alias", config: ["remote": "gdrive:Work"])],
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(setup.iconTypes["gdrive"] == "drive")
         #expect(setup.iconTypes["work"] == "drive")
@@ -776,12 +792,16 @@ struct CombineCloudsSetupTests {
     @Test func saveMovesPinsOnRenameRemovesOnDeleteAndDiscardsFailedUploadsOnlyAfterSuccess() async throws {
         let pinDir = tempDir("pins")
         let failDir = tempDir("failures")
+        let sizeDir = tempDir("sizes")
         defer {
             try? FileManager.default.removeItem(at: pinDir)
             try? FileManager.default.removeItem(at: failDir)
+            try? FileManager.default.removeItem(at: sizeDir)
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
 
         try pins.setPinned(true, identifiers: [
             "clouds:Work",
@@ -791,6 +811,9 @@ struct CombineCloudsSetupTests {
         ], domain: "clouds")
         try failures.record("clouds:Work/unsent.txt", domain: "clouds")
         try failures.record("clouds:Tax/failed.pdf", domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Work/budget.xlsx", contentVersion: v, size: 5_087, domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Tax/return.docx", contentVersion: v, size: 2_048, domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Archive/old.docx", contentVersion: v, size: 4_096, domain: "clouds")
 
         let gdrive = remote("gdrive")
         let tax = remote("tax", type: "sftp")
@@ -810,7 +833,7 @@ struct CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: pins, uploadFailureStore: failures
+            pinStore: pins, uploadFailureStore: failures, downloadedSizeStore: downloadedSizes
         )
 
         // Rename Work -> Projects (same target); remove Tax; re-pick Archive -> b2:NewArchive
@@ -831,7 +854,7 @@ struct CombineCloudsSetupTests {
         #expect(setup.phase == .editing)
         #expect(client.updated.isEmpty)
 
-        // Confirmed submit fails at rclone -> pins and failure markers MUST remain intact.
+        // Confirmed submit fails at rclone -> pins, failure markers, and downloaded sizes MUST remain intact.
         await setup.submit(confirmedDiscard: true)
         guard case .failed = setup.phase else {
             Issue.record("expected failed write, got \(setup.phase)"); return
@@ -839,14 +862,21 @@ struct CombineCloudsSetupTests {
         #expect(pins.pins(domain: "clouds").contains("clouds:Work/budget.xlsx"))
         #expect(pins.pins(domain: "clouds").contains("clouds:Tax/return.pdf"))
         #expect(failures.failures(domain: "clouds") == ["clouds:Work/unsent.txt", "clouds:Tax/failed.pdf"])
+        #expect(downloadedSizes.size(of: "clouds:Work/budget.xlsx", contentVersion: v, domain: "clouds") == 5_087)
+        #expect(downloadedSizes.size(of: "clouds:Tax/return.docx", contentVersion: v, domain: "clouds") == 2_048)
+        #expect(downloadedSizes.size(of: "clouds:Archive/old.docx", contentVersion: v, domain: "clouds") == 4_096)
 
-        // Retry with working client -> pins move for Projects, removed for Tax and Archive; failure markers cleared.
+        // Retry with working client -> pins and downloaded sizes move for Projects, removed for Tax and Archive; failure markers cleared.
         setup.editAgain()
         client.updateError = nil
         await setup.submit(confirmedDiscard: true)
         #expect(setup.phase == .done(name: "clouds", wroteConfig: true))
         #expect(pins.pins(domain: "clouds") == ["clouds:Projects", "clouds:Projects/budget.xlsx"])
         #expect(failures.failures(domain: "clouds").isEmpty)
+        #expect(downloadedSizes.size(of: "clouds:Work/budget.xlsx", contentVersion: v, domain: "clouds") == nil)
+        #expect(downloadedSizes.size(of: "clouds:Projects/budget.xlsx", contentVersion: v, domain: "clouds") == 5_087)
+        #expect(downloadedSizes.size(of: "clouds:Tax/return.docx", contentVersion: v, domain: "clouds") == nil)
+        #expect(downloadedSizes.size(of: "clouds:Archive/old.docx", contentVersion: v, domain: "clouds") == nil)
     }
 }
 
@@ -854,14 +884,19 @@ extension CombineCloudsSetupTests {
     @Test func removingAndReaddingASavedMemberKeepsItsPinsAndFailedUploads() async throws {
         let pinDir = tempDir("pins-readd")
         let failDir = tempDir("failures-readd")
+        let sizeDir = tempDir("sizes-readd")
         defer {
             try? FileManager.default.removeItem(at: pinDir)
             try? FileManager.default.removeItem(at: failDir)
+            try? FileManager.default.removeItem(at: sizeDir)
         }
         let pins = PinStore(directory: pinDir)
         let failures = UploadFailureStore(directory: failDir)
+        let downloadedSizes = DownloadedSizeStore(directory: sizeDir)
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: ["clouds:Work/report.pdf"], domain: "clouds")
         try failures.record("clouds:Work/draft.txt", domain: "clouds")
+        try downloadedSizes.recordSample("clouds:Work/doc.docx", contentVersion: v, size: 6_557, domain: "clouds")
 
         let all = [
             remote("gdrive"), remote("tax", type: "sftp"), remote("b2", type: "b2"),
@@ -875,7 +910,7 @@ extension CombineCloudsSetupTests {
         let setup = CombineCloudsSetup(
             client: client, editing: "clouds", members: members, remotes: all,
             combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: pins, uploadFailureStore: failures
+            pinStore: pins, uploadFailureStore: failures, downloadedSizeStore: downloadedSizes
         )
 
         // Remove Work, then add it back with the same target: no change at all.
@@ -887,7 +922,7 @@ extension CombineCloudsSetupTests {
         #expect(!setup.canSubmit)
         #expect(setup.foldersNeedingDiscardConfirmation.isEmpty)
 
-        // With a real change alongside, Save keeps Work's pins and failure markers.
+        // With a real change alongside, Save keeps Work's pins, failure markers, and downloaded sizes.
         setup.addRow()
         setup.setEndpoint(.cloud(remote: "b2", path: ""), for: setup.rows[2].id)
         #expect(setup.foldersNeedingDiscardConfirmation.isEmpty)
@@ -897,6 +932,7 @@ extension CombineCloudsSetupTests {
         }
         #expect(pins.pins(domain: "clouds").contains("clouds:Work/report.pdf"))
         #expect(failures.failures(domain: "clouds") == ["clouds:Work/draft.txt"])
+        #expect(downloadedSizes.size(of: "clouds:Work/doc.docx", contentVersion: v, domain: "clouds") == 6_557)
     }
 
     @Test func nameClashPrefersAnExactMatchAndIsDeterministic() {
@@ -937,7 +973,7 @@ struct CombineCloudsTextTests {
         #expect(CombineClouds.defaultFolderName(cloud: "::", subfolder: "", taken: ["folder"]) == "Folder 2")
         let setup = CombineCloudsSetup(
             client: FakeCombineCloudsClient(), remotes: [], combineInitiallyInFinder: true, isInFinder: { _ in true },
-            pinStore: nil, uploadFailureStore: nil
+            pinStore: nil, uploadFailureStore: nil, downloadedSizeStore: nil
         )
         #expect(setup.name == "Clouds")
     }
@@ -1322,6 +1358,7 @@ struct CombineCloudsSheetSnapshotTests {
                 isInFinder: { _ in true },
                 pinStore: nil,
                 uploadFailureStore: nil,
+                downloadedSizeStore: nil,
                 initialRows: []
             )
             for idx in 0..<rowCount {
@@ -1352,7 +1389,8 @@ struct CombineCloudsSheetSnapshotTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
         try render(
             CombineCloudsSheet(client: RcloneClient(port: 5999), setup: setup),
@@ -1371,7 +1409,8 @@ struct CombineCloudsSheetSnapshotTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
         setup.setEndpoint(.cloud(remote: "gdrive", path: ""), for: setup.rows[0].id)
         setup.addRow()
@@ -1397,7 +1436,8 @@ struct CombineCloudsSheetSnapshotTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
         try render(
             CombineCloudsSheet(
@@ -1420,7 +1460,8 @@ struct CombineCloudsSheetSnapshotTests {
             combineInitiallyInFinder: true,
             isInFinder: { _ in true },
             pinStore: nil,
-            uploadFailureStore: nil
+            uploadFailureStore: nil,
+            downloadedSizeStore: nil
         )
         setup.setEndpoint(.cloud(remote: "s3", path: "Photos"), for: setup.rows[0].id)
         setup.setFinderShown(false, for: "s3")

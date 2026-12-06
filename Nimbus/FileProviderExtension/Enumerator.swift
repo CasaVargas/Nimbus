@@ -142,6 +142,10 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
                     boxedObserver.value.didUpdate(diff.updated)
                 }
                 if !diff.deletedIdentifiers.isEmpty {
+                    try? DownloadedSizeStore.shared?.removed(
+                        diff.deletedIdentifiers.map(\.rawValue),
+                        domain: remoteName
+                    )
                     boxedObserver.value.didDeleteItems(withIdentifiers: diff.deletedIdentifiers)
                 }
 
