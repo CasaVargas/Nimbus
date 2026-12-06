@@ -192,13 +192,14 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             do {
                 try Task.checkCancellation()
 
-                // Fetch metadata first so we know the transfer size up front
-                // (for progress) and can hand Finder the current item
-                // alongside the bytes without a second round trip.
-                let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "fetchContents.stat") {
-                    try await Self.fetchItemStatic(domainFS: domainFS, identifier: itemIdentifier)
+                // Stat first so we know the transfer size up front (for
+                // progress). The item handed back with the bytes is built
+                // after the download, sized from the file handed over rather
+                // than the listing (see `ItemSize.documentSize`).
+                let file = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "fetchContents.stat") {
+                    try await Self.statFile(domainFS: domainFS, remotePath: remotePath)
                 }
-                if let size = item.documentSize?.int64Value, size > 0 {
+                if let size = ItemSize.knownSize(listed: file.size), size > 0 {
                     progress.totalUnitCount = size
                 }
 
@@ -230,6 +231,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     )
                 }
                 try Task.checkCancellation()
+
+                // The reported size describes the bytes handed over, even if
+                // the file changed after the stat.
+                let item = try Self.itemForLocalContents(
+                    file: file,
+                    localURL: localURL,
+                    remotePath: remotePath,
+                    remoteName: remoteName,
+                    logger: logger
+                )
 
                 progress.completedUnitCount = progress.totalUnitCount
                 handedOver = true
@@ -419,12 +430,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 }
 
                 let createdPath = newPath
-                let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "createItem.stat") {
-                    try await Self.fetchItemStatic(
-                        domainFS: domainFS,
-                        identifier: NSFileProviderItemIdentifier("\(remoteName):\(createdPath)")
-                    )
+                let file = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "createItem.stat") {
+                    try await Self.statFile(domainFS: domainFS, remotePath: createdPath)
                 }
+                let item = try Self.itemAfterUpload(
+                    file: file,
+                    keptContents: (!isFolder && !shouldFetchContent) ? localURL : nil,
+                    remotePath: createdPath,
+                    remoteName: remoteName,
+                    logger: logger
+                )
                 progress.completedUnitCount = progress.totalUnitCount
                 handler.value(item, [], shouldFetchContent, nil)
             } catch {
@@ -505,6 +520,26 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 if mayAlreadyExist {
                     logger.info("modifyItem called with mayAlreadyExist for \(systemIdentifier, privacy: .private)")
                 }
+                // After an in-place content update of an unknown-size file,
+                // fileproviderd can compare disk against the listing's size
+                // and echo our own downloaded bytes back as an
+                // edit. Recognize the echo so we don't upload unchanged bytes.
+                var matchedDownloadedCopy = false
+                var contentsToUpload: URL? = hasContentsChange ? contentsURL : nil
+                func recognizeDownloadedCopy(identifier: String) throws {
+                    guard let contents = contentsToUpload else { return }
+                    if try Self.matchesDownloadedCopy(
+                        identifier: identifier, contentVersion: baseContentVersion,
+                        contentsAt: contents, domain: remoteName, logger: logger
+                    ) {
+                        logger.info("modifyItem for \(identifier, privacy: .private): contents match the downloaded copy; nothing to upload")
+                        matchedDownloadedCopy = true
+                        contentsToUpload = nil
+                        progress.totalUnitCount = 1
+                    }
+                }
+                try recognizeDownloadedCopy(identifier: systemIdentifier)
+
                 var workingPath = currentPath
                 var shouldFetchContent = false
                 var editDecision: EditConflict.Decision = .upload
@@ -512,7 +547,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 var sourceFileAtCurrentPath: FileItem?
                 var contentsUploadedDuringMove = false
 
-                if hasContentsChange, contentsURL != nil {
+                if contentsToUpload != nil {
                     // rclone RC has no If-Match, so the lookup-to-upload race
                     // remains; this catches server edits that happened before
                     // the upload starts.
@@ -540,9 +575,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 if isRenameOrMove {
                     let requestedPath = newParentPath.isEmpty ? newFilename : "\(newParentPath)/\(newFilename)"
                     if requestedPath != currentPath {
+                        let reportMoveProgress = contentsToUpload == nil
                         let onMoveProgress: @Sendable (StatsResponse) -> Void = { stats in
                             AppWaker.ping()
-                            if !hasContentsChange {
+                            if reportMoveProgress {
                                 Self.reportJobProgress(stats, on: progress)
                             }
                         }
@@ -657,14 +693,18 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 }
                                 if let existingFileVersion, existingFileVersion == baseContentVersion {
                                     destinationPath = requestedPath
-                                    if hasContentsChange, contentsURL != nil {
+                                    // A retried rename/move whose earlier attempt already moved
+                                    // the store entry finds it under the requested path's
+                                    // identifier instead of the original one.
+                                    try recognizeDownloadedCopy(identifier: "\(remoteName):\(requestedPath)")
+                                    if contentsToUpload != nil {
                                         editDecision = EditConflict.decide(
                                             baseContentVersion: baseContentVersion,
                                             baseIsBeforeFirstSync: baseIsBeforeFirstSync,
                                             serverContentVersion: existingFileVersion
                                         )
                                     }
-                                } else if hasContentsChange, let contentsURL {
+                                } else if let contentsToUpload {
                                     do {
                                         // A file at the new name may be this same
                                         // recreate from an earlier call whose reply was
@@ -675,7 +715,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                             do {
                                                 try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "modifyItem.upload") { _ in
                                                     try await ContentTransfer.upload(
-                                                        rclone: rclone, from: contentsURL, domainFS: domainFS,
+                                                        rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                                         directory: (requestedPath as NSString).deletingLastPathComponent,
                                                         filename: newFilename,
                                                         progress: progress, logger: logger, immutable: true
@@ -690,7 +730,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                             destinationPath = requestedPath
                                         } else {
                                             destinationPath = try await Self.uploadUnderFreeName(
-                                                rclone: rclone, domainFS: domainFS, localURL: contentsURL,
+                                                rclone: rclone, domainFS: domainFS, localURL: contentsToUpload,
                                                 requestedPath: requestedPath, progress: progress, logger: logger
                                             )
                                         }
@@ -767,10 +807,13 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         try? UploadFailureStore.shared?.moved(
                             from: "\(remoteName):\(currentPath)", to: "\(remoteName):\(destinationPath)",
                             domain: remoteName)
+                        try? DownloadedSizeStore.shared?.moved(
+                            from: "\(remoteName):\(currentPath)", to: "\(remoteName):\(destinationPath)",
+                            domain: remoteName)
                     }
                 }
 
-                if hasContentsChange, let contentsURL {
+                if let contentsToUpload {
                     if !contentsUploadedDuringMove {
                         let uploadDir = (workingPath as NSString).deletingLastPathComponent
                         let uploadFilename = (workingPath as NSString).lastPathComponent
@@ -780,7 +823,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             case .upload:
                                 try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "modifyItem.upload") { _ in
                                     try await ContentTransfer.upload(
-                                        rclone: rclone, from: contentsURL, domainFS: domainFS,
+                                        rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                         directory: uploadDir, filename: uploadFilename,
                                         progress: progress, logger: logger
                                     )
@@ -793,7 +836,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 do {
                                     try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "modifyItem.upload") { _ in
                                         try await ContentTransfer.upload(
-                                            rclone: rclone, from: contentsURL, domainFS: domainFS,
+                                            rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                             directory: uploadDir, filename: uploadFilename,
                                             progress: progress, logger: logger, immutable: true
                                         )
@@ -805,7 +848,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
                             if keepBoth {
                                 let conflictPath = try await Self.uploadConflictCopy(
-                                    rclone: rclone, domainFS: domainFS, contents: contentsURL,
+                                    rclone: rclone, domainFS: domainFS, contents: contentsToUpload,
                                     directory: uploadDir, filename: uploadFilename,
                                     progress: progress, logger: logger
                                 )
@@ -823,13 +866,31 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             throw error
                         }
                     }
+                }
+                // Clear upload-failure state after an upload or an echoed
+                // download (e.g. a previously failed echo retrying on relaunch).
+                if contentsToUpload != nil || matchedDownloadedCopy {
                     UploadFailureReporting.succeeded([systemIdentifier, "\(remoteName):\(workingPath)"],
                                                      remoteName: remoteName, logger: logger)
                 }
 
                 let newIdentifier = NSFileProviderItemIdentifier("\(remoteName):\(workingPath)")
-                let resultItem = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "modifyItem.stat") {
-                    try await Self.fetchItemStatic(domainFS: domainFS, identifier: newIdentifier)
+                let modifiedPath = workingPath
+                let file = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "modifyItem.stat") {
+                    try await Self.statFile(domainFS: domainFS, remotePath: modifiedPath)
+                }
+                let resultItem = try Self.itemAfterUpload(
+                    file: file,
+                    keptContents: shouldFetchContent ? nil : contentsToUpload,
+                    remotePath: modifiedPath,
+                    remoteName: remoteName,
+                    logger: logger
+                )
+                // If the file changed on the server while the echoed modifyItem
+                // was in flight, ask the system to fetch the newer server
+                // version rather than marking the stale local bytes as current.
+                if matchedDownloadedCopy, resultItem.itemVersion.contentVersion != baseContentVersion {
+                    shouldFetchContent = true
                 }
                 // The system takes a folder returned under a new identifier as already
                 // listed and empty; hand it the listing through the working set.
@@ -912,6 +973,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 }
                 try? PinStore.shared?.removed(identifier.rawValue, domain: remoteName)
                 try? UploadFailureStore.shared?.removed(identifier.rawValue, domain: remoteName)
+                try? DownloadedSizeStore.shared?.removed(identifier.rawValue, domain: remoteName)
                 progress.completedUnitCount = progress.totalUnitCount
                 handler.value(nil)
             } catch DomainFSRefusal.fixedTopLevel {
@@ -997,6 +1059,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     ) async throws -> FileProviderItem {
         let remoteName = domainFS.remoteName
         let remotePath = extractPathStatic(from: identifier, remoteName: remoteName)
+        let file = try await statFile(domainFS: domainFS, remotePath: remotePath)
+
+        return FileProviderItem(
+            from: file,
+            parentIdentifier: parentIdentifier(for: remotePath, remoteName: remoteName),
+            remoteName: remoteName
+        )
+    }
+
+    private static func statFile(domainFS: DomainFS, remotePath: String) async throws -> FileItem {
         let filename = (remotePath as NSString).lastPathComponent
 
         // One `operations/stat`, not a listing of the parent: the system
@@ -1008,12 +1080,93 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
               file.name == filename else {
             throw NSFileProviderError(.noSuchItem)
         }
+        return file
+    }
 
+    /// Returns true when `url` matches the bytes recorded for `identifier` at
+    /// `contentVersion`, meaning `fileproviderd` echoed our own download back
+    /// after an in-place content update. Store or hashing errors log a warning
+    /// and return false so the caller uploads as usual; task cancellation is
+    /// rethrown.
+    private static func matchesDownloadedCopy(
+        identifier: String,
+        contentVersion: Data,
+        contentsAt url: URL,
+        domain: String,
+        logger: Logger
+    ) throws -> Bool {
+        guard let store = DownloadedSizeStore.shared else { return false }
+        do {
+            return try store.matches(identifier, contentVersion: contentVersion, contentsAt: url, domain: domain)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            logger.warning("Failed to check downloaded copy for \(identifier, privacy: .private): \(error)")
+            return false
+        }
+    }
+
+    /// Builds the item returned after `createItem` or `modifyItem`. When the
+    /// system keeps the uploaded bytes (`keptContents != nil`) and the cloud
+    /// lists the file with an unknown size, sizes the item from disk and
+    /// records its size and SHA-256 digest so later listings agree with disk
+    /// and echoed downloads aren't re-uploaded.
+    private static func itemAfterUpload(
+        file: FileItem,
+        keptContents: URL?,
+        remotePath: String,
+        remoteName: String,
+        logger: Logger
+    ) throws -> FileProviderItem {
+        if let keptContents, !file.isDir, ItemSize.knownSize(listed: file.size) == nil {
+            return try itemForLocalContents(
+                file: file,
+                localURL: keptContents,
+                remotePath: remotePath,
+                remoteName: remoteName,
+                logger: logger
+            )
+        }
         return FileProviderItem(
             from: file,
             parentIdentifier: parentIdentifier(for: remotePath, remoteName: remoteName),
             remoteName: remoteName
         )
+    }
+
+    /// Builds an item sized from the local file handed over or kept after an
+    /// upload, and for unknown listed sizes records both the byte count and
+    /// SHA-256 digest under the item's content version so later listings agree
+    /// with disk and `modifyItem` recognizes echoed downloads.
+    private static func itemForLocalContents(
+        file: FileItem,
+        localURL: URL,
+        remotePath: String,
+        remoteName: String,
+        logger: Logger
+    ) throws -> FileProviderItem {
+        let size = try ItemSize.onDisk(localURL)
+        let item = FileProviderItem(
+            from: file,
+            parentIdentifier: parentIdentifier(for: remotePath, remoteName: remoteName),
+            remoteName: remoteName,
+            downloadedSize: size
+        )
+        if !file.isDir, ItemSize.knownSize(listed: file.size) == nil {
+            do {
+                try DownloadedSizeStore.shared?.record(
+                    item.itemIdentifier.rawValue,
+                    contentVersion: item.itemVersion.contentVersion,
+                    contentsAt: localURL,
+                    domain: remoteName
+                )
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                logger.warning("Failed to record downloaded size for \(item.itemIdentifier.rawValue, privacy: .private): \(error)")
+            }
+        }
+        return item
     }
 
     private static func parentIdentifier(for path: String, remoteName: String) -> NSFileProviderItemIdentifier {
@@ -1248,13 +1401,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     /// Best-effort file size lookup for wiring real `Progress.totalUnitCount`
     /// values into upload paths. Falls back to `orDefault` (never `0`, so
     /// `Progress` still reports meaningful, non-degenerate completion) when
-    /// the URL is `nil` or unreadable.
+    /// the URL is `nil`, unreadable or empty.
     private static func fileSizeOnDisk(_ url: URL?, orDefault: Int64) -> Int64 {
-        guard let url,
-              let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = (attributes[.size] as? NSNumber)?.int64Value,
-              size > 0
-        else { return orDefault }
+        guard let url, let size = try? ItemSize.onDisk(url), size > 0 else { return orDefault }
         return size
     }
 

@@ -31,12 +31,25 @@ private final class FakeHost: FinderModeHost {
 
 @MainActor
 @Suite("FinderModeSwitch")
-struct FinderModeSwitchTests {
+final class FinderModeSwitchTests {
     let now = Date(timeIntervalSinceReferenceDate: 1_000_000)
     let root = PinPolicy.rootKey
     let store = FinderModeStore(defaults: UserDefaults(suiteName: "FinderModeSwitchTests-\(UUID().uuidString)"))
-    let pins = PinStore(directory: FileManager.default.temporaryDirectory
-        .appendingPathComponent("FinderModeSwitchTests-\(UUID().uuidString)", isDirectory: true))
+    let tempRoot: URL
+    let pins: PinStore
+    let downloadedSizes: DownloadedSizeStore
+
+    init() {
+        let tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FinderModeSwitchTests-\(UUID().uuidString)", isDirectory: true)
+        self.tempRoot = tempRoot
+        self.pins = PinStore(directory: tempRoot.appendingPathComponent("Pins", isDirectory: true))
+        self.downloadedSizes = DownloadedSizeStore(directory: tempRoot.appendingPathComponent("Sizes", isDirectory: true))
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: tempRoot)
+    }
 
     var inputs: FinderModeSwitch.Inputs {
         .init(remotes: ["gdrive", "s3", "box"], disabled: ["box"], assigned: [], now: now)
@@ -50,14 +63,15 @@ struct FinderModeSwitchTests {
                                          registered: host.registered)
         for domain in plan.toAdd { try? await host.addDomain(domain) }
         _ = await FinderModeSwitch.converge(retiring: plan.retiring, members: membership.members,
-                                            host: host, pins: pins)
+                                            host: host, pins: pins, downloadedSizes: downloadedSizes)
     }
 
     // MARK: Switching
 
     @Test func turningOnAddsOneLocationAndRemovesMembersOwnDomains() async {
         let host = FakeHost(registered: ["gdrive", "s3"])
-        let outcome = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        let outcome = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                                 pins: pins, downloadedSizes: downloadedSizes)
         #expect(outcome == .switched(keptAt: [], held: []))
         #expect(host.registered == ["#clouds"])
         #expect(store.combine)
@@ -69,7 +83,8 @@ struct FinderModeSwitchTests {
     @Test func turningOffBringsEachCloudBack() async {
         store.combine = true
         let host = FakeHost(registered: ["#clouds"])
-        let outcome = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        let outcome = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                                 pins: pins, downloadedSizes: downloadedSizes)
         #expect(outcome == .switched(keptAt: [], held: []))
         #expect(host.registered == ["gdrive", "s3"])
         #expect(!store.combine)
@@ -81,25 +96,38 @@ struct FinderModeSwitchTests {
         try pins.setPinned(true, identifiers: ["s3:b/c"], domain: "s3")
         let host = FakeHost(registered: ["gdrive", "s3"])
 
-        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                       pins: pins, downloadedSizes: downloadedSizes)
         #expect(pins.pins(domain: "#clouds") == ["#clouds:gdrive", "#clouds:gdrive/a", "#clouds:s3/b/c"])
         #expect(pins.pins(domain: "gdrive").isEmpty)
 
-        _ = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        _ = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                       pins: pins, downloadedSizes: downloadedSizes)
         #expect(pins.pins(domain: "gdrive") == [root, "gdrive:a"])
         #expect(pins.pins(domain: "s3") == ["s3:b/c"])
         #expect(pins.pins(domain: "#clouds").isEmpty)
 
-        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                       pins: pins, downloadedSizes: downloadedSizes)
         #expect(pins.pins(domain: "#clouds") == ["#clouds:gdrive", "#clouds:gdrive/a", "#clouds:s3/b/c"])
     }
 
     @Test func hiddenCloudsAreLeftAlone() async throws {
+        let v = Data([1, 2])
         try pins.setPinned(true, identifiers: ["box:x"], domain: "box")
+        try downloadedSizes.recordSample("gdrive:doc", contentVersion: v, size: 6_557, domain: "gdrive")
+        try downloadedSizes.recordSample("box:doc", contentVersion: v, size: 1_024, domain: "box")
         let host = FakeHost(registered: ["gdrive", "s3"])
-        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
-        _ = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        _ = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                       pins: pins, downloadedSizes: downloadedSizes)
+        #expect(downloadedSizes.size(of: "gdrive:doc", contentVersion: v, domain: "gdrive") == nil)
+        #expect(downloadedSizes.size(of: "box:doc", contentVersion: v, domain: "box") == 1_024)
+        try downloadedSizes.recordSample("#clouds:gdrive/doc", contentVersion: v, size: 6_557, domain: "#clouds")
+        _ = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                       pins: pins, downloadedSizes: downloadedSizes)
+        #expect(downloadedSizes.size(of: "#clouds:gdrive/doc", contentVersion: v, domain: "#clouds") == nil)
         #expect(pins.pins(domain: "box") == ["box:x"])
+        #expect(downloadedSizes.size(of: "box:doc", contentVersion: v, domain: "box") == 1_024)
         #expect(!host.calls.contains { $0.hasSuffix(" box") })
     }
 
@@ -108,7 +136,8 @@ struct FinderModeSwitchTests {
     @Test func refusesWhileEditsWaitNamingTheClouds() async {
         let host = FakeHost(registered: ["gdrive", "s3"])
         host.waiting = ["s3": .items(["s3:draft.txt"])]
-        let outcome = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        let outcome = await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                                 pins: pins, downloadedSizes: downloadedSizes)
         #expect(outcome == .refused(clouds: ["s3"]))
         #expect(host.calls.isEmpty)
         #expect(!store.combine)
@@ -117,7 +146,8 @@ struct FinderModeSwitchTests {
     @Test func refusesWhenThePendingSetCantBeRead() async {
         let host = FakeHost(registered: ["gdrive", "s3"])
         host.waiting = ["gdrive": .unknown]
-        #expect(await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        #expect(await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                           pins: pins, downloadedSizes: downloadedSizes)
             == .refused(clouds: ["gdrive"]))
     }
 
@@ -125,29 +155,38 @@ struct FinderModeSwitchTests {
         store.combine = true
         let host = FakeHost(registered: ["#clouds"])
         host.waiting = ["#clouds": .items(["#clouds:s3/a"])]
-        #expect(await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        #expect(await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                           pins: pins, downloadedSizes: downloadedSizes)
             == .refused(clouds: ["s3"]))
         host.waiting = ["#clouds": .unknown]
-        #expect(await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        #expect(await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                           pins: pins, downloadedSizes: downloadedSizes)
             == .refused(clouds: ["gdrive", "s3"]))
         #expect(host.registered == ["#clouds"])
     }
 
-    @Test func aFailedAddUndoesWhatWasAddedAndKeepsTheMode() async {
+    @Test func aFailedAddUndoesWhatWasAddedAndKeepsTheMode() async throws {
+        let v = Data([1, 2])
         store.combine = true
+        try downloadedSizes.recordSample("gdrive:doc", contentVersion: v, size: 123, domain: "gdrive")
+        try downloadedSizes.recordSample("#clouds:gdrive/doc", contentVersion: v, size: 456, domain: "#clouds")
         let host = FakeHost(registered: ["#clouds"])
         host.failAdding = ["s3"]
-        let outcome = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store, pins: pins)
+        let outcome = await FinderModeSwitch.run(to: false, inputs: inputs, host: host, store: store,
+                                                 pins: pins, downloadedSizes: downloadedSizes)
         #expect(outcome == .addFailed(domain: "s3"))
         #expect(host.registered == ["#clouds"])
         #expect(store.combine)
+        #expect(downloadedSizes.size(of: "gdrive:doc", contentVersion: v, domain: "gdrive") == nil)
+        #expect(downloadedSizes.size(of: "#clouds:gdrive/doc", contentVersion: v, domain: "#clouds") == 456)
     }
 
     @Test func editsThatArriveAfterTheCheckAreKept() async {
         let host = FakeHost(registered: ["gdrive", "s3"])
         let kept = URL(fileURLWithPath: "/tmp/kept")
         host.keptAt = ["gdrive": kept]
-        #expect(await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store, pins: pins)
+        #expect(await FinderModeSwitch.run(to: true, inputs: inputs, host: host, store: store,
+                                           pins: pins, downloadedSizes: downloadedSizes)
             == .switched(keptAt: [kept], held: []))
     }
 

@@ -297,6 +297,7 @@ final class CloudMonitor {
                 client: some CloudRemovalClient,
                 pinStore: PinStore? = .shared,
                 uploadFailureStore: UploadFailureStore? = .shared,
+                downloadedSizeStore: DownloadedSizeStore? = .shared,
                 reportedStateBase: URL? = AppGroup.containerURL) async throws {
         // Count synchronously before spawning the task so a fast completion
         // can't drop `isRemoving` to false while a second call is queueing.
@@ -307,6 +308,7 @@ final class CloudMonitor {
             _ = try? await previous?.value
             try await self.performRemoval(plan, client: client, pinStore: pinStore,
                                           uploadFailureStore: uploadFailureStore,
+                                          downloadedSizeStore: downloadedSizeStore,
                                           reportedStateBase: reportedStateBase)
         }
         removalTask = task
@@ -318,6 +320,7 @@ final class CloudMonitor {
                                 client: some CloudRemovalClient,
                                 pinStore: PinStore?,
                                 uploadFailureStore: UploadFailureStore?,
+                                downloadedSizeStore: DownloadedSizeStore?,
                                 reportedStateBase: URL?) async throws {
         // Nothing has been written yet, and a second read would only double a
         // daemon timeout, so this one skips the reload.
@@ -335,16 +338,19 @@ final class CloudMonitor {
                                                   options: ["nonInteractive": true])
                     for folder in droppedFolders {
                         CombineClouds.forgetFolder(folder, combine: combine, pinStore: pinStore,
-                                                   uploadFailureStore: uploadFailureStore)
+                                                   uploadFailureStore: uploadFailureStore,
+                                                   downloadedSizeStore: downloadedSizeStore)
                     }
                 case .remove(let combine, _):
                     try await client.deleteRemote(name: combine)
                     forgetCloud(combine, pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                                downloadedSizeStore: downloadedSizeStore,
                                 reportedStateBase: reportedStateBase)
                 }
             }
             try await client.deleteRemote(name: plan.cloud)
             forgetCloud(plan.cloud, pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                        downloadedSizeStore: downloadedSizeStore,
                         reportedStateBase: reportedStateBase)
         } catch {
             await reloadAfterWrite()
@@ -353,13 +359,15 @@ final class CloudMonitor {
         await reloadAfterWrite()
     }
 
-    /// A removed cloud's status, pins, failed-upload markers and Finder
-    /// reported state; `afterRemove` forgets the rest (its drive).
+    /// A removed cloud's status, pins, failed-upload markers, recorded
+    /// downloaded sizes, and Finder reported state; `afterRemove` forgets the
+    /// rest (its drive).
     private func forgetCloud(_ name: String, pinStore: PinStore?, uploadFailureStore: UploadFailureStore?,
-                             reportedStateBase: URL?) {
+                             downloadedSizeStore: DownloadedSizeStore?, reportedStateBase: URL?) {
         afterRemove(name)
         status.clear(name)
-        FinderLocation.forget(remote: name, pinStore: pinStore, uploadFailureStore: uploadFailureStore)
+        FinderLocation.forget(remote: name, pinStore: pinStore, uploadFailureStore: uploadFailureStore,
+                              downloadedSizeStore: downloadedSizeStore)
         if let reportedStateBase {
             FixedTopLevelPolicy.clearReportedState(remoteName: name, base: reportedStateBase)
         }

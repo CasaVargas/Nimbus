@@ -218,6 +218,7 @@ final class FileProviderBridge {
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: identifier, base: base)
         }
+        DownloadedSizeStore.shared?.removeAll(domain: identifier)
         logger.info("Removed File Provider domain: \(identifier)")
     }
 
@@ -350,7 +351,8 @@ final class FileProviderBridge {
                 remotes: remotes, disabled: settings.disabledFileProviderDomains,
                 assigned: Set(DriveAssignments.all().keys), now: Date())
             let outcome = await FinderModeSwitch.run(to: combine, inputs: inputs, host: self,
-                                                     store: .shared, pins: PinStore.shared)
+                                                     store: .shared, pins: PinStore.shared,
+                                                     downloadedSizes: DownloadedSizeStore.shared)
             await self.refreshDomains()
             if case .switched = outcome { self.fetchKeptAfterSwitch() }
             return outcome
@@ -510,6 +512,7 @@ final class FileProviderBridge {
                 if let base = AppGroup.containerURL {
                     FixedTopLevelPolicy.clearReportedState(remoteName: id, base: base)
                 }
+                DownloadedSizeStore.shared?.removeAll(domain: id)
                 logger.info("Cleaned up stale domain: \(id)")
             } catch {
                 logger.warning("Failed to remove stale domain \(id): \(FileProviderErrorText.describe(error), privacy: .public)")
@@ -521,7 +524,8 @@ final class FileProviderBridge {
         let retiring = modePlan.retiring.filter { !plan.toRemove.contains($0) }
         if !retiring.isEmpty {
             let result = await FinderModeSwitch.converge(retiring: retiring, members: membership.members,
-                                                         host: self, pins: PinStore.shared)
+                                                         host: self, pins: PinStore.shared,
+                                                         downloadedSizes: DownloadedSizeStore.shared)
             for url in result.keptAt {
                 logger.notice("Edits that weren't uploaded were kept in \(url.path, privacy: .private)")
             }

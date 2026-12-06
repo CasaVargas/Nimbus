@@ -87,14 +87,16 @@ extension CombineClouds {
         }.count
     }
 
-    /// A member folder left a combine: its Keep Downloaded settings and
-    /// failed-upload markers go, so nothing is inherited by a folder that
-    /// later takes the name.
+    /// A member folder left a combine: its Keep Downloaded settings,
+    /// failed-upload markers, and recorded downloaded sizes go, so nothing is
+    /// inherited by a folder that later takes the name.
     static func forgetFolder(_ folder: String, combine: String,
-                             pinStore: PinStore?, uploadFailureStore: UploadFailureStore?) {
+                             pinStore: PinStore?, uploadFailureStore: UploadFailureStore?,
+                             downloadedSizeStore: DownloadedSizeStore?) {
         let item = FinderLocation.resolve(remote: combine, path: folder)
         try? pinStore?.removed(item.identifier, domain: item.domain)
         try? uploadFailureStore?.removed(item.identifier, domain: item.domain)
+        try? downloadedSizeStore?.removed(item.identifier, domain: item.domain)
     }
 }
 
