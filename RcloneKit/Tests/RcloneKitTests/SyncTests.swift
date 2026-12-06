@@ -103,6 +103,46 @@ struct SyncTests {
         #expect(Set(body.keys) == ["srcFs", "dstFs", "_async"])
     }
 
+    @Test func keepBothCopyBodyCarriesSuffix() async throws {
+        let client = capturingClient()
+        _ = try await client.startSync(SyncRequest(
+            operation: .copy, srcFs: "a:", dstFs: "b:", suffix: "_conflict-1a2b3c4d"
+        ))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["Suffix"] as? String == "_conflict-1a2b3c4d")
+        #expect(config.count == 1)
+    }
+
+    @Test func skipCopyBodyCarriesIgnoreExisting() async throws {
+        let client = capturingClient()
+        _ = try await client.startSync(SyncRequest(
+            operation: .copy, srcFs: "a:", dstFs: "b:", ignoreExisting: true
+        ))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["IgnoreExisting"] as? Bool == true)
+        #expect(config.count == 1)
+    }
+
+    @Test func ignoreExistingOffIsNotSent() {
+        let request = SyncRequest(operation: .copy, srcFs: "a:", dstFs: "b:", ignoreExisting: false)
+        #expect(request.parameters["_config"] == nil)
+    }
+
+    @Test func syncWithVersionsFolderAndLimitBody() async throws {
+        let client = capturingClient()
+        _ = try await client.startSync(SyncRequest(
+            operation: .sync, srcFs: "a:", dstFs: "b:x",
+            backupDir: "b:x/.nimbus-versions/2026-11-08 160000", maxDelete: 50
+        ))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["BackupDir"] as? String == "b:x/.nimbus-versions/2026-11-08 160000")
+        #expect(config["MaxDelete"] as? Int == 50)
+        #expect(config.count == 2)
+    }
+
     @Test func legacySyncStillPostsToSyncSync() async throws {
         let client = capturingClient()
         _ = try await client.sync(srcFs: "a:", dstFs: "b:")
