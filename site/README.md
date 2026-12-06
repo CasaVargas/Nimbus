@@ -20,6 +20,11 @@ views at 2x, one preview per file name. Render each in Xcode, save the PNG to
 `docs/screenshots/`, and convert it for the site with
 `cwebp -q 90 -alpha_q 100 name.png -o site/assets/name.webp`.
 
+Contributor avatars in the credits are copied into `assets/people/` (240 px
+WebP), so the page makes no request to GitHub. The two alerts in the safety
+chapter are drawn in CSS with the app's own words; keep them in step with
+`BrowserViewModel` and `KeepEditsAlert`.
+
 Visits are counted by the self-hosted Plausible at `analytics.jonvargas.net`,
 under the site `casavargas.app` (filter by page `/nimbus/`). It sets no cookies.
 The three download links carry `plausible-event-name=Nimbus+Download` and a
