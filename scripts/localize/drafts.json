@@ -1564,6 +1564,12 @@
         "value": "457b59d185562509"
       }
     },
+    "An item named “%@” already exists in this folder. Choose a different name.": {
+      "es": {
+        "en": "ca2f8215198e61f4",
+        "seen": "7eb74b62fab3c24a"
+      }
+    },
     "Another cloud already uses that folder name.": {
       "es": {
         "en": "f6af0d2848e826cb",
@@ -1965,6 +1971,23 @@
         "value": "60285bf0504e9a08"
       }
     },
+    "Changes in %@ arrived that haven't been uploaded yet. Nothing was removed.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Changes arrived in %@ that have not yet been uploaded. Nothing has been removed."
+          }
+        },
+        "en": "333947b437a98e2a",
+        "value": "348c43d5dfe40b20"
+      }
+    },
+    "Changes in %@ haven't been uploaded": {
+      "es": {
+        "en": "b1f3c43ce76bf040",
+        "value": "7aae6965702a7df2"
+      }
+    },
     "Changes in %@ haven't been uploaded yet. Nothing was changed. Try again once they're uploaded.": {
       "es": {
         "en": "ff1b6bb4267701fe",
@@ -2171,6 +2194,12 @@
       "es": {
         "en": "a1d59c53cbdb7835",
         "value": "fbb37048f73fb876"
+      }
+    },
+    "Choose below what happens to a file that is already at the destination.": {
+      "es": {
+        "en": "937593c12e0c24e9",
+        "value": "615d0e84afd3ab24"
       }
     },
     "Choose from Google Drive, OneDrive, S3, Dropbox, and more.": {
@@ -3098,6 +3127,12 @@
         "value": "55e8cb69cda37098"
       }
     },
+    "Delete “%@”?": {
+      "es": {
+        "en": "62827fdef09ed77d",
+        "seen": "1511fb8c6828621d"
+      }
+    },
     "Delete…": {
       "es": {
         "back": {
@@ -3649,6 +3684,28 @@
       "es": {
         "en": "d5b76f861a0383ae",
         "value": "ddeb1b46af041233"
+      }
+    },
+    "Files already at the destination are left as they are.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Files that are already at the destination are left as they are."
+          }
+        },
+        "en": "c66d2c7a99eb7f29",
+        "value": "cf76970226b1baba"
+      }
+    },
+    "Files already at the destination are replaced by the ones being copied.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Files that are already at the destination are replaced by the ones being copied."
+          }
+        },
+        "en": "22922547b0462564",
+        "value": "b6c446804529cf5a"
       }
     },
     "Files already backed up stay where they are.": {
@@ -6043,6 +6100,17 @@
         "value": "4f361ef73836f277"
       }
     },
+    "Remove and Keep Changes": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Remove and keep the changes"
+          }
+        },
+        "en": "3c67f1fdbc62bb0a",
+        "value": "96841649d013950b"
+      }
+    },
     "Remove cloud": {
       "es": {
         "back": {
@@ -7432,6 +7500,12 @@
         "value": "023b65692f2f7c19"
       }
     },
+    "Stopped at limit": {
+      "es": {
+        "en": "7cac392a11b32c7c",
+        "value": "02e6eb0474e00a2a"
+      }
+    },
     "Stopped while unused. It starts again when you use Nimbus or a drive in Finder.": {
       "es": {
         "en": "e2bf3ee76e8dbd0b",
@@ -7494,6 +7568,17 @@
       "es": {
         "en": "bffce8f33baab706",
         "value": "fc59e95b4340c8e3"
+      }
+    },
+    "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Sync stopped: it would have deleted more than %lld files from the destination. Nothing was deleted beyond the limit. Preview the sync to check what it would delete and, if that is what you want, raise or turn off the deletion limit."
+          }
+        },
+        "en": "d631349873d47ee3",
+        "value": "c006922c95135704"
       }
     },
     "Sync transfer completed.": {
@@ -7665,6 +7750,23 @@
         "value": "856c52f8c2559c21"
       }
     },
+    "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The file that is already at the destination is kept with a new name that ends in _conflict, and the new one is copied."
+          }
+        },
+        "en": "3a203e8bbf62507f",
+        "value": "7772ab14ef21100c"
+      }
+    },
+    "The file is deleted in the cloud. It doesn't go to the Trash on this Mac.": {
+      "es": {
+        "en": "8a4c1bf8889f587b",
+        "seen": "11b72fddd89f91ba"
+      }
+    },
     "The files in your own Google account.": {
       "es": {
         "en": "0778cef140d8de6a",
@@ -7680,6 +7782,12 @@
         },
         "en": "08cb176fe42ac124",
         "value": "2d132d3f69a7eaa2"
+      }
+    },
+    "The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac.": {
+      "es": {
+        "en": "77703ba747a2ce2f",
+        "seen": "a5fbafd090209cae"
       }
     },
     "The name you'll see in Nimbus and in Finder.": {
@@ -8487,6 +8595,12 @@
         "value": "67f321fb1b2a9bfc"
       }
     },
+    "Wait for Upload": {
+      "es": {
+        "en": "302f50030f9563e7",
+        "value": "ae3fc6d34624a0c0"
+      }
+    },
     "Wait for transfers and backups to finish.": {
       "es": {
         "en": "80a3fae5cb270487",
@@ -8628,6 +8742,28 @@
       "es": {
         "en": "e348c47fa44724d5",
         "value": "ddc68e41226e9cdf"
+      }
+    },
+    "You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in the Finder."
+          }
+        },
+        "en": "afcf191d6c5515ed",
+        "value": "1592229d00d33dc3"
+      }
+    },
+    "You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in Finder.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in the Finder."
+          }
+        },
+        "en": "94d12d861292098f",
+        "value": "13475c8d8894e116"
       }
     },
     "You'll sign in to Google again next, once for each cloud.": {

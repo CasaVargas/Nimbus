@@ -38,6 +38,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | At least %lld characters | Al menos %lld caracteres | At least %lld characters |  |
 | Back Up Now | Realizar copia de seguridad ahora | Perform backup now |  |
 | Can't put this cloud on %&#64;: the drive isn't connected. Connect it to use this cloud. If you erased it or no longer have it, turn the cloud off in Finder and on again. Changes on it that weren't uploaded are lost then. | No se puede poner esta nube en %&#64;: la unidad no está conectada. Conecta la unidad para usar esta nube. Si borraste la unidad o ya no la tienes, desactiva la nube en el Finder y vuelve a activarla. En ese caso, se perderán los cambios de la unidad que no se hayan cargado. | This cloud can't be put on %&#64;: the drive is not connected. Connect the drive to use this cloud. If you deleted the drive or no longer have it, turn off the cloud in the Finder and turn it back on. In that case, the changes on the drive that were not uploaded will be lost. |  |
+| Changes in %&#64; arrived that haven't been uploaded yet. Nothing was removed. | Llegaron cambios en %&#64; que aún no se han cargado. No se ha quitado nada. | Changes arrived in %&#64; that have not yet been uploaded. Nothing has been removed. |  |
 | Changes waiting in %&#64; are uploaded first. Nimbus removes the old Finder location after that. | Primero se cargan los cambios pendientes en %&#64;. Después, Nimbus quita la ubicación del Finder anterior. | First, the pending changes in %&#64; are uploaded. Then, Nimbus removes the previous Finder location. |  |
 | Choose an empty or new folder, or one you encrypted before with Nimbus or rclone. | Elige una carpeta vacía o nueva, o una que ya hayas encriptado con Nimbus o rclone. | Choose an empty or new folder, or one that you have already encrypted with Nimbus or rclone. |  |
 | Confirm Password | Confirmar contraseña | Confirm password |  |
@@ -51,6 +52,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Delete | Eliminar | Delete |  |
 | Delete the backup “%&#64;”? | ¿Eliminar la copia de seguridad “%&#64;”? | Delete the backup “%&#64;”? |  |
 | Delete this mount? | ¿Eliminar este montaje? | Delete this mount? |  |
+| Delete “%&#64;”? | ¿Eliminar “%&#64;”? | (not checked) |  |
 | Delete… | Eliminar… | Delete… |  |
 | Destination | Destino | Destination |  |
 | Discard &amp; Remove | Descartar y quitar | Discard and remove |  |
@@ -61,7 +63,8 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Every backup shows a preview before it removes or replaces anything. | Cada copia de seguridad muestra una previsualización antes de eliminar o reemplazar algo. | Each backup shows a preview before deleting or replacing anything. |  |
 | Evicted | Descarga eliminada | Download deleted |  |
 | Evicted from local cache | Descarga eliminada de la caché local | Download deleted from the local cache |  |
-| Existing destination files are preserved unless they share a name. | Los archivos que ya existen en el destino se conservan, salvo que tengan el mismo nombre. | Files that already exist at the destination are kept, unless they have the same name. |  |
+| Files already at the destination are left as they are. | Los archivos que ya están en el destino se dejan como están. | Files that are already at the destination are left as they are. |  |
+| Files already at the destination are replaced by the ones being copied. | Los archivos que ya están en el destino se reemplazan por los que se copian. | Files that are already at the destination are replaced by the ones being copied. |  |
 | Files already backed up stay where they are. | Los archivos que ya tienen copia de seguridad se quedan donde están. | Files that already have a backup stay where they are. |  |
 | Files are encrypted on this Mac before they're uploaded. The cloud only sees scrambled names and contents. | Los archivos se encriptan en este Mac antes de cargarse. La nube solo ve nombres y contenidos ininteligibles. | Files are encrypted on this Mac before being uploaded. The cloud only sees unintelligible names and contents. |  |
 | Files removed from the source will be deleted from %&#64; for good. | Los archivos que se quiten del origen se eliminarán definitivamente de %&#64;. | Files that are removed from the source will be permanently deleted from %&#64;. |  |
@@ -124,6 +127,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Remove Downloads | Eliminar descargas | Delete downloads |  |
 | Remove Downloads… | Eliminar descargas… | Delete downloads… |  |
 | Remove all downloaded files? | ¿Eliminar todos los archivos descargados? | Delete all downloaded files? |  |
+| Remove and Keep Changes | Quitar y conservar los cambios | Remove and keep the changes |  |
 | Remove cloud | Quitar nube | Remove cloud |  |
 | Remove | Quitar | Remove |  |
 | Remove downloaded files from %&#64;? | ¿Eliminar los archivos descargados de %&#64;? | Delete the downloaded files from %&#64;? |  |
@@ -167,12 +171,16 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | one: Stopped %1\$&#64;: would remove more than %2\$lld file<br>other: Stopped %1\$&#64;: would remove more than %2\$lld files | many: Detenida %1\$&#64;: eliminaría más de %2\$lld de archivos<br>one: Detenida %1\$&#64;: eliminaría más de %2\$lld archivo<br>other: Detenida %1\$&#64;: eliminaría más de %2\$lld archivos | many: Stopped %1\$&#64;: it would delete more than %2\$lld of files<br>one: Stopped %1\$&#64;: it would delete more than %2\$lld file<br>other: Stopped %1\$&#64;: it would delete more than %2\$lld files |  |
 | Stops waiting and discards the partial remote. | Deja de esperar y descarta la nube a medio añadir. | Stop waiting and discard the half-added cloud. |  |
 | Sync | Sincronizar | Synchronize |  |
+| Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want. | La sincronización se detuvo: habría eliminado más de %lld archivos del destino. No se eliminó nada más allá del límite. Previsualiza la sincronización para comprobar qué eliminaría y, si eso es lo que quieres, aumenta o desactiva el límite de eliminación. | Sync stopped: it would have deleted more than %lld files from the destination. Nothing was deleted beyond the limit. Preview the sync to check what it would delete and, if that is what you want, raise or turn off the deletion limit. |  |
 | Sync will make the destination identical to the source. Files in the destination not in the source will be deleted. | Sincronizar hará que el destino sea idéntico al origen. Los archivos del destino que no estén en el origen se eliminarán. | Synchronizing will make the destination identical to the source. Files in the destination that are not in the source will be deleted. |  |
 | Target | Destino | Destination |  |
 | The destination becomes an exact mirror of the source. | El destino se convertirá en un espejo exacto del origen. | The destination will become an exact mirror of the source. |  |
 | The destination matches the source. Files you delete here are moved to versions there. | El destino coincide con el origen. Los archivos que elimines aquí se trasladan a versiones allí. | The destination matches the source. Files you delete here are moved to versions there. |  |
 | The destination matches the source. Files you delete here are removed there too. | El destino coincide con el origen. Los archivos que elimines aquí también se eliminan allí. | The destination matches the source. Files you delete here are also deleted there. |  |
+| The file already at the destination is kept under a new name ending in \_conflict, and the new one is copied in. | El archivo que ya está en el destino se conserva con un nombre nuevo que termina en \_conflict, y el nuevo se copia. | The file that is already at the destination is kept with a new name that ends in \_conflict, and the new one is copied. |  |
+| The file is deleted in the cloud. It doesn't go to the Trash on this Mac. | El archivo se elimina en la nube. No va a la Papelera de este Mac. | (not checked) |  |
 | The folder "%1\$&#64;" was used for %2\$&#64; until now. Use a different name, or remove it and save first. | La carpeta “%1\$&#64;” se usaba para %2\$&#64; hasta ahora. Usa otro nombre, o quítala y guarda primero. | The folder “%1\$&#64;” was being used for %2\$&#64; until now. Use another name, or remove it and save first. |  |
+| The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac. | La carpeta y todo su contenido se eliminan en la nube. No van a la Papelera de este Mac. | (not checked) |  |
 | The password is saved in rclone.conf, scrambled but not encrypted. Turn on \*\*Settings › Advanced › Lock with Keychain\*\* to encrypt it. | La contraseña se guarda en rclone.conf, ofuscada pero no encriptada. Activa \*\*Ajustes › Avanzado › Bloquear con el llavero\*\* para encriptarla. | The password is saved in rclone.conf, obfuscated but not encrypted. Turn on \*\*Settings › Advanced › Lock with the keychain\*\* to encrypt it. |  |
 | The passwords don't match. | Las contraseñas no coinciden. | The passwords do not match. |  |
 | The rest of %&#64; leaves Finder too. | El resto de %&#64; también deja de estar en el Finder. | The rest of %&#64; also stops being in the Finder. |  |
@@ -191,6 +199,8 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Use at least %lld characters. | Usa al menos %lld caracteres. | Use at least %lld characters. |  |
 | Versions are kept here, so they are never backed up or removed. | Las versiones se conservan aquí, así que nunca se incluyen en las copias de seguridad ni se eliminan. | Versions are kept here, so they are never included in backups nor deleted. |  |
 | You can add an encrypted APFS volume to the drive in Disk Utility without erasing it. | Puedes añadir un volumen APFS encriptado a la unidad en Utilidad de Discos sin borrarla. | You can add an encrypted APFS volume to the drive in Disk Utility without erasing it. |  |
+| You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder. | Puedes esperar a que termine la carga. O quitarla ahora: Nimbus conserva los cambios en una carpeta y la muestra en el Finder. | You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in the Finder. |  |
+| You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in Finder. | Puedes esperar a que terminen las cargas. O quitarlas ahora: Nimbus conserva los cambios en una carpeta y la muestra en el Finder. | You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in the Finder. |  |
 | files | archivos | files |  |
 | one: macOS may now remove the download of %lld item.<br>other: macOS may now remove the download of %lld items. | many: Ahora macOS puede eliminar la descarga de %lld de ítems.<br>one: Ahora macOS puede eliminar la descarga de %lld ítem.<br>other: Ahora macOS puede eliminar la descarga de %lld ítems. | many: Now macOS can remove the download of %lld of items.<br>one: Now macOS can remove the download of %lld item.<br>other: Now macOS can remove the download of %lld items. |  |
 | rclone.conf didn't change. Nothing was lost; it's back as it was. | rclone.conf no cambió. No se perdió nada; está como estaba. | rclone.conf did not change. Nothing was lost; it is as it was. |  |
