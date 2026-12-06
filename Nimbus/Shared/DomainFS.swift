@@ -3,7 +3,7 @@ import RcloneKit
 
 /// The `RcloneClient` calls `DomainFS` wraps; tests supply a fake.
 protocol DomainRclone: Sendable {
-    func listFiles(fs: String, remote: String) async throws -> [FileItem]
+    func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem]
     func item(fs: String, remote: String) async throws -> FileItem?
     func search(fs: String, query: String) async throws -> [FileItem]
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]?
@@ -35,6 +35,12 @@ struct DomainFS: Sendable {
     /// folders so Finder never sees a nil date ("Dec 31, 1969") and repeated
     /// scans within one process keep identical item versions.
     static let defaultSynthesizedModTime = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
+
+    /// How long a folder listing may take, in Finder and the browser alike.
+    /// Longer than the client's 30s default: rclone backs off for longer than
+    /// that when a service rate-limits it, then answers, and a very large folder
+    /// on a slow provider takes longer than 30s to list.
+    static let listTimeout: TimeInterval = 120
 
     let client: any DomainRclone
     let remoteName: String
@@ -135,7 +141,7 @@ struct DomainFS: Sendable {
     func list(_ path: String) async throws -> [FileItem] {
         try requireMembers()
         guard isRouted else {
-            return try await client.listFiles(fs: "\(remoteName):", remote: path)
+            return try await client.listFiles(fs: "\(remoteName):", remote: path, timeout: Self.listTimeout)
         }
         switch router.listingTarget(path) {
         case .virtualFolders(let prefix, let folders):
@@ -144,7 +150,7 @@ struct DomainFS: Sendable {
                 return synthesizedFolder(path: fullPath, name: folder)
             }
         case .location(let loc):
-            let files = try await client.listFiles(fs: loc.fs, remote: loc.remote)
+            let files = try await client.listFiles(fs: loc.fs, remote: loc.remote, timeout: Self.listTimeout)
             return files.map { mapItem($0, location: loc) }
         case .unknownFolder:
             throw DomainFSRefusal.unknownFolder
