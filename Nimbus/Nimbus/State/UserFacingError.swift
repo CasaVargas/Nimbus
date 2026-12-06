@@ -17,6 +17,12 @@ enum UserFacingError {
         }
     }
 
+    /// A sync that reached its removal limit and stopped.
+    static func removalLimitStop(limit: Int) -> String {
+        String(localized: "Sync stopped: it would have removed more than \(limit) files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want.",
+               comment: "Error text of a sync that stopped at its removal limit. The number is the limit, as a count of files.")
+    }
+
     /// Only the first line, for banners that have room for one.
     static func firstLine(_ error: Error) -> String {
         let text = text(error)

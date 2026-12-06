@@ -76,6 +76,11 @@ struct Transfer: Identifiable {
     /// Estimated seconds remaining, derived from speed + remaining bytes.
     var eta: TimeInterval?
     var backup: BackupContext?
+    /// The most files this run may remove (a sync from Copy Between Clouds
+    /// with a removal limit); nil when it has none.
+    var removalLimit: Int?
+    /// True when the run failed because it reached `removalLimit`.
+    var stoppedAtRemovalLimit = false
     /// Set when a backup run finishes.
     var summary: BackupRunSummary?
     /// Which check rclone ran on the finished transfer; nil when unknown.
@@ -95,6 +100,7 @@ struct Transfer: Identifiable {
         speed: Int64? = nil,
         eta: TimeInterval? = nil,
         backup: BackupContext? = nil,
+        removalLimit: Int? = nil,
         summary: BackupRunSummary? = nil,
         verification: TransferVerification? = nil
     ) {
@@ -111,6 +117,7 @@ struct Transfer: Identifiable {
         self.speed = speed
         self.eta = eta
         self.backup = backup
+        self.removalLimit = removalLimit
         self.summary = summary
         self.verification = verification
     }
@@ -238,7 +245,8 @@ final class TransferStore {
         dstFs: String,
         origin: TransferOrigin = .manual,
         nimbusUUID: UUID = UUID(),
-        backup: Transfer.BackupContext? = nil
+        backup: Transfer.BackupContext? = nil,
+        removalLimit: Int? = nil
     ) {
         let transfer = Transfer(
             jobID: jobId,
@@ -249,7 +257,8 @@ final class TransferStore {
             status: .active,
             origin: origin,
             nimbusUUID: nimbusUUID,
-            backup: backup
+            backup: backup,
+            removalLimit: removalLimit
         )
         transfers.append(transfer)
     }
@@ -335,7 +344,13 @@ final class TransferStore {
             : Self.backupOutcome(jobError: job.error,
                                  hadRemovalLimit: transfers[index].backup?.hadRemovalLimit ?? false,
                                  lastError: stats?.lastError)
-        await finish(at: index, status: job.success ? .completed : .failed(job.error),
+        var status: TransferStatus = job.success ? .completed : .failed(job.error)
+        if !job.success, transfers[index].backup == nil, let limit = transfers[index].removalLimit,
+           ErrorSignals.isRemovalLimit(job.error, stats?.lastError) {
+            transfers[index].stoppedAtRemovalLimit = true
+            status = .failed(UserFacingError.removalLimitStop(limit: limit))
+        }
+        await finish(at: index, status: status,
                      outcome: outcome, stats: stats, now: now)
     }
 

@@ -22,6 +22,11 @@ public struct SyncRequest: Sendable, Equatable {
     public var dryRun: Bool
     public var backupDir: String?
     public var maxDelete: Int?
+    /// `Suffix`: a file the sync would replace is first renamed to its name
+    /// plus this (inside `backupDir` when that is set), so both survive.
+    public var suffix: String?
+    /// `IgnoreExisting`: files already on the destination are left alone.
+    public var ignoreExisting: Bool
     public var excludeRules: [String]
     public var reports: Set<SyncReportKind>
 
@@ -32,6 +37,8 @@ public struct SyncRequest: Sendable, Equatable {
         dryRun: Bool = false,
         backupDir: String? = nil,
         maxDelete: Int? = nil,
+        suffix: String? = nil,
+        ignoreExisting: Bool = false,
         excludeRules: [String] = [],
         reports: Set<SyncReportKind> = []
     ) {
@@ -41,6 +48,8 @@ public struct SyncRequest: Sendable, Equatable {
         self.dryRun = dryRun
         self.backupDir = backupDir
         self.maxDelete = maxDelete
+        self.suffix = suffix
+        self.ignoreExisting = ignoreExisting
         self.excludeRules = excludeRules
         self.reports = reports
     }
@@ -56,6 +65,8 @@ public struct SyncRequest: Sendable, Equatable {
         if dryRun { config["DryRun"] = true }
         if let backupDir { config["BackupDir"] = backupDir }
         if let maxDelete { config["MaxDelete"] = maxDelete }
+        if let suffix { config["Suffix"] = suffix }
+        if ignoreExisting { config["IgnoreExisting"] = true }
         if !config.isEmpty { params["_config"] = config }
         if !excludeRules.isEmpty { params["_filter"] = ["ExcludeRule": excludeRules] as [String: any Sendable] }
         for report in reports { params[report.rawValue] = true }
