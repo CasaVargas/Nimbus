@@ -41,6 +41,26 @@ enum EditConflict {
     }
 }
 
+enum DeleteConflict {
+    enum Decision: Equatable, Sendable {
+        case delete
+        case reject
+    }
+
+    /// `serverContentVersion` is nil when the item is already gone: deleting
+    /// it succeeds. A base that is `beforeFirstSync` skips the check, as in
+    /// `EditConflict`.
+    static func decide(
+        baseContentVersion: Data,
+        baseIsBeforeFirstSync: Bool,
+        serverContentVersion: Data?
+    ) -> Decision {
+        guard let serverContentVersion else { return .delete }
+        if baseIsBeforeFirstSync { return .delete }
+        return baseContentVersion == serverContentVersion ? .delete : .reject
+    }
+}
+
 enum ConflictCopyName {
     /// Builds a conflict-copy filename (e.g. `notes (conflicted copy 2026-11-21 0758).txt`).
     /// `number` 1 omits the counter; 2... appends `" 2"` before the closing parenthesis.
