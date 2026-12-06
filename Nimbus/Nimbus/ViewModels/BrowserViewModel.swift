@@ -28,6 +28,8 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
     case fixedTopLevelDelete
     case fixedTopLevelRename
     case fixedTopLevelCreate
+    /// Renaming would replace another item that already has the new name.
+    case nameTaken(String)
 
     var errorDescription: String? {
         switch self {
@@ -37,6 +39,8 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
             String(localized: "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them.")
         case .fixedTopLevelCreate:
             String(localized: "New folders can't be created at the top level of this cloud. Open one of its folders first.")
+        case .nameTaken(let name):
+            String(localized: "An item named “\(name)” already exists in this folder. Choose a different name.", comment: "Error when renaming a file or folder in the browser to a name that another item in the same folder already has. The placeholder is that name.")
         }
     }
 }
@@ -252,6 +256,14 @@ final class BrowserViewModel {
             ? String(oldPath[oldPath.startIndex..<oldPath.lastIndex(of: "/")!])
             : ""
         let newPath = parentPath.isEmpty ? newName : "\(parentPath)/\(newName)"
+        // rclone's movefile replaces whatever is at the destination. A change
+        // of case only is the same item on case-insensitive providers, so it
+        // is left to the provider.
+        let oldName = parentPath.isEmpty ? oldPath : String(oldPath[oldPath.index(after: oldPath.lastIndex(of: "/")!)...])
+        if newName.lowercased() != oldName.lowercased(),
+           try await client.exists(fs: fs, remote: newPath) {
+            throw BrowserActionError.nameTaken(newName)
+        }
         try await client.moveFile(
             srcFs: fs, srcRemote: oldPath,
             dstFs: fs, dstRemote: newPath

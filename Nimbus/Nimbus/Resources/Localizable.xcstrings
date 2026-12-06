@@ -6144,6 +6144,23 @@
         }
       }
     },
+    "An item named “%@” already exists in this folder. Choose a different name." : {
+      "comment" : "Error when renaming a file or folder in the browser to a name that another item in the same folder already has. The placeholder is that name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Ordner gibt es schon ein Objekt namens „%@“. Wähle einen anderen Namen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya hay un elemento llamado “%@” en esta carpeta. Elige otro nombre."
+          }
+        }
+      }
+    },
     "Another cloud already uses that folder name." : {
       "comment" : "Problem under the folder name of a cloud in a combine: two clouds in it can't show as folders of the same name.",
       "localizations" : {

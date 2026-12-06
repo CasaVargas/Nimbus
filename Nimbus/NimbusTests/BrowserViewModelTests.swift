@@ -168,6 +168,43 @@ struct BrowserViewModelTests {
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
     }
 
+    @Test func renameItemRefusesANameThatIsTaken() async throws {
+        let vm = makeViewModel { endpoint, body in
+            switch endpoint {
+            case "config/get": (200, #"{"type":"drive"}"#)
+            case "operations/stat":
+                String(data: body, encoding: .utf8)!.contains("taken.txt")
+                    ? (200, #"{"item":{"Path":"docs/taken.txt","Name":"taken.txt","Size":1,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
+                    : (200, #"{"item":null}"#)
+            case "operations/list": (200, #"{"list":[]}"#)
+            default: (200, "{}")
+            }
+        }
+
+        await #expect(throws: BrowserActionError.nameTaken("taken.txt")) {
+            try await vm.renameItem(oldPath: "docs/old.txt", newName: "taken.txt")
+        }
+        #expect(!BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
+
+        try await vm.renameItem(oldPath: "docs/old.txt", newName: "free.txt")
+        #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
+    }
+
+    @Test func renameItemAllowsAChangeOfCaseOnly() async throws {
+        let vm = makeViewModel { endpoint, _ in
+            switch endpoint {
+            case "config/get": (200, #"{"type":"drive"}"#)
+            case "operations/stat": (200, #"{"item":{"Path":"docs/report.pdf","Name":"report.pdf","Size":1,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
+            case "operations/list": (200, #"{"list":[]}"#)
+            default: (200, "{}")
+            }
+        }
+
+        try await vm.renameItem(oldPath: "docs/report.pdf", newName: "Report.pdf")
+        #expect(!BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/stat" })
+        #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
+    }
+
     @Test func createFolderRefusesAtRootAndAllowsInSubfolder() async throws {
         let vm = makeViewModel { endpoint, _ in
             switch endpoint {
