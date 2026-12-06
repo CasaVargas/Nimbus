@@ -168,6 +168,34 @@ struct BrowserViewModelTests {
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
     }
 
+    @Test func deleteWaitsForConfirmation() async throws {
+        let vm = makeViewModel { endpoint, _ in
+            switch endpoint {
+            case "config/get": (200, #"{"type":"drive"}"#)
+            case "operations/list":
+                (200, Self.listJSON([("docs", "docs", true), ("note.txt", "note.txt", false)]))
+            default: (200, "{}")
+            }
+        }
+        await vm.loadFiles()
+        let note = try #require(vm.files.first { $0.path == "note.txt" })
+        let deletes = { BrowserMockURLProtocol.requests.filter { $0.endpoint == "operations/purge" || $0.endpoint == "operations/deletefile" }.count }
+
+        vm.requestDelete(note)
+        #expect(vm.pendingDelete == DeleteConfirmation(file: note))
+        #expect(deletes() == 0)
+
+        vm.cancelDelete()
+        #expect(vm.pendingDelete == nil)
+        try await vm.confirmDelete()
+        #expect(deletes() == 0)
+
+        vm.requestDelete(note)
+        try await vm.confirmDelete()
+        #expect(vm.pendingDelete == nil)
+        #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/deletefile" })
+    }
+
     @Test func createFolderRefusesAtRootAndAllowsInSubfolder() async throws {
         let vm = makeViewModel { endpoint, _ in
             switch endpoint {

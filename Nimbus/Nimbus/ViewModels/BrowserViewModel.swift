@@ -41,6 +41,30 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
     }
 }
 
+/// The question the browser asks before it deletes an item. Deleting goes
+/// straight to the cloud, and a folder takes everything in it along.
+struct DeleteConfirmation: Equatable, Sendable {
+    let path: String
+    let name: String
+    let isDir: Bool
+
+    init(file: FileItem) {
+        path = file.path
+        name = file.name.isEmpty ? file.path : file.name
+        isDir = file.isDir
+    }
+
+    var title: String {
+        String(localized: "Delete “\(name)”?", comment: "Title of the question before a file or folder is deleted in the browser. The placeholder is its name.")
+    }
+
+    var message: String {
+        isDir
+            ? String(localized: "The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac.", comment: "Question before a folder is deleted in the browser.")
+            : String(localized: "The file is deleted in the cloud. It doesn't go to the Trash on this Mac.", comment: "Question before a file is deleted in the browser.")
+    }
+}
+
 @Observable
 @MainActor
 final class BrowserViewModel {
@@ -73,6 +97,9 @@ final class BrowserViewModel {
     var newFolderName = ""
     var renamingFile: FileItem?
     var renameText = ""
+    /// Set while the browser asks whether to delete; nothing is deleted
+    /// until `confirmDelete()`.
+    var pendingDelete: DeleteConfirmation?
 
     private(set) var pathHistory: [String] = [""]
     private(set) var historyIndex: Int = 0
@@ -242,6 +269,20 @@ final class BrowserViewModel {
         }
         selection.clear()
         await loadFiles()
+    }
+
+    func requestDelete(_ file: FileItem) {
+        pendingDelete = DeleteConfirmation(file: file)
+    }
+
+    func cancelDelete() {
+        pendingDelete = nil
+    }
+
+    func confirmDelete() async throws {
+        guard let pending = pendingDelete else { return }
+        pendingDelete = nil
+        try await deleteItems(paths: [pending.path])
     }
 
     func renameItem(oldPath: String, newName: String) async throws {

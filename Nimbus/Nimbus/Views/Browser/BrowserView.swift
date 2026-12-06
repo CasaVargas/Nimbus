@@ -253,6 +253,28 @@ struct BrowserView: View {
             }
         }
         .alert(
+            viewModel?.pendingDelete?.title ?? "",
+            isPresented: Binding(
+                get: { viewModel?.pendingDelete != nil },
+                set: { if !$0 { viewModel?.cancelDelete() } }
+            ),
+            presenting: viewModel?.pendingDelete
+        ) { _ in
+            Button("Delete", role: .destructive) {
+                guard let viewModel else { return }
+                Task {
+                    do {
+                        try await viewModel.confirmDelete()
+                    } catch {
+                        actionError = ActionError(title: String(localized: "Couldn't Delete"), message: NimbusError.classify(error).message)
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { viewModel?.cancelDelete() }
+        } message: { pending in
+            Text(verbatim: pending.message)
+        }
+        .alert(
             actionError?.title ?? String(localized: "Couldn't Complete Action"),
             isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } }),
             presenting: actionError
@@ -398,13 +420,7 @@ struct BrowserView: View {
             viewModel.renamingFile = file
             viewModel.renameText = file.name
         case .delete:
-            Task {
-                do {
-                    try await viewModel.deleteItems(paths: [file.path])
-                } catch {
-                    actionError = ActionError(title: String(localized: "Couldn't Delete"), message: NimbusError.classify(error).message)
-                }
-            }
+            viewModel.requestDelete(file)
         case .bookmark:
             let label = file.name.isEmpty ? file.path : file.name
             bookmarkStore.addBookmark(remoteName: remoteName, path: file.path, label: label)

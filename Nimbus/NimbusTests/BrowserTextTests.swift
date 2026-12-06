@@ -105,6 +105,15 @@ struct BrowserTextTests {
             == "Still loading. Google is limiting the shared sign-in this cloud uses; Home has a fix.")
     }
 
+    @Test func deleteConfirmationSentences() {
+        let file = DeleteConfirmation(file: item("a.txt"))
+        #expect(file.title == "Delete “a.txt”?")
+        #expect(file.message == "The file is deleted in the cloud. It doesn't go to the Trash on this Mac.")
+        let folder = DeleteConfirmation(file: item("Docs", isDir: true))
+        #expect(folder.title == "Delete “Docs”?")
+        #expect(folder.message == "The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac.")
+    }
+
     private func item(_ name: String, isDir: Bool = false, size: Int64 = 3_100_000) -> FileItem {
         FileItem(path: name, name: name, size: size, mimeType: "", modTime: nil, isDir: isDir,
                  fileID: nil, qualifiedRemotePath: "r:\(name)")
