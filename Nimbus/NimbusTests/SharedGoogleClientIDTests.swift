@@ -115,6 +115,8 @@ struct SharedGoogleClientIDTests {
 
     @Test func listingsWaitLongerThanTheClientDefault() {
         #expect(BrowserViewModel.listTimeout == 120)
+        // Finder lists folders with the same patience as the browser (#285).
+        #expect(DomainFS.listTimeout == BrowserViewModel.listTimeout)
         #expect(BrowserViewModel.slowAfter == .seconds(8))
     }
 
