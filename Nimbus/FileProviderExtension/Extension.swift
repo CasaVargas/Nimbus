@@ -930,6 +930,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: identifier, remoteName: remoteName)
+        let baseContentVersion = baseVersion.contentVersion
         HotFolderStore.touchParent(remoteName: remoteName, of: identifier)
 
         let progress = Progress(totalUnitCount: 1)
@@ -954,19 +955,24 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         // deleting: a missing path returns `nil` (already
                         // deleted remotely, which counts as success), folders
                         // go through `operations/purge` as a job, and files go
-                        // through `operations/deletefile`.
-                        guard let item = try await domainFS.item(remotePath) else {
-                            return
-                        }
-                        let loc = try domainFS.location(remotePath)
-                        if item.isDir {
-                            try await rclone.purgeAndWait(fs: loc.fs, remote: loc.remote) { stats in
-                                AppWaker.ping()
-                                Self.reportJobProgress(stats, on: progress)
+                        // through `operations/deletefile`. `DeleteGate` first
+                        // rejects the delete when the server changed since
+                        // `baseVersion`.
+                        try await DeleteGate.run(
+                            domainFS: domainFS,
+                            path: remotePath,
+                            baseContentVersion: baseContentVersion,
+                            snapshot: {
+                                SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: identifier)
+                            },
+                            deleteFile: { loc in try await rclone.deleteFile(fs: loc.fs, remote: loc.remote) },
+                            purge: { loc in
+                                try await rclone.purgeAndWait(fs: loc.fs, remote: loc.remote) { stats in
+                                    AppWaker.ping()
+                                    Self.reportJobProgress(stats, on: progress)
+                                }
                             }
-                        } else {
-                            try await rclone.deleteFile(fs: loc.fs, remote: loc.remote)
-                        }
+                        )
                     }
                 } catch RcloneError.requestFailed(status: 404, _) {
                     // The item vanished between the lookup and the delete call.

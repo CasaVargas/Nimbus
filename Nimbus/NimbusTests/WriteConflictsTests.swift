@@ -31,6 +31,18 @@ struct WriteConflictsTests {
         #expect(ItemVersionBytes.content(seconds: nil, size: -1, isDir: true) == Data([0]))
     }
 
+    // MARK: - DeleteConflict
+
+    @Test func deleteDecisionCoversAllRules() {
+        let v1 = Data([1, 2, 3])
+        let v2 = Data([4, 5, 6])
+
+        #expect(DeleteConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: false, serverContentVersion: nil) == .delete)
+        #expect(DeleteConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: true, serverContentVersion: v2) == .delete)
+        #expect(DeleteConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: false, serverContentVersion: v1) == .delete)
+        #expect(DeleteConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: false, serverContentVersion: v2) == .reject)
+    }
+
     // MARK: - EditConflict
 
     @Test func decideCoversAllFourRules() {
