@@ -4,12 +4,13 @@ import Testing
 
 @Suite("ItemSize")
 struct ItemSizeTests {
-    @Test func anUnknownSizeIsNotPassedOn() {
-        // rclone lists Google Docs, Sheets and Slides with size -1; the
-        // system showed that as Int64.max, which crashed Time Machine.
-        #expect(ItemSize.documentSize(listed: -1) == nil)
-        #expect(ItemSize.documentSize(listed: .min) == nil)
-        #expect(ItemSize.documentSize(listed: -1, downloaded: nil) == nil)
+    @Test func anUnknownSizeIsAOneBytePlaceholder() {
+        // rclone lists unknown sizes (Google Docs/Sheets/Slides, http with
+        // no_head) as -1. Reporting nil or 0 creates a 0-byte placeholder that
+        // materializes empty; passing -1 shows as Int64.max and crashes Time Machine.
+        #expect(ItemSize.documentSize(listed: -1) == 1)
+        #expect(ItemSize.documentSize(listed: .min) == 1)
+        #expect(ItemSize.documentSize(listed: -1, downloaded: nil) == 1)
     }
 
     @Test func knownSizesArePassedOn() {
@@ -55,10 +56,10 @@ struct ItemSizeTests {
     }
 
     @Test func anUnknownSizeMarksTheContentVersion() {
-        // Placeholders the system already has keep their Int64.max size
-        // unless the content version changes.
-        #expect(ItemSize.contentVersionSuffix(listed: -1) == [1])
-        #expect(ItemSize.contentVersionSuffix(listed: .min) == [1])
+        // Differs from the earlier marker [1], so 0-byte placeholders and copies
+        // stored empty get a new content version and are replaced.
+        #expect(ItemSize.contentVersionSuffix(listed: -1) == [2])
+        #expect(ItemSize.contentVersionSuffix(listed: .min) == [2])
     }
 
     @Test func knownSizesLeaveTheContentVersionAlone() {

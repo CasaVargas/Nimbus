@@ -15,7 +15,7 @@ import Foundation
 /// listing can't supply a byte count, remembering the downloaded size lets
 /// later listings agree with disk until a remote edit advances the content
 /// version. During an in-place content update, `fileproviderd` can still
-/// compare disk against the listing's size and echo our own
+/// compare disk against the listing's 1-byte placeholder and echo our own
 /// freshly downloaded bytes back to `modifyItem`; remembering the SHA-256 lets
 /// `matches(_:contentVersion:contentsAt:domain:)` recognize that echo so
 /// `modifyItem` doesn't upload unchanged bytes back over the cloud file.

@@ -93,9 +93,17 @@ struct RemoteChangeDiffTests {
     }
 
     @Test func anchorFromBeforeUnknownSizesIsExpired() {
-        // Items listed before unknown sizes became nil carry size -1, which
-        // the system shows as Int64.max; a format-2 anchor must re-list them.
+        // Format-2 items carried size -1 for unknown sizes, which the system
+        // showed as Int64.max; a format-2 anchor must re-list them.
         let old = WorkingSetAnchor.encode(pinSequence: 42, remoteGeneration: 7, format: 2)
+        #expect(WorkingSetAnchor.decode(old).format < WorkingSetAnchor.currentFormat)
+    }
+
+    @Test func anchorFromZeroSizePlaceholdersIsExpired() {
+        // Format-3 items reported unknown sizes as nil (0-byte placeholders
+        // that materialize empty); a format-3 anchor must re-list them so the
+        // system takes the 1-byte placeholder and downloads empty copies again.
+        let old = WorkingSetAnchor.encode(pinSequence: 42, remoteGeneration: 7, format: 3)
         #expect(WorkingSetAnchor.decode(old).format < WorkingSetAnchor.currentFormat)
     }
 

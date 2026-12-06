@@ -21,7 +21,8 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     let contentType: UTType
     let documentSize: NSNumber?
     /// The byte count rclone listed, or `nil` when rclone doesn't know it;
-    /// `documentSize` may instead be a downloaded size.
+    /// `documentSize` may instead be a downloaded size or the 1-byte
+    /// placeholder (`ItemSize.unknownSizePlaceholder`).
     let knownSize: Int64?
     let contentModificationDate: Date?
     let creationDate: Date?
@@ -193,7 +194,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
             let downloaded = downloadedSize ?? (knownSize == nil
                 ? DownloadedSizeStore.shared?.size(of: identifier.rawValue, contentVersion: contentVersion, domain: remoteName)
                 : nil)
-            self.documentSize = ItemSize.documentSize(listed: file.size, downloaded: downloaded).map { NSNumber(value: $0) }
+            self.documentSize = NSNumber(value: ItemSize.documentSize(listed: file.size, downloaded: downloaded))
             self.capabilities = [.allowsReading, .allowsWriting, .allowsRenaming, .allowsDeleting]
         }
 

@@ -521,8 +521,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     logger.info("modifyItem called with mayAlreadyExist for \(systemIdentifier, privacy: .private)")
                 }
                 // After an in-place content update of an unknown-size file,
-                // fileproviderd can compare disk against the listing's size
-                // and echo our own downloaded bytes back as an
+                // fileproviderd can compare disk against the listing's 1-byte
+                // placeholder and echo our own downloaded bytes back as an
                 // edit. Recognize the echo so we don't upload unchanged bytes.
                 var matchedDownloadedCopy = false
                 var contentsToUpload: URL? = hasContentsChange ? contentsURL : nil
