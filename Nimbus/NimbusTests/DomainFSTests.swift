@@ -6,7 +6,7 @@ import os
 
 private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
     enum Call: Equatable, Sendable {
-        case listFiles(fs: String, remote: String)
+        case listFiles(fs: String, remote: String, timeout: TimeInterval?)
         case item(fs: String, remote: String)
         case search(fs: String, query: String)
         case combineUpstreams(fs: String)
@@ -42,9 +42,9 @@ private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
         state.withLock { $0.combineUpstreamsResults[fs] = result }
     }
 
-    func listFiles(fs: String, remote: String) async throws -> [FileItem] {
+    func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem] {
         let result = state.withLock { state -> Result<[FileItem], any Error> in
-            state.calls.append(.listFiles(fs: fs, remote: remote))
+            state.calls.append(.listFiles(fs: fs, remote: remote, timeout: timeout))
             return state.listResults["\(fs)|\(remote)"] ?? .success([])
         }
         return try result.get()
@@ -124,7 +124,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "work", entries: entries)
 
         let items = try await fs.list("docs/a")
-        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "a")])
+        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "a", timeout: DomainFS.listTimeout)])
         #expect(items.count == 1)
         #expect(items[0].path == "docs/a/x")
         #expect(items[0].name == "x")
@@ -207,7 +207,7 @@ struct DomainFSTests {
         #expect(!fs.isRouted)
         #expect(try fs.refusesWrite(at: "docs") == nil)
         let items = try await fs.list("")
-        #expect(fake.calls == [.listFiles(fs: "work:", remote: "")])
+        #expect(fake.calls == [.listFiles(fs: "work:", remote: "", timeout: DomainFS.listTimeout)])
         #expect(items.count == 1)
         #expect(items[0].path == "docs")
         #expect(items[0].qualifiedRemotePath == "docs")
@@ -231,7 +231,7 @@ struct DomainFSTests {
         let stat = try await fs.item("a/b.txt")
         #expect(stat?.path == "a/b.txt")
         #expect(fake.calls == [
-            .listFiles(fs: "gdrive:", remote: "a"),
+            .listFiles(fs: "gdrive:", remote: "a", timeout: DomainFS.listTimeout),
             .item(fs: "gdrive:", remote: "a/b.txt"),
         ])
     }
@@ -328,7 +328,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "outer", entries: entries, synthesizedModTime: stamp)
 
         let memberRoot = try await fs.list("docs")
-        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "")])
+        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "", timeout: DomainFS.listTimeout)])
         #expect(memberRoot.map(\.path) == ["docs/report.pdf"])
         #expect(memberRoot.map(\.qualifiedRemotePath) == ["outer:docs/report.pdf"])
 
@@ -566,7 +566,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries)
 
         let items = try await fs.list("a/x")
-        #expect(fake.calls == [.listFiles(fs: "a:", remote: "x")])
+        #expect(fake.calls == [.listFiles(fs: "a:", remote: "x", timeout: DomainFS.listTimeout)])
         #expect(items.map(\.path) == ["a/x/f"])
         #expect(items.map(\.qualifiedRemotePath) == ["#clouds:a/x/f"])
     }
@@ -590,7 +590,7 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "#clouds", entries: Self.cloudsEntries)
 
         let items = try await fs.list("work/docs/f")
-        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "f")])
+        #expect(fake.calls == [.listFiles(fs: "gdrive:Work", remote: "f", timeout: DomainFS.listTimeout)])
         #expect(items.map(\.path) == ["work/docs/f/g"])
         #expect(try fs.refusesWrite(at: "work/docs") == true)
         #expect(try fs.refusesWrite(at: "work/docs/f") == false)
@@ -653,7 +653,7 @@ struct DomainFSTests {
 
         #expect(try fs.location("a/b") == MemberLocation(fs: "gdrive:", remote: "a/b", prefix: ""))
         _ = try await fs.list("a")
-        #expect(fake.calls == [.listFiles(fs: "gdrive:", remote: "a")])
+        #expect(fake.calls == [.listFiles(fs: "gdrive:", remote: "a", timeout: DomainFS.listTimeout)])
     }
 
     // MARK: - Share link location
