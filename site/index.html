@@ -47,10 +47,12 @@
       <li><a href="#home">Home</a></li>
       <li><a href="#setup">Add Cloud</a></li>
       <li><a href="#backups">Backups</a></li>
+      <li><a href="#safety">Safety</a></li>
       <li><a href="#more">More</a></li>
       <li><a href="#menubar">Menu Bar</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#specs">Tech Specs</a></li>
+      <li><a href="#credits">Credits</a></li>
     </ul>
     <a class="nav__cta plausible-event-name=Nimbus+Download plausible-event-position=nav" href="https://github.com/CasaVargas/Nimbus/releases/latest">Download</a>
   </div>
@@ -157,12 +159,13 @@
       <article class="sys__tile">
         <div class="sys__copy">
           <h3>Shortcuts</h3>
-          <p>Three actions for your own automations.</p>
+          <p>Four actions for your own automations.</p>
         </div>
         <ul class="acts">
           <li><i class="acts__glyph acts__glyph--a" aria-hidden="true"></i>Run Backup</li>
           <li><i class="acts__glyph acts__glyph--b" aria-hidden="true"></i>Copy Share Link</li>
           <li><i class="acts__glyph acts__glyph--c" aria-hidden="true"></i>Keep Downloaded</li>
+          <li><i class="acts__glyph acts__glyph--d" aria-hidden="true"></i>Allow Removing Download</li>
         </ul>
       </article>
     </div>
@@ -176,6 +179,9 @@
       <div><dt>Liquid Glass</dt><dd>Real Liquid Glass on macOS 26 Tahoe. On macOS 15 Sequoia, Nimbus draws its own to match. Solid with Reduce Transparency on.</dd></div>
       <div><dt>Settings</dt><dd>A Settings window modeled on System Settings, so you already know where things are.</dd></div>
       <div><dt>Console</dt><dd>The app’s logs open in Console, and a sanitized system report is one click to copy.</dd></div>
+      <div><dt>External Drives</dt><dd>Keep Finder’s downloaded cloud files on an encrypted external drive. Unplug it and those clouds wait for it to come back.</dd></div>
+      <div><dt>Low Data Mode</dt><dd>On an iPhone hotspot or in Low Data Mode, scheduled backups and updates to folders you keep downloaded wait for a regular network.</dd></div>
+      <div><dt>Services</dt><dd>Send to Nimbus sits in every app’s Services menu and Share menu, for files from anywhere.</dd></div>
       <div><dt>Gatekeeper</dt><dd>Signed with a Developer ID certificate and notarized by Apple. It opens without a warning.</dd></div>
     </dl>
   </div>
@@ -377,12 +383,77 @@
       </div>
       <div>
         <h3>Copy Between Clouds</h3>
-        <p>For one‑off moves, pick a source and a destination, any cloud or any folder on this Mac, and copy or sync between them.</p>
+        <p>For one‑off moves, pick a source and a destination, any cloud or any folder on this Mac, and copy or sync between them, with a preview and the same safety net as a backup.</p>
       </div>
       <div>
         <h3>Speed you control</h3>
         <p>A plain‑language speed setting limits bandwidth, so a big job never takes over your connection.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SAFETY ============ -->
+<!-- The two alerts are drawn, not rendered: their words are the app's own
+     (BrowserViewModel, KeepEditsAlert). Keep them in step with the app. -->
+<section id="safety" class="section section--black safety">
+  <div class="wrap">
+    <header class="head">
+      <h2>Nothing disappears by surprise. <span>Nimbus asks first.</span></h2>
+      <p class="lede">A cloud forgives nothing: delete there and it’s gone everywhere. So before Nimbus deletes, replaces or lets go of anything, it stops and asks, in plain words, and the safe choice is always one click away.</p>
+    </header>
+
+    <div class="alerts">
+      <figure class="alert alert--tilt-l" role="img" aria-label="An alert in the Nimbus browser. Delete “Q4 Budget.xlsx”? The file is deleted in the cloud. It doesn't go to the Trash on this Mac. Buttons: Cancel and Delete.">
+        <span class="alert__icon" aria-hidden="true"></span>
+        <p class="alert__title">Delete “Q4 Budget.xlsx”?</p>
+        <p class="alert__text">The file is deleted in the cloud. It doesn’t go to the Trash on this Mac.</p>
+        <p class="alert__buttons"><span>Cancel</span><span class="alert__btn--danger">Delete</span></p>
+      </figure>
+      <figure class="alert alert--tilt-r" role="img" aria-label="An alert when hiding a cloud from Finder. Changes in Personal haven't been uploaded. You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder. Buttons: Remove and Keep Changes, and Wait for Upload.">
+        <span class="alert__icon" aria-hidden="true"></span>
+        <p class="alert__title">Changes in Personal haven’t been uploaded</p>
+        <p class="alert__text">You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder.</p>
+        <p class="alert__buttons alert__buttons--stack"><span>Remove and Keep Changes</span><span class="alert__btn--default">Wait for Upload</span></p>
+      </figure>
+    </div>
+
+    <div class="bento safety__grid">
+      <article class="tile tile--white">
+        <div class="tile__top">
+          <div class="seg" role="img" aria-label="A choice of three: Keep Both, selected, Skip and Replace.">
+            <span class="seg__on">Keep Both</span><span>Skip</span><span>Replace</span>
+          </div>
+        </div>
+        <h3>Your call on existing files</h3>
+        <p>Copy Between Clouds asks what to do with a file that’s already there: keep both, skip it or replace it. The same choice a drag and drop gives you.</p>
+      </article>
+      <article class="tile tile--white">
+        <p class="tile__figure tile__figure--limit">100 <span>files, then it stops</span></p>
+        <h3>A limit on removals</h3>
+        <p>A sync that would remove more than 100 files from the destination stops first and says so. Raise the limit, or keep what it replaces in a versions folder.</p>
+      </article>
+      <article class="tile tile--white">
+        <div class="tile__top">
+          <p class="taken" role="img" aria-label="A name field holding Report.pdf, with the message: An item named Report.pdf already exists in this folder."><span class="taken__field">Report.pdf</span><span class="taken__note">An item named “Report.pdf” already exists in this folder.</span></p>
+        </div>
+        <h3>Taken names stay taken</h3>
+        <p>Rename something to a name that’s already in the folder and Nimbus says so, instead of quietly replacing the other file.</p>
+      </article>
+      <article class="tile tile--sky tile--span2 tile--row">
+        <div class="tile__copy">
+          <h3>Newer wins, even in Finder</h3>
+          <p>Delete a file in Finder that someone changed on another device since this Mac last looked, and the delete is refused. Finder shows you the newer version instead of erasing it.</p>
+        </div>
+        <div class="versions" role="img" aria-label="Two versions of a file: the one on this Mac from 9:02, and a newer one from another device at 9:41, which is kept.">
+          <p class="versions__row versions__row--old"><span>This Mac</span><b>9:02</b></p>
+          <p class="versions__row versions__row--new"><span>Edited on iPad</span><b>9:41</b><i>Kept</i></p>
+        </div>
+      </article>
+      <article class="tile tile--white">
+        <h3>Edits that outlast Finder</h3>
+        <p>Hide a cloud from Finder while a change is still uploading and Nimbus offers to wait. Remove it anyway and the change is kept in a folder, which Nimbus shows you.</p>
+      </article>
     </div>
   </div>
 </section>
@@ -424,6 +495,21 @@
         <figure class="tile__img tile__img--frame"><img src="assets/send-to-nimbus.webp" width="960" height="460" alt="The Send to Nimbus sheet: three items, 14.2 MB, going to a folder named Inbox in the Personal cloud, with Cancel and Send buttons. Demo data." loading="lazy"></figure>
         <h3>Send to Nimbus</h3>
         <p>From Finder, Photos, Preview or any other app, choose Share and then Nimbus, or Services and then Send to Nimbus. Pick the cloud and folder once. Nimbus remembers it for next time.</p>
+      </article>
+      <article class="tile tile--sky tile--span2 tile--row">
+        <div class="tile__copy">
+          <h3>Combine clouds</h3>
+          <p>Merge clouds you already have into one, a folder each, in a few clicks. Point any of them at a subfolder, and edit the mix later from the same sheet.</p>
+        </div>
+        <div class="combo" role="img" aria-label="Three clouds, Personal, Work and Dropbox, joined into one cloud named Everything, with a folder for each.">
+          <p class="combo__in"><span style="--c:#4d9bff">Personal</span><span style="--c:#2dd4f0">Work</span><span style="--c:#ffb340">Dropbox</span></p>
+          <p class="combo__out"><b>Everything</b><span>Personal</span><span>Work</span><span>Dropbox</span></p>
+        </div>
+      </article>
+      <article class="tile tile--dark">
+        <p class="tile__figure tile__figure--words" lang="es">Hola. <span lang="de">Hallo.</span></p>
+        <h3>In your language</h3>
+        <p>Nimbus follows your Mac’s language: English, Spanish and German. The German is written by a native speaker.</p>
       </article>
       <article class="tile tile--white tile--span3">
         <h3>Share from any cloud</h3>
@@ -501,8 +587,8 @@
         <p>The app and its Finder extension talk to the same local rclone through RcloneKit, a typed Swift client for rclone’s remote‑control API, over loopback. No provider is reimplemented in Swift.</p>
       </article>
       <article class="tile tile--white">
-        <h3>Swift 6, strict concurrency, no packages</h3>
-        <p>SwiftUI with AppKit where it draws better: the file table is a virtualized NSTableView hosting SwiftUI rows. Zero third‑party Swift packages, and a pre‑build check fails the build if one appears.</p>
+        <h3>Swift 6, strict concurrency, one package</h3>
+        <p>SwiftUI with AppKit where it draws better: the file table is a virtualized NSTableView hosting SwiftUI rows. The only third‑party Swift package is Sparkle, for updates, and a pre‑build check fails the build if another appears.</p>
       </article>
       <article class="tile tile--white">
         <h3>Tested against the real rclone</h3>
@@ -529,6 +615,56 @@
       </table>
     </div>
     <p class="fine">* Not verified against a current release. Corrections welcome.</p>
+  </div>
+</section>
+
+<!-- ============ CREDITS ============ -->
+<!-- Avatars are copied into assets/people/ so the page makes no request to
+     GitHub. Keep the lists to work that shipped, with the release notes as the
+     record. -->
+<section id="credits" class="section section--black credits">
+  <div class="wrap">
+    <header class="head">
+      <h2>Built in the open. <span>Better for it.</span></h2>
+      <p class="lede">Nimbus is mostly written by one person. Two contributors made it a different app, and much of what this page shows is theirs.</p>
+    </header>
+    <div class="people">
+      <article class="person">
+        <header class="person__head">
+          <img src="assets/people/mgrupenhoff.webp" width="88" height="88" alt="Mike Grupenhoff’s GitHub avatar" loading="lazy">
+          <div>
+            <h3>Mike Grupenhoff</h3>
+            <a class="person__handle" href="https://github.com/mgrupenhoff">@mgrupenhoff</a>
+          </div>
+        </header>
+        <p class="person__lede">Made Finder fast, careful and tidy.</p>
+        <ul class="person__list">
+          <li><strong>Combine Clouds</strong>, and the one Finder location that holds every cloud.</li>
+          <li><strong>Big folders</strong> that Finder lists in one pass instead of five hundred items at a time.</li>
+          <li><strong>Finder that respects the server</strong>: no overwriting changes made elsewhere, renamed folders that keep their files.</li>
+          <li><strong>Google Docs, Sheets and Slides</strong> that open with their contents.</li>
+        </ul>
+        <a class="more" href="https://github.com/CasaVargas/Nimbus/pulls?q=is%3Apr+is%3Amerged+author%3Amgrupenhoff">Mike’s pull requests</a>
+      </article>
+      <article class="person">
+        <header class="person__head">
+          <img src="assets/people/sklahr.webp" width="88" height="88" alt="sklahr’s GitHub avatar" loading="lazy">
+          <div>
+            <h3>sklahr</h3>
+            <a class="person__handle" href="https://github.com/sklahr">@sklahr</a>
+          </div>
+        </header>
+        <p class="person__lede">Gave Nimbus German, and a safety net.</p>
+        <ul class="person__list">
+          <li><strong>Nimbus in German</strong>, written as a native speaker.</li>
+          <li><strong>Downloads on an external drive</strong>, and space that frees itself by your rules.</li>
+          <li><strong>Hotspot manners</strong>: backups and downloads that wait for a regular network.</li>
+          <li><strong>A review of Nimbus that found six ways it could lose your work.</strong> Each became one of the safeguards above, from Delete asking first to the limit on removals.</li>
+        </ul>
+        <a class="more" href="https://github.com/CasaVargas/Nimbus/pulls?q=is%3Apr+is%3Amerged+author%3Asklahr">sklahr’s pull requests</a>
+      </article>
+    </div>
+    <p class="credits__also">And everyone who filed an issue, sent a translation fix or simply wrote back. <a href="https://github.com/CasaVargas/Nimbus/blob/main/CONTRIBUTING.md">Contribute to Nimbus</a></p>
   </div>
 </section>
 
