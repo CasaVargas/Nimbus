@@ -7214,6 +7214,12 @@
         }
       }
     },
+    "Changes in %@ arrived that haven't been uploaded yet. Nothing was removed." : {
+      "comment" : "Error when hiding a cloud from Finder: changes were made after Nimbus asked, and they haven't been uploaded. The text is the cloud's name."
+    },
+    "Changes in %@ haven't been uploaded" : {
+      "comment" : "Alert title when taking clouds out of Finder. The text is the names of the clouds that have changes that weren't uploaded yet."
+    },
     "Changes in %@ haven't been uploaded yet. Nothing was changed. Try again once they're uploaded." : {
       "comment" : "Alert when Combine clouds into one Finder location can't be switched yet. The text is one or more cloud names, such as Work and Personal.",
       "localizations" : {
@@ -18228,6 +18234,9 @@
         }
       }
     },
+    "Remove and Keep Changes" : {
+      "comment" : "Button in an alert: takes the cloud out of Finder and keeps the changes that weren't uploaded in a folder."
+    },
     "Remove cloud" : {
       "comment" : "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted.",
       "localizations" : {
@@ -24594,6 +24603,9 @@
         }
       }
     },
+    "Wait for Upload" : {
+      "comment" : "Button in an alert: cancels taking the cloud out of Finder so its changes can finish uploading."
+    },
     "Wait for transfers and backups to finish." : {
       "localizations" : {
         "de" : {
@@ -24991,6 +25003,12 @@
           }
         }
       }
+    },
+    "You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder." : {
+      "comment" : "Alert text when taking a cloud out of Finder while changes in it haven't been uploaded."
+    },
+    "You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in Finder." : {
+      "comment" : "Alert text when taking several clouds out of Finder while changes in them haven't been uploaded."
     },
     "You'll sign in to Google again next, once for each cloud." : {
       "comment" : "Note beside the Save button when several clouds will get the client ID.",

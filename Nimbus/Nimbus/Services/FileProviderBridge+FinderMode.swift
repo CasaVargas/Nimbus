@@ -47,6 +47,8 @@ extension FileProviderBridge {
     }
 }
 
+extension FileProviderBridge: CloudHidingHost {}
+
 extension FileProviderBridge: FinderModeHost {
     func registeredDomains() async throws -> Set<String> {
         Set(try await FinderDomains.allOwn().map(\.remoteName))

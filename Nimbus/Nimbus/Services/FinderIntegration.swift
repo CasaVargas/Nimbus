@@ -30,9 +30,13 @@ enum FinderIntegration {
     }
 
     /// A hide on the user's behalf asks first when `bridge.waitingCloud`
-    /// says so, and passes the answer as `lettingGo`.
+    /// says so, and passes the answer as `lettingGo`. Edits that weren't
+    /// uploaded are asked about first (`cloudsWithWaitingEdits`); `keepingEdits`
+    /// is the answer to remove anyway and keep them, and the folder macOS
+    /// keeps them in is shown in Finder.
     static func hide(
-        remote name: String, settings: AppSettings, bridge: FileProviderBridge, lettingGo: Bool = false
+        remote name: String, settings: AppSettings, bridge: FileProviderBridge,
+        lettingGo: Bool = false, keepingEdits: Bool = false
     ) async throws {
         // A folder of the one location (#244): checked before the intent
         // changes, so a reconcile can't drop it while its edits wait.
@@ -44,12 +48,31 @@ enum FinderIntegration {
         }
         settings.disabledFileProviderDomains.insert(name)
         do {
-            try await bridge.removeDomain(identifier: name, lettingGo: lettingGo)
+            let outcome = try await HidingCloud.remove(name, lettingGo: lettingGo, keepingEdits: keepingEdits,
+                                                       host: bridge)
+            switch outcome {
+            case .removed(let keptAt): reveal(keptAt)
+            case .editsWaiting: throw CloudEditsWaiting(cloud: name)
+            }
         } catch {
             settings.disabledFileProviderDomains.remove(name)
             throw error
         }
         await bridge.refreshDomains()
+    }
+
+    /// The clouds among `names` that have edits waiting to upload, which the
+    /// user is asked about before they go. A folder of the one location is
+    /// left out: hiding it refuses on its own (`hideFromOneLocation`).
+    static func cloudsWithWaitingEdits(_ names: [String], bridge: FileProviderBridge) async -> [String] {
+        let own = names.filter { !bridge.isOneLocationMember($0) }
+        return await HidingCloud.cloudsWithEdits(own, host: bridge)
+    }
+
+    /// Shows the folder where macOS kept edits that weren't uploaded.
+    static func reveal(_ keptAt: URL?) {
+        guard let keptAt else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([keptAt])
     }
 
     /// Whether the user currently wants this remote in Finder. Driven by

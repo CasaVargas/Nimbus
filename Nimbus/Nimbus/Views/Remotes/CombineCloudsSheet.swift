@@ -30,6 +30,9 @@ struct CombineCloudsSheet: View {
     @State private var isSubmitting = false
     /// Clouds the user agreed to let go of, for this save and its retries.
     @State private var letGo: Set<String> = []
+    @State private var keepEdits: KeepEditsRequest?
+    /// Clouds the user chose to remove from Finder and keep their edits.
+    @State private var keptEdits: Set<String> = []
     @State private var bodyContentHeight: CGFloat?
 
     /// Create mode.
@@ -110,6 +113,7 @@ struct CombineCloudsSheet: View {
             maxHeight: Self.maxSheetHeight
         )
         .lettingGoAlert($lettingGo)
+        .keepEditsAlert($keepEdits)
         .alert(
             Text("Discard Failed Uploads?", comment: "Alert title when saving a combine: changes on this Mac that couldn't be uploaded to a cloud would be lost. Discard is a verb."),
             isPresented: Binding(
@@ -499,13 +503,31 @@ struct CombineCloudsSheet: View {
     /// Asks before anything is written; cancelled, the sheet stays as it is.
     private func askThenSubmit(_ model: CombineCloudsSetup, confirmedDiscard: Bool) async {
         letGo = []
+        keptEdits = []
         var waiting: [WaitingCloud] = []
+        var shown: [String] = []
         for name in CombineCloudsFinderSteps.hides(
             combineName: model.trimmedName, combineAction: model.combineFinderAction,
             cloudsToHide: model.cloudsToHideInFinder
         ) {
-            if let cloud = await fileProviderBridge.waitingCloud(name) { waiting.append(cloud) }
+            if let cloud = await fileProviderBridge.waitingCloud(name) { waiting.append(cloud) } else { shown.append(name) }
         }
+        // Changes that weren't uploaded would be thrown away with the
+        // location: asked before anything is written (#284). Waiting leaves
+        // the sheet as it is.
+        let edits = await FinderIntegration.cloudsWithWaitingEdits(shown, bridge: fileProviderBridge)
+        guard edits.isEmpty else {
+            keepEdits = KeepEditsRequest(clouds: edits) {
+                keptEdits = Set(edits)
+                Task { await askLettingGoThenSubmit(model, waiting: waiting, confirmedDiscard: confirmedDiscard) }
+            }
+            return
+        }
+        await askLettingGoThenSubmit(model, waiting: waiting, confirmedDiscard: confirmedDiscard)
+    }
+
+    private func askLettingGoThenSubmit(_ model: CombineCloudsSetup, waiting: [WaitingCloud],
+                                        confirmedDiscard: Bool) async {
         guard !waiting.isEmpty else {
             await runSubmit(model, confirmedDiscard: confirmedDiscard)
             return
@@ -522,6 +544,7 @@ struct CombineCloudsSheet: View {
         let bridge = self.fileProviderBridge
         let mountConfigs = self.mountConfigs
         let letGo = self.letGo
+        let keptEdits = self.keptEdits
         // Intent first, as in `FinderIntegration.show`: clear any disabled entry
         // (reloadAfterWrite's reconcile writes one when "Show new clouds in Finder"
         // is off) before adding, so a reconcile during the add doesn't remove the
@@ -564,7 +587,8 @@ struct CombineCloudsSheet: View {
             },
             hideCloud: { name in
                 try await FinderIntegration.hide(remote: name, settings: settings, bridge: bridge,
-                                                 lettingGo: letGo.contains(name))
+                                                 lettingGo: letGo.contains(name),
+                                                 keepingEdits: keptEdits.contains(name))
             }
         )
     }

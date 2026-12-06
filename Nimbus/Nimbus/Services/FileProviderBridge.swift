@@ -187,19 +187,28 @@ final class FileProviderBridge {
 
     /// - Parameter lettingGo: the user agreed to let go of the drive the
     ///   cloud waits for (`waitingCloud`).
-    func removeDomain(identifier: String, lettingGo: Bool = false) async throws {
+    /// - Returns: the folder macOS kept edits that weren't uploaded in, if
+    ///   any. Removal always keeps them (`.preserveDirtyUserData`); asking
+    ///   first is `HidingCloud`'s job.
+    @discardableResult
+    func removeDomain(identifier: String, lettingGo: Bool = false) async throws -> URL? {
         // A folder in the one location (#244) has no domain to remove: the
         // reconcile drops it once Show in Finder is off. Not while it has
         // edits waiting, which would go with it.
         if isOneLocationMember(identifier) {
             try await hideFromOneLocation(identifier)
-            return
+            return nil
         }
         // All of this install's: a second one, parked on a drive, would
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
+        var keptAt: URL?
+        // Always in the keeping mode: with nothing waiting it removes exactly
+        // as a plain removal does, and edits that arrive after the check
+        // (`HidingCloud`) are kept rather than lost (#284).
         for domain in domains {
-            try await NSFileProviderManager.remove(domain)
+            let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
+            if let kept = FinderModeSwitch.keptEdits(at: url) { keptAt = kept }
         }
         // Let go of while its drive is away, a cloud no longer waits for it:
         // shown again, it is added where Finder drives go now. This is the
@@ -213,13 +222,17 @@ final class FileProviderBridge {
         }
         if domains.isEmpty {
             logger.warning("Domain not found for removal: \(identifier)")
-            return
+            return nil
         }
         if let base = AppGroup.containerURL {
             FixedTopLevelPolicy.clearReportedState(remoteName: identifier, base: base)
         }
         DownloadedSizeStore.shared?.removeAll(domain: identifier)
         logger.info("Removed File Provider domain: \(identifier)")
+        if let keptAt {
+            logger.notice("Edits that weren't uploaded were kept in \(keptAt.path, privacy: .private)")
+        }
+        return keptAt
     }
 
     /// The cloud is gone for good, so it no longer waits for a
@@ -508,7 +521,12 @@ final class FileProviderBridge {
         for id in plan.toRemove {
             guard let domain = domainsByID[id] else { continue }
             do {
-                try await NSFileProviderManager.remove(domain)
+                // Never asks: this runs unattended. Edits that weren't uploaded
+                // are kept by macOS instead of thrown away (#284).
+                let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
+                if let kept = FinderModeSwitch.keptEdits(at: url) {
+                    logger.notice("Edits that weren't uploaded were kept in \(kept.path, privacy: .private)")
+                }
                 if let base = AppGroup.containerURL {
                     FixedTopLevelPolicy.clearReportedState(remoteName: id, base: base)
                 }
