@@ -187,11 +187,11 @@ final class FileProviderBridge {
 
     /// - Parameter lettingGo: the user agreed to let go of the drive the
     ///   cloud waits for (`waitingCloud`).
-    /// - Parameter keepingEdits: macOS keeps edits that weren't uploaded
-    ///   (`.preserveDirtyUserData`); the folder is returned, if there is one.
-    ///   Only after the user chose that (`HidingCloud`).
+    /// - Returns: the folder macOS kept edits that weren't uploaded in, if
+    ///   any. Removal always keeps them (`.preserveDirtyUserData`); asking
+    ///   first is `HidingCloud`'s job.
     @discardableResult
-    func removeDomain(identifier: String, lettingGo: Bool = false, keepingEdits: Bool = false) async throws -> URL? {
+    func removeDomain(identifier: String, lettingGo: Bool = false) async throws -> URL? {
         // A folder in the one location (#244) has no domain to remove: the
         // reconcile drops it once Show in Finder is off. Not while it has
         // edits waiting, which would go with it.
@@ -203,13 +203,12 @@ final class FileProviderBridge {
         // otherwise take the removed one's place.
         let domains = try await FinderDomains.allOwn().filter { $0.remoteName == identifier }
         var keptAt: URL?
+        // Always in the keeping mode: with nothing waiting it removes exactly
+        // as a plain removal does, and edits that arrive after the check
+        // (`HidingCloud`) are kept rather than lost (#284).
         for domain in domains {
-            if keepingEdits {
-                let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
-                if let kept = FinderModeSwitch.keptEdits(at: url) { keptAt = kept }
-            } else {
-                try await NSFileProviderManager.remove(domain)
-            }
+            let url = try await NSFileProviderManager.remove(domain, mode: .preserveDirtyUserData)
+            if let kept = FinderModeSwitch.keptEdits(at: url) { keptAt = kept }
         }
         // Let go of while its drive is away, a cloud no longer waits for it:
         // shown again, it is added where Finder drives go now. This is the

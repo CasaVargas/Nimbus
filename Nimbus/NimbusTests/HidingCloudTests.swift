@@ -9,17 +9,16 @@ private final class FakeHidingHost: CloudHidingHost {
     struct Removal: Equatable {
         var name: String
         var lettingGo: Bool
-        var keepingEdits: Bool
     }
     var removals: [Removal] = []
     var failRemoving = false
 
     func waitingEdits(in key: String) async -> FinderModeSwitch.Waiting { waiting[key] ?? .none }
 
-    func removeDomain(identifier: String, lettingGo: Bool, keepingEdits: Bool) async throws -> URL? {
+    func removeDomain(identifier: String, lettingGo: Bool) async throws -> URL? {
         if failRemoving { throw CocoaError(.fileWriteUnknown) }
-        removals.append(Removal(name: identifier, lettingGo: lettingGo, keepingEdits: keepingEdits))
-        return keepingEdits ? keptAt : nil
+        removals.append(Removal(name: identifier, lettingGo: lettingGo))
+        return keptAt
     }
 }
 
@@ -32,7 +31,7 @@ struct HidingCloudTests {
         let host = FakeHidingHost()
         let outcome = try await HidingCloud.remove("gdrive", lettingGo: false, keepingEdits: false, host: host)
         #expect(outcome == .removed(keptAt: nil))
-        #expect(host.removals == [.init(name: "gdrive", lettingGo: false, keepingEdits: false)])
+        #expect(host.removals == [.init(name: "gdrive", lettingGo: false)])
     }
 
     @Test func editsWaitingAsksAndRemovesNothing() async throws {
@@ -58,7 +57,16 @@ struct HidingCloudTests {
         host.keptAt = folder
         let outcome = try await HidingCloud.remove("gdrive", lettingGo: true, keepingEdits: true, host: host)
         #expect(outcome == .removed(keptAt: folder))
-        #expect(host.removals == [.init(name: "gdrive", lettingGo: true, keepingEdits: true)])
+        #expect(host.removals == [.init(name: "gdrive", lettingGo: true)])
+    }
+
+    @Test func editsThatArriveAfterTheCheckAreKeptAndShown() async throws {
+        // Nothing waiting when checked, but macOS kept edits during the removal.
+        let host = FakeHidingHost()
+        let folder = URL(fileURLWithPath: "/tmp/kept-late")
+        host.keptAt = folder
+        let outcome = try await HidingCloud.remove("gdrive", lettingGo: false, keepingEdits: false, host: host)
+        #expect(outcome == .removed(keptAt: folder))
     }
 
     @Test func onlyCloudsWithEditsAreAskedAbout() async {

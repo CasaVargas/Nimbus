@@ -5,10 +5,10 @@ import Foundation
 @MainActor
 protocol CloudHidingHost: AnyObject {
     func waitingEdits(in key: String) async -> FinderModeSwitch.Waiting
-    /// Removes the cloud's domain. `keepingEdits`: macOS keeps edits that
-    /// weren't uploaded and the URL says where.
+    /// Removes the cloud's domain. macOS keeps edits that weren't uploaded;
+    /// the URL says where, if there were any.
     @discardableResult
-    func removeDomain(identifier: String, lettingGo: Bool, keepingEdits: Bool) async throws -> URL?
+    func removeDomain(identifier: String, lettingGo: Bool) async throws -> URL?
 }
 
 /// Hiding a cloud from Finder, or deleting its Finder setup, must not throw
@@ -38,12 +38,13 @@ enum HidingCloud {
     }
 
     /// Checked again here, right before the removal, in case edits arrived
-    /// since the user was asked. Keeping skips the check: nothing is lost.
+    /// since the user was asked. Keeping skips the check. Either way the
+    /// removal itself keeps edits, so ones that arrive after the check aren't lost.
     @MainActor
     static func remove(_ name: String, lettingGo: Bool, keepingEdits: Bool,
                        host: some CloudHidingHost) async throws -> Outcome {
         if !keepingEdits, await hasWaitingEdits(name, host: host) { return .editsWaiting }
-        let kept = try await host.removeDomain(identifier: name, lettingGo: lettingGo, keepingEdits: keepingEdits)
+        let kept = try await host.removeDomain(identifier: name, lettingGo: lettingGo)
         return .removed(keptAt: kept)
     }
 }
