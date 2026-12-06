@@ -77,9 +77,8 @@ final class BrowserViewModel {
     /// True once a listing has kept the user waiting past `slowAfter`.
     private(set) var isSlow = false
     static let slowAfter: Duration = .seconds(8)
-    /// Longer than the client's 30s default: rclone backs off for longer
-    /// than that when a service rate-limits it, then answers.
-    static let listTimeout: TimeInterval = 120
+    /// Shared with Finder's listings (`DomainFS.listTimeout`).
+    static let listTimeout: TimeInterval = DomainFS.listTimeout
     private(set) var error: BrowserError?
 
     var remote: String = ""
