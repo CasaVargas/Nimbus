@@ -73,6 +73,9 @@ struct TransferRow: View {
                 return String(localized: "Transfer done", defaultValue: "Done", comment: "Badge on a finished transfer")
             }
         case .failed:
+            if transfer.stoppedAtRemovalLimit {
+                return String(localized: "Stopped at limit", comment: "Badge on a sync that stopped because it would have removed more files than its removal limit allows")
+            }
             if transfer.verification == .mismatch {
                 return String(localized: "Checksum mismatch", comment: "Badge on a failed transfer: a copied file's checksum didn't match the original's")
             }

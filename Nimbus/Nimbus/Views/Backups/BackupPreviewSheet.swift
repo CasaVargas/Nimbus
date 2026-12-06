@@ -58,10 +58,10 @@ struct BackupPreviewSheet: View {
             BackupPreviewContent.Context(
                 isBackup: false,
                 isMirror: request.operation == .sync,
-                versionsDescription: nil,
+                versionsDescription: request.backupDir,
                 destinationDescription: request.dstFs,
                 destinationIsLocal: request.dstFs.hasPrefix("/"),
-                removalLimit: nil,
+                removalLimit: request.operation == .sync ? request.maxDelete : nil,
                 startLabel: startLabel
             )
         }
@@ -73,7 +73,7 @@ struct BackupPreviewSheet: View {
         case .backup(let job):
             await previewer.run(job: job)
         case .transfer(let request, _):
-            await previewer.run(request: request, fingerprint: "", removalLimit: nil)
+            await previewer.run(request: request, fingerprint: "", removalLimit: request.operation == .sync ? request.maxDelete : nil)
         }
     }
 }

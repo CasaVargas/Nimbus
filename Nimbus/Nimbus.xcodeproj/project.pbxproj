@@ -153,6 +153,7 @@
 		4DBAB25E4B62DB8E0E86E49B /* EmptyStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98BCCBB2AD76F950F78233DE /* EmptyStateTests.swift */; };
 		4DE39AAE75F416168C3D4FC0 /* FileProviderDomainReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD91BF0CC242AE2E6590C1F0 /* FileProviderDomainReconciler.swift */; };
 		4E49883BD8DF1BCF29BE8C9F /* UploadsInProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344C47619C3A9FE629467125 /* UploadsInProgressTests.swift */; };
+		4E8CC1A2F34A1BE4F2E8A102 /* CopySyncRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0AB99DE67E1EE8293437DD0 /* CopySyncRequest.swift */; };
 		4F25A60A8EA3357E42B51874 /* RemoteStatusServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91C86CE92CC40814A0659DB4 /* RemoteStatusServiceTests.swift */; };
 		4F39016F664EF1FC4DDB67CE /* CompareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39A804FD8BE083CA1243373C /* CompareView.swift */; };
 		4F70B3093F786D5BBD27C684 /* AboutSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D23B5893DA67718D9DFBCBFE /* AboutSettingsTests.swift */; };
@@ -262,6 +263,7 @@
 		87CFD6A8899C1EA8058561D8 /* EditRemoteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B919CAFBCBF7D878493B03F /* EditRemoteSheet.swift */; };
 		87D66F922B134A833DBCC879 /* BackupEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 757E86357CF383692D6A9FEB /* BackupEditorSheet.swift */; };
 		887ECC585531D25BB7AA4F52 /* BackupEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB65246F8185BA9F5711BF92 /* BackupEntity.swift */; };
+		88BE129F8570AF53C1E0F4E0 /* CopySyncViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599D84DDF1648979E3F47981 /* CopySyncViewModelTests.swift */; };
 		88F8E0B1BCE114CE9A6AED41 /* FileRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12DD2FA34040B72E75777C56 /* FileRowView.swift */; };
 		8A2091FF803B84C754C74415 /* RemoveCloudConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF74B324DE34DB639145FC91 /* RemoveCloudConfirmation.swift */; };
 		8A2C77C355A57CCCEF9F0776 /* GallerySelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CBEC6D8C9649AA6E2291C6 /* GallerySelection.swift */; };
@@ -713,6 +715,7 @@
 		56BE50F6E04CCCC78A290054 /* MacJunkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacJunkTests.swift; sourceTree = "<group>"; };
 		56DDC44A90929A9518155E77 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		574E6F3F62AE7BD0B43201D5 /* NimbusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NimbusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		599D84DDF1648979E3F47981 /* CopySyncViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopySyncViewModelTests.swift; sourceTree = "<group>"; };
 		59C9AEFFEAD60115AF907ACA /* ItemBadgesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemBadgesTests.swift; sourceTree = "<group>"; };
 		5AB817DDF23D8ABF18B43C3F /* OAuthStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OAuthStep.swift; sourceTree = "<group>"; };
 		5B04C57961C55E22B9F935D7 /* NotificationClickBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationClickBuffer.swift; sourceTree = "<group>"; };
@@ -877,6 +880,7 @@
 		B07A2E84E597DE37C122A15B /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Item.swift; sourceTree = "<group>"; };
 		B07CFC4EA5E09B550DC18B2C /* SendRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendRequest.swift; sourceTree = "<group>"; };
 		B080CCDD9473E081870CABDB /* DriveReconcile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveReconcile.swift; sourceTree = "<group>"; };
+		B0AB99DE67E1EE8293437DD0 /* CopySyncRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopySyncRequest.swift; sourceTree = "<group>"; };
 		B1381D75853A2DC244378857 /* CloudStatusLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStatusLabelTests.swift; sourceTree = "<group>"; };
 		B1813355BB10E9306891A015 /* DragDropCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragDropCoordinatorTests.swift; sourceTree = "<group>"; };
 		B27D0FC2F26DE97E5EE0C98B /* GeneralSettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsViewTests.swift; sourceTree = "<group>"; };
@@ -1501,6 +1505,7 @@
 				86F0BDA98F826F645673A3B3 /* BackupStore.swift */,
 				7D2921088EDC82F0A95AEEAB /* BookmarkStore.swift */,
 				7EE9A52C43C01A3C9210BDE5 /* CloudSummary.swift */,
+				B0AB99DE67E1EE8293437DD0 /* CopySyncRequest.swift */,
 				09C635F73F83A854FB2534C0 /* ErrorSignals.swift */,
 				849168A7272FD5D32E2C8D87 /* FinderModeModel.swift */,
 				5322BA5BF672E9A04097F109 /* MountConfiguration.swift */,
@@ -1689,6 +1694,7 @@
 				84609C73887AD0B60570E9E4 /* ConfigFieldViewTests.swift */,
 				A7B6FD3ABEC0046306599EA4 /* ConfigQuestionCopyTests.swift */,
 				874F8F02608BC60887E74B8F /* CopyRequestTests.swift */,
+				599D84DDF1648979E3F47981 /* CopySyncViewModelTests.swift */,
 				921813443F7CC2F717F33B86 /* DeleteGateTests.swift */,
 				157D5F769550E76F801A0670 /* DiagnosticsServiceTests.swift */,
 				F3A464232364E6B33CDC17CC /* DockIdleStorageTests.swift */,
@@ -2113,6 +2119,7 @@
 				DAD5B2624B34C841E8166756 /* ConfirmCopySheet.swift in Sources */,
 				6259278BE2E32B337ED7DF95 /* ContentView.swift in Sources */,
 				4A4AD67312DD3ECF213BED70 /* CopyShareLinkIntent.swift in Sources */,
+				4E8CC1A2F34A1BE4F2E8A102 /* CopySyncRequest.swift in Sources */,
 				F20DC020AE748305501AE6DC /* CopySyncView.swift in Sources */,
 				27661839BBC147E0FA2D2DFA /* CopySyncViewModel.swift in Sources */,
 				D027BEA0B764A4259F30946F /* DaemonConnectionState.swift in Sources */,
@@ -2432,6 +2439,7 @@
 				5D488723823C9AA075BC3C10 /* ConfigFieldViewTests.swift in Sources */,
 				08B2FBD8AD3AC7A7FFEDDE61 /* ConfigQuestionCopyTests.swift in Sources */,
 				8E0CFA72B544B42AEFA321C3 /* CopyRequestTests.swift in Sources */,
+				88BE129F8570AF53C1E0F4E0 /* CopySyncViewModelTests.swift in Sources */,
 				E0A4BA7360337094645984F9 /* DeleteGateTests.swift in Sources */,
 				924666443599EFE5228E31E9 /* DiagnosticsServiceTests.swift in Sources */,
 				2EB0CF6E0D91336E436B9432 /* DockIdleStorageTests.swift in Sources */,

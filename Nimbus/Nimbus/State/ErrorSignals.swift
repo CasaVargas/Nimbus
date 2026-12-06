@@ -51,6 +51,13 @@ enum ErrorSignals {
         rcloneText(error)?.lowercased().contains("is a file") ?? false
     }
 
+    /// rclone's own (English) text for a run stopped by `--max-delete`: the
+    /// stats' last error reads "--max-delete threshold reached" (the job error
+    /// itself is just "failed to delete N files").
+    static func isRemovalLimit(_ texts: String?...) -> Bool {
+        texts.contains { $0?.lowercased().contains("max-delete") ?? false }
+    }
+
     static func httpStatus(_ error: Error) -> Int? {
         if let rclone = error as? RcloneError, case .requestFailed(let status, _) = rclone {
             return status

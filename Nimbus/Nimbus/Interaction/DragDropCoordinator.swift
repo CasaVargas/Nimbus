@@ -8,6 +8,23 @@ enum ConflictPolicy: String, Sendable {
     case overwrite
 }
 
+extension ConflictPolicy {
+    /// The tag appended to a file that "keep both" sets aside: `_conflict-` and
+    /// the first 8 hex digits of `nimbusUUID`, so it traces back to a transfer.
+    static func conflictSuffix(for nimbusUUID: UUID) -> String {
+        let tag = nimbusUUID.uuidString.replacingOccurrences(of: "-", with: "").prefix(8)
+        return "_conflict-\(tag)"
+    }
+
+    /// rclone's `suffix` for this policy, or nil when it doesn't set files aside.
+    func suffix(nimbusUUID: UUID) -> String? {
+        self == .rename ? Self.conflictSuffix(for: nimbusUUID) : nil
+    }
+
+    /// True when files already at the destination are left alone.
+    var ignoresExisting: Bool { self == .skip }
+}
+
 /// Errors thrown by `DragDropCoordinator` when an intent cannot be resolved
 /// or applied safely.
 enum DragDropError: Error {
@@ -191,15 +208,9 @@ final class DragDropCoordinator {
     /// `nimbusUUID` provides per-job uniqueness for the rename suffix so
     /// concurrent jobs don't collide on the same `_conflict-…` tag.
     private func flagsFor(_ policy: ConflictPolicy, nimbusUUID: UUID) -> [String: String] {
-        switch policy {
-        case .rename:
-            let tag = nimbusUUID.uuidString.replacingOccurrences(of: "-", with: "").prefix(8)
-            return ["suffix": "_conflict-\(tag)"]
-        case .skip:
-            return ["ignore-existing": "true"]
-        case .overwrite:
-            return [:]
-        }
+        if let suffix = policy.suffix(nimbusUUID: nimbusUUID) { return ["suffix": suffix] }
+        if policy.ignoresExisting { return ["ignore-existing": "true"] }
+        return [:]
     }
 
     /// Returns the deepest directory all items share, or "/" if they diverge.

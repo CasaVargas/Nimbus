@@ -9,6 +9,7 @@ struct CopySyncView: View {
     var onSaveAsBackup: (BackupJob) -> Void = { _ in }
     @Environment(RcloneDaemon.self) private var daemon
     @Environment(TransferStore.self) private var store
+    @Environment(AppSettings.self) private var settings
     @State private var viewModel: CopySyncViewModel?
 
     @State private var operation: TransferOperation = .copy
@@ -16,6 +17,12 @@ struct CopySyncView: View {
     @State private var destination: TransferEndpoint?
     @State private var isRunning = false
     @State private var isPreviewing = false
+    /// The sync safety choices; they reach the view model through `pushOptions()`.
+    @State private var limitEnabled = true
+    @State private var limit = CopySyncOptions.defaultRemovalLimit
+    @State private var versionsEnabled = false
+    @State private var versionsInside = true
+    @State private var versionsFolder: TransferEndpoint?
 
     @Environment(\.stratosphere) private var palette
 
@@ -26,10 +33,15 @@ struct CopySyncView: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
                 pageHeader
                 wells
+                if operation == .copy {
+                    existingFilesSection
+                }
                 if operation == .sync {
                     DestructiveCallout(
                         message: "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted."
                     )
+                    versionsSection
+                    safetySection
                 }
                 if let error = viewModel?.error {
                     EmptyState(
@@ -49,10 +61,10 @@ struct CopySyncView: View {
         }
         .navigationTitle(String(localized: "Copy Between Clouds", comment: "Name of the screen that copies files from one cloud or folder to another. Copy is a verb."))
         .sheet(isPresented: $isPreviewing) {
-            if let source, let destination {
+            if let source, let destination, let viewModel {
                 BackupPreviewSheet(
                     subject: .transfer(
-                        SyncRequest(operation: operation == .sync ? .sync : .copy, srcFs: source.fs, dstFs: destination.fs),
+                        viewModel.request(operation: operation, source: source, destination: destination, dryRun: true),
                         startLabel: operation == .copy
                             ? String(localized: "Start Copy", comment: "Button that starts copying files between two places. Copy is a noun here, and isn't a backup.")
                             : String(localized: "Start Sync", comment: "Button that starts making the destination the same as the source, which can delete files there. Sync is a noun here.")
@@ -76,7 +88,7 @@ struct CopySyncView: View {
         .task(id: daemon.status) {
             guard daemon.status == .connected else { return }
             if viewModel == nil {
-                viewModel = CopySyncViewModel(client: daemon.client)
+                viewModel = CopySyncViewModel(client: daemon.client, conflictPolicy: settings.defaultConflictPolicy)
             }
             await viewModel?.loadRemotes()
         }
@@ -92,7 +104,7 @@ struct CopySyncView: View {
                     .foregroundStyle(palette.textPrimary.color)
                     .accessibilityAddTraits(.isHeader)
                 Text(operation == .copy
-                     ? "Existing destination files are preserved unless they share a name."
+                     ? "Choose below what happens to a file that is already at the destination."
                      : "The destination becomes an exact mirror of the source.")
                     .font(S.Typography.lead)
                     .foregroundStyle(palette.textSecondary.color)
@@ -123,6 +135,111 @@ struct CopySyncView: View {
         }
     }
 
+    /// The same choice, wording and default as Settings and a drag and drop.
+    private var existingFilesSection: some View {
+        FormSection(title: LocalizedStringResource("If a file already exists", comment: "Heading above the choice of what a copy does when a file with the same name is already at the destination."), footer: nil) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+                GlassSegmented(
+                    options: [
+                        .init(value: ConflictPolicy.rename, title: String(localized: "Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.")),
+                        .init(value: .skip, title: String(localized: "Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.")),
+                        .init(value: .overwrite, title: String(localized: "Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one.")),
+                    ],
+                    selection: Binding(
+                        get: { viewModel?.options.conflictPolicy ?? settings.defaultConflictPolicy },
+                        set: { viewModel?.options.conflictPolicy = $0 }
+                    )
+                )
+                .accessibilityLabel(String(localized: "If a file already exists"))
+                Text(existingFilesHelp)
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var existingFilesHelp: String {
+        switch viewModel?.options.conflictPolicy ?? settings.defaultConflictPolicy {
+        case .rename:
+            String(localized: "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in.", comment: "Explains Keep Both for a copy.")
+        case .skip:
+            String(localized: "Files already at the destination are left as they are.", comment: "Explains Skip for a copy.")
+        case .overwrite:
+            String(localized: "Files already at the destination are replaced by the ones being copied.", comment: "Explains Replace for a copy.")
+        }
+    }
+
+    private var versionsSection: some View {
+        FormSection(title: "Versions", footer: nil) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+                Toggle("Keep replaced and removed files", isOn: $versionsEnabled)
+                if versionsEnabled {
+                    Picker(String(localized: "Keep them", comment: "Label before two choices of where a backup keeps replaced and removed files: Inside the destination, or In another folder."), selection: $versionsInside) {
+                        Text("Inside the destination", comment: "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder inside the destination.").tag(true)
+                        Text("In another folder", comment: "Choice of where a backup keeps replaced and removed files, after the label Keep them: in a folder the person chooses.").tag(false)
+                    }
+                    .pickerStyle(.radioGroup)
+                    if !versionsInside {
+                        LocationPicker(
+                            label: "Folder",
+                            remoteNames: destination?.cloudName.map { [$0] } ?? [],
+                            client: daemon.client,
+                            endpoint: $versionsFolder
+                        )
+                    }
+                    if let problem = versionsProblem {
+                        Text(verbatim: problem)
+                            .font(DesignSystem.Typography.caption)
+                            .foregroundStyle(DesignSystem.Color.semantic.statusError)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var safetySection: some View {
+        FormSection(title: LocalizedStringResource("Safety", comment: "Heading in the backup editor above the limit on how many files a run may remove."), footer: nil) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+                HStack(spacing: DesignSystem.Spacing.s) {
+                    Toggle(String(localized: "Stop a run that would remove more than", comment: "Switch in the backup editor, followed by a number field and the word files. A run is one time the backup runs."), isOn: $limitEnabled)
+                    TextField("", value: $limit, format: .number)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 70)
+                        .disabled(!limitEnabled)
+                        .accessibilityLabel(String(localized: "Removal limit", comment: "VoiceOver label of the number of files after which a backup stops removing."))
+                    Text("files", comment: "A unit after the number field for the removal limit, read together with the switch before it: Stop a run that would remove more than [number] files")
+                }
+                Text("A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var versionsProblem: String? {
+        guard versionsEnabled, !versionsInside else { return nil }
+        guard versionsFolder != nil else { return String(localized: "Choose a folder for versions.") }
+        return CopySyncRequest.versionsProblem(destination: destination, location: versionsLocation)
+    }
+
+    private var versionsLocation: BackupJob.Versions.Location? {
+        guard versionsEnabled else { return nil }
+        if versionsInside { return .insideDestination }
+        return versionsFolder.map { .custom($0) }
+    }
+
+    /// Hands the screen's sync safety choices to the view model, so Preview
+    /// and Start build the same request.
+    private func pushOptions() {
+        viewModel?.options.removalLimit = limitEnabled ? max(limit, 0) : nil
+        viewModel?.options.versions = versionsLocation
+    }
+
     private var runRow: some View {
         HStack(spacing: DesignSystem.Spacing.s) {
             Button(String(localized: "Save as Backup…", comment: "Button that makes a saved backup with the places and mode chosen on the Copy Between Clouds screen.")) {
@@ -134,7 +251,10 @@ struct CopySyncView: View {
             .buttonStyle(.glassCapsule)
             .disabled(!isValid)
             Spacer()
-            Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) { isPreviewing = true }
+            Button(String(localized: "Preview…", comment: "Button that shows what a backup, copy or sync would change. A verb.")) {
+                pushOptions()
+                isPreviewing = true
+            }
                 .buttonStyle(.glassCapsule)
                 .disabled(!isValid || isRunning)
             Button(isRunning ? String(localized: "Starting…", comment: "Status: the connection engine, a copy or a sync is starting.")
@@ -150,6 +270,7 @@ struct CopySyncView: View {
 
     private var isValid: Bool {
         guard let source, let destination else { return false }
+        if operation == .sync, versionsProblem != nil { return false }
         return source != destination
     }
 
@@ -157,6 +278,7 @@ struct CopySyncView: View {
         guard let viewModel, let source, let destination else { return }
         isRunning = true
         defer { isRunning = false }
+        pushOptions()
 
         await viewModel.startOperation(
             operation: operation,
