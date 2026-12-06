@@ -7215,10 +7215,38 @@
       }
     },
     "Changes in %@ arrived that haven't been uploaded yet. Nothing was removed." : {
-      "comment" : "Error when hiding a cloud from Finder: changes were made after Nimbus asked, and they haven't been uploaded. The text is the cloud's name."
+      "comment" : "Error when hiding a cloud from Finder: changes were made after Nimbus asked, and they haven't been uploaded. The text is the cloud's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In %@ sind Änderungen dazugekommen, die noch nicht hochgeladen sind. Es wurde nichts entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Llegaron cambios en %@ que aún no se han cargado. No se ha quitado nada."
+          }
+        }
+      }
     },
     "Changes in %@ haven't been uploaded" : {
-      "comment" : "Alert title when taking clouds out of Finder. The text is the names of the clouds that have changes that weren't uploaded yet."
+      "comment" : "Alert title when taking clouds out of Finder. The text is the names of the clouds that have changes that weren't uploaded yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Änderungen in %@ sind nicht hochgeladen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios en %@ no se han cargado"
+          }
+        }
+      }
     },
     "Changes in %@ haven't been uploaded yet. Nothing was changed. Try again once they're uploaded." : {
       "comment" : "Alert when Combine clouds into one Finder location can't be switched yet. The text is one or more cloud names, such as Work and Personal.",
@@ -7766,7 +7794,20 @@
       }
     },
     "Choose below what happens to a file that is already at the destination." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle unten, was mit einer Datei geschieht, die am Ziel schon vorhanden ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige abajo qué ocurre con un archivo que ya está en el destino."
+          }
+        }
+      }
     },
     "Choose from Google Drive, OneDrive, S3, Dropbox, and more." : {
       "localizations" : {
@@ -12143,10 +12184,38 @@
       }
     },
     "Files already at the destination are left as they are." : {
-      "comment" : "Explains Skip for a copy."
+      "comment" : "Explains Skip for a copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dateien, die am Ziel schon vorhanden sind, bleiben unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los archivos que ya están en el destino se dejan como están."
+          }
+        }
+      }
     },
     "Files already at the destination are replaced by the ones being copied." : {
-      "comment" : "Explains Replace for a copy."
+      "comment" : "Explains Replace for a copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dateien, die am Ziel schon vorhanden sind, werden durch die kopierten ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los archivos que ya están en el destino se reemplazan por los que se copian."
+          }
+        }
+      }
     },
     "Files already backed up stay where they are." : {
       "localizations" : {
@@ -18235,7 +18304,21 @@
       }
     },
     "Remove and Keep Changes" : {
-      "comment" : "Button in an alert: takes the cloud out of Finder and keeps the changes that weren't uploaded in a folder."
+      "comment" : "Button in an alert: takes the cloud out of Finder and keeps the changes that weren't uploaded in a folder.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entfernen und Änderungen behalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitar y conservar los cambios"
+          }
+        }
+      }
     },
     "Remove cloud" : {
       "comment" : "Tooltip and VoiceOver label of the button that takes a cloud out of the list of a combine. Nothing in the cloud is deleted.",
@@ -21748,7 +21831,21 @@
       }
     },
     "Stopped at limit" : {
-      "comment" : "Badge on a sync that stopped because it would have removed more files than its removal limit allows"
+      "comment" : "Badge on a sync that stopped because it would have removed more files than its removal limit allows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An der Grenze gestoppt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Detenida en el límite"
+          }
+        }
+      }
     },
     "Stopped while unused. It starts again when you use Nimbus or a drive in Finder." : {
       "comment" : "Under the connection engine's status. The connection engine stopped because nothing used it.",
@@ -21909,7 +22006,21 @@
       }
     },
     "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want." : {
-      "comment" : "Error text of a sync that stopped at its removal limit. The number is the limit, as a count of files."
+      "comment" : "Error text of a sync that stopped at its removal limit. The number is the limit, as a count of files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Synchronisierung gestoppt: Sie hätte mehr als %lld Dateien vom Ziel entfernt. Über die Grenze hinaus wurde nichts entfernt. Prüfe in der Vorschau, was die Synchronisierung entfernen würde. Erhöhe dann die Grenze für das Entfernen oder schalte sie aus, wenn du das möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La sincronización se detuvo: habría eliminado más de %lld archivos del destino. No se eliminó nada más allá del límite. Previsualiza la sincronización para comprobar qué eliminaría y, si eso es lo que quieres, aumenta o desactiva el límite de eliminación."
+          }
+        }
+      }
     },
     "Sync transfer completed." : {
       "comment" : "Notification text: a sync that makes two places the same finished",
@@ -22312,7 +22423,21 @@
       }
     },
     "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in." : {
-      "comment" : "Explains Keep Both for a copy."
+      "comment" : "Explains Keep Both for a copy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Datei, die am Ziel schon vorhanden ist, bleibt unter einem neuen Namen erhalten, der auf _conflict endet. Die neue wird dazukopiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo que ya está en el destino se conserva con un nombre nuevo que termina en _conflict, y el nuevo se copia."
+          }
+        }
+      }
     },
     "The file is deleted in the cloud. It doesn't go to the Trash on this Mac." : {
       "comment" : "Question before a file is deleted in the browser.",
@@ -24604,7 +24729,21 @@
       }
     },
     "Wait for Upload" : {
-      "comment" : "Button in an alert: cancels taking the cloud out of Finder so its changes can finish uploading."
+      "comment" : "Button in an alert: cancels taking the cloud out of Finder so its changes can finish uploading.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf Upload warten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esperar a la carga"
+          }
+        }
+      }
     },
     "Wait for transfers and backups to finish." : {
       "localizations" : {
@@ -25005,10 +25144,38 @@
       }
     },
     "You can wait for the upload to finish. Or remove it now: Nimbus keeps the changes in a folder and shows it in Finder." : {
-      "comment" : "Alert text when taking a cloud out of Finder while changes in it haven't been uploaded."
+      "comment" : "Alert text when taking a cloud out of Finder while changes in it haven't been uploaded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du kannst warten, bis der Upload fertig ist. Oder entferne die Cloud jetzt: Nimbus bewahrt die Änderungen in einem Ordner auf und zeigt ihn im Finder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puedes esperar a que termine la carga. O quitarla ahora: Nimbus conserva los cambios en una carpeta y la muestra en el Finder."
+          }
+        }
+      }
     },
     "You can wait for the uploads to finish. Or remove them now: Nimbus keeps the changes in a folder and shows it in Finder." : {
-      "comment" : "Alert text when taking several clouds out of Finder while changes in them haven't been uploaded."
+      "comment" : "Alert text when taking several clouds out of Finder while changes in them haven't been uploaded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du kannst warten, bis die Uploads fertig sind. Oder entferne die Clouds jetzt: Nimbus bewahrt die Änderungen in einem Ordner auf und zeigt ihn im Finder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puedes esperar a que terminen las cargas. O quitarlas ahora: Nimbus conserva los cambios en una carpeta y la muestra en el Finder."
+          }
+        }
+      }
     },
     "You'll sign in to Google again next, once for each cloud." : {
       "comment" : "Note beside the Save button when several clouds will get the client ID.",
