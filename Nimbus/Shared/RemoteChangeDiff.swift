@@ -97,13 +97,19 @@ enum RemoteChangeDiff {
 /// name (`me@example.com` showed as `me@example`); expiring format-1
 /// anchors re-lists them with the new flags.
 ///
-/// Format 3: a size rclone doesn't know (-1, e.g. Google Docs) is reported
-/// as unknown, with a marker in the content version (`ItemSize`). Items
-/// the system took from earlier builds have a size of Int64.max; expiring
-/// format-2 anchors re-lists them, and the changed content version makes
-/// the system take the new size.
+/// Format 3: stopped passing rclone's unknown size (-1, e.g. Google Docs)
+/// through by reporting `nil`, with a marker in the content version
+/// (`ItemSize`). Items the system took from earlier builds had a size of
+/// Int64.max; expiring format-2 anchors re-listed them so the changed
+/// content version made the system take the new size.
+///
+/// Format 4: unknown sizes report a 1-byte placeholder (`ItemSize`).
+/// Placeholders the system took with no size materialized as empty files;
+/// expiring format-3 anchors re-lists them, and the changed content-version
+/// marker makes the system take the new size and download stored empty
+/// copies again.
 enum WorkingSetAnchor {
-    static let currentFormat = 3
+    static let currentFormat = 4
 
     static func encode(pinSequence: Int, remoteGeneration: Int, format: Int = currentFormat) -> Data {
         var data = Data()

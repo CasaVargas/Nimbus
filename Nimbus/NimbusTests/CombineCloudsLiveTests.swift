@@ -59,6 +59,7 @@ struct CombineCloudsLiveTests {
             isInFinder: { _ in false },
             pinStore: nil,
             uploadFailureStore: nil,
+            downloadedSizeStore: nil,
             initialRows: []
         )
         setup.addRow()
@@ -157,7 +158,7 @@ struct CombineCloudsLiveTests {
                 .remove(combine: "solo", droppedFolders: ["a"]),
             ])
             try await monitor.remove(confirmed: plan, client: firstClient, pinStore: nil,
-                                     uploadFailureStore: nil, reportedStateBase: nil)
+                                     uploadFailureStore: nil, downloadedSizeStore: nil, reportedStateBase: nil)
 
             #expect(monitor.remotes.map(\.name).sorted() == ["beta", "both"])
             let dump = try await firstClient.configDump()

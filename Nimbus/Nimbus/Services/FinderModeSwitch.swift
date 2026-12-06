@@ -139,7 +139,8 @@ enum FinderModeSwitch {
 
     @MainActor
     static func run(to combine: Bool, inputs: Inputs, host: FinderModeHost,
-                    store: FinderModeStore, pins: PinStore?) async -> Outcome {
+                    store: FinderModeStore, pins: PinStore?,
+                    downloadedSizes: DownloadedSizeStore?) async -> Outcome {
         guard let registered = try? await host.registeredDomains() else { return .unavailable }
         let membership = membership(inputs, store: store)
         let target = plan(combine: combine, inputs: inputs, membership: membership, registered: registered)
@@ -166,7 +167,10 @@ enum FinderModeSwitch {
                 try await host.addDomain(domain)
                 added.append(domain)
             } catch {
-                for undo in added.reversed() { _ = try? await host.removeDomainKeepingEdits(undo) }
+                for undo in added.reversed() {
+                    _ = try? await host.removeDomainKeepingEdits(undo)
+                    downloadedSizes?.removeAll(domain: undo)
+                }
                 logger.warning("Switch: adding \(domain, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 return .addFailed(domain: domain)
             }
@@ -177,16 +181,16 @@ enum FinderModeSwitch {
 
         // 4. Remove the old domains.
         let result = await converge(retiring: target.retiring, members: membership.members,
-                                    host: host, pins: pins)
+                                    host: host, pins: pins, downloadedSizes: downloadedSizes)
         return .switched(keptAt: result.keptAt, held: result.held)
     }
 
     /// Step 4, also run by every reconcile: removes each retiring domain
-    /// that has no edits waiting, and its pins once it's gone. One with edits
-    /// waiting stays for a later pass.
+    /// that has no edits waiting, and its pins and recorded downloaded sizes
+    /// once it's gone. One with edits waiting stays for a later pass.
     @MainActor
     static func converge(retiring: [String], members: [String], host: FinderModeHost,
-                         pins: PinStore?) async -> (keptAt: [URL], held: [String]) {
+                         pins: PinStore?, downloadedSizes: DownloadedSizeStore?) async -> (keptAt: [URL], held: [String]) {
         var keptAt: [URL] = []
         var held: [String] = []
         for domain in retiring {
@@ -199,6 +203,7 @@ enum FinderModeSwitch {
                 if let url = try await host.removeDomainKeepingEdits(domain) { keptAt.append(url) }
                 // Its pins were copied before the new domain was added.
                 pins?.removeAll(domain: domain)
+                downloadedSizes?.removeAll(domain: domain)
             } catch {
                 held.append(domain)
             }

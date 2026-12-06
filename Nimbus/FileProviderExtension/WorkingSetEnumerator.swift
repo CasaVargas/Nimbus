@@ -125,9 +125,8 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         let remoteName = domain.remoteName
         let decoded = WorkingSetAnchor.decode(syncAnchor.rawValue)
         guard decoded.format >= WorkingSetAnchor.currentFormat else {
-            // Anchored by an older build (an empty listing, items without
-            // `fileSystemFlags`, or unknown sizes as -1): re-list so every
-            // known item reaches the system with its current metadata.
+            // Anchored by an older format (see `WorkingSetAnchor`): re-list so
+            // every known item reaches the system with its current metadata.
             logger.info("working set \(remoteName, privacy: .public): anchor format \(decoded.format) is out of date, expiring it")
             observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
             return
