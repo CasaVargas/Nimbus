@@ -10530,6 +10530,23 @@
         }
       }
     },
+    "Delete “%@”?" : {
+      "comment" : "Title of the question before a file or folder is deleted in the browser. The placeholder is its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Eliminar “%@”?"
+          }
+        }
+      }
+    },
     "Delete…" : {
       "comment" : "Menu item that asks before deleting a saved backup. The files it backed up stay where they are.",
       "localizations" : {
@@ -22251,6 +22268,23 @@
         }
       }
     },
+    "The file is deleted in the cloud. It doesn't go to the Trash on this Mac." : {
+      "comment" : "Question before a file is deleted in the browser.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei wird in der Cloud gelöscht. Sie kommt nicht in den Papierkorb dieses Macs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo se elimina en la nube. No va a la Papelera de este Mac."
+          }
+        }
+      }
+    },
     "The files in your own Google account." : {
       "comment" : "Explains the answer \"My Drive\": the files in the person's own Google account.",
       "localizations" : {
@@ -22287,6 +22321,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La carpeta “%1$@” se usaba para %2$@ hasta ahora. Usa otro nombre, o quítala y guarda primero."
+          }
+        }
+      }
+    },
+    "The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac." : {
+      "comment" : "Question before a folder is deleted in the browser.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner und alles darin werden in der Cloud gelöscht. Sie kommen nicht in den Papierkorb dieses Macs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La carpeta y todo su contenido se eliminan en la nube. No van a la Papelera de este Mac."
           }
         }
       }
