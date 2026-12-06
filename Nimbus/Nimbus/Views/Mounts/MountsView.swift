@@ -23,6 +23,7 @@ struct MountsView: View {
     @State private var expandedID: String?
     @State private var error: NimbusError?
     @State private var lettingGo: LettingGoRequest?
+    @State private var keepEdits: KeepEditsRequest?
 
     var body: some View {
         content
@@ -77,6 +78,7 @@ struct MountsView: View {
                 Text("Nimbus disconnects it from Finder and forgets this setup. Files in the cloud aren't affected.", comment: "Under the question Delete this mount? It is the Finder location or network drive.")
             }
             .lettingGoAlert($lettingGo)
+            .keepEditsAlert($keepEdits)
             .alert(
                 String(localized: "Mount error", comment: "Title of an alert: showing a cloud in Finder or connecting a network drive failed."),
                 isPresented: Binding(
@@ -250,6 +252,13 @@ struct MountsView: View {
                         }
                         return
                     }
+                    let edits = await FinderIntegration.cloudsWithWaitingEdits([name], bridge: fileProviderBridge)
+                    if !edits.isEmpty {
+                        keepEdits = KeepEditsRequest(clouds: edits) {
+                            Task { await hide(name, lettingGo: false, keepingEdits: true) }
+                        }
+                        return
+                    }
                     try await FinderIntegration.hide(remote: name, settings: settings, bridge: fileProviderBridge)
                 } else {
                     try await FinderIntegration.show(remote: name, settings: settings, bridge: fileProviderBridge)
@@ -260,10 +269,10 @@ struct MountsView: View {
         }
     }
 
-    private func hide(_ name: String, lettingGo: Bool) async {
+    private func hide(_ name: String, lettingGo: Bool, keepingEdits: Bool = false) async {
         do {
             try await FinderIntegration.hide(remote: name, settings: settings, bridge: fileProviderBridge,
-                                             lettingGo: lettingGo)
+                                             lettingGo: lettingGo, keepingEdits: keepingEdits)
         } catch {
             self.error = NimbusError.classify(error)
         }
@@ -280,16 +289,39 @@ struct MountsView: View {
             }
             return
         }
+        // Changes that weren't uploaded would go with the setup: asked
+        // first; waiting leaves the setup too.
+        if config.backend == .fileProvider, isMountActive(config) {
+            let edits = await FinderIntegration.cloudsWithWaitingEdits([config.remoteNameOnly], bridge: fileProviderBridge)
+            if !edits.isEmpty {
+                deletingConfig = nil
+                keepEdits = KeepEditsRequest(clouds: edits) {
+                    Task { await deleteConfig(config, lettingGo: false, keepingEdits: true) }
+                }
+                return
+            }
+        }
         await deleteConfig(config, lettingGo: false)
     }
 
-    private func deleteConfig(_ config: MountConfig, lettingGo: Bool) async {
+    private func deleteConfig(_ config: MountConfig, lettingGo: Bool, keepingEdits: Bool = false) async {
         if isMountActive(config) {
             switch config.backend {
             case .nfs:
                 try? await mountManager.unmountConfig(config)
             case .fileProvider:
-                try? await fileProviderBridge.removeDomain(identifier: config.remoteNameOnly, lettingGo: lettingGo)
+                // Checked again before the removal: changes made since the
+                // question stop the delete rather than go with the setup.
+                let outcome = try? await HidingCloud.remove(config.remoteNameOnly, lettingGo: lettingGo,
+                                                            keepingEdits: keepingEdits, host: fileProviderBridge)
+                switch outcome {
+                case .removed(let keptAt)?: FinderIntegration.reveal(keptAt)
+                case .editsWaiting?:
+                    deletingConfig = nil
+                    error = NimbusError.classify(CloudEditsWaiting(cloud: config.remoteNameOnly))
+                    return
+                case nil: break
+                }
                 settings.disabledFileProviderDomains.insert(config.remoteNameOnly)
                 await fileProviderBridge.refreshDomains()
             }
