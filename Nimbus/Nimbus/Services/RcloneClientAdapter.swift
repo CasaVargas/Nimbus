@@ -65,3 +65,16 @@ extension RcloneClientAdapter: DragDropCoordinator.RcloneInterface {
         try await client.copy(srcFs: srcFs, dstFs: dstFs, extraParams: flags)
     }
 }
+
+// MARK: - BrowserPaste.Rclone
+
+@MainActor
+extension RcloneClientAdapter: BrowserPaste.Rclone {
+    func startCopyFile(_ request: CopyFileRequest) async throws -> Int {
+        try await client.startCopyFile(request)
+    }
+
+    func startSync(_ request: SyncRequest) async throws -> Int {
+        try await client.startSync(request)
+    }
+}

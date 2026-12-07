@@ -25,6 +25,14 @@ struct BrowserView: View {
     @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
     @State private var viewModel: BrowserViewModel?
     @State private var pendingCopy: CopyRequest?
+    /// A paste whose items have names the folder already has, waiting on
+    /// the person's choice; `pasteCopies` is what it will start.
+    @State private var pendingPaste: CopyRequest?
+    @State private var pasteCopies: [BrowserPaste.Copy] = []
+    /// Bumped by Copy, so Paste is enabled at once in the grid and gallery.
+    @State private var clipboardVersion = 0
+    /// An empty folder takes focus so Edit > Paste reaches it.
+    @FocusState private var emptyFolderFocused: Bool
     /// Local files dropped on the browser, waiting on the Send sheet.
     @State private var pendingSend: SendRequest?
     @State private var quickLookHost = QuickLookHost()
@@ -62,6 +70,10 @@ struct BrowserView: View {
                                 ? nil
                                 : .init(label: "New Folder", perform: { viewModel.showNewFolderDialog = true })
                         )
+                        .focusable()
+                        .focusEffectDisabled()
+                        .focused($emptyFolderFocused)
+                        .onAppear { emptyFolderFocused = true }
                     } else {
                         switch viewModel.viewMode {
                         case .list:
@@ -81,7 +93,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                editCommands: editCommands(viewModel: viewModel)
                             )
                         case .grid:
                             FileGrid(
@@ -106,6 +119,11 @@ struct BrowserView: View {
                         }
                     }
                 }
+                // The grid, the gallery and an empty folder get Edit > Copy
+                // and Paste here when they have focus. The list answers them
+                // itself (`FileTableView`); a focused text field comes first.
+                .onCommand(#selector(NSText.copy(_:)), perform: editCommands(viewModel: viewModel).copy)
+                .onCommand(#selector(NSText.paste(_:)), perform: pasteCommand(viewModel: viewModel))
                 .overlay(alignment: .bottom) {
                     if ShareHost.shared.isPreparing {
                         Label("Getting ready to share…", systemImage: "square.and.arrow.up")
@@ -161,6 +179,8 @@ struct BrowserView: View {
                     goForward: { Task { await viewModel.goForward() } },
                     newFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    duplicate: { duplicate(actionItems(for: nil, viewModel: viewModel), viewModel: viewModel) },
+                    canDuplicate: canDuplicate(viewModel: viewModel),
                     refresh: {
                         Task { await viewModel.loadFiles() }
                         // ⌘R refreshes this cloud in Finder too.
@@ -299,6 +319,11 @@ struct BrowserView: View {
                 }
             }
         }
+        .sheet(item: $pendingPaste) { _ in
+            ConfirmCopySheet(request: $pendingPaste) { req in
+                runCopies(pasteCopies, policy: req.conflictPolicy, errorTitle: Self.pasteErrorTitle)
+            }
+        }
         .sheet(item: $pendingSend) { request in
             SendToNimbusSheet(
                 request: request,
@@ -412,7 +437,7 @@ struct BrowserView: View {
     }
 
     private func handleAction(_ file: FileItem, _ action: FileAction, viewModel: BrowserViewModel) {
-        if viewModel.protectsTopLevel, action == .rename || action == .delete { return }
+        if viewModel.protectsTopLevel, action == .rename || action == .delete || action == .duplicate { return }
         switch action {
         case .open:
             handleOpen(file, viewModel: viewModel)
@@ -436,7 +461,109 @@ struct BrowserView: View {
             let items = selected.contains { $0.id == file.id } ? selected : [file]
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
+        case .copy:
+            copyToClipboard(actionItems(for: file, viewModel: viewModel))
+        case .duplicate:
+            duplicate(actionItems(for: file, viewModel: viewModel), viewModel: viewModel)
         }
+    }
+
+    // MARK: - Copy, Paste and Duplicate
+
+    /// The selection when `file` is part of it or no file is named, else just `file`.
+    private func actionItems(for file: FileItem?, viewModel: BrowserViewModel) -> [FileItem] {
+        let selected = viewModel.sortedFiles.filter { viewModel.selection.ids.contains($0.id) }
+        guard let file else { return selected }
+        return selected.contains { $0.id == file.id } ? selected : [file]
+    }
+
+    private func editCommands(viewModel: BrowserViewModel) -> BrowserEditCommands {
+        BrowserEditCommands(
+            copy: viewModel.selection.ids.isEmpty ? nil : {
+                copyToClipboard(actionItems(for: nil, viewModel: viewModel))
+            },
+            paste: viewModel.protectsTopLevel ? nil : { paste(viewModel: viewModel) }
+        )
+    }
+
+    /// Paste for the SwiftUI views, which can't ask the pasteboard when the
+    /// menu opens: enabled while Nimbus items were on it at the last update.
+    private func pasteCommand(viewModel: BrowserViewModel) -> (() -> Void)? {
+        _ = clipboardVersion
+        return BrowserClipboard.hasItems() ? editCommands(viewModel: viewModel).paste : nil
+    }
+
+    private func canDuplicate(viewModel: BrowserViewModel) -> Bool {
+        !viewModel.protectsTopLevel && !viewModel.selection.ids.isEmpty
+            && viewModel.renamingFile == nil && !viewModel.showNewFolderDialog
+    }
+
+    private func copyToClipboard(_ files: [FileItem]) {
+        BrowserClipboard.write(files.map(ref(for:)))
+        clipboardVersion += 1
+    }
+
+    private func paste(viewModel: BrowserViewModel) {
+        let refs = BrowserClipboard.read()
+        guard !refs.isEmpty, !viewModel.protectsTopLevel else { return }
+        let folder = DropIntent.DropTarget(remote: remoteName, path: viewModel.path)
+        let plan = BrowserPaste.plan(refs, into: folder, existingNames: viewModel.files.map(\.name))
+        start(plan, errorTitle: Self.pasteErrorTitle)
+    }
+
+    private func duplicate(_ files: [FileItem], viewModel: BrowserViewModel) {
+        guard !files.isEmpty, !viewModel.protectsTopLevel else { return }
+        let folder = DropIntent.DropTarget(remote: remoteName, path: viewModel.path)
+        let plan = BrowserPaste.plan(files.map(ref(for:)), into: folder, existingNames: viewModel.files.map(\.name))
+        start(plan, errorTitle: String(localized: "Couldn't Duplicate", comment: "Title of an alert: making copies of files next to the originals failed."))
+    }
+
+    /// Starts the copies at once when nothing at the destination has their
+    /// names. Otherwise asks first, with the app's choice for existing files
+    /// selected, the same question a drop onto another cloud asks.
+    private func start(_ plan: BrowserPaste.Plan, errorTitle: String) {
+        if !plan.intoItself.isEmpty {
+            actionError = ActionError(
+                title: errorTitle,
+                message: String(localized: "A folder can't be copied into itself.", comment: "Message of an alert after pasting a folder into itself or into a folder inside it.")
+            )
+            return
+        }
+        guard let first = plan.copies.first else { return }
+        if plan.existingNames.isEmpty {
+            // Keep Both: should a file of that name appear meanwhile, it is
+            // renamed rather than replaced.
+            runCopies(plan.copies, policy: .rename, errorTitle: errorTitle)
+            return
+        }
+        pasteCopies = plan.copies
+        pendingPaste = CopyRequest(
+            sourceRemote: first.source.remoteName,
+            target: first.folder,
+            items: plan.copies.map {
+                DropIntent.Item(name: $0.name, path: $0.source.path, size: $0.source.size, isDir: $0.source.isDir)
+            },
+            conflictPolicy: settings.defaultConflictPolicy
+        )
+    }
+
+    private func runCopies(_ copies: [BrowserPaste.Copy], policy: ConflictPolicy, errorTitle: String) {
+        let rclone = RcloneClientAdapter(client: daemon.client)
+        Task {
+            do {
+                try await BrowserPaste.run(copies, policy: policy, rclone: rclone, transfers: transferStore)
+            } catch {
+                actionError = ActionError(title: errorTitle, message: NimbusError.classify(error).message)
+            }
+        }
+    }
+
+    private func ref(for file: FileItem) -> NimbusFileRef {
+        NimbusFileRef(remoteName: remoteName, path: file.path, size: file.size, isDir: file.isDir)
+    }
+
+    private static var pasteErrorTitle: String {
+        String(localized: "Couldn't Paste", comment: "Title of an alert: copying files into the folder with Edit > Paste failed.")
     }
 
     /// Shown once a listing has run long, so a slow answer doesn't look

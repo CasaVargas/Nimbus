@@ -11,6 +11,9 @@ struct BrowserMenuActions {
     var goForward: () -> Void
     var newFolder: () -> Void
     var canCreateFolder = true
+    /// File > Duplicate: copies the selection next to the originals.
+    var duplicate: () -> Void = {}
+    var canDuplicate = false
     var refresh: () -> Void
     var setViewMode: (ViewMode) -> Void
 }
@@ -37,6 +40,13 @@ struct AppCommands: Commands {
             Button("New Folder") { browser?.newFolder() }
                 .keyboardShortcut("n")
                 .disabled(browser == nil || browser?.canCreateFolder == false)
+        }
+
+        CommandGroup(after: .newItem) {
+            Divider()
+            Button(FileContextMenu.duplicateTitle) { browser?.duplicate() }
+                .keyboardShortcut("d")
+                .disabled(!(browser?.canDuplicate ?? false))
         }
 
         CommandGroup(after: .toolbar) {

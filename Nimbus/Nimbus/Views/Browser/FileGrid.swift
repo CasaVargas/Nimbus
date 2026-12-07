@@ -23,6 +23,9 @@ struct FileGrid: View {
     let onOpen: (FileItem) -> Void
     let onContextAction: (FileItem, FileAction) -> Void
     var allowsModifying = true
+    /// Focus lets Edit > Copy and Paste reach the grid, as they reach the
+    /// gallery and the list.
+    @FocusState private var hasFocus: Bool
     private var sortedIDs: [String] { files.map(\.id) }
 
     private let columns = [Layout.column]
@@ -49,6 +52,10 @@ struct FileGrid: View {
             .padding(.horizontal, DesignSystem.Spacing.l)
             .padding(.vertical, DesignSystem.Spacing.m)
         }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($hasFocus)
+        .onAppear { hasFocus = true }
     }
 
     @ViewBuilder
@@ -59,6 +66,7 @@ struct FileGrid: View {
         .gesture(TapGesture(count: 2).onEnded { onOpen(file) })
         .simultaneousGesture(TapGesture().onEnded {
             // Single-tap toggles selection. shift/cmd handling deferred to AppKit if needed.
+            hasFocus = true
             selection.select(file.id, in: sortedIDs)
         })
     }

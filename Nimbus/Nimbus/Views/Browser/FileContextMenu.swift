@@ -9,6 +9,10 @@ enum FileAction {
     case download
     case evict
     case share
+    /// Puts the item, or the selection it is part of, on the clipboard.
+    case copy
+    /// Copies the item, or the selection it is part of, next to the original.
+    case duplicate
 }
 
 struct FileContextMenu: View {
@@ -36,11 +40,24 @@ struct FileContextMenu: View {
                 Label(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb."), systemImage: "square.and.arrow.up")
             }
         }
+        Divider()
+        Button(Self.copyTitle) { onAction(.copy) }
         if allowsModifying {
+            Button(Self.duplicateTitle) { onAction(.duplicate) }
             Divider()
             Button("Rename") { onAction(.rename) }
             Divider()
             Button(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in."), role: .destructive) { onAction(.delete) }
         }
+    }
+
+    static var copyTitle: String {
+        String(localized: "Copy items", defaultValue: "Copy",
+               comment: "Menu item that copies the selected files and folders, to paste them into another folder or cloud. A verb.")
+    }
+
+    static var duplicateTitle: String {
+        String(localized: "Duplicate items", defaultValue: "Duplicate",
+               comment: "Menu item that makes a copy of the selected files and folders next to the originals, like Finder's. A verb.")
     }
 }
