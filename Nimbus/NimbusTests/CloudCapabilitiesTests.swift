@@ -295,4 +295,23 @@ struct CloudCapabilitiesTests {
         #expect(!CloudCapabilities.canShare(cloud: "outer", path: "sub/a.pdf", entries: entries))
         #expect(CloudCapabilities.canShare(cloud: "outer", path: "root/docs/a.pdf", entries: entries))
     }
+
+    @Test func oneLetterMemberWithAbsoluteSubpathDoesNotOfferShareLink() {
+        let entries = CloudCapabilities.entries(
+            from: [
+                Remote(name: "g", type: "drive", config: [:]),
+                Remote(name: "gdrive", type: "drive", config: [:]),
+                Remote(name: "comb", type: "combine", config: [
+                    "upstreams": "abs=g:/Docs rel=g:Docs param=g,shared_with_me=true:/Docs other=gdrive:",
+                ]),
+            ],
+            shareLinks: ["g": true, "gdrive": true],
+            fixedTopLevel: ["comb": true]
+        )
+        #expect(entries["comb"]?.memberRemotes == ["rel": "g", "param": "g", "other": "gdrive"])
+        #expect(!CloudCapabilities.canShare(cloud: "comb", path: "abs/a.pdf", entries: entries))
+        #expect(CloudCapabilities.canShare(cloud: "comb", path: "rel/a.pdf", entries: entries))
+        #expect(CloudCapabilities.canShare(cloud: "comb", path: "param/a.pdf", entries: entries))
+        #expect(CloudCapabilities.canShare(cloud: "comb", path: "other/a.pdf", entries: entries))
+    }
 }

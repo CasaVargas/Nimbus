@@ -28,11 +28,16 @@ public enum RemoteSearch {
     }
 
     /// The `operations/list` body that starts a search job.
-    public static func parameters(fs: String, query: String, maxDepth: Int) -> [String: any Sendable] {
-        [
+    /// `hashTypes` as for `RcloneClient.listFiles`.
+    public static func parameters(
+        fs: String, query: String, maxDepth: Int, hashTypes: [String] = []
+    ) -> [String: any Sendable] {
+        var opt: [String: any Sendable] = ["recurse": true]
+        if !hashTypes.isEmpty { opt["hashTypes"] = hashTypes }
+        return [
             "fs": fs,
             "remote": "",
-            "opt": ["recurse": true] as [String: any Sendable],
+            "opt": opt,
             "_filter": ["IncludeRule": [includeRule(for: query)]] as [String: any Sendable],
             // `_filter.MaxDepth` is ignored by rclone; depth lives in config.
             "_config": ["MaxDepth": maxDepth] as [String: any Sendable],
@@ -53,6 +58,7 @@ struct ListJobStatus: Decodable, Sendable {
 extension RcloneClient {
     /// Files and folders in `fs` whose name contains `query` (case-insensitive),
     /// at most `maxDepth` levels down. Paths are relative to the remote root.
+    /// `hashTypes` as for `listFiles`.
     ///
     /// With no `maxDepth`, a remote that lists recursively in one stream
     /// (S3, Drive, OneDrive with `delta`) is searched whole, which is also
@@ -65,6 +71,7 @@ extension RcloneClient {
         fs: String,
         query: String,
         maxDepth: Int? = nil,
+        hashTypes: [String] = [],
         pollInterval: Duration = .milliseconds(300)
     ) async throws -> [FileItem] {
         let depth: Int
@@ -76,7 +83,7 @@ extension RcloneClient {
         }
         let started: AsyncJobResponse = try await call(
             "operations/list",
-            params: RemoteSearch.parameters(fs: fs, query: query, maxDepth: depth)
+            params: RemoteSearch.parameters(fs: fs, query: query, maxDepth: depth, hashTypes: hashTypes)
         )
         let jobID = started.jobid
 

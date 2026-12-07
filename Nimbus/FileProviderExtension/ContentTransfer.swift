@@ -29,7 +29,7 @@ enum ContentTransfer {
         domainFS: DomainFS,
         remotePath: String,
         to destination: URL,
-        progress: Progress,
+        progress: Progress? = nil,
         logger: Logger
     ) async throws {
         let loc = try domainFS.location(remotePath)
@@ -46,7 +46,7 @@ enum ContentTransfer {
             dstFs: stagingFs(in: container), dstRemote: stagedRemote(name, in: folder)
         ) { bytes in
             AppWaker.ping()
-            report(bytes, on: progress)
+            if let progress { report(bytes, on: progress) }
         }
 
         // Out of the shared folder and into our own container, where the

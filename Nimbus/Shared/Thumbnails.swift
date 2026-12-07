@@ -170,3 +170,67 @@ actor AsyncLimiter {
         }
     }
 }
+
+// The gate and the batch serve the File Provider extension's thumbnails. They
+// live here, compiled into the app too, so the app's tests can cover them.
+
+/// Calls the system's thumbnail handlers safely from many tasks: per-item
+/// results stop once the request has finished (completed or cancelled), and
+/// the final handler runs exactly once.
+final class ThumbnailCompletionGate<Identifier>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished = false
+    private let perItem: (Identifier, Data?, (any Error)?) -> Void
+    private let onFinish: ((any Error)?) -> Void
+
+    init(perItem: @escaping (Identifier, Data?, (any Error)?) -> Void,
+         finish: @escaping ((any Error)?) -> Void) {
+        self.perItem = perItem
+        self.onFinish = finish
+    }
+
+    func deliver(_ identifier: Identifier, _ data: Data?, _ error: (any Error)?) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !finished else { return }
+        perItem(identifier, data, error)
+    }
+
+    func finish(_ error: (any Error)?) {
+        lock.lock()
+        guard !finished else { lock.unlock(); return }
+        finished = true
+        lock.unlock()
+        onFinish(error)
+    }
+}
+
+/// One thumbnail request: what every item needs (the domain's fs) is
+/// resolved once, then each item is fetched in parallel. `gate` finishes
+/// once: with nil after every item, or with `mapError` of a failed resolve.
+enum ThumbnailBatch {
+    static func run<Resolved: Sendable, Identifier: Sendable>(
+        _ identifiers: [Identifier],
+        gate: ThumbnailCompletionGate<Identifier>,
+        resolve: () throws -> Resolved,
+        mapError: (any Error) -> any Error,
+        thumbnail: @escaping @Sendable (Resolved, Identifier) async -> (Data?, (any Error)?),
+        delivered: @escaping @Sendable () -> Void = {}
+    ) async {
+        do {
+            let resolved = try resolve()
+            await withTaskGroup(of: Void.self) { group in
+                for identifier in identifiers {
+                    group.addTask {
+                        let (data, error) = await thumbnail(resolved, identifier)
+                        gate.deliver(identifier, data, error)
+                        delivered()
+                    }
+                }
+            }
+            gate.finish(nil)
+        } catch {
+            gate.finish(mapError(error))
+        }
+    }
+}

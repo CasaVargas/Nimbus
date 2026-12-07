@@ -28,20 +28,21 @@ extension FileProviderExtension: NSFileProviderThumbnailing {
             limiter: thumbnailLimiter,
             logger: logger
         )
-        let gate = ThumbnailCompletionGate(perItem: perThumbnailCompletionHandler, finish: completionHandler)
+        let gate = ThumbnailCompletionGate<NSFileProviderItemIdentifier>(perItem: perThumbnailCompletionHandler, finish: completionHandler)
         let progress = Progress(totalUnitCount: Int64(itemIdentifiers.count))
 
         let task = Task { @Sendable in
-            await withTaskGroup(of: Void.self) { group in
-                for identifier in itemIdentifiers {
-                    group.addTask {
-                        let (data, error) = await context.thumbnail(for: identifier)
-                        gate.deliver(identifier, data, error)
-                        progress.completedUnitCount += 1
-                    }
-                }
-            }
-            gate.finish(nil)
+            await ThumbnailBatch.run(
+                itemIdentifiers,
+                gate: gate,
+                resolve: {
+                    try FileProviderRetry.finderDomainFS(
+                        rclone: context.rclone, remoteName: context.remoteName, logger: context.logger)
+                },
+                mapError: FileProviderExtension.mapToFileProviderError,
+                thumbnail: { domainFS, identifier in await context.thumbnail(for: identifier, domainFS: domainFS) },
+                delivered: { progress.completedUnitCount += 1 }
+            )
         }
         progress.cancellationHandler = {
             task.cancel()
@@ -82,8 +83,7 @@ private struct ThumbnailContext: Sendable {
     let logger: Logger
 
     /// (nil, nil) means "no thumbnail": Finder keeps the generic icon.
-    func thumbnail(for identifier: NSFileProviderItemIdentifier) async -> (Data?, (any Error)?) {
-        let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
+    func thumbnail(for identifier: NSFileProviderItemIdentifier, domainFS: DomainFS) async -> (Data?, (any Error)?) {
         do {
             let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.stat") {
                 try await FileProviderExtension.fetchItemStatic(domainFS: domainFS, identifier: identifier)
@@ -123,48 +123,19 @@ private struct ThumbnailContext: Sendable {
     private func render(identifier: NSFileProviderItemIdentifier, kind: ThumbnailPolicy.Kind, domainFS: DomainFS) async throws -> Data? {
         try Task.checkCancellation()
         let remotePath = FileProviderExtension.extractPathStatic(from: identifier, remoteName: remoteName)
-        let loc = try domainFS.location(remotePath)
         let directory = stagingFolder.appendingPathComponent("Thumbnails", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let localURL = directory.appendingPathComponent(
             "\(UUID().uuidString)_\(TransferStaging.stagedName(for: (remotePath as NSString).lastPathComponent))")
         defer { try? FileManager.default.removeItem(at: localURL) }
 
+        // Staged by the daemon (`copyFile`), like any download: the HTTP
+        // download refuses fs strings with connection-string parameters.
         try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.download") {
-            try await rclone.downloadFile(fs: loc.fs, remote: loc.remote, to: localURL)
+            try await ContentTransfer.download(
+                rclone: rclone, domainFS: domainFS, remotePath: remotePath, to: localURL, logger: logger)
         }
         try Task.checkCancellation()
         return ThumbnailRenderer.png(from: localURL, kind: kind, maxPixel: maxPixel)
-    }
-}
-
-/// Calls the system's handlers safely from many tasks: per-item results
-/// stop once the request has finished (completed or cancelled), and the
-/// final handler runs exactly once.
-private final class ThumbnailCompletionGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private var finished = false
-    private let perItem: (NSFileProviderItemIdentifier, Data?, (any Error)?) -> Void
-    private let onFinish: ((any Error)?) -> Void
-
-    init(perItem: @escaping (NSFileProviderItemIdentifier, Data?, (any Error)?) -> Void,
-         finish: @escaping ((any Error)?) -> Void) {
-        self.perItem = perItem
-        self.onFinish = finish
-    }
-
-    func deliver(_ identifier: NSFileProviderItemIdentifier, _ data: Data?, _ error: (any Error)?) {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !finished else { return }
-        perItem(identifier, data, error)
-    }
-
-    func finish(_ error: (any Error)?) {
-        lock.lock()
-        guard !finished else { lock.unlock(); return }
-        finished = true
-        lock.unlock()
-        onFinish(error)
     }
 }

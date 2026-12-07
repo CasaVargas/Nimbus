@@ -1,18 +1,19 @@
+import FileProvider
 import Foundation
 import RcloneKit
 
 /// The `RcloneClient` calls `DomainFS` wraps; tests supply a fake.
 protocol DomainRclone: Sendable {
-    func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem]
-    func item(fs: String, remote: String) async throws -> FileItem?
-    func search(fs: String, query: String) async throws -> [FileItem]
+    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem]
+    func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem?
+    func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem]
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]?
     func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String)
 }
 
 extension RcloneClient: DomainRclone {
-    func search(fs: String, query: String) async throws -> [FileItem] {
-        try await search(fs: fs, query: query, maxDepth: nil, pollInterval: .milliseconds(300))
+    func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] {
+        try await search(fs: fs, query: query, maxDepth: nil, hashTypes: hashTypes, pollInterval: .milliseconds(300))
     }
 }
 
@@ -46,27 +47,55 @@ struct DomainFS: Sendable {
     let remoteName: String
     let router: MemberRouter
     let synthesizedModTime: Date
+    private let capabilitiesReady: Bool
 
     var isRouted: Bool { router.isRouted }
+
+    /// Whether Finder's fs strings carry `DriveFinderFS`'s overrides. Off
+    /// until Finder can show Google files read-only.
+    static let finderAppliesOverrides = false
 
     init(
         client: any DomainRclone,
         remoteName: String,
         entries: [String: CloudCapabilities.Entry],
+        applyingOverrides: Bool = false,
         synthesizedModTime: Date = DomainFS.defaultSynthesizedModTime
     ) {
         self.client = client
         self.remoteName = remoteName
-        self.router = MemberRouter(remoteName: remoteName, entries: entries)
+        self.router = MemberRouter(remoteName: remoteName, entries: entries, appliesOverrides: applyingOverrides)
         self.synthesizedModTime = Date(timeIntervalSince1970: floor(synthesizedModTime.timeIntervalSince1970))
+        self.capabilitiesReady = CapabilitiesMarker.isReady(entries: entries, remoteName: remoteName)
     }
 
-    /// Builds a `DomainFS` from the current `CloudCapabilities.shared` snapshot
-    /// (`[:]` when unreadable). Built per operation so capability refreshes
-    /// take effect on the next call.
-    static func current(client: any DomainRclone, remoteName: String) -> DomainFS {
-        let entries = CloudCapabilities.shared?.entries() ?? [:]
-        return DomainFS(client: client, remoteName: remoteName, entries: entries)
+    /// Finder's view from the current capabilities snapshot (`[:]` when
+    /// unreadable). Built per operation so capability refreshes take effect
+    /// on the next call.
+    ///
+    /// With the overrides applied, throws `NSFileProviderError(.serverUnreachable)`
+    /// while the capabilities aren't ready (`CapabilitiesMarker`): an fs string
+    /// built without backend types could be wrong. It never wakes the app
+    /// itself; the extension's callers do.
+    static func resolvedFinder(
+        client: any DomainRclone,
+        remoteName: String,
+        capabilities: CloudCapabilities? = CloudCapabilities.shared,
+        applyingOverrides: Bool = DomainFS.finderAppliesOverrides
+    ) throws -> DomainFS {
+        let entries = capabilities?.entries() ?? [:]
+        let domainFS = DomainFS(client: client, remoteName: remoteName, entries: entries, applyingOverrides: applyingOverrides)
+        try domainFS.requireReadiness()
+        return domainFS
+    }
+
+    /// The app's own view (the browser, the inspector): never any overrides.
+    static func plain(
+        client: any DomainRclone,
+        remoteName: String,
+        capabilities: CloudCapabilities? = CloudCapabilities.shared
+    ) -> DomainFS {
+        DomainFS(client: client, remoteName: remoteName, entries: capabilities?.entries() ?? [:])
     }
 
     /// Every entry point calls this first: the one location is routed only when
@@ -77,11 +106,25 @@ struct DomainFS: Sendable {
         }
     }
 
-    /// Where a write or transfer at `path` goes. Throws `DomainFSRefusal` for
-    /// root, top-level, or unknown folders on a routed combine.
-    func location(_ path: String) throws -> MemberLocation {
+    /// Throws `NSFileProviderError(.serverUnreachable)` when this call's
+    /// `DriveFinderFS.Options` need backend types or alias targets and the
+    /// capabilities snapshot isn't ready (`CapabilitiesMarker`).
+    private func requireReadiness(trashing: Bool = false) throws {
+        let options = DriveFinderFS.Options(overrides: router.appliesOverrides, forcesTrash: trashing)
+        if !options.isEmpty, !capabilitiesReady {
+            throw NSFileProviderError(.serverUnreachable)
+        }
+    }
+
+    /// Where a write or transfer at `path` goes; `trashing` for a delete
+    /// that should land in the service's trash. Throws `DomainFSRefusal` for
+    /// root, top-level, or unknown folders on a routed combine, and
+    /// `NSFileProviderError(.serverUnreachable)` when `trashing` (or overrides)
+    /// requires a ready capabilities snapshot.
+    func location(_ path: String, trashing: Bool = false) throws -> MemberLocation {
         try requireMembers()
-        switch router.route(path) {
+        try requireReadiness(trashing: trashing)
+        switch router.routing(path, forcesTrash: trashing).route {
         case .whole(let loc), .member(let loc):
             return loc
         case .root, .topLevel:
@@ -97,7 +140,9 @@ struct DomainFS: Sendable {
     /// Throws `DomainFSRefusal` like `location(_:)`.
     func shareLinkLocation(_ path: String) async throws -> (fs: String, remote: String) {
         let location = try location(path)
-        return try await client.publicLinkLocation(fs: location.fs, remote: location.remote)
+        let hopped = try await client.publicLinkLocation(fs: location.fs, remote: location.remote)
+        guard hopped.fs != location.fs else { return hopped }
+        return (router.resolveLeafTarget(hopped.fs).fs, hopped.remote)
     }
 
     /// `nil` when not routed (callers keep the `rclone.hasFixedTopLevel` check);
@@ -106,7 +151,7 @@ struct DomainFS: Sendable {
     func refusesWrite(at path: String) throws -> Bool? {
         try requireMembers()
         guard isRouted else { return nil }
-        switch router.route(path) {
+        switch router.routing(path).route {
         case .root, .topLevel:
             return true
         case .whole, .member, .unknownFolder:
@@ -120,7 +165,7 @@ struct DomainFS: Sendable {
     func refusesCreate(in parentPath: String) throws -> Bool? {
         try requireMembers()
         guard isRouted else { return nil }
-        switch router.listingTarget(parentPath) {
+        switch router.listing(parentPath).target {
         case .virtualFolders:
             return true
         case .location, .unknownFolder:
@@ -140,17 +185,16 @@ struct DomainFS: Sendable {
 
     func list(_ path: String) async throws -> [FileItem] {
         try requireMembers()
-        guard isRouted else {
-            return try await client.listFiles(fs: "\(remoteName):", remote: path, timeout: Self.listTimeout)
-        }
-        switch router.listingTarget(path) {
+        let (target, leaf) = router.listing(path)
+        switch target {
         case .virtualFolders(let prefix, let folders):
             return folders.map { folder in
                 let fullPath = prefix.isEmpty ? folder : "\(prefix)/\(folder)"
                 return synthesizedFolder(path: fullPath, name: folder)
             }
         case .location(let loc):
-            let files = try await client.listFiles(fs: loc.fs, remote: loc.remote, timeout: Self.listTimeout)
+            let files = try await client.listFiles(
+                fs: loc.fs, remote: loc.remote, hashTypes: leaf.hashTypes, timeout: Self.listTimeout)
             return files.map { mapItem($0, location: loc) }
         case .unknownFolder:
             throw DomainFSRefusal.unknownFolder
@@ -159,16 +203,16 @@ struct DomainFS: Sendable {
 
     func item(_ path: String) async throws -> FileItem? {
         try requireMembers()
-        switch router.route(path) {
-        case .whole(let loc):
-            return try await client.item(fs: loc.fs, remote: loc.remote)
+        let (route, leaf) = router.routing(path)
+        switch route {
+        case .whole(let loc), .member(let loc):
+            return try await client.item(fs: loc.fs, remote: loc.remote, hashTypes: leaf.hashTypes)
+                .map { mapItem($0, location: loc) }
         case .root:
             return synthesizedFolder(path: "", name: "")
         case .topLevel(let folder):
             let name = (folder as NSString).lastPathComponent
             return synthesizedFolder(path: folder, name: name)
-        case .member(let loc):
-            return try await client.item(fs: loc.fs, remote: loc.remote).map { mapItem($0, location: loc) }
         case .unknownFolder:
             return nil
         }
@@ -197,15 +241,24 @@ struct DomainFS: Sendable {
 
         guard !upstreams.isEmpty else {
             // A routed combine without members has nothing to search, and no remote to ask.
-            return isRouted ? [] : try await client.search(fs: "\(remoteName):", query: query)
+            if isRouted { return [] }
+            let whole = router.resolveLeafTarget("\(remoteName):")
+            return try await client.search(fs: whole.fs, query: query, hashTypes: whole.leaf.hashTypes)
         }
 
+        // Each upstream's own fs and hashes; a nested combine's root is left to rclone.
+        var hashTypesByFs: [String: [String]] = [:]
+        let resolvedUpstreams = upstreams.map { upstream in
+            let resolved = router.resolveLeafTarget(upstream.target)
+            hashTypesByFs[resolved.fs] = resolved.leaf.hashTypes
+            return CombineUpstream(folder: upstream.folder, target: resolved.fs)
+        }
         let client = self.client
         return try await CombineUpstreams.search(
-            upstreams: upstreams,
+            upstreams: resolvedUpstreams,
             query: query,
             remoteName: remoteName,
-            search: { fs, q in try await client.search(fs: fs, query: q) },
+            search: { [hashTypesByFs] fs, q in try await client.search(fs: fs, query: q, hashTypes: hashTypesByFs[fs] ?? []) },
             onMemberFailure: { upstream, error in onMemberFailure(upstream.folder, error) }
         )
     }
@@ -237,17 +290,11 @@ struct DomainFS: Sendable {
         )
     }
 
+    /// `file`, listed relative to `location.fs`, in the domain's namespace.
+    /// Unchanged where the fs's root is the domain's.
     private func mapItem(_ file: FileItem, location: MemberLocation) -> FileItem {
+        guard !location.prefix.isEmpty else { return file }
         let mappedPath = location.domainPath(file.path)
-        return FileItem(
-            path: mappedPath,
-            name: file.name,
-            size: file.size,
-            mimeType: file.mimeType,
-            modTime: file.modTime,
-            isDir: file.isDir,
-            fileID: file.fileID,
-            qualifiedRemotePath: "\(remoteName):\(mappedPath)"
-        )
+        return file.relocated(path: mappedPath, qualifiedRemotePath: "\(remoteName):\(mappedPath)")
     }
 }

@@ -46,8 +46,8 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         let boxedObserver = UncheckedBox(value: observer)
         Task { @Sendable in
             let started = Date()
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 let files = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,
@@ -117,8 +117,8 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
 
         let boxedObserver = UncheckedBox(value: observer)
         Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 let files = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,

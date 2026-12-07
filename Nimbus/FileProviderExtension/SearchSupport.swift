@@ -63,7 +63,7 @@ final class CloudSearchEnumerator: NSObject, NSFileProviderSearchEnumerator, @un
         let logger = logger
         let task = Task {
             do {
-                let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 let files = try await domainFS.search(query) { folder, error in
                     logger.error("search \(remoteName, privacy: .public)/\(folder, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 }

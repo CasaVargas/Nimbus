@@ -93,8 +93,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let progress = Progress(totalUnitCount: 1)
 
         let task = Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 try Task.checkCancellation()
                 let item = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "item(for:)") {
                     try await Self.fetchItemStatic(domainFS: domainFS, identifier: identifier)
@@ -126,12 +126,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             let remoteName = domain.remoteName
             let logger = self.logger
             return WorkingSetEnumerator(domain: domain, fetchItem: { identifier in
-                let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
+                let domainFS = try DomainFS.resolvedFinder(client: rclone, remoteName: remoteName)
                 return try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "workingSet.item", wakesApp: false) {
                     try await Self.fetchItemStatic(domainFS: domainFS, identifier: identifier)
                 }
             }, listFiles: { path in
-                let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
+                let domainFS = try DomainFS.resolvedFinder(client: rclone, remoteName: remoteName)
                 // Two tries, not the full ladder: a folder deleted on the
                 // server fails here on some backends, and its parent's diff
                 // already reports the deletion.
@@ -188,8 +188,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
         let progress = Progress(totalUnitCount: 1)
         let task = Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 try Task.checkCancellation()
 
                 // Stat first so we know the transfer size up front (for
@@ -279,8 +279,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
         let progress = Progress(totalUnitCount: Self.fileSizeOnDisk(localURL, orDefault: 1))
         let task = Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 try Task.checkCancellation()
                 let requestedPath = parentPath.isEmpty ? filename : "\(parentPath)/\(filename)"
                 if MacJunk.isJunk(filename) {
@@ -483,8 +483,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
         let progress = Progress(totalUnitCount: hasContentsChange ? Self.fileSizeOnDisk(contentsURL, orDefault: 1) : 1)
         let task = Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 try Task.checkCancellation()
                 let requestedPath = newParentPath.isEmpty ? newFilename : "\(newParentPath)/\(newFilename)"
                 if changedFields.contains(.filename), MacJunk.isJunk(newFilename) {
@@ -935,8 +935,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
         let progress = Progress(totalUnitCount: 1)
         let task = Task { @Sendable in
-            let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
             do {
+                let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
                 try Task.checkCancellation()
                 let routedRefusal = try domainFS.refusesWrite(at: remotePath)
                 if (routedRefusal ?? FixedTopLevelPolicy.isTopLevelPath(remotePath)), try await Self.refusesAtFixedTopLevel(

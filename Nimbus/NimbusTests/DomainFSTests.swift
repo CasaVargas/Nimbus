@@ -18,12 +18,18 @@ private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
         var itemResults: [String: Result<FileItem?, any Error>] = [:]
         var searchResults: [String: Result<[FileItem], any Error>] = [:]
         var combineUpstreamsResults: [String: Result<[CombineUpstream]?, any Error>] = [:]
+        /// `hashTypes` of every list, item and search call, by fs.
+        var hashTypes: [String: [String]] = [:]
     }
 
     private let state = OSAllocatedUnfairLock(initialState: State())
 
     var calls: [Call] {
         state.withLock { $0.calls }
+    }
+
+    var hashTypes: [String: [String]] {
+        state.withLock { $0.hashTypes }
     }
 
     func stubList(fs: String, remote: String, result: Result<[FileItem], any Error>) {
@@ -42,25 +48,28 @@ private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
         state.withLock { $0.combineUpstreamsResults[fs] = result }
     }
 
-    func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem] {
+    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] {
         let result = state.withLock { state -> Result<[FileItem], any Error> in
             state.calls.append(.listFiles(fs: fs, remote: remote, timeout: timeout))
+            state.hashTypes[fs] = hashTypes
             return state.listResults["\(fs)|\(remote)"] ?? .success([])
         }
         return try result.get()
     }
 
-    func item(fs: String, remote: String) async throws -> FileItem? {
+    func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem? {
         let result = state.withLock { state -> Result<FileItem?, any Error> in
             state.calls.append(.item(fs: fs, remote: remote))
+            state.hashTypes[fs] = hashTypes
             return state.itemResults["\(fs)|\(remote)"] ?? .success(nil)
         }
         return try result.get()
     }
 
-    func search(fs: String, query: String) async throws -> [FileItem] {
+    func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] {
         let result = state.withLock { state -> Result<[FileItem], any Error> in
             state.calls.append(.search(fs: fs, query: query))
+            state.hashTypes[fs] = hashTypes
             return state.searchResults[fs] ?? .success([])
         }
         return try result.get()
@@ -687,5 +696,181 @@ struct DomainFSTests {
         let fs = DomainFS(client: FakeDomainRclone(), remoteName: "#clouds", entries: Self.cloudsEntries)
         await #expect(throws: DomainFSRefusal.fixedTopLevel) { _ = try await fs.shareLinkLocation("a") }
         await #expect(throws: DomainFSRefusal.unknownFolder) { _ = try await fs.shareLinkLocation("nope/x") }
+    }
+}
+
+/// The fs strings `DomainFS` hands rclone, and the hashes it asks for.
+@Suite("DomainFS fs strings")
+struct DomainFSStringTests {
+    private static func typed(_ type: String, alias: String? = nil) -> CloudCapabilities.Entry {
+        .init(shareLinks: false, backendType: type, aliasTarget: alias, schemaVersion: 1)
+    }
+
+    private static func combine(_ targets: [String: String]) -> CloudCapabilities.Entry {
+        .init(shareLinks: false, fixedTopLevel: true, memberTargets: targets, backendType: "combine", schemaVersion: 1)
+    }
+
+    private static let entries: [String: CloudCapabilities.Entry] = [
+        "gdrive": typed("drive"),
+        "s3": typed("s3"),
+        "crypt1": typed("crypt"),
+        "myalias": typed("alias", alias: "gdrive:Base"),
+        "comb": combine([
+            "w": "gdrive:Work", "p": "gdrive:Personal", "a": "myalias:", "c": "crypt1:",
+            "otf": ":s3,provider=AWS:bkt", "l": "/Volumes/x", "s": "s3:b", "n": "n1:",
+        ]),
+        "n1": combine(["m": "n2:"]),
+        "n2": combine(["m": "n3:"]),
+        "n3": combine(["m": "gdrive:Deep"]),
+        "outer": combine(["in": "comb,x=y:"]),
+        "mix": combine(["g": "gdrive:", "s": "s3:b"]),
+        "outerMix": combine(["x": "mix:"]),
+        "combAlias": typed("alias", alias: "comb:w/Reports"),
+        "unrouted": .init(shareLinks: false, fixedTopLevel: false, backendType: "combine", schemaVersion: 1),
+        OneLocation.domain: combine(["comb": "comb:", "gdrive": "gdrive:"]),
+    ]
+
+    private static let exports = "export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats=''"
+
+    /// The strings a build without overrides produced, with overrides off: (remote, path, fs, remote inside fs).
+    @Test(arguments: [
+        ("gdrive", "a/b", "gdrive:", "a/b"),
+        ("myalias", "a", "myalias:", "a"),
+        ("crypt1", "a", "crypt1:", "a"),
+        ("comb", "w/a", "gdrive:Work", "a"),
+        ("comb", "a/x", "myalias:", "x"),
+        ("comb", "c/x", "crypt1:", "x"),
+        ("comb", "otf/x", ":s3,provider=AWS:bkt", "x"),
+        ("comb", "l/x", "/Volumes/x", "x"),
+        ("comb", "n/m/m/m/x", "gdrive:Deep", "x"),
+        ("outer", "in/w/x", "gdrive:Work", "x"),
+        (OneLocation.domain, "comb/w/x", "gdrive:Work", "x"),
+        (OneLocation.domain, "gdrive/x", "gdrive:", "x"),
+    ] as [(String, String, String, String)])
+    func overridesOffKeepTodaysStrings(remote: String, path: String, fs: String, inside: String) async throws {
+        let fake = FakeDomainRclone()
+        let domainFS = DomainFS(client: fake, remoteName: remote, entries: Self.entries)
+        let location = try domainFS.location(path)
+        #expect(location.fs == fs)
+        #expect(location.remote == inside)
+        _ = try await domainFS.item(path)
+        _ = try await domainFS.list(path)
+        #expect(fake.calls.map(\.fs) == [fs, fs])
+    }
+
+    @Test func everyCallOnOneMemberGetsTheSameString() async throws {
+        let fake = FakeDomainRclone()
+        let domainFS = DomainFS(client: fake, remoteName: "comb", entries: Self.entries, applyingOverrides: true)
+        let expected = "gdrive,\(Self.exports):Work"
+        #expect(try domainFS.location("w/a").fs == expected)
+        _ = try await domainFS.list("w")
+        _ = try await domainFS.item("w/a")
+        let link = try await domainFS.shareLinkLocation("w/a")
+        #expect(link.fs == expected)
+        #expect(link.remote == "a")
+        _ = try await domainFS.search("q") { _, _ in }
+        #expect(fake.calls.contains(.listFiles(fs: expected, remote: "", timeout: DomainFS.listTimeout)))
+        #expect(fake.calls.contains(.item(fs: expected, remote: "a")))
+        #expect(fake.calls.contains(.search(fs: expected, query: "q")))
+        // Two folders of one Drive: the same config string, so a server-side move.
+        let source = try RcloneConnectionString(parsing: domainFS.location("w/a").fs)
+        let destination = try RcloneConnectionString(parsing: domainFS.location("p/b").fs)
+        #expect(source.configString == destination.configString)
+        #expect(source.path == "Work")
+        #expect(destination.path == "Personal")
+    }
+
+    @Test func plainAndFinderDifferOnlyByOverrides() throws {
+        let plain = DomainFS.plain(client: FakeDomainRclone(), remoteName: "comb", capabilities: nil)
+        let routedPlain = DomainFS(client: FakeDomainRclone(), remoteName: "comb", entries: Self.entries)
+        let finder = DomainFS(client: FakeDomainRclone(), remoteName: "comb", entries: Self.entries, applyingOverrides: true)
+        #expect(!plain.isRouted)
+        // A Drive member: the same string once the injected keys are stripped.
+        #expect(DriveFinderFS.stripInjectedKeys(try finder.location("w/a").fs) == (try routedPlain.location("w/a").fs))
+        // Through an alias the overrides land on the leaf (the alias leaf rule).
+        #expect(DriveFinderFS.stripInjectedKeys(try finder.location("a/x").fs) == "gdrive:Base")
+        #expect(try routedPlain.location("a/x").fs == "myalias:")
+        // Anything else is untouched.
+        for path in ["c/x", "s/x", "otf/x", "l/x"] {
+            #expect(try finder.location(path) == routedPlain.location(path))
+        }
+    }
+
+    @Test func aliasLeafRuleThroughFinder() throws {
+        let finder = DomainFS(client: FakeDomainRclone(), remoteName: "myalias", entries: Self.entries, applyingOverrides: true)
+        #expect(try finder.location("x").qualified == "gdrive,\(Self.exports):Base/x")
+        #expect(try finder.location("x", trashing: true).qualified == "gdrive,\(Self.exports),use_trash='true':Base/x")
+        let plain = DomainFS(client: FakeDomainRclone(), remoteName: "myalias", entries: Self.entries)
+        #expect(try plain.location("x").qualified == "myalias:x")
+    }
+
+    @Test func md5OnlyForDriveLeaves() async throws {
+        let fake = FakeDomainRclone()
+        let domainFS = DomainFS(client: fake, remoteName: "comb", entries: Self.entries)
+        _ = try await domainFS.list("w")
+        _ = try await domainFS.list("s")
+        _ = try await domainFS.item("a/x")
+        _ = try await domainFS.item("c/x")
+        _ = try await domainFS.list("n/m")
+        #expect(fake.hashTypes["gdrive:Work"] == ["md5"])
+        #expect(fake.hashTypes["myalias:"] == ["md5"])
+        #expect(fake.hashTypes["s3:b"] == [])
+        #expect(fake.hashTypes["crypt1:"] == [])
+
+        let search = FakeDomainRclone()
+        _ = try await DomainFS(client: search, remoteName: "comb", entries: Self.entries).search("q") { _, _ in }
+        #expect(search.hashTypes["gdrive:Work"] == ["md5"])
+        #expect(search.hashTypes["myalias:"] == ["md5"])
+        #expect(search.hashTypes["s3:b"] == [])
+        // A nested combine is left to rclone; every member is Drive, so MD5.
+        #expect(search.hashTypes["n1:"] == ["md5"])
+    }
+
+    @Test func aNestedCombineWithANonDriveMemberGetsNoMD5() async throws {
+        let fake = FakeDomainRclone()
+        _ = try await DomainFS(client: fake, remoteName: "outerMix", entries: Self.entries).search("q") { _, _ in }
+        #expect(fake.calls.contains(.search(fs: "mix:", query: "q")))
+        #expect(fake.hashTypes["mix:"] == [])
+    }
+
+    @Test func searchThroughAnAliasIntoACombineAsksForMD5() async throws {
+        let fake = FakeDomainRclone()
+        _ = try await DomainFS(client: fake, remoteName: "combAlias", entries: Self.entries).search("q") { _, _ in }
+        #expect(fake.calls.contains(.search(fs: "combAlias:", query: "q")))
+        #expect(fake.hashTypes["combAlias:"] == ["md5"])
+    }
+
+    @Test func shareLinkHopOutOfAnUnroutedCombineLandsOnTheLeaf() async throws {
+        let fake = FakeDomainRclone()
+        fake.stubCombineUpstreams(fs: "unrouted:", result: .success([CombineUpstream(folder: "a", target: "myalias:")]))
+        let finder = DomainFS(client: fake, remoteName: "unrouted", entries: Self.entries, applyingOverrides: true)
+        let link = try await finder.shareLinkLocation("a/x")
+        #expect(link.fs == "gdrive,\(Self.exports):Base")
+        #expect(link.remote == "x")
+        #expect(fake.calls.contains(.combineUpstreams(fs: "unrouted:")))
+
+        let plain = DomainFS(client: fake, remoteName: "unrouted", entries: Self.entries)
+        let plainLink = try await plain.shareLinkLocation("a/x")
+        #expect(plainLink.fs == "myalias:")
+        #expect(plainLink.remote == "x")
+    }
+
+    @Test func hashesSurviveMapping() async throws {
+        let fake = FakeDomainRclone()
+        let file = FileItem(path: "a", name: "a", size: 1, mimeType: "text/plain", modTime: nil, isDir: false,
+                            fileID: nil, qualifiedRemotePath: "a", hashes: ["md5": "abc"])
+        fake.stubList(fs: "gdrive:Work", remote: "", result: .success([file]))
+        fake.stubItem(fs: "gdrive:Work", remote: "a", result: .success(file))
+        let domainFS = DomainFS(client: fake, remoteName: "comb", entries: Self.entries)
+        #expect(try await domainFS.list("w").first?.hashes == ["md5": "abc"])
+        #expect(try await domainFS.item("w/a")?.hashes == ["md5": "abc"])
+    }
+}
+
+private extension FakeDomainRclone.Call {
+    var fs: String {
+        switch self {
+        case .listFiles(let fs, _, _), .item(let fs, _), .search(let fs, _), .combineUpstreams(let fs): fs
+        }
     }
 }

@@ -232,6 +232,8 @@ struct CombineUpstreamsTests {
         #expect(CombineUpstreams.remoteName(ofTarget: "s3,profile=a/b:bucket") == "s3")
         #expect(CombineUpstreams.remoteName(ofTarget: "a:") == "a")
         #expect(CombineUpstreams.remoteName(ofTarget: "a:sub") == "a")
+        #expect(CombineUpstreams.remoteName(ofTarget: "s,shared_with_me=true:/vault") == "s")
+        #expect(CombineUpstreams.remoteName(ofTarget: "C,opt=x:\\Users") == "C")
 
         #expect(CombineUpstreams.remoteName(ofTarget: "a/b:x") == nil)
         #expect(CombineUpstreams.remoteName(ofTarget: "backups/daily:ro") == nil)
@@ -242,6 +244,7 @@ struct CombineUpstreamsTests {
         #expect(CombineUpstreams.remoteName(ofTarget: "nocolon") == nil)
         #expect(CombineUpstreams.remoteName(ofTarget: "C:\\Users") == nil)
         #expect(CombineUpstreams.remoteName(ofTarget: "C:/Users") == nil)
+        #expect(CombineUpstreams.remoteName(ofTarget: "g:/Docs") == nil)
         #expect(CombineUpstreams.remoteName(ofTarget: "backups\\daily:ro") == nil)
     }
 

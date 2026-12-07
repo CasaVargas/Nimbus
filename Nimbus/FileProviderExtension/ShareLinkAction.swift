@@ -25,7 +25,7 @@ enum ShareLinkAction {
         }
         let prefix = "\(remoteName):"
         let path = item.rawValue.hasPrefix(prefix) ? String(item.rawValue.dropFirst(prefix.count)) : item.rawValue
-        let domainFS = DomainFS.current(client: rclone, remoteName: remoteName)
+        let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
         let target: (fs: String, remote: String)
         do {
             target = try await domainFS.shareLinkLocation(path)

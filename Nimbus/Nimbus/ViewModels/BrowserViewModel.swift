@@ -197,16 +197,7 @@ final class BrowserViewModel {
             // across clouds, and Quick Look, Share and thumbnails download
             // from it. Don't prefix the listed folder again.
             let qualifiedFiles = result.map { item in
-                FileItem(
-                    path: item.path,
-                    name: item.name,
-                    size: item.size,
-                    mimeType: item.mimeType,
-                    modTime: item.modTime,
-                    isDir: item.isDir,
-                    fileID: item.fileID,
-                    qualifiedRemotePath: "\(remote):\(item.path)"
-                )
+                item.relocated(path: item.path, qualifiedRemotePath: "\(remote):\(item.path)")
             }
             files = qualifiedFiles
             cache[cacheKey] = qualifiedFiles
