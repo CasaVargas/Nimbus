@@ -13,6 +13,9 @@ struct BrowserMenuActions {
     var canCreateFolder = true
     var upload: () -> Void
     var canUpload = true
+    /// File > Duplicate: copies the selection next to the originals.
+    var duplicate: () -> Void = {}
+    var canDuplicate = false
     var refresh: () -> Void
     var setViewMode: (ViewMode) -> Void
     /// Download… for the selection; false while nothing is selected.
@@ -47,6 +50,13 @@ struct AppCommands: Commands {
             Button(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown.")) { browser?.upload() }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 .disabled(browser == nil || browser?.canUpload == false)
+        }
+
+        CommandGroup(after: .newItem) {
+            Divider()
+            Button(FileContextMenu.duplicateTitle) { browser?.duplicate() }
+                .keyboardShortcut("d")
+                .disabled(!(browser?.canDuplicate ?? false))
         }
 
         CommandGroup(after: .toolbar) {

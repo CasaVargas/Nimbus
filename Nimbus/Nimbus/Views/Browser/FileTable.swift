@@ -20,6 +20,7 @@ struct FileTable: View {
     /// inside Nimbus.
     var promiseWriter: FilePromiseWriter?
     var isInFinder = false
+    var editCommands = BrowserEditCommands()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,7 +43,8 @@ struct FileTable: View {
             onQuickLook: onQuickLook,
             allowsModifying: allowsModifying,
             promiseWriter: promiseWriter,
-            isInFinder: isInFinder
+            isInFinder: isInFinder,
+            editCommands: editCommands
         )
     }
 }

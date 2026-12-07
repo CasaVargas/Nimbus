@@ -83,3 +83,13 @@ extension RcloneClientAdapter: MacDownloader.RcloneInterface {
         try await client.jobStatus(id: id)
     }
 }
+
+// MARK: - BrowserPaste.Rclone
+
+/// `startSync(_:)` is shared with MacDownloader.RcloneInterface above.
+@MainActor
+extension RcloneClientAdapter: BrowserPaste.Rclone {
+    func startCopyFile(_ request: CopyFileRequest) async throws -> Int {
+        try await client.startCopyFile(request)
+    }
+}

@@ -5248,6 +5248,23 @@
         }
       }
     },
+    "A folder can't be copied into itself." : {
+      "comment" : "Message of an alert after pasting a folder into itself or into a folder inside it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Ordner kann nicht in sich selbst kopiert werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una carpeta no se puede copiar dentro de sí misma."
+          }
+        }
+      }
+    },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions." : {
       "localizations" : {
         "de" : {
@@ -9277,6 +9294,30 @@
         }
       }
     },
+    "Copy items" : {
+      "comment" : "Menu item that copies the selected files and folders, to paste them into another folder or cloud. A verb.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar"
+          }
+        }
+      }
+    },
     "Copy mode" : {
       "comment" : "Mode of the Copy Between Clouds screen: copy files, leaving the destination's other files alone. Next to Sync.",
       "localizations" : {
@@ -9663,6 +9704,23 @@
         }
       }
     },
+    "Couldn't Duplicate" : {
+      "comment" : "Title of an alert: making copies of files next to the originals failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht dupliziert werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo duplicar"
+          }
+        }
+      }
+    },
     "Couldn't Download" : {
       "localizations" : {
         "de" : {
@@ -9691,6 +9749,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No se pudo cargar la carpeta"
+          }
+        }
+      }
+    },
+    "Couldn't Paste" : {
+      "comment" : "Title of an alert: copying files into the folder with Edit > Paste failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht eingesetzt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo pegar"
           }
         }
       }
@@ -11413,6 +11488,78 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Comprobación de duplicados no disponible"
+          }
+        }
+      }
+    },
+    "Duplicate file name" : {
+      "comment" : "Name of a copy of a file or folder made next to the original, like Finder's. The text is the original's name without its extension.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Kopie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ copia"
+          }
+        }
+      }
+    },
+    "Duplicate file name with number" : {
+      "comment" : "Name of a further copy of a file or folder next to the original, like Finder's. First: the original's name without its extension. Second: the number of the copy, 2 or more.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Kopie %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ copy %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ copia %2$lld"
+          }
+        }
+      }
+    },
+    "Duplicate items" : {
+      "comment" : "Menu item that makes a copy of the selected files and folders next to the originals, like Finder's. A verb.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplizieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Duplicar"
           }
         }
       }

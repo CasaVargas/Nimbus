@@ -25,6 +25,8 @@ final class FileTableCoordinator: NSObject {
     var isInFinder = false
     var onQuickLook: ([FileItem]) -> Void
     var onSortHeaderClick: (SortField) -> Void
+    /// Edit > Copy and Paste while the list is first responder.
+    var editCommands = BrowserEditCommands()
 
     /// SwiftUI environment objects forwarded from FileTableRepresentable so
     /// FileRowHostingCell can inject them into NSHostingView<FileRowView>.
@@ -296,7 +298,9 @@ extension FileTableCoordinator: FileTableKeyResponding {
         menu.addItem(.separator())
         if isInFinder { add(FinderIntegration.showItemTitle, .revealInFinder) }
         add(FinderIntegration.copyPathTitle, .copyPath)
+        add(FileContextMenu.copyTitle, .copy)
         if allowsModifying {
+            add(FileContextMenu.duplicateTitle, .duplicate)
             menu.addItem(.separator())
             add(String(localized: "Rename"), .rename)
             add(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in."), .delete)

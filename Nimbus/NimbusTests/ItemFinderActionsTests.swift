@@ -74,17 +74,17 @@ struct ItemFinderActionsTests {
 
     @Test func listMenuOffersBothWhenTheCloudIsInFinder() {
         let menu = coordinator(isInFinder: true).contextMenu(forRow: 0)
-        #expect(titles(menu) == ["Open", "Download…", "Show in Finder", "Copy Path", "Rename", "Delete"])
+        #expect(titles(menu) == ["Open", "Download…", "Show in Finder", "Copy Path", "Copy", "Duplicate", "Rename", "Delete"])
     }
 
     @Test func listMenuLeavesOutShowInFinderOtherwise() {
         let menu = coordinator(isInFinder: false).contextMenu(forRow: 0)
-        #expect(titles(menu) == ["Open", "Download…", "Copy Path", "Rename", "Delete"])
+        #expect(titles(menu) == ["Open", "Download…", "Copy Path", "Copy", "Duplicate", "Rename", "Delete"])
     }
 
     @Test func listMenuOffersBothOnAFixedTopLevelFolder() {
         let menu = coordinator(isInFinder: true, allowsModifying: false).contextMenu(forRow: 1)
-        #expect(titles(menu) == ["Open", "Add to Bookmarks", "Download…", "Show in Finder", "Copy Path"])
+        #expect(titles(menu) == ["Open", "Add to Bookmarks", "Download…", "Show in Finder", "Copy Path", "Copy"])
     }
 
     @Test func listMenuItemsSendTheirActionForTheClickedFile() throws {

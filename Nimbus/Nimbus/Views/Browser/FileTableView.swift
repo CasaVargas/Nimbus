@@ -23,6 +23,28 @@ final class FileTableView: NSTableView {
         guard row >= 0 else { return nil }
         return keyResponder?.contextMenu(forRow: row)
     }
+
+    // Edit > Copy and Edit > Paste reach the list through the responder
+    // chain, so only while it is first responder: a focused text field
+    // (search, rename) answers them first.
+    @objc func copy(_ sender: Any?) {
+        keyResponder?.editCommands.copy?()
+    }
+
+    @objc func paste(_ sender: Any?) {
+        keyResponder?.editCommands.paste?()
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        switch item.action {
+        case #selector(copy(_:)):
+            return keyResponder?.editCommands.copy != nil
+        case #selector(paste(_:)):
+            return keyResponder?.editCommands.paste != nil && BrowserClipboard.hasItems()
+        default:
+            return super.validateUserInterfaceItem(item)
+        }
+    }
 }
 
 /// The subset of Coordinator behavior FileTableView needs. Lets the
@@ -32,4 +54,5 @@ protocol FileTableKeyResponding: AnyObject {
     /// Return true if the key was handled (consumes the event).
     func handleKeyDown(_ event: NSEvent) -> Bool
     func contextMenu(forRow row: Int) -> NSMenu?
+    var editCommands: BrowserEditCommands { get }
 }
