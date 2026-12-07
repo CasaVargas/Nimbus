@@ -279,6 +279,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
+        add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         if allowsModifying {

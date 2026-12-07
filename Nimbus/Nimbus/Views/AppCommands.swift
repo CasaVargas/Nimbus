@@ -13,6 +13,9 @@ struct BrowserMenuActions {
     var canCreateFolder = true
     var refresh: () -> Void
     var setViewMode: (ViewMode) -> Void
+    /// Download… for the selection; false while nothing is selected.
+    var canDownload = false
+    var download: () -> Void = {}
 }
 
 extension FocusedValues {
@@ -37,6 +40,8 @@ struct AppCommands: Commands {
             Button("New Folder") { browser?.newFolder() }
                 .keyboardShortcut("n")
                 .disabled(browser == nil || browser?.canCreateFolder == false)
+            Button(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")) { browser?.download() }
+                .disabled(browser?.canDownload != true)
         }
 
         CommandGroup(after: .toolbar) {
