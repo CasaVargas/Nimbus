@@ -11,6 +11,8 @@ struct BrowserMenuActions {
     var goForward: () -> Void
     var newFolder: () -> Void
     var canCreateFolder = true
+    var upload: () -> Void
+    var canUpload = true
     var refresh: () -> Void
     var setViewMode: (ViewMode) -> Void
 }
@@ -37,6 +39,9 @@ struct AppCommands: Commands {
             Button("New Folder") { browser?.newFolder() }
                 .keyboardShortcut("n")
                 .disabled(browser == nil || browser?.canCreateFolder == false)
+            Button(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown.")) { browser?.upload() }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+                .disabled(browser == nil || browser?.canUpload == false)
         }
 
         CommandGroup(after: .toolbar) {
