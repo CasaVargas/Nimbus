@@ -25,6 +25,7 @@ struct FileTableRepresentable: NSViewRepresentable {
     let onQuickLook: ([FileItem]) -> Void
     var allowsModifying = true
     var promiseWriter: FilePromiseWriter?
+    var isInFinder = false
 
     @Environment(TransferStore.self) private var transferStore
     @Environment(FileProviderBridge.self) private var fileProviderBridge
@@ -86,6 +87,7 @@ struct FileTableRepresentable: NSViewRepresentable {
         coord.onContextAction = onContextAction
         coord.onQuickLook = onQuickLook
         coord.allowsModifying = allowsModifying
+        coord.isInFinder = isInFinder
         coord.transferStore = transferStore
         coord.fileProviderBridge = fileProviderBridge
         coord.promiseWriter = promiseWriter

@@ -103,3 +103,36 @@ enum FinderIntegration {
         }
     }
 }
+
+/// Show in Finder and Copy Path for one item of a cloud. Search results, the
+/// browser's context menus and the inspector offer the same two commands.
+/// Show in Finder is offered only while `isShown` is true for the cloud.
+extension FinderIntegration {
+    static var showItemTitle: String {
+        String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS.")
+    }
+
+    static var copyPathTitle: String {
+        String(localized: "Copy Path", comment: "Menu item: puts a file's path on the clipboard. A verb.")
+    }
+
+    /// The text Copy Path puts on the clipboard, as rclone writes it.
+    static func pathText(remote: String, path: String) -> String {
+        "\(remote):\(path)"
+    }
+
+    static func copyPath(remote: String, path: String, to pasteboard: NSPasteboard = .general) {
+        pasteboard.clearContents()
+        pasteboard.setString(pathText(remote: remote, path: path), forType: .string)
+    }
+
+    /// Does nothing when the item has no place in Finder yet, for example
+    /// while macOS is still adding the cloud.
+    static func revealItem(
+        remote: String, path: String, bridge: FileProviderBridgeProtocol,
+        select: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+    ) async {
+        guard let url = await bridge.urlForItem(remote: remote, path: path) else { return }
+        select([url])
+    }
+}

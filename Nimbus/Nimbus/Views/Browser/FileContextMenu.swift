@@ -11,6 +11,8 @@ enum FileAction {
     case downloadToMac
     case evict
     case share
+    case revealInFinder
+    case copyPath
 }
 
 struct FileContextMenu: View {
@@ -18,6 +20,8 @@ struct FileContextMenu: View {
     let onAction: (FileAction) -> Void
     /// False for fixed top-level folders.
     var allowsModifying = true
+    /// True while the cloud is shown in Finder: offers Show in Finder.
+    var isInFinder = false
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
@@ -43,6 +47,11 @@ struct FileContextMenu: View {
                 Label(String(localized: "Share…", comment: "Menu item or button that opens macOS's share menu for files. A verb."), systemImage: "square.and.arrow.up")
             }
         }
+        Divider()
+        if isInFinder {
+            Button(FinderIntegration.showItemTitle) { onAction(.revealInFinder) }
+        }
+        Button(FinderIntegration.copyPathTitle) { onAction(.copyPath) }
         if allowsModifying {
             Divider()
             Button("Rename") { onAction(.rename) }

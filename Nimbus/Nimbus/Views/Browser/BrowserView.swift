@@ -95,7 +95,8 @@ struct BrowserView: View {
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
                                 allowsModifying: !viewModel.protectsTopLevel,
-                                promiseWriter: promiseWriter
+                                promiseWriter: promiseWriter,
+                                isInFinder: isInFinder
                             )
                         case .grid:
                             FileGrid(
@@ -104,7 +105,8 @@ struct BrowserView: View {
                                 selection: viewModel.selection,
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         case .gallery:
                             FileGallery(
@@ -115,7 +117,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         }
                     }
@@ -154,17 +157,15 @@ struct BrowserView: View {
                     onForward: { Task { await viewModel.goForward() } },
                     onNewFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    onUpload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     onRefresh: { Task { await viewModel.loadFiles() } }
                 )))
                 .dropDestination(for: BrowserDrop.self) { drops, _ in
                     // Nothing can be created at a fixed top level.
                     if viewModel.protectsTopLevel { return false }
                     let (refs, urls) = BrowserDrop.split(drops)
-                    // Files from Finder: ask where they go, with this folder filled in.
-                    if let request = SendRequest(urls: urls) {
-                        pendingSend = request
-                        return true
-                    }
+                    if upload(urls, viewModel: viewModel) { return true }
                     return handleDrop(refs: refs, viewModel: viewModel)
                 }
                 .focusedSceneValue(\.browserActions, !showsToolbar ? nil : BrowserMenuActions(
@@ -175,6 +176,8 @@ struct BrowserView: View {
                     goForward: { Task { await viewModel.goForward() } },
                     newFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    upload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     refresh: {
                         Task { await viewModel.loadFiles() }
                         // ⌘R refreshes this cloud in Finder too.
@@ -377,6 +380,35 @@ struct BrowserView: View {
         )
     }
 
+    /// Local files headed for the folder a browser shows, from a Finder drop
+    /// or the Upload… command. nil at a fixed top level, where nothing can
+    /// be added, or when none of the files exist.
+    static func uploadRequest(for urls: [URL], protectsTopLevel: Bool) -> SendRequest? {
+        protectsTopLevel ? nil : SendRequest(urls: urls)
+    }
+
+    /// Files from Finder: ask where they go, with this folder filled in.
+    private func upload(_ urls: [URL], viewModel: BrowserViewModel) -> Bool {
+        guard let request = Self.uploadRequest(for: urls, protectsTopLevel: viewModel.protectsTopLevel) else {
+            return false
+        }
+        pendingSend = request
+        return true
+    }
+
+    /// The Upload… command: the chosen files go the way dropped ones do.
+    private func chooseFilesToUpload(viewModel: BrowserViewModel) {
+        guard !viewModel.protectsTopLevel else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.canCreateDirectories = false
+        panel.prompt = String(localized: "Choose")
+        guard panel.runModal() == .OK else { return }
+        _ = upload(panel.urls, viewModel: viewModel)
+    }
+
     private func handleDrop(refs: [NimbusFileRef], viewModel: BrowserViewModel) -> Bool {
         let coord = makeCoordinator()
         let target = DropIntent.DropTarget(remote: remoteName, path: viewModel.path)
@@ -484,6 +516,10 @@ struct BrowserView: View {
             let items = selected.contains { $0.id == file.id } ? selected : [file]
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
+        case .revealInFinder:
+            Task { await FinderIntegration.revealItem(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+        case .copyPath:
+            FinderIntegration.copyPath(remote: remoteName, path: file.path)
         }
     }
 
@@ -550,6 +586,10 @@ struct BrowserView: View {
         }
         return String(localized: "\(names.count) items already exist in “\(folder)”.",
                       comment: "Title of the question before a download to this Mac. First: how many items, always 2 or more. Second: the name of the folder on this Mac.")
+    }
+
+    private var isInFinder: Bool {
+        FinderIntegration.isShown(remote: remoteName, settings: settings)
     }
 
     /// Shown once a listing has run long, so a slow answer doesn't look
