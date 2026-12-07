@@ -81,7 +81,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         case .grid:
                             FileGrid(
@@ -90,7 +91,8 @@ struct BrowserView: View {
                                 selection: viewModel.selection,
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         case .gallery:
                             FileGallery(
@@ -101,7 +103,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         }
                     }
@@ -436,7 +439,15 @@ struct BrowserView: View {
             let items = selected.contains { $0.id == file.id } ? selected : [file]
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
+        case .revealInFinder:
+            Task { await FinderIntegration.revealItem(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+        case .copyPath:
+            FinderIntegration.copyPath(remote: remoteName, path: file.path)
         }
+    }
+
+    private var isInFinder: Bool {
+        FinderIntegration.isShown(remote: remoteName, settings: settings)
     }
 
     /// Shown once a listing has run long, so a slow answer doesn't look

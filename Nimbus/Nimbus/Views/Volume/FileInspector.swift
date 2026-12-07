@@ -13,6 +13,8 @@ struct FileInspector: View {
     var onCopy: (FileItem) -> Void
 
     @Environment(CloudMonitor.self) private var monitor
+    @Environment(AppSettings.self) private var settings
+    @Environment(FileProviderBridge.self) private var bridge
 
     static let width: CGFloat = 240
 
@@ -73,6 +75,14 @@ struct FileInspector: View {
                     .frame(maxWidth: .infinity)
             }
             Button(String(localized: "Copy to…", comment: "Button that opens Copy Between Clouds with the file's folder as the source. A verb.")) { onCopy(file) }
+                .frame(maxWidth: .infinity)
+            if FinderIntegration.isShown(remote: remote, settings: settings) {
+                Button(FinderIntegration.showItemTitle) {
+                    Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: bridge) }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            Button(FinderIntegration.copyPathTitle) { FinderIntegration.copyPath(remote: remote, path: file.path) }
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
