@@ -31,6 +31,9 @@ final class FileTableCoordinator: NSObject {
     /// These are set in updateNSView; nil until the first SwiftUI update fires.
     var transferStore: TransferStore?
     var fileProviderBridge: FileProviderBridge?
+    /// Keeps the file promises of rows dragged out to Finder. Nil leaves
+    /// drags inside Nimbus only.
+    var promiseWriter: FilePromiseWriter?
 
     weak var tableView: FileTableView?
 
@@ -139,6 +142,7 @@ extension FileTableCoordinator: NSTableViewDataSource {
 
     // Drag source: emit NimbusFileBundle as JSON so the unchanged SwiftUI
     // `.dropDestination(for: NimbusFileBundle.self)` (BrowserView:99) decodes it.
+    // With a promise writer, each row is also a file promise for Finder.
     func tableView(_ tableView: NSTableView,
                     pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
         guard let dragged = file(atRow: row) else { return nil }
@@ -151,6 +155,11 @@ extension FileTableCoordinator: NSTableViewDataSource {
                           size: $0.size, isDir: $0.isDir)
         })
         guard let data = try? JSONEncoder().encode(bundle) else { return nil }
+        if let promiseWriter {
+            let ref = NimbusFileRef(remoteName: remote, path: dragged.path,
+                                    size: dragged.size, isDir: dragged.isDir)
+            return BrowserFilePromiseProvider(ref: ref, bundleJSON: data, writer: promiseWriter)
+        }
         let item = NSPasteboardItem()
         item.setData(data, forType: .init(UTType.json.identifier))
         return item
@@ -281,6 +290,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
+        add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         menu.addItem(.separator())

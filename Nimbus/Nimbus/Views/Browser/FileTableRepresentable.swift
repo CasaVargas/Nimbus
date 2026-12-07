@@ -24,6 +24,7 @@ struct FileTableRepresentable: NSViewRepresentable {
     let onContextAction: (FileItem, FileAction) -> Void
     let onQuickLook: ([FileItem]) -> Void
     var allowsModifying = true
+    var promiseWriter: FilePromiseWriter?
     var isInFinder = false
 
     @Environment(TransferStore.self) private var transferStore
@@ -89,6 +90,7 @@ struct FileTableRepresentable: NSViewRepresentable {
         coord.isInFinder = isInFinder
         coord.transferStore = transferStore
         coord.fileProviderBridge = fileProviderBridge
+        coord.promiseWriter = promiseWriter
         // Only reassign `files` (O(n) rebuildRowIndex didSet) and reload the
         // table when the file list actually changed. SwiftUI re-invokes
         // updateNSView on every re-render; during an active transfer over a

@@ -65,3 +65,21 @@ extension RcloneClientAdapter: DragDropCoordinator.RcloneInterface {
         try await client.copy(srcFs: srcFs, dstFs: dstFs, extraParams: flags)
     }
 }
+
+// MARK: - MacDownloader.RcloneInterface
+
+@MainActor
+extension RcloneClientAdapter: MacDownloader.RcloneInterface {
+    func startCopyFile(_ request: MacDownloader.FileRequest) async throws -> Int {
+        let response: AsyncJobResponse = try await client.call("operations/copyfile", params: request.parameters)
+        return response.jobid
+    }
+
+    func startSync(_ request: SyncRequest) async throws -> Int {
+        try await client.startSync(request)
+    }
+
+    func jobStatus(id: Int) async throws -> Job {
+        try await client.jobStatus(id: id)
+    }
+}

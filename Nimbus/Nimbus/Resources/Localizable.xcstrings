@@ -3568,6 +3568,29 @@
         }
       }
     },
+    "%lld items already exist in “%@”." : {
+      "comment" : "Title of the question before a download to this Mac. First: how many items, always 2 or more. Second: the name of the folder on this Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Objekte sind in „%2$@“ schon vorhanden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld items already exist in “%2$@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld ítems ya existen en “%2$@”."
+          }
+        }
+      }
+    },
     "%lld items checked" : {
       "comment" : "Progress while a backup, copy or sync is previewed. The number is how many items have been checked so far.",
       "localizations" : {
@@ -7727,6 +7750,40 @@
         }
       }
     },
+    "Choose a folder on this Mac for %lld items." : {
+      "comment" : "Message of the panel that asks where to download the selected files and folders. The number is how many, always 2 or more.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Ordner auf diesem Mac für %lld Objekte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una carpeta de este Mac para %lld ítems."
+          }
+        }
+      }
+    },
+    "Choose a folder on this Mac for “%@”." : {
+      "comment" : "Message of the panel that asks where to download a file or folder. The text is its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Ordner auf diesem Mac für „%@“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una carpeta de este Mac para “%@”."
+          }
+        }
+      }
+    },
     "Choose a place" : {
       "comment" : "Shown where a cloud or a folder on this Mac is still to be chosen.",
       "localizations" : {
@@ -9606,6 +9663,22 @@
         }
       }
     },
+    "Couldn't Download" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht geladen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo descargar"
+          }
+        }
+      }
+    },
     "Couldn't Load Folder" : {
       "localizations" : {
         "de" : {
@@ -10926,6 +10999,30 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Descargar rclone"
+          }
+        }
+      }
+    },
+    "Download to Mac" : {
+      "comment" : "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descargar…"
           }
         }
       }
@@ -26286,6 +26383,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "“%@” already exists in “%@”." : {
+      "comment" : "Title of the question before a download to this Mac. First: the name of the file or folder. Second: the name of the folder on this Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ ist in „%2$@“ schon vorhanden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” already exists in “%2$@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%1$@” ya existe en “%2$@”."
           }
         }
       }
