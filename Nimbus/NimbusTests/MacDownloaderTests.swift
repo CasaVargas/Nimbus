@@ -173,11 +173,27 @@ struct MacDownloaderTests {
 }
 
 @MainActor
-private final class RecordingMacDownloadClient: MacDownloader.RcloneInterface {
+final class RecordingMacDownloadClient: MacDownloader.RcloneInterface {
     var copyFileCalls: [MacDownloader.FileRequest] = []
     var syncCalls: [SyncRequest] = []
+    var statusCalls: [Int] = []
     var failure: Error?
+    /// `job/status` answers in order; the last one repeats.
+    var statuses: [Job] = [RecordingMacDownloadClient.job(finished: true, success: true)]
     private var nextJobID = 1000
+
+    func jobStatus(id: Int) async throws -> Job {
+        statusCalls.append(id)
+        return statuses.count > 1 ? statuses.removeFirst() : statuses[0]
+    }
+
+    static func job(finished: Bool, success: Bool, error: String = "") -> Job {
+        let json = """
+        {"id": 1, "group": "job/1", "startTime": "", "endTime": "", "error": "\(error)",
+         "finished": \(finished), "success": \(success), "duration": 0}
+        """
+        return try! JSONDecoder().decode(Job.self, from: Data(json.utf8))
+    }
 
     func startCopyFile(_ request: MacDownloader.FileRequest) async throws -> Int {
         if let failure { throw failure }

@@ -17,6 +17,7 @@ final class MacDownloader {
     protocol RcloneInterface: AnyObject {
         func startCopyFile(_ request: FileRequest) async throws -> Int
         func startSync(_ request: SyncRequest) async throws -> Int
+        func jobStatus(id: Int) async throws -> Job
     }
 
     /// One `operations/copyfile` call that writes a cloud file into a folder
@@ -65,6 +66,12 @@ final class MacDownloader {
             case .folder(let r): r.dstFs
             }
         }
+    }
+
+    /// rclone's error for a job that failed or was stopped.
+    struct JobFailed: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
     }
 
     private let transferStore: TransferStore
@@ -133,6 +140,38 @@ final class MacDownloader {
             jobs.append(try await start(ref, into: Self.folderPath(folder), name: nil, policy: policy))
         }
         return jobs
+    }
+
+    /// The existing-files choice for a drag out to Finder. A drop can't ask,
+    /// so Replace from Settings becomes Keep Both: a drag never replaces a
+    /// file on the Mac.
+    static func dropPolicy(_ setting: ConflictPolicy) -> ConflictPolicy {
+        setting == .overwrite ? .rename : setting
+    }
+
+    /// Writes one item at `url` (a file promise's destination) and returns
+    /// once rclone is done. Throws when the job fails or is stopped in
+    /// Transfers.
+    func write(_ ref: NimbusFileRef, at url: URL, policy: ConflictPolicy,
+               pollInterval: Duration = .milliseconds(500)) async throws {
+        let job = try await start(
+            ref,
+            into: Self.folderPath(url.deletingLastPathComponent()),
+            name: url.lastPathComponent,
+            policy: policy
+        )
+        try await waitUntilFinished(jobId: job, pollInterval: pollInterval)
+    }
+
+    func waitUntilFinished(jobId: Int, pollInterval: Duration) async throws {
+        while true {
+            let job = try await rclone.jobStatus(id: jobId)
+            if job.finished {
+                if job.success { return }
+                throw JobFailed(message: job.error)
+            }
+            try await Task.sleep(for: pollInterval)
+        }
     }
 
     private func start(_ ref: NimbusFileRef, into folder: String, name: String?, policy: ConflictPolicy) async throws -> Int {

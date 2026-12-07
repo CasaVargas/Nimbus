@@ -31,6 +31,9 @@ struct BrowserView: View {
     /// Draws the gallery's pictures. Made with the view model, once the
     /// daemon client is known.
     @State private var thumbnailLoader: BrowserThumbnailLoader?
+    /// Keeps the file promises of list rows dragged out to Finder. Made
+    /// once, so a promise in flight keeps its writer across re-renders.
+    @State private var promiseWriter: FilePromiseWriter?
     @State private var actionError: ActionError?
     /// A Download… whose folder already has some of the names, waiting on
     /// the existing-files question.
@@ -91,7 +94,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                promiseWriter: promiseWriter
                             )
                         case .grid:
                             FileGrid(
@@ -198,6 +202,16 @@ struct BrowserView: View {
                 thumbnailLoader = BrowserThumbnailLoader(
                     client: RcloneClientAdapter(client: daemon.client),
                     cache: BrowserThumbnailLoader.defaultCache()
+                )
+            }
+            if promiseWriter == nil {
+                let settings = settings
+                promiseWriter = FilePromiseWriter(
+                    downloader: MacDownloader(
+                        transferStore: transferStore,
+                        rclone: RcloneClientAdapter(client: daemon.client)
+                    ),
+                    policy: { MacDownloader.dropPolicy(settings.defaultConflictPolicy) }
                 )
             }
             await vm.loadFiles()

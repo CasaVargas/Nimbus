@@ -78,4 +78,8 @@ extension RcloneClientAdapter: MacDownloader.RcloneInterface {
     func startSync(_ request: SyncRequest) async throws -> Int {
         try await client.startSync(request)
     }
+
+    func jobStatus(id: Int) async throws -> Job {
+        try await client.jobStatus(id: id)
+    }
 }
