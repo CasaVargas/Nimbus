@@ -68,6 +68,36 @@ struct SendRequestTests {
         #expect(loaded == bundle)
     }
 
+    // MARK: Upload… command
+
+    @Test func uploadCommandSendsChosenFilesAndFoldersLikeADrop() throws {
+        let directory = try scratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("a.txt")
+        try Data("hello".utf8).write(to: file)
+        let folder = directory.appendingPathComponent("Folder", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let chosen = [file, folder]
+
+        let request = try #require(BrowserView.uploadRequest(for: chosen, protectsTopLevel: false))
+        let dropped = try #require(SendRequest(urls: chosen))
+        #expect(request.items == dropped.items)
+        #expect(request.items.map(\.name) == ["a.txt", "Folder"])
+    }
+
+    @Test func uploadCommandAddsNothingAtAFixedTopLevel() throws {
+        let directory = try scratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("a.txt")
+        try Data("hello".utf8).write(to: file)
+
+        #expect(BrowserView.uploadRequest(for: [file], protectsTopLevel: true) == nil)
+    }
+
+    @Test func uploadCommandWithNothingChosenIsNil() {
+        #expect(BrowserView.uploadRequest(for: [], protectsTopLevel: false) == nil)
+    }
+
     // MARK: SendRequest
 
     @Test func keepsExistingFilesOnceAndDropsTheRest() throws {

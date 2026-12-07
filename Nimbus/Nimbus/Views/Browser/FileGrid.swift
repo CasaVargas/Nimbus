@@ -23,6 +23,7 @@ struct FileGrid: View {
     let onOpen: (FileItem) -> Void
     let onContextAction: (FileItem, FileAction) -> Void
     var allowsModifying = true
+    var isInFinder = false
     /// Focus lets Edit > Copy and Paste reach the grid, as they reach the
     /// gallery and the list.
     @FocusState private var hasFocus: Bool
@@ -45,7 +46,7 @@ struct FileGrid: View {
                         .contextMenu {
                             FileContextMenu(file: file, onAction: { action in
                                 onContextAction(file, action)
-                            }, allowsModifying: allowsModifying)
+                            }, allowsModifying: allowsModifying, isInFinder: isInFinder)
                         }
                 }
             }

@@ -7,8 +7,12 @@ enum FileAction {
     case delete
     case bookmark
     case download
+    /// Download… to a folder on this Mac, through rclone.
+    case downloadToMac
     case evict
     case share
+    case revealInFinder
+    case copyPath
     /// Puts the item, or the selection it is part of, on the clipboard.
     case copy
     /// Copies the item, or the selection it is part of, next to the original.
@@ -20,6 +24,8 @@ struct FileContextMenu: View {
     let onAction: (FileAction) -> Void
     /// False for fixed top-level folders.
     var allowsModifying = true
+    /// True while the cloud is shown in Finder: offers Show in Finder.
+    var isInFinder = false
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
@@ -29,6 +35,11 @@ struct FileContextMenu: View {
             } label: {
                 Label("Add to Bookmarks", systemImage: "folder.badge.star")
             }
+        }
+        Button {
+            onAction(.downloadToMac)
+        } label: {
+            Label(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), systemImage: "square.and.arrow.down")
         }
         // Download Now / Remove Local Copy are intentionally absent until
         // the NSFileProviderManager materialize/evict calls are wired —
@@ -41,6 +52,10 @@ struct FileContextMenu: View {
             }
         }
         Divider()
+        if isInFinder {
+            Button(FinderIntegration.showItemTitle) { onAction(.revealInFinder) }
+        }
+        Button(FinderIntegration.copyPathTitle) { onAction(.copyPath) }
         Button(Self.copyTitle) { onAction(.copy) }
         if allowsModifying {
             Button(Self.duplicateTitle) { onAction(.duplicate) }

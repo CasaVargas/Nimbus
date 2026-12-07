@@ -16,6 +16,10 @@ struct FileTable: View {
     let onContextAction: (FileItem, FileAction) -> Void
     let onQuickLook: ([FileItem]) -> Void
     var allowsModifying = true
+    /// Rows dragged to Finder are downloaded through this; nil keeps drags
+    /// inside Nimbus.
+    var promiseWriter: FilePromiseWriter?
+    var isInFinder = false
     var editCommands = BrowserEditCommands()
 
     var body: some View {
@@ -38,6 +42,8 @@ struct FileTable: View {
             onContextAction: onContextAction,
             onQuickLook: onQuickLook,
             allowsModifying: allowsModifying,
+            promiseWriter: promiseWriter,
+            isInFinder: isInFinder,
             editCommands: editCommands
         )
     }

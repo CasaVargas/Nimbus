@@ -39,7 +39,20 @@ struct BrowserView: View {
     /// Draws the gallery's pictures. Made with the view model, once the
     /// daemon client is known.
     @State private var thumbnailLoader: BrowserThumbnailLoader?
+    /// Keeps the file promises of list rows dragged out to Finder. Made
+    /// once, so a promise in flight keeps its writer across re-renders.
+    @State private var promiseWriter: FilePromiseWriter?
     @State private var actionError: ActionError?
+    /// A Download… whose folder already has some of the names, waiting on
+    /// the existing-files question.
+    @State private var pendingDownload: PendingDownload?
+
+    private struct PendingDownload: Identifiable {
+        let id = UUID()
+        let refs: [NimbusFileRef]
+        let folder: URL
+        let existing: [String]
+    }
 
     private struct ActionError: Equatable {
         let title: String
@@ -94,6 +107,8 @@ struct BrowserView: View {
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
                                 allowsModifying: !viewModel.protectsTopLevel,
+                                promiseWriter: promiseWriter,
+                                isInFinder: isInFinder,
                                 editCommands: editCommands(viewModel: viewModel)
                             )
                         case .grid:
@@ -103,7 +118,8 @@ struct BrowserView: View {
                                 selection: viewModel.selection,
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         case .gallery:
                             FileGallery(
@@ -114,7 +130,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
-                                allowsModifying: !viewModel.protectsTopLevel
+                                allowsModifying: !viewModel.protectsTopLevel,
+                                isInFinder: isInFinder
                             )
                         }
                     }
@@ -158,17 +175,15 @@ struct BrowserView: View {
                     onForward: { Task { await viewModel.goForward() } },
                     onNewFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    onUpload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     onRefresh: { Task { await viewModel.loadFiles() } }
                 )))
                 .dropDestination(for: BrowserDrop.self) { drops, _ in
                     // Nothing can be created at a fixed top level.
                     if viewModel.protectsTopLevel { return false }
                     let (refs, urls) = BrowserDrop.split(drops)
-                    // Files from Finder: ask where they go, with this folder filled in.
-                    if let request = SendRequest(urls: urls) {
-                        pendingSend = request
-                        return true
-                    }
+                    if upload(urls, viewModel: viewModel) { return true }
                     return handleDrop(refs: refs, viewModel: viewModel)
                 }
                 .focusedSceneValue(\.browserActions, !showsToolbar ? nil : BrowserMenuActions(
@@ -179,6 +194,8 @@ struct BrowserView: View {
                     goForward: { Task { await viewModel.goForward() } },
                     newFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    upload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     duplicate: { duplicate(actionItems(for: nil, viewModel: viewModel), viewModel: viewModel) },
                     canDuplicate: canDuplicate(viewModel: viewModel),
                     refresh: {
@@ -187,7 +204,9 @@ struct BrowserView: View {
                         let remote = remoteName
                         Task { await FileProviderBridge.signalWorkingSets(remote: remote) }
                     },
-                    setViewMode: { viewModel.viewMode = $0 }
+                    setViewMode: { viewModel.viewMode = $0 },
+                    canDownload: !viewModel.selection.ids.isEmpty,
+                    download: { downloadToMac(selectedFiles(viewModel)) }
                 ))
             } else {
                 ProgressView("Loading...")
@@ -206,6 +225,16 @@ struct BrowserView: View {
                 thumbnailLoader = BrowserThumbnailLoader(
                     client: RcloneClientAdapter(client: daemon.client),
                     cache: BrowserThumbnailLoader.defaultCache()
+                )
+            }
+            if promiseWriter == nil {
+                let settings = settings
+                promiseWriter = FilePromiseWriter(
+                    downloader: MacDownloader(
+                        transferStore: transferStore,
+                        rclone: RcloneClientAdapter(client: daemon.client)
+                    ),
+                    policy: { MacDownloader.dropPolicy(settings.defaultConflictPolicy) }
                 )
             }
             await vm.loadFiles()
@@ -303,6 +332,24 @@ struct BrowserView: View {
         } message: { current in
             Text(verbatim: current.message)
         }
+        .alert(
+            pendingDownload.map(Self.existingTitle) ?? "",
+            isPresented: Binding(get: { pendingDownload != nil }, set: { if !$0 { pendingDownload = nil } }),
+            presenting: pendingDownload
+        ) { pending in
+            Button(String(localized: "Keep Both", comment: "Choice or button for when a file already exists at the destination: both files are kept, the new one under another name.")) {
+                startDownload(pending.refs, to: pending.folder, policy: .rename)
+            }
+            Button(String(localized: "Skip", comment: "Choice for when a file already exists at the destination: that file is not copied, and the existing one stays as it is.")) {
+                startDownload(pending.refs, to: pending.folder, policy: .skip)
+            }
+            Button(String(localized: "Replace", comment: "Choice or button for when a file already exists at the destination: it is replaced by the new one."), role: .destructive) {
+                startDownload(pending.refs, to: pending.folder, policy: .overwrite)
+            }
+            Button("Cancel", role: .cancel) { pendingDownload = nil }
+        } message: { _ in
+            Text(String(localized: "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in.", comment: "Explains Keep Both for a copy."))
+        }
         .sheet(item: $pendingCopy) { _ in
             ConfirmCopySheet(request: $pendingCopy) { req in
                 Task {
@@ -356,6 +403,35 @@ struct BrowserView: View {
             transferStore: transferStore,
             rclone: RcloneClientAdapter(client: daemon.client)
         )
+    }
+
+    /// Local files headed for the folder a browser shows, from a Finder drop
+    /// or the Upload… command. nil at a fixed top level, where nothing can
+    /// be added, or when none of the files exist.
+    static func uploadRequest(for urls: [URL], protectsTopLevel: Bool) -> SendRequest? {
+        protectsTopLevel ? nil : SendRequest(urls: urls)
+    }
+
+    /// Files from Finder: ask where they go, with this folder filled in.
+    private func upload(_ urls: [URL], viewModel: BrowserViewModel) -> Bool {
+        guard let request = Self.uploadRequest(for: urls, protectsTopLevel: viewModel.protectsTopLevel) else {
+            return false
+        }
+        pendingSend = request
+        return true
+    }
+
+    /// The Upload… command: the chosen files go the way dropped ones do.
+    private func chooseFilesToUpload(viewModel: BrowserViewModel) {
+        guard !viewModel.protectsTopLevel else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.canCreateDirectories = false
+        panel.prompt = String(localized: "Choose")
+        guard panel.runModal() == .OK else { return }
+        _ = upload(panel.urls, viewModel: viewModel)
     }
 
     private func handleDrop(refs: [NimbusFileRef], viewModel: BrowserViewModel) -> Bool {
@@ -452,6 +528,10 @@ struct BrowserView: View {
         case .download:
             // Will use NSFileProviderManager when wired up
             break
+        case .downloadToMac:
+            // Downloading a file that's part of the selection downloads all of it.
+            let selected = selectedFiles(viewModel)
+            downloadToMac(selected.contains { $0.id == file.id } ? selected : [file])
         case .evict:
             // Will use NSFileProviderManager when wired up
             break
@@ -461,11 +541,84 @@ struct BrowserView: View {
             let items = selected.contains { $0.id == file.id } ? selected : [file]
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
+        case .revealInFinder:
+            Task { await FinderIntegration.revealItem(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+        case .copyPath:
+            FinderIntegration.copyPath(remote: remoteName, path: file.path)
         case .copy:
             copyToClipboard(actionItems(for: file, viewModel: viewModel))
         case .duplicate:
             duplicate(actionItems(for: file, viewModel: viewModel), viewModel: viewModel)
         }
+    }
+
+    private func selectedFiles(_ viewModel: BrowserViewModel) -> [FileItem] {
+        viewModel.sortedFiles.filter { viewModel.selection.ids.contains($0.id) }
+    }
+
+    /// Download…: asks for a folder on this Mac (Downloads first), then
+    /// downloads there. When some names are already in that folder, asks
+    /// what to do with them first, so nothing on the Mac is replaced unasked.
+    private func downloadToMac(_ files: [FileItem]) {
+        guard !files.isEmpty else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        panel.prompt = String(localized: "Save Here")
+        panel.message = Self.panelMessage(for: files)
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        let refs = files.map {
+            NimbusFileRef(remoteName: remoteName, path: $0.path, size: $0.size, isDir: $0.isDir)
+        }
+        let existing = MacDownloader.existingNames(of: refs, in: folder)
+        if existing.isEmpty {
+            // Nothing to keep apart; Keep Both is the safe choice if a name
+            // turns up in the meantime.
+            startDownload(refs, to: folder, policy: .rename)
+        } else {
+            pendingDownload = PendingDownload(refs: refs, folder: folder, existing: existing)
+        }
+    }
+
+    private func startDownload(_ refs: [NimbusFileRef], to folder: URL, policy: ConflictPolicy) {
+        pendingDownload = nil
+        let downloader = MacDownloader(transferStore: transferStore, rclone: RcloneClientAdapter(client: daemon.client))
+        Task {
+            do {
+                try await downloader.download(refs, to: folder, policy: policy)
+            } catch {
+                actionError = ActionError(title: String(localized: "Couldn't Download"), message: NimbusError.classify(error).message)
+            }
+        }
+    }
+
+    static func panelMessage(for files: [FileItem]) -> String {
+        if files.count == 1, let file = files.first {
+            return String(localized: "Choose a folder on this Mac for “\(file.name)”.",
+                          comment: "Message of the panel that asks where to download a file or folder. The text is its name.")
+        }
+        return String(localized: "Choose a folder on this Mac for \(files.count) items.",
+                      comment: "Message of the panel that asks where to download the selected files and folders. The number is how many, always 2 or more.")
+    }
+
+    private static func existingTitle(_ pending: PendingDownload) -> String {
+        existingTitle(names: pending.existing, folder: pending.folder.lastPathComponent)
+    }
+
+    static func existingTitle(names: [String], folder: String) -> String {
+        if names.count == 1, let name = names.first {
+            return String(localized: "“\(name)” already exists in “\(folder)”.",
+                          comment: "Title of the question before a download to this Mac. First: the name of the file or folder. Second: the name of the folder on this Mac.")
+        }
+        return String(localized: "\(names.count) items already exist in “\(folder)”.",
+                      comment: "Title of the question before a download to this Mac. First: how many items, always 2 or more. Second: the name of the folder on this Mac.")
+    }
+
+    private var isInFinder: Bool {
+        FinderIntegration.isShown(remote: remoteName, settings: settings)
     }
 
     // MARK: - Copy, Paste and Duplicate
