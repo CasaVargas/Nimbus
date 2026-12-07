@@ -60,14 +60,18 @@ final class CloudMonitor {
     private let afterLoad: @MainActor ([Remote]) async -> Void
     /// Runs after a cloud was deleted here, before the list reloads.
     private let afterRemove: @MainActor (String) -> Void
+    /// The order the person dragged the clouds into; see `CloudOrder`.
+    private let order: CloudOrder
 
     init(loadRemotes: @escaping @MainActor () async -> [Remote]?,
          status: RemoteStatusService,
+         order: CloudOrder = CloudOrder(),
          now: @escaping () -> Date = { Date() },
          afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in },
          afterRemove: @escaping @MainActor (String) -> Void = { _ in }) {
         self.loadRemotes = loadRemotes
         self.status = status
+        self.order = order
         self.now = now
         self.afterLoad = afterLoad
         self.afterRemove = afterRemove
@@ -144,6 +148,13 @@ final class CloudMonitor {
         try? store.replace(with: entries)
     }
 
+    /// Moves clouds where the person dropped them in the sidebar and keeps
+    /// the new order for the next launch.
+    func moveRemotes(fromOffsets: IndexSet, toOffset: Int) {
+        remotes.move(fromOffsets: fromOffsets, toOffset: toOffset)
+        order.save(remotes.map(\.name))
+    }
+
     func refresh() async {
         if let inFlight {
             await inFlight.value
@@ -191,7 +202,7 @@ final class CloudMonitor {
 
     private func apply(_ list: [Remote], generation: Int) async -> Bool {
         guard generation == loadGeneration else { return false }
-        remotes = list
+        remotes = CloudOrder.sorted(list, by: order.names)
         listGeneration = generation
         status.updateTopology(remotes: list)
         hasLoaded = true
