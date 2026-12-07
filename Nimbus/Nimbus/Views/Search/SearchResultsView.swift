@@ -80,23 +80,17 @@ struct SearchResultsView: View {
     private func menu(for file: FileItem, remote: String) -> some View {
         Button("Show in Nimbus") { showInNimbus(file, remote: remote) }
         if FinderIntegration.isShown(remote: remote, settings: settings) {
-            Button(String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS.")) { Task { await revealInFinder(file, remote: remote) } }
+            Button(FinderIntegration.showItemTitle) {
+                Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: fileProviderBridge) }
+            }
         }
         Divider()
-        Button(String(localized: "Copy Path", comment: "Menu item: puts a file's path on the clipboard. A verb.")) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString("\(remote):\(file.path)", forType: .string)
-        }
+        Button(FinderIntegration.copyPathTitle) { FinderIntegration.copyPath(remote: remote, path: file.path) }
     }
 
     /// A folder opens itself; a file opens the folder that holds it.
     private func showInNimbus(_ file: FileItem, remote: String) {
         onShowInNimbus(remote, file.isDir ? file.path : SearchResultRow.parentPath(of: file.path))
-    }
-
-    private func revealInFinder(_ file: FileItem, remote: String) async {
-        guard let url = await fileProviderBridge.urlForItem(remote: remote, path: file.path) else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 }
 
