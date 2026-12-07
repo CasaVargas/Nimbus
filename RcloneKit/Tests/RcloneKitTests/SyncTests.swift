@@ -130,6 +130,45 @@ struct SyncTests {
         #expect(request.parameters["_config"] == nil)
     }
 
+    @Test func copyFileBodyCarriesSuffixInConfig() async throws {
+        let client = capturingClient()
+        let jobID = try await client.startCopyFile(CopyFileRequest(
+            srcFs: "a:", srcRemote: "Docs/x.pdf", dstFs: "b:", dstRemote: "In/x.pdf",
+            suffix: "_conflict-1a2b3c4d"
+        ))
+
+        #expect(jobID == 7)
+        let url = try #require(SyncCaptureURLProtocol.capturedURL)
+        #expect(url.path.hasSuffix("operations/copyfile"))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        #expect(body["srcFs"] as? String == "a:")
+        #expect(body["srcRemote"] as? String == "Docs/x.pdf")
+        #expect(body["dstFs"] as? String == "b:")
+        #expect(body["dstRemote"] as? String == "In/x.pdf")
+        #expect(body["_async"] as? Bool == true)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["Suffix"] as? String == "_conflict-1a2b3c4d")
+        #expect(config.count == 1)
+        #expect(body["suffix"] == nil)
+    }
+
+    @Test func copyFileBodyCarriesIgnoreExistingInConfig() async throws {
+        let client = capturingClient()
+        _ = try await client.startCopyFile(CopyFileRequest(
+            srcFs: "a:", srcRemote: "x", dstFs: "b:", dstRemote: "x", ignoreExisting: true
+        ))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["IgnoreExisting"] as? Bool == true)
+        #expect(config.count == 1)
+        #expect(body["ignore-existing"] == nil)
+    }
+
+    @Test func plainCopyFileBodyHasNoConfig() {
+        let request = CopyFileRequest(srcFs: "a:", srcRemote: "x", dstFs: "b:", dstRemote: "y")
+        #expect(Set(request.parameters.keys) == ["srcFs", "srcRemote", "dstFs", "dstRemote", "_async"])
+    }
+
     @Test func syncWithVersionsFolderAndLimitBody() async throws {
         let client = capturingClient()
         _ = try await client.startSync(SyncRequest(
