@@ -24287,6 +24287,23 @@
         }
       }
     },
+    "Upload…" : {
+      "comment" : "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hochladen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cargar…"
+          }
+        }
+      }
+    },
     "Use TLS" : {
       "comment" : "Label of the rclone option `tls` on a setup or edit page.",
       "localizations" : {

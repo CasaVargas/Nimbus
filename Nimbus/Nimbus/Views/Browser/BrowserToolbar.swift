@@ -9,6 +9,8 @@ struct BrowserToolbar: ViewModifier {
     let onForward: () -> Void
     let onNewFolder: () -> Void
     var canCreateFolder = true
+    let onUpload: () -> Void
+    var canUpload = true
     let onRefresh: () -> Void
 
     func body(content: Content) -> some View {
@@ -36,6 +38,12 @@ struct BrowserToolbar: ViewModifier {
                 }
                 .disabled(!canCreateFolder)
                 .help("New Folder")
+
+                Button(action: onUpload) {
+                    Label(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown."), systemImage: "icloud.and.arrow.up")
+                }
+                .disabled(!canUpload)
+                .help(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown."))
 
                 Button(action: onRefresh) {
                     Label("Refresh", systemImage: "arrow.clockwise")

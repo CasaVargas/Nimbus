@@ -140,17 +140,15 @@ struct BrowserView: View {
                     onForward: { Task { await viewModel.goForward() } },
                     onNewFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    onUpload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     onRefresh: { Task { await viewModel.loadFiles() } }
                 )))
                 .dropDestination(for: BrowserDrop.self) { drops, _ in
                     // Nothing can be created at a fixed top level.
                     if viewModel.protectsTopLevel { return false }
                     let (refs, urls) = BrowserDrop.split(drops)
-                    // Files from Finder: ask where they go, with this folder filled in.
-                    if let request = SendRequest(urls: urls) {
-                        pendingSend = request
-                        return true
-                    }
+                    if upload(urls, viewModel: viewModel) { return true }
                     return handleDrop(refs: refs, viewModel: viewModel)
                 }
                 .focusedSceneValue(\.browserActions, !showsToolbar ? nil : BrowserMenuActions(
@@ -161,6 +159,8 @@ struct BrowserView: View {
                     goForward: { Task { await viewModel.goForward() } },
                     newFolder: { viewModel.showNewFolderDialog = true },
                     canCreateFolder: !viewModel.protectsTopLevel,
+                    upload: { chooseFilesToUpload(viewModel: viewModel) },
+                    canUpload: !viewModel.protectsTopLevel,
                     refresh: {
                         Task { await viewModel.loadFiles() }
                         // ⌘R refreshes this cloud in Finder too.
@@ -331,6 +331,35 @@ struct BrowserView: View {
             transferStore: transferStore,
             rclone: RcloneClientAdapter(client: daemon.client)
         )
+    }
+
+    /// Local files headed for the folder a browser shows, from a Finder drop
+    /// or the Upload… command. nil at a fixed top level, where nothing can
+    /// be added, or when none of the files exist.
+    static func uploadRequest(for urls: [URL], protectsTopLevel: Bool) -> SendRequest? {
+        protectsTopLevel ? nil : SendRequest(urls: urls)
+    }
+
+    /// Files from Finder: ask where they go, with this folder filled in.
+    private func upload(_ urls: [URL], viewModel: BrowserViewModel) -> Bool {
+        guard let request = Self.uploadRequest(for: urls, protectsTopLevel: viewModel.protectsTopLevel) else {
+            return false
+        }
+        pendingSend = request
+        return true
+    }
+
+    /// The Upload… command: the chosen files go the way dropped ones do.
+    private func chooseFilesToUpload(viewModel: BrowserViewModel) {
+        guard !viewModel.protectsTopLevel else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.canCreateDirectories = false
+        panel.prompt = String(localized: "Choose")
+        guard panel.runModal() == .OK else { return }
+        _ = upload(panel.urls, viewModel: viewModel)
     }
 
     private func handleDrop(refs: [NimbusFileRef], viewModel: BrowserViewModel) -> Bool {
