@@ -46,6 +46,9 @@ struct RemotesSidebarSection: View {
                     )
                     .tag(SidebarSelection.remote(remote.name))
                 }
+                .onMove { fromOffsets, toOffset in
+                    monitor.moveRemotes(fromOffsets: fromOffsets, toOffset: toOffset)
+                }
             }
             // The one place to add a cloud: a row where the new cloud will
             // appear, on every screen. It replaced a small plus in the
