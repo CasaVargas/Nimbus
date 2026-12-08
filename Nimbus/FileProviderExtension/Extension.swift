@@ -985,6 +985,17 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             } catch DomainFSRefusal.fixedTopLevel {
                 logger.error("deleteItem refused at fixed top level: \(remotePath, privacy: .private)")
                 handler.value(NSFileProviderError(.deletionRejected))
+            } catch let rejected as DeleteRejected {
+                // Hand back the server's version: without it the system keeps
+                // the delete pending and retries it, and the item stays gone
+                // from Finder (#307).
+                logger.error("deleteItem rejected, server changed: \(remotePath, privacy: .private)")
+                let item = FileProviderItem(
+                    from: rejected.item,
+                    parentIdentifier: Self.parentIdentifier(for: remotePath, remoteName: remoteName),
+                    remoteName: remoteName
+                )
+                handler.value(NSError.fileProviderErrorForRejectedDeletion(of: item))
             } catch {
                 logger.error("deleteItem failed: \(error)")
                 handler.value(Self.mapToFileProviderError(error))

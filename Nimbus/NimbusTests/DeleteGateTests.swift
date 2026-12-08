@@ -47,7 +47,9 @@ struct DeleteGateTests {
     }
 
     private struct Outcome {
-        var rejected = false
+        /// The server's item the rejection carries; nil when not rejected.
+        var rejectedWith: FileItem?
+        var rejected: Bool { rejectedWith != nil }
         let calls = DeleteCalls()
     }
 
@@ -64,8 +66,8 @@ struct DeleteGateTests {
                 deleteFile: { calls.file($0.remote) },
                 purge: { calls.purge($0.remote) }
             )
-        } catch let error as NSFileProviderError where error.code == .deletionRejected {
-            outcome.rejected = true
+        } catch let rejection as DeleteRejected {
+            outcome.rejectedWith = rejection.item
         }
         return outcome
     }
@@ -94,6 +96,20 @@ struct DeleteGateTests {
         let out2 = try await Self.run(stub, path: "a.txt", base: Self.version(base))
         #expect(out2.rejected)
         #expect(out2.calls.files.isEmpty)
+    }
+
+    @Test func rejectionCarriesTheServersCurrentItem() async throws {
+        // The system restores the item from this version (#307).
+        let stub = StubDomainRclone()
+        let base = Self.file("d/a.txt")
+        let changed = Self.file("d/a.txt", size: 42, modTime: Self.t.addingTimeInterval(60))
+        stub.stubItem("d/a.txt", changed)
+        let out = try await Self.run(stub, path: "d/a.txt", base: Self.version(base))
+        let item = try #require(out.rejectedWith)
+        #expect(item.path == "d/a.txt")
+        #expect(item.size == 42)
+        #expect(item.modTime == changed.modTime)
+        #expect(out.calls.files.isEmpty)
     }
 
     @Test func beforeFirstSyncBaseSkipsTheCheck() async throws {
