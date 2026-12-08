@@ -1,4 +1,5 @@
 import Foundation
+import RcloneKit
 import Testing
 @testable import Nimbus
 
@@ -114,7 +115,7 @@ struct DragDropCoordinatorTests {
         #expect(client.copyFileCalls.isEmpty)
     }
 
-    @Test func applyCrossRemoteFewItemsWithRenameSetsSuffixFlag() async throws {
+    @Test func applyCrossRemoteFewItemsWithRenameSetsSuffixInConfig() async throws {
         let store = TransferStore()
         let client = RecordingRcloneClient()
         let coord = DragDropCoordinator(transferStore: store, rclone: client)
@@ -127,9 +128,49 @@ struct DragDropCoordinatorTests {
         try await coord.apply(intent, conflictPolicy: .rename)
 
         #expect(client.copyFileCalls.count == 1)
-        let suffix = client.copyFileCalls[0].flags["suffix"]
-        #expect(suffix != nil)
+        let params = client.copyFileCalls[0].parameters
+        let config = try #require(params["_config"] as? [String: any Sendable])
+        let suffix = config["Suffix"] as? String
         #expect(suffix?.hasPrefix("_conflict-") == true)
+        #expect(config["IgnoreExisting"] == nil)
+        // rclone ignores these as top-level parameters (#302).
+        #expect(params["suffix"] == nil)
+        #expect(params["ignore-existing"] == nil)
+    }
+
+    @Test func applyCrossRemoteFewItemsWithSkipSetsIgnoreExistingInConfig() async throws {
+        let store = TransferStore()
+        let client = RecordingRcloneClient()
+        let coord = DragDropCoordinator(transferStore: store, rclone: client)
+
+        let intent: DropIntent = .crossRemote(
+            items: [.init(name: "a.jpg", path: "/a.jpg", size: 100, isDir: false)],
+            sourceRemote: "gdrive",
+            target: .init(remote: "s3", path: "/Backup")
+        )
+        try await coord.apply(intent, conflictPolicy: .skip)
+
+        let params = try #require(client.copyFileCalls.first).parameters
+        let config = try #require(params["_config"] as? [String: any Sendable])
+        #expect(config["IgnoreExisting"] as? Bool == true)
+        #expect(config.count == 1)
+        #expect(params["ignore-existing"] == nil)
+    }
+
+    @Test func applyCrossRemoteWithOverwriteSendsNoConfig() async throws {
+        let store = TransferStore()
+        let client = RecordingRcloneClient()
+        let coord = DragDropCoordinator(transferStore: store, rclone: client)
+
+        let intent: DropIntent = .crossRemote(
+            items: [.init(name: "a.jpg", path: "/a.jpg", size: 100, isDir: false)],
+            sourceRemote: "gdrive",
+            target: .init(remote: "s3", path: "/Backup")
+        )
+        try await coord.apply(intent, conflictPolicy: .overwrite)
+
+        let params = try #require(client.copyFileCalls.first).parameters
+        #expect(params["_config"] == nil)
     }
 
     @Test func applyCrossRemoteMixedParentsFallsBackToPerItemCopy() async throws {
@@ -172,11 +213,38 @@ struct DragDropCoordinatorTests {
         )
         try await coord.apply(intent, conflictPolicy: .skip)
 
-        // Real common parent → does batch into sync/copy with the conflict flag.
+        // Real common parent → does batch into sync/copy with the conflict option.
         #expect(client.syncCopyCalls.count == 1)
         let syncCall = client.syncCopyCalls[0]
-        #expect(syncCall.src == "gdrive:/Photos")
-        #expect(syncCall.flags["ignore-existing"] == "true")
+        #expect(syncCall.operation == .copy)
+        #expect(syncCall.srcFs == "gdrive:/Photos")
+        let params = syncCall.parameters
+        let config = try #require(params["_config"] as? [String: any Sendable])
+        #expect(config["IgnoreExisting"] as? Bool == true)
+        #expect(config.count == 1)
+        #expect(params["ignore-existing"] == nil)
+    }
+
+    @Test func applyCrossRemoteBatchWithRenameSetsSuffixInConfig() async throws {
+        let store = TransferStore()
+        let client = RecordingRcloneClient()
+        let coord = DragDropCoordinator(transferStore: store, rclone: client)
+
+        let items = (0..<10).map { i in
+            DropIntent.Item(name: "\(i).jpg", path: "/Photos/\(i).jpg", size: 100, isDir: false)
+        }
+        let intent: DropIntent = .crossRemote(
+            items: items,
+            sourceRemote: "gdrive",
+            target: .init(remote: "s3", path: "/Backup")
+        )
+        try await coord.apply(intent, conflictPolicy: .rename)
+
+        let params = try #require(client.syncCopyCalls.first).parameters
+        let config = try #require(params["_config"] as? [String: any Sendable])
+        #expect((config["Suffix"] as? String)?.hasPrefix("_conflict-") == true)
+        #expect(config.count == 1)
+        #expect(params["suffix"] == nil)
     }
 
     @Test func applyWithinRemoteRecordsOperationAsMove() async throws {
@@ -200,17 +268,13 @@ struct DragDropCoordinatorTests {
 
 @MainActor
 private final class RecordingRcloneClient: DragDropCoordinator.RcloneInterface {
-    var copyFileCalls: [(src: String, srcPath: String, dst: String, dstPath: String, flags: [String: String])] = []
+    var copyFileCalls: [CopyFileRequest] = []
     var moveFileCalls: [(src: String, srcPath: String, dst: String, dstPath: String)] = []
-    var syncCopyCalls: [(src: String, dst: String, flags: [String: String])] = []
+    var syncCopyCalls: [SyncRequest] = []
     private var nextJobID = 1000
 
-    func operationsCopyFile(
-        srcFs: String, srcRemote: String,
-        dstFs: String, dstRemote: String,
-        flags: [String: String]
-    ) async throws -> Int {
-        copyFileCalls.append((srcFs, srcRemote, dstFs, dstRemote, flags))
+    func operationsCopyFile(_ request: CopyFileRequest) async throws -> Int {
+        copyFileCalls.append(request)
         defer { nextJobID += 1 }
         return nextJobID
     }
@@ -224,8 +288,8 @@ private final class RecordingRcloneClient: DragDropCoordinator.RcloneInterface {
         return nextJobID
     }
 
-    func syncCopy(srcFs: String, dstFs: String, flags: [String: String]) async throws -> Int {
-        syncCopyCalls.append((srcFs, dstFs, flags))
+    func syncCopy(_ request: SyncRequest) async throws -> Int {
+        syncCopyCalls.append(request)
         defer { nextJobID += 1 }
         return nextJobID
     }

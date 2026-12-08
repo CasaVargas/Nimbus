@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import RcloneKit
 
 /// How to handle name collisions at the destination when applying a drop.
 enum ConflictPolicy: String, Sendable {
@@ -68,19 +69,12 @@ final class DragDropCoordinator {
     /// a recording double.
     @MainActor
     protocol RcloneInterface: AnyObject {
-        func operationsCopyFile(
-            srcFs: String, srcRemote: String,
-            dstFs: String, dstRemote: String,
-            flags: [String: String]
-        ) async throws -> Int
+        func operationsCopyFile(_ request: CopyFileRequest) async throws -> Int
         func operationsMoveFile(
             srcFs: String, srcRemote: String,
             dstFs: String, dstRemote: String
         ) async throws -> Int
-        func syncCopy(
-            srcFs: String, dstFs: String,
-            flags: [String: String]
-        ) async throws -> Int
+        func syncCopy(_ request: SyncRequest) async throws -> Int
     }
 
     /// Above this many items, a cross-remote drop is batched into a single
@@ -161,13 +155,14 @@ final class DragDropCoordinator {
                     // Generate one UUID per job so the user-visible `_conflict-<8hex>`
                     // suffix is traceable back to the matching TransferStore row.
                     let nimbusUUID = UUID()
-                    let jobId = try await rclone.operationsCopyFile(
+                    let jobId = try await rclone.operationsCopyFile(CopyFileRequest(
                         srcFs: "\(sourceRemote):",
                         srcRemote: item.path,
                         dstFs: "\(target.remote):",
                         dstRemote: dstPath,
-                        flags: flagsFor(conflictPolicy, nimbusUUID: nimbusUUID)
-                    )
+                        suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
+                        ignoreExisting: conflictPolicy.ignoresExisting
+                    ))
                     transferStore.addTransfer(
                         jobId: jobId,
                         operation: .copy,
@@ -182,11 +177,13 @@ final class DragDropCoordinator {
                 // Generate one UUID for the job so the rename suffix and
                 // TransferStore row share an identifier.
                 let nimbusUUID = UUID()
-                let jobId = try await rclone.syncCopy(
+                let jobId = try await rclone.syncCopy(SyncRequest(
+                    operation: .copy,
                     srcFs: "\(sourceRemote):\(prefix)",
                     dstFs: "\(target.remote):\(target.path)",
-                    flags: flagsFor(conflictPolicy, nimbusUUID: nimbusUUID)
-                )
+                    suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
+                    ignoreExisting: conflictPolicy.ignoresExisting
+                ))
                 transferStore.addTransfer(
                     jobId: jobId,
                     operation: .sync,
@@ -202,15 +199,6 @@ final class DragDropCoordinator {
             // for Finder drops; there's nothing to enqueue via the RC API.
             break
         }
-    }
-
-    /// Maps a `ConflictPolicy` to the corresponding rclone flags.
-    /// `nimbusUUID` provides per-job uniqueness for the rename suffix so
-    /// concurrent jobs don't collide on the same `_conflict-…` tag.
-    private func flagsFor(_ policy: ConflictPolicy, nimbusUUID: UUID) -> [String: String] {
-        if let suffix = policy.suffix(nimbusUUID: nimbusUUID) { return ["suffix": suffix] }
-        if policy.ignoresExisting { return ["ignore-existing": "true"] }
-        return [:]
     }
 
     /// Returns the deepest directory all items share, or "/" if they diverge.
