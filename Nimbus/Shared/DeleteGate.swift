@@ -22,6 +22,14 @@ enum FolderStaleness {
     }
 }
 
+/// A delete `DeleteGate` refused because the server changed. `item` is the
+/// server's current version, which `deleteItem` hands back with
+/// `fileProviderErrorForRejectedDeletion(of:)` so the system restores it
+/// instead of retrying the delete (#307).
+struct DeleteRejected: Error {
+    let item: FileItem
+}
+
 /// The version gate in front of `deleteItem`: looks the item up, rejects the
 /// delete when the server changed since the system's base version, and only
 /// then calls `deleteFile` or `purge`.
@@ -33,7 +41,7 @@ enum DeleteGate {
     ///   shallow: a change deeper inside the folder is not seen.
     /// - A `beforeFirstSync` base skips the check; a missing item succeeds.
     ///
-    /// Throws `NSFileProviderError(.deletionRejected)` on a mismatch, before
+    /// Throws `DeleteRejected` with the server's item on a mismatch, before
     /// any delete call.
     static func run(
         domainFS: DomainFS,
@@ -60,7 +68,7 @@ enum DeleteGate {
                     serverContentVersion: serverVersion
                 ) == .reject
             }
-            if stale { throw NSFileProviderError(.deletionRejected) }
+            if stale { throw DeleteRejected(item: item) }
         }
         let loc = try domainFS.location(path)
         if item.isDir {
