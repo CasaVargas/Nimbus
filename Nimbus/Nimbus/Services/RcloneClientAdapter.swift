@@ -39,16 +39,8 @@ final class RcloneClientAdapter: RcloneClientProtocol, @unchecked Sendable {
 
 @MainActor
 extension RcloneClientAdapter: DragDropCoordinator.RcloneInterface {
-    func operationsCopyFile(
-        srcFs: String, srcRemote: String,
-        dstFs: String, dstRemote: String,
-        flags: [String: String]
-    ) async throws -> Int {
-        try await client.copyFileAsync(
-            srcFs: srcFs, srcRemote: srcRemote,
-            dstFs: dstFs, dstRemote: dstRemote,
-            extraParams: flags
-        )
+    func operationsCopyFile(_ request: CopyFileRequest) async throws -> Int {
+        try await client.startCopyFile(request)
     }
 
     func operationsMoveFile(
@@ -61,8 +53,8 @@ extension RcloneClientAdapter: DragDropCoordinator.RcloneInterface {
         )
     }
 
-    func syncCopy(srcFs: String, dstFs: String, flags: [String: String]) async throws -> Int {
-        try await client.copy(srcFs: srcFs, dstFs: dstFs, extraParams: flags)
+    func syncCopy(_ request: SyncRequest) async throws -> Int {
+        try await client.startSync(request)
     }
 }
 
