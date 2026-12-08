@@ -49,6 +49,33 @@ enum EditConflict {
     }
 }
 
+/// What `createItem(mayAlreadyExist:)` does when `requestedPath` holds an item.
+enum CreateOverExisting: Sendable {
+    /// Upload under a free name ("name 2"): the item stays.
+    case uploadUnderFreeName
+    /// The item is a service document whose bytes the system is echoing back
+    /// from our own download: nothing to upload, and the item is the system's.
+    case keepExisting(FileItem)
+    /// A file of that name, or nothing: upload without overwriting a
+    /// differing file.
+    case uploadImmutably
+
+    /// `matchesDownloadedCopy` is asked only for a service document, which
+    /// rclone's immutable upload can't compare (its size is unknown, which
+    /// rclone treats as equal and may skip silently).
+    static func decide(
+        existing: FileItem?,
+        filename: String,
+        isServiceDocument: Bool,
+        matchesDownloadedCopy: (FileItem) throws -> Bool
+    ) rethrows -> CreateOverExisting {
+        guard let existing else { return .uploadImmutably }
+        if existing.isDir || existing.name != filename { return .uploadUnderFreeName }
+        guard isServiceDocument else { return .uploadImmutably }
+        return try matchesDownloadedCopy(existing) ? .keepExisting(existing) : .uploadUnderFreeName
+    }
+}
+
 enum DeleteConflict {
     enum Decision: Equatable, Sendable {
         case delete

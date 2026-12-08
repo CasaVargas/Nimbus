@@ -24,17 +24,24 @@ enum ContentTransfer {
     // MARK: Download
 
     /// Fetches `remotePath` into `destination`, replacing anything there.
+    /// `isLinkExport`: the item is a link export (`DownloadFallback`).
     static func download(
         rclone: RcloneClient,
         domainFS: DomainFS,
         remotePath: String,
+        isLinkExport: Bool,
         to destination: URL,
         progress: Progress? = nil,
         logger: Logger
     ) async throws {
-        let loc = try domainFS.location(remotePath)
+        let (loc, appendedLinkFormat) = try domainFS.downloadLocation(remotePath)
         guard let container = await stagingContainer(rclone: rclone, logger: logger) else {
-            try await rclone.downloadFile(fs: loc.fs, remote: loc.remote, to: destination)
+            switch DownloadFallback.decision(fs: loc.fs, isLinkExport: isLinkExport, appendedLinkFormat: appendedLinkFormat) {
+            case .download(let fs):
+                try await rclone.downloadFile(fs: fs, remote: loc.remote, to: destination)
+            case .refuse:
+                throw CocoaError(.featureUnsupported)
+            }
             return
         }
         let folder = try TransferStaging.makeFolder(in: container)

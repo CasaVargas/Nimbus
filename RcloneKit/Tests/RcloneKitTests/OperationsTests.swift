@@ -138,3 +138,15 @@ private final class UploadCaptureURLProtocol: URLProtocol, @unchecked Sendable {
     #expect(items.contains(URLQueryItem(name: "fs", value: "gdrive:")))
     #expect(items.contains(URLQueryItem(name: "remote", value: "docs/sub dir")))
 }
+
+@Test func listParametersOnlyCarryTheOptionsAsked() {
+    let plain = RcloneClient.listParameters(fs: "gdrive:", remote: "A", recurse: false, filesOnly: false, hashTypes: [])
+    #expect(plain["opt"] == nil)
+    #expect(plain["remote"] as? String == "A")
+
+    let scan = RcloneClient.listParameters(fs: "gdrive:", remote: "A", recurse: true, filesOnly: true, hashTypes: ["md5"])
+    let opt = scan["opt"] as? [String: any Sendable]
+    #expect(opt?["recurse"] as? Bool == true)
+    #expect(opt?["filesOnly"] as? Bool == true)
+    #expect(opt?["hashTypes"] as? [String] == ["md5"])
+}

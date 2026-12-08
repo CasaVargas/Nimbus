@@ -215,6 +215,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 if let size = ItemSize.knownSize(listed: file.size), size > 0 {
                     progress.totalUnitCount = size
                 }
+                let leaf = domainFS.router.routing(remotePath).leaf
+                let isLinkExport = leaf.isLinkExport(file)
 
                 // `NSTemporaryDirectory()` resolves inside the extension's own
                 // sandbox container, which the rclone daemon can't write
@@ -240,14 +242,13 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "fetchContents.download") {
                     try await ContentTransfer.download(
                         rclone: rclone, domainFS: domainFS, remotePath: remotePath,
-                        to: localURL, progress: progress, logger: logger
+                        isLinkExport: isLinkExport, to: localURL, progress: progress, logger: logger
                     )
                 }
                 try Task.checkCancellation()
 
                 // The reported size describes the bytes handed over, even if
                 // the file changed after the stat.
-                let leaf = domainFS.router.routing(remotePath).leaf
                 let item = try Self.itemForLocalContents(
                     file: file,
                     localURL: localURL,
@@ -316,6 +317,18 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 var newPath = requestedPath
                 var shouldFetchContent = false
 
+                // Returns the item as listed, with the contents the system has.
+                func returnListed(_ existing: FileItem) {
+                    let item = FileProviderItem(
+                        from: existing,
+                        parentIdentifier: Self.parentIdentifier(for: requestedPath, remoteName: remoteName),
+                        remoteName: remoteName,
+                        leaf: domainFS.router.routing(requestedPath).leaf
+                    )
+                    progress.completedUnitCount = progress.totalUnitCount
+                    handler.value(item, [], false, nil)
+                }
+
                 if isFolder {
                     // Check before `withWriteRetry` so a first attempt that fails
                     // to reach the daemon can't skip the collision check.
@@ -370,7 +383,20 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             ) {
                                 try await domainFS.item(requestedPath)
                             }
-                            if let existing, existing.isDir || existing.name != filename {
+                            let existingLeaf = domainFS.router.routing(requestedPath).leaf
+                            switch try CreateOverExisting.decide(
+                                existing: existing,
+                                filename: filename,
+                                isServiceDocument: existing.map(existingLeaf.isServiceDocument) ?? false,
+                                matchesDownloadedCopy: { existing in
+                                    try Self.matchesDownloadedCopy(
+                                        identifier: "\(remoteName):\(requestedPath)",
+                                        contentVersion: existing.contentVersion,
+                                        contentsAt: localURL, domain: remoteName, logger: logger
+                                    )
+                                }
+                            ) {
+                            case .uploadUnderFreeName:
                                 newPath = try await Self.uploadUnderFreeName(
                                     rclone: rclone, domainFS: domainFS, localURL: localURL,
                                     requestedPath: requestedPath, skipRequested: true,
@@ -379,7 +405,16 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 if newPath != requestedPath {
                                     logger.info("createItem file collision resolved: \(requestedPath, privacy: .private) → \(newPath, privacy: .private)")
                                 }
-                            } else {
+                            case .keepExisting(let document):
+                                // Return the listed document as it is: no second
+                                // stat, and no new digest (the stored one already
+                                // matches these bytes).
+                                logger.info("createItem for \(requestedPath, privacy: .private): contents match the downloaded copy; nothing to upload")
+                                UploadFailureReporting.succeeded(
+                                    ["\(remoteName):\(requestedPath)"], remoteName: remoteName, logger: logger)
+                                returnListed(document)
+                                return
+                            case .uploadImmutably:
                                 do {
                                     try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "createItem.upload") { _ in
                                         try await ContentTransfer.upload(
@@ -434,15 +469,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         handler.value(nil, [], false, nil)
                         return
                     }
-                    let leaf = domainFS.router.routing(requestedPath).leaf
-                    let item = FileProviderItem(
-                        from: existing,
-                        parentIdentifier: Self.parentIdentifier(for: requestedPath, remoteName: remoteName),
-                        remoteName: remoteName,
-                        leaf: leaf
-                    )
-                    progress.completedUnitCount = progress.totalUnitCount
-                    handler.value(item, [], false, nil)
+                    returnListed(existing)
                     return
                 }
 
@@ -531,6 +558,20 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     }
                 }
 
+                // Returning the item as it is on the server makes the system
+                // undo the local change.
+                func handBackServerItem() async throws {
+                    let serverItem = try await FileProviderRetry.withReadRetry(
+                        rclone: rclone, logger: logger, operation: "modifyItem.revert"
+                    ) {
+                        try await Self.fetchItemStatic(
+                            domainFS: domainFS, identifier: NSFileProviderItemIdentifier(systemIdentifier)
+                        )
+                    }
+                    progress.completedUnitCount = progress.totalUnitCount
+                    handler.value(serverItem, [], false, nil)
+                }
+
                 let lookup: ModifyItemLookup
                 switch try await ServiceDocumentModifyStep.run(
                     domainFS: domainFS,
@@ -561,8 +602,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     progress.completedUnitCount = progress.totalUnitCount
                     handler.value(serverItem, [], shouldFetchContent, nil)
                     return
-                case .refuseWithContents:
-                    throw NSFileProviderError(.cannotSynchronize)
+                case .writeContents(let request, let contents):
+                    let (item, shouldFetchContent) = try await Self.writeServiceDocumentContents(
+                        request, contents: contents, systemIdentifier: systemIdentifier,
+                        rclone: rclone, domainFS: domainFS, domain: domainBox,
+                        progress: progress, logger: logger
+                    )
+                    progress.completedUnitCount = progress.totalUnitCount
+                    handler.value(item, [], shouldFetchContent, nil)
+                    return
                 }
                 if ModifyItemPreparation.isJunkRename(changedFields: changedFields, newFilename: newFilename) {
                     // Renamed to Mac junk: kept on this Mac, and the system
@@ -578,19 +626,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                            rclone: rclone, domainFS: domainFS, path: currentPath,
                            routedRefusal: routedRefusal, operation: "modifyItem", logger: logger
                        ) {
-                        // Returning the item as it is on the server makes the
-                        // system undo the local rename or move. A content change
-                        // can't reach this path because the root is read-only on
-                        // disk and top-level folders have no contents.
-                        let serverItem = try await FileProviderRetry.withReadRetry(
-                            rclone: rclone, logger: logger, operation: "modifyItem.revert"
-                        ) {
-                            try await Self.fetchItemStatic(
-                                domainFS: domainFS, identifier: NSFileProviderItemIdentifier(systemIdentifier)
-                            )
-                        }
-                        progress.completedUnitCount = progress.totalUnitCount
-                        handler.value(serverItem, [], false, nil)
+                        // A content change can't reach this path because the
+                        // root is read-only on disk and top-level folders have
+                        // no contents.
+                        try await handBackServerItem()
                         return
                     }
                 }
@@ -633,7 +672,31 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             from: currentPath, requested: requestedPath, domain: remoteName
                         )
                         let resumingFolderMove = pendingPath != nil
-                        if let pendingPath {
+                        // The scan runs before `begin` records the move, so a
+                        // refused or failed scan leaves nothing pending.
+                        let alreadyFinishedPath: String?
+                        switch try await Self.scanFolderMove(
+                            from: currentPath, to: requestedPath, resumingTo: pendingPath,
+                            rclone: rclone, domainFS: domainFS, logger: logger
+                        ) {
+                        case .blocked(let reason):
+                            Self.logBlockedFolder(reason, operation: "modifyItem", logger: logger)
+                            try await handBackServerItem()
+                            return
+                        case .gone:
+                            throw NSFileProviderError(.noSuchItem)
+                        case .alreadyMoved(let finishedPath):
+                            // The earlier call's job finished the move.
+                            try? PendingFolderMoveStore.shared?.finish(
+                                from: currentPath, requested: requestedPath, domain: remoteName
+                            )
+                            alreadyFinishedPath = finishedPath
+                        case .proceed:
+                            alreadyFinishedPath = nil
+                        }
+                        if let alreadyFinishedPath {
+                            destinationPath = alreadyFinishedPath
+                        } else if let pendingPath {
                             destinationPath = pendingPath
                         } else {
                             let resolved = try await FileProviderRetry.withReadRetry(
@@ -650,7 +713,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             }
                         }
                         let targetPath = destinationPath
-                        if targetPath != currentPath {
+                        if alreadyFinishedPath == nil, targetPath != currentPath {
                             let srcLoc = try domainFS.location(currentPath)
                             let dstLoc = try domainFS.location(targetPath)
                             if !resumingFolderMove {
@@ -945,6 +1008,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     // local unlinks since the system doesn't restore the folder.
                     throw NSFileProviderError(.deletionRejected)
                 }
+                // Made once, outside `withWriteRetry`: it remembers a clean
+                // folder scan across the call's retries.
+                let serviceDocuments = ServiceDocumentDeletion(
+                    onBlocked: { Self.logBlockedFolder($0, operation: "deleteItem", logger: logger) },
+                    scanOnce: FolderScanOnce()
+                )
                 do {
                     try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "deleteItem") { _ in
                         // `deleteItem` only gets an identifier — a path — not the
@@ -963,7 +1032,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             snapshot: {
                                 SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: identifier)
                             },
-                            deleteFile: { loc in try await rclone.deleteFile(fs: loc.fs, remote: loc.remote) },
+                            serviceDocuments: serviceDocuments,
+                            deleteFile: { loc in try await Self.deleteFile(rclone: rclone, at: loc) },
                             purge: { loc in
                                 try await rclone.purgeAndWait(fs: loc.fs, remote: loc.remote) { stats in
                                     AppWaker.ping()
@@ -1081,7 +1151,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         )
     }
 
-    private static func statFile(domainFS: DomainFS, remotePath: String) async throws -> FileItem {
+    static func statFile(domainFS: DomainFS, remotePath: String) async throws -> FileItem {
         let filename = (remotePath as NSString).lastPathComponent
 
         // One `operations/stat`, not a listing of the parent: the system
@@ -1124,7 +1194,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     /// lists the file with an unknown size, sizes the item from disk and
     /// records its size and SHA-256 digest so later listings agree with disk
     /// and echoed downloads aren't re-uploaded.
-    private static func itemAfterUpload(
+    static func itemAfterUpload(
         file: FileItem,
         keptContents: URL?,
         remotePath: String,
@@ -1295,7 +1365,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         throw await collisionError(domainFS: domainFS, path: destination)
     }
 
-    private static func uploadUnderFreeName(
+    static func uploadUnderFreeName(
         rclone: RcloneClient,
         domainFS: DomainFS,
         localURL: URL,
@@ -1342,7 +1412,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
     private static let maxConflictCopyAttempts = 20
 
-    private static func uploadConflictCopy(
+    static func uploadConflictCopy(
         rclone: RcloneClient,
         domainFS: DomainFS,
         contents localURL: URL,
@@ -1374,7 +1444,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         throw RcloneError.requestFailed(status: 503, message: "no free conflict-copy name")
     }
 
-    private static func notifyConflictCopy(
+    static func notifyConflictCopy(
         path: String,
         remoteName: String,
         domain: NSFileProviderDomain,
@@ -1461,7 +1531,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
     /// True on a move retry when an earlier attempt already finished moving
     /// `sourcePath` to `destinationPath`.
-    private static func alreadyMoved(
+    static func alreadyMoved(
         domainFS: DomainFS,
         from sourcePath: String,
         to destinationPath: String,

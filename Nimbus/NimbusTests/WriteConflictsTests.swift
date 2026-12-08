@@ -1,4 +1,5 @@
 import Foundation
+import RcloneKit
 import Testing
 @testable import Nimbus
 
@@ -54,6 +55,44 @@ struct WriteConflictsTests {
         #expect(EditConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: true, serverContentVersion: v2) == .uploadUnlessDifferent)
         #expect(EditConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: false, serverContentVersion: v1) == .upload)
         #expect(EditConflict.decide(baseContentVersion: v1, baseIsBeforeFirstSync: false, serverContentVersion: v2) == .keepBoth)
+    }
+
+    // MARK: - CreateOverExisting
+
+    private func existing(_ name: String, isDir: Bool = false, size: Int64 = 5) -> FileItem {
+        FileItem(path: name, name: name, size: size, mimeType: isDir ? "inode/directory" : "text/plain",
+                 modTime: nil, isDir: isDir, fileID: nil, qualifiedRemotePath: name)
+    }
+
+    @Test func createOverExistingDecisions() {
+        func decide(_ item: FileItem?, isDocument: Bool = false, matches: Bool = false) -> String {
+            switch CreateOverExisting.decide(
+                existing: item, filename: "Doc.docx", isServiceDocument: isDocument, matchesDownloadedCopy: { _ in matches }
+            ) {
+            case .uploadUnderFreeName: "freeName"
+            case .keepExisting(let document): "keep \(document.path)"
+            case .uploadImmutably: "immutable"
+            }
+        }
+        #expect(decide(nil) == "immutable")
+        #expect(decide(existing("Doc.docx")) == "immutable")
+        #expect(decide(existing("Doc.docx", isDir: true)) == "freeName")
+        #expect(decide(existing("DOC.docx")) == "freeName")
+        // A service document: our own echoed download is kept as the listed
+        // item (the caller builds the item from it, with no second stat),
+        // anything else gets "name 2".
+        #expect(decide(existing("Doc.docx", size: -1), isDocument: true, matches: true) == "keep Doc.docx")
+        #expect(decide(existing("Doc.docx", size: -1), isDocument: true, matches: false) == "freeName")
+    }
+
+    @Test func theDownloadedCopyIsOnlyHashedForAServiceDocument() throws {
+        var asked = 0
+        for isDocument in [false, true] {
+            _ = try CreateOverExisting.decide(
+                existing: existing("Doc.docx"), filename: "Doc.docx", isServiceDocument: isDocument,
+                matchesDownloadedCopy: { _ in asked += 1; return false })
+        }
+        #expect(asked == 1)
     }
 
     // MARK: - ConflictCopyName

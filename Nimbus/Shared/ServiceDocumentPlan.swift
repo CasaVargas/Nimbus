@@ -39,9 +39,10 @@ enum ServiceDocumentTargetSource: Equatable, Sendable {
 
 /// Pure decision table for how `modifyItem` handles a service document.
 enum ServiceDocumentPlan: Equatable, Sendable {
-    /// Not a service document, an unrelated item at `requestedPath`, or an
-    /// allowed rename/move without new contents: `modifyItem`'s existing body
-    /// runs unchanged.
+    /// Not a service document, nothing at either path, an unrelated item at
+    /// `requestedPath` that has no new contents to write (or a junk name), or
+    /// an allowed rename/move without new contents: `modifyItem`'s existing
+    /// body runs unchanged.
     case proceed
 
     /// Return the server item (`stillPendingFields: []`, no error) so Finder
@@ -49,12 +50,18 @@ enum ServiceDocumentPlan: Equatable, Sendable {
     /// document's content version differs from `baseContentVersion`.
     case handBack(shouldFetch: Bool)
 
-    /// Non-echo contents over our own service document, whether in
+    /// Non-echo contents over our own, unchanged service document, whether in
     /// place, with a rename/move, or on a retry after an earlier attempt
-    /// already moved it. Never upload over the document, never drop the
-    /// un-uploaded bytes, and never let rclone run copy+delete: throw
-    /// `NSFileProviderError(.cannotSynchronize)` so the local file stays.
-    case refuseWithContents
+    /// already moved it: the document goes to the trash and the user's file
+    /// takes its place.
+    case replace
+
+    /// Non-echo contents where a Replace isn't safe: the document changed on
+    /// the server since the base version, is an unrelated document at the
+    /// requested name, or sits on a backend that wasn't resolved (no Drive
+    /// override was applied, so nothing may be deleted there). The document
+    /// stays and the user's file lands as "name 2".
+    case keepBoth
 
     /// Classifies the rename/move component of a `modifyItem` call.
     ///
@@ -78,16 +85,30 @@ enum ServiceDocumentPlan: Equatable, Sendable {
         if ModifyItemPreparation.isJunkRename(changedFields: changedFields, newFilename: newFilename) {
             return .junk
         }
-        let currentParent = (currentPath as NSString).deletingLastPathComponent
-        let newParent = (requestedPath as NSString).deletingLastPathComponent
-        if currentParent != newParent,
-           !ServiceDocumentPolicy.isSameMember(sourceLeaf, destinationLeaf) {
+        if crossesMembers(
+            currentPath: currentPath, requestedPath: requestedPath,
+            sourceLeaf: sourceLeaf, destinationLeaf: destinationLeaf
+        ) {
             return .crossMember
         }
         if !ServiceDocumentPolicy.allowsRename(from: currentFilename, to: newFilename, mimeType: mimeType) {
             return .badSuffix
         }
         return .sameSuffix
+    }
+
+    /// Whether a move to another folder lands on another member, or on one that
+    /// can't be told to be the same (rclone would copy and delete). A rename in
+    /// place never does.
+    static func crossesMembers(
+        currentPath: String,
+        requestedPath: String,
+        sourceLeaf: MemberLeaf,
+        destinationLeaf: MemberLeaf
+    ) -> Bool {
+        let currentParent = (currentPath as NSString).deletingLastPathComponent
+        let newParent = (requestedPath as NSString).deletingLastPathComponent
+        return currentParent != newParent && !ServiceDocumentPolicy.isSameMember(sourceLeaf, destinationLeaf)
     }
 
     /// One definition of `isRenameOrMove` shared by the service-document step
@@ -130,23 +151,29 @@ enum ServiceDocumentPlan: Equatable, Sendable {
     }
 
     /// Pure planner. Never returns `.handBack` unless `targetSource == .sourceAtCurrentPath`.
+    /// `canDeleteDocument`: the document's backend is resolved, so the Drive
+    /// override applied and a delete goes to the trash.
     static func decide(
         isServiceDocument: Bool,
         targetSource: ServiceDocumentTargetSource,
         renameKind: ServiceDocumentRenameKind,
         hasNonEchoContents: Bool,
-        serverChangedSinceBase: Bool
+        serverChangedSinceBase: Bool,
+        canDeleteDocument: Bool
     ) -> ServiceDocumentPlan {
         guard isServiceDocument else { return .proceed }
         switch targetSource {
-        case .missing, .unrelatedAtRequestedPath:
+        case .missing:
             return .proceed
+        case .unrelatedAtRequestedPath:
+            // Never an upload onto somebody else's document. A junk name stays
+            // on this Mac, as main has it.
+            return hasNonEchoContents && renameKind != .junk ? .keepBoth : .proceed
         case .sourceAtCurrentPath, .movedOwnDocumentAtRequestedPath:
             break
         }
-        // Our own document: never upload over it.
         if hasNonEchoContents {
-            return .refuseWithContents
+            return serverChangedSinceBase || !canDeleteDocument ? .keepBoth : .replace
         }
         if targetSource == .movedOwnDocumentAtRequestedPath || renameKind == .sameSuffix {
             return .proceed
@@ -172,13 +199,19 @@ enum ServiceDocumentModifyStep {
         .fileSystemFlags,
     ]
 
+    /// Runs when either end of the call can hold a service document: the item
+    /// being written, or (on a rename or move) the name it lands on. A move
+    /// from S3 onto a Google document must not upload over it. A move between
+    /// two backends that can't hold documents costs nothing extra.
     static func shouldRun(
-        backendType: String?,
+        sourceBackendType: String?,
+        requestedBackendType: String?,
         isDirectory: Bool,
         changedFields: NSFileProviderItemFields
     ) -> Bool {
         !isDirectory
-            && ServiceDocumentPolicy.canHoldServiceDocuments(backendType: backendType)
+            && (ServiceDocumentPolicy.canHoldServiceDocuments(backendType: sourceBackendType)
+                || ServiceDocumentPolicy.canHoldServiceDocuments(backendType: requestedBackendType))
             && !changedFields.isDisjoint(with: relevantFields)
     }
 
@@ -193,9 +226,9 @@ enum ServiceDocumentModifyStep {
             shouldFetchContent: Bool,
             clearUploadFailure: Bool
         )
-        /// Non-echo contents over our own service document: throw
-        /// `NSFileProviderError(.cannotSynchronize)`.
-        case refuseWithContents
+        /// Non-echo contents (at `contents`) over a service document: replace
+        /// it, or keep both.
+        case writeContents(ServiceDocumentReplace.Request, contents: URL)
     }
 
     /// Executes the ordered service-document step. `read` stats one path
@@ -216,8 +249,10 @@ enum ServiceDocumentModifyStep {
     ) async throws -> Action {
         let remoteName = domainFS.remoteName
         let sourceLeaf = domainFS.router.routing(currentPath).leaf
+        let requestedLeaf = isRenameOrMove ? domainFS.router.routing(requestedPath).leaf : sourceLeaf
         guard shouldRun(
-            backendType: sourceLeaf.backendType,
+            sourceBackendType: sourceLeaf.backendType,
+            requestedBackendType: requestedLeaf.backendType,
             isDirectory: isDirectory,
             changedFields: changedFields
         ) else {
@@ -235,23 +270,13 @@ enum ServiceDocumentModifyStep {
         let sourceFile = lookup.sourceFile
         let existingAtRequested = lookup.existingAtRequested
 
-        let requestedLeaf = isRenameOrMove ? domainFS.router.routing(requestedPath).leaf : sourceLeaf
         let candidateFile = sourceFile ?? existingAtRequested
         let candidateLeaf = sourceFile != nil ? sourceLeaf : requestedLeaf
         let candidateVersion: Data? = candidateFile.flatMap { file in
             (sourceFile == nil && file.isDir) ? nil : file.contentVersion
         }
 
-        let isServiceDoc: Bool = candidateFile.map { file in
-            ServiceDocumentPolicy.isServiceDocument(
-                isDir: file.isDir,
-                size: file.size,
-                mimeType: file.mimeType,
-                hashes: file.hashes,
-                md5Requested: candidateLeaf.requestsMD5,
-                backendType: candidateLeaf.backendType
-            )
-        } ?? false
+        let isServiceDoc = candidateFile.map(candidateLeaf.isServiceDocument) ?? false
 
         let currentFilename = sourceFile?.name ?? (currentPath as NSString).lastPathComponent
         let renameKind = ServiceDocumentPlan.renameKind(
@@ -292,13 +317,27 @@ enum ServiceDocumentModifyStep {
             targetSource: targetSource,
             renameKind: renameKind,
             hasNonEchoContents: hasNonEchoContents,
-            serverChangedSinceBase: serverChangedSinceBase
+            serverChangedSinceBase: serverChangedSinceBase,
+            canDeleteDocument: ServiceDocumentPolicy.canDeleteServiceDocuments(backendType: candidateLeaf.backendType)
         )
 
         lookup.canAdoptExistingAtRequested = sourceFile != nil || targetSource == .movedOwnDocumentAtRequestedPath
         if isServiceDoc, let sourceFile {
             let suffix = ServiceDocumentPolicy.requiredSuffix(filename: currentFilename, mimeType: sourceFile.mimeType)
             lookup.protectedSuffix = suffix.isEmpty ? nil : suffix
+        }
+
+        func writeContents(replacing: Bool) -> Action {
+            // Both plans that write need contents the echo checks didn't match.
+            guard let contents = echoRecognizer.contentsToUpload else { return .proceed(lookup) }
+            let request = ServiceDocumentReplace.Request(
+                replacesDocument: replacing,
+                targetSource: targetSource,
+                currentPath: currentPath,
+                requestedPath: requestedPath,
+                renameKind: renameKind
+            )
+            return .writeContents(request, contents: contents)
         }
 
         switch plan {
@@ -313,8 +352,10 @@ enum ServiceDocumentModifyStep {
                 shouldFetchContent: shouldFetch,
                 clearUploadFailure: echoRecognizer.matchedDownloadedCopy
             )
-        case .refuseWithContents:
-            return .refuseWithContents
+        case .replace:
+            return writeContents(replacing: true)
+        case .keepBoth:
+            return writeContents(replacing: false)
         }
     }
 }

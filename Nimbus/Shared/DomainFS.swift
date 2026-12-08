@@ -4,7 +4,7 @@ import RcloneKit
 
 /// The `RcloneClient` calls `DomainFS` wraps; tests supply a fake.
 protocol DomainRclone: Sendable {
-    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem]
+    func listFiles(fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem]
     func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem?
     func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem]
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]?
@@ -51,9 +51,8 @@ struct DomainFS: Sendable {
 
     var isRouted: Bool { router.isRouted }
 
-    /// Whether Finder's fs strings carry `DriveFinderFS`'s overrides. Off
-    /// until Finder can show Google files read-only.
-    static let finderAppliesOverrides = false
+    /// Whether Finder's fs strings carry `DriveFinderFS`'s overrides.
+    static let finderAppliesOverrides = true
 
     init(
         client: any DomainRclone,
@@ -122,11 +121,25 @@ struct DomainFS: Sendable {
     /// `NSFileProviderError(.serverUnreachable)` when `trashing` (or overrides)
     /// requires a ready capabilities snapshot.
     func location(_ path: String, trashing: Bool = false) throws -> MemberLocation {
+        try routedLocation(path, trashing: trashing).location
+    }
+
+    /// Where a download of `path` reads from, and whether `DriveFinderFS`
+    /// appended a link export format to it (`DownloadFallback` needs it).
+    /// Throws like `location(_:)`.
+    func downloadLocation(_ path: String) throws -> (location: MemberLocation, appendedLinkFormat: Bool) {
+        try routedLocation(path, trashing: false)
+    }
+
+    private func routedLocation(
+        _ path: String, trashing: Bool
+    ) throws -> (location: MemberLocation, appendedLinkFormat: Bool) {
         try requireMembers()
         try requireReadiness(trashing: trashing)
-        switch router.routing(path, forcesTrash: trashing).route {
+        let (route, _, appendedLinkFormat) = router.routingWithLinkFormat(path, forcesTrash: trashing)
+        switch route {
         case .whole(let loc), .member(let loc):
-            return loc
+            return (loc, appendedLinkFormat)
         case .root, .topLevel:
             throw DomainFSRefusal.fixedTopLevel
         case .unknownFolder:
@@ -207,11 +220,24 @@ struct DomainFS: Sendable {
             return (items, leaf)
         case .location(let loc):
             let files = try await client.listFiles(
-                fs: loc.fs, remote: loc.remote, hashTypes: leaf.hashTypes, timeout: Self.listTimeout)
+                fs: loc.fs, remote: loc.remote, recurse: false, filesOnly: false,
+                hashTypes: leaf.hashTypes, timeout: Self.listTimeout)
             return (files.map { mapItem($0, location: loc) }, leaf)
         case .unknownFolder:
             throw DomainFSRefusal.unknownFolder
         }
+    }
+
+    /// Every file under directory `path`, at any depth (folders left out), and
+    /// the leaf they live on. One recursive `operations/list`.
+    func listTree(_ path: String) async throws -> (files: [FileItem], leaf: MemberLeaf) {
+        try requireMembers()
+        let (target, leaf) = router.listing(path)
+        guard case .location(let loc) = target else { throw DomainFSRefusal.unknownFolder }
+        let files = try await client.listFiles(
+            fs: loc.fs, remote: loc.remote, recurse: true, filesOnly: true,
+            hashTypes: leaf.hashTypes, timeout: Self.listTimeout)
+        return (files.map { mapItem($0, location: loc) }, leaf)
     }
 
     func list(_ path: String) async throws -> [FileItem] {
