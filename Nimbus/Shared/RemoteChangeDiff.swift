@@ -25,6 +25,18 @@ struct SyncedItemRecord: Codable, Equatable, Sendable {
     /// `RemoteChangeCadence.fullInterval`) without churning ordinary clouds or
     /// non-sharing combine members. Optional so older snapshots decode.
     var canShare: Bool? = nil
+    /// INVARIANT: `mimeType` and `fileID` are set **ONLY** when
+    /// `ServiceDocumentItemState.isServiceDocument` is `true`! Ordinary files
+    /// (including plain `.webloc` files with an MD5 hash) MUST store `nil` so
+    /// snapshots do not bloat and `ServiceDocumentItemState(record:backendType:)`
+    /// can safely treat a stored `application/x-link-*` MIME type as an
+    /// already-classified service document without persisting hashes.
+    /// Optional so snapshots saved by older builds decode.
+    var mimeType: String? = nil
+    /// See `mimeType` invariant above: set ONLY for service documents so the
+    /// working set can reconstruct `ServiceOpenKind` / `userInfo.serviceKind`
+    /// identically to live listings.
+    var fileID: String? = nil
 }
 
 /// Persisted baseline for one listed container (root or a subfolder).
@@ -108,8 +120,13 @@ enum RemoteChangeDiff {
 /// expiring format-3 anchors re-lists them, and the changed content-version
 /// marker makes the system take the new size and download stored empty
 /// copies again.
+///
+/// Format 5: service documents are read-only with metadata-version tag
+/// `[4, kindByte]` and `userInfo.serviceKind` (`ServiceDocumentItemState`,
+/// `ServiceOpenKind`). All three ship under this one anchor bump so existing
+/// domains pick them up at once.
 enum WorkingSetAnchor {
-    static let currentFormat = 4
+    static let currentFormat = 5
 
     static func encode(pinSequence: Int, remoteGeneration: Int, format: Int = currentFormat) -> Data {
         var data = Data()

@@ -25,13 +25,17 @@ import os
 final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
     private let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "working-set")
     private let domain: NSFileProviderDomain
+    private let session: WorkingSetSession
     private let fetchItem: @Sendable (NSFileProviderItemIdentifier) async throws -> FileProviderItem
-    private let listFiles: @Sendable (String) async throws -> [FileItem]
+    private let listFiles: @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
 
     init(domain: NSFileProviderDomain,
+         isReady: @escaping @Sendable () -> Bool,
+         backendType: @escaping @Sendable (NSFileProviderItemIdentifier) -> String?,
          fetchItem: @escaping @Sendable (NSFileProviderItemIdentifier) async throws -> FileProviderItem,
-         listFiles: @escaping @Sendable (String) async throws -> [FileItem]) {
+         listFiles: @escaping @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)) {
         self.domain = domain
+        self.session = WorkingSetSession(isReady: isReady, backendType: backendType)
         self.fetchItem = fetchItem
         self.listFiles = listFiles
     }
@@ -39,25 +43,32 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
     /// Items per page of the working-set listing.
     static let pageSize = 500
 
-    /// The listing, built on the first page and kept for the rest so a
-    /// large cloud isn't re-walked per page.
-    private var listing: [WorkingSetListing.Entry]?
-
-    func invalidate() { listing = nil }
+    func invalidate() {
+        session.invalidate()
+    }
 
     func enumerateItems(for observer: any NSFileProviderEnumerationObserver, startingAt page: NSFileProviderPage) {
         let remoteName = domain.remoteName
         let offset = Self.offset(of: page)
-        if offset == 0 || listing == nil {
-            listing = WorkingSetListing.collect(root: NSFileProviderItemIdentifier.rootContainer.rawValue) { raw in
+        guard let prepared = session.prepareListingPage(offset: offset, pageSize: Self.pageSize, collect: {
+            WorkingSetListing.collect(root: NSFileProviderItemIdentifier.rootContainer.rawValue) { raw in
                 SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: NSFileProviderItemIdentifier(raw))
             }
+        }) else {
+            let message = CapabilitiesMarker.waitingMessage(remoteName: remoteName)
+            logger.error("\(message, privacy: .public)")
+            observer.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
+            return
         }
-        let entries = listing ?? []
-        let start = min(offset, entries.count)
-        let end = min(start + Self.pageSize, entries.count)
-        let items = entries[start..<end].map {
-            FileProviderItem(record: $0.record, parentIdentifier: NSFileProviderItemIdentifier($0.parent), remoteName: remoteName)
+        let entries = prepared.allEntries
+        let end = prepared.end
+        let items = prepared.slice.map {
+            FileProviderItem(
+                record: $0.entry.record,
+                parentIdentifier: NSFileProviderItemIdentifier($0.entry.parent),
+                remoteName: remoteName,
+                backendType: $0.backendType
+            )
         }
         let unlisted = offset == 0
             ? WorkingSetListing.unlistedKept(
@@ -72,18 +83,28 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         let fetchItem = self.fetchItem
         let box = EnumerationObserverBox(observer: observer, enumerator: self)
         let logger = self.logger
-        Task {
+        session.runTask(onCancelled: {
+            box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+        }, work: {
             var kept: [NSFileProviderItem] = []
             for raw in unlisted {
+                if Task.isCancelled {
+                    box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+                    return
+                }
                 do {
                     kept.append(try await fetchItem(NSFileProviderItemIdentifier(raw)))
                 } catch {
                     logger.info("working set: a kept item didn't resolve, skipped")
                 }
             }
+            guard !Task.isCancelled else {
+                box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+                return
+            }
             box.observer.didEnumerate(kept)
             box.enumerator.finish(items: items, end: end, total: entries.count, remoteName: remoteName, observer: box.observer)
-        }
+        })
     }
 
     private func finish(items: [FileProviderItem], end: Int, total: Int, remoteName: String,
@@ -93,7 +114,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             observer.finishEnumerating(upTo: Self.page(offset: end))
         } else {
             logger.info("working set \(remoteName, privacy: .public): listed \(total) items")
-            listing = nil
+            session.finishListing()
             observer.finishEnumerating(upTo: nil)
         }
     }
@@ -123,28 +144,42 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
 
     func enumerateChanges(for observer: any NSFileProviderChangeObserver, from syncAnchor: NSFileProviderSyncAnchor) {
         let remoteName = domain.remoteName
-        let decoded = WorkingSetAnchor.decode(syncAnchor.rawValue)
-        guard decoded.format >= WorkingSetAnchor.currentFormat else {
-            // Anchored by an older format (see `WorkingSetAnchor`): re-list so
-            // every known item reaches the system with its current metadata.
-            logger.info("working set \(remoteName, privacy: .public): anchor format \(decoded.format) is out of date, expiring it")
-            observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
-            return
-        }
-        let since = decoded.pinSequence
-        guard let store = PinStore.shared, let changes = store.changes(domain: remoteName, after: since) else {
-            observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
-            return
-        }
+        let displayName = domain.displayName
+        let anchorData = syncAnchor.rawValue
+        let fetchItem = self.fetchItem
+        let listFiles = self.listFiles
+        let session = self.session
         let box = ObserverBox(observer: observer)
         let logger = self.logger
 
-        if !changes.identifiers.isEmpty {
-            let fetchItem = self.fetchItem
-            let displayName = domain.displayName
-            Task {
+        session.runChangesTask(onCancelled: {
+            box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+        }, onNotReady: {
+            let message = CapabilitiesMarker.waitingMessage(remoteName: remoteName)
+            logger.error("\(message, privacy: .public)")
+            box.observer.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
+        }, onReady: {
+            let decoded = WorkingSetAnchor.decode(anchorData)
+            guard decoded.format >= WorkingSetAnchor.currentFormat else {
+                // Anchored by an older format (see `WorkingSetAnchor`): re-list so
+                // every known item reaches the system with its current metadata.
+                logger.info("working set \(remoteName, privacy: .public): anchor format \(decoded.format) is out of date, expiring it")
+                box.observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
+                return
+            }
+            let since = decoded.pinSequence
+            guard let store = PinStore.shared, let changes = store.changes(domain: remoteName, after: since) else {
+                box.observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
+                return
+            }
+
+            if !changes.identifiers.isEmpty {
                 var updated: [NSFileProviderItem] = []
                 for raw in changes.identifiers {
+                    if Task.isCancelled {
+                        box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+                        return
+                    }
                     if raw == NSFileProviderItemIdentifier.rootContainer.rawValue {
                         updated.append(FileProviderItem.rootContainer(remoteName: remoteName, displayName: displayName))
                         continue
@@ -156,6 +191,10 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
                         logger.info("working set: skipped a changed pin that no longer resolves")
                     }
                 }
+                guard !Task.isCancelled else {
+                    box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+                    return
+                }
                 if !updated.isEmpty { box.observer.didUpdate(updated) }
                 let generation = SyncSnapshotStore.remoteGeneration(remoteName: remoteName)
                 // moreComing: the system asks again from this anchor, and
@@ -163,14 +202,10 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
                 box.observer.finishEnumeratingChanges(
                     upTo: Self.anchor(pins: changes.latest, generation: generation), moreComing: true
                 )
+                return
             }
-            return
-        }
 
-        let listFiles = self.listFiles
-        let scope = Self.scope(remoteName: remoteName, now: Date())
-        let displayName = domain.displayName
-        Task {
+            let scope = Self.scope(remoteName: remoteName, now: Date())
             let outcome: RemoteChangeScanner.Outcome
             switch scope {
             case .full:
@@ -180,15 +215,28 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             case .none:
                 outcome = RemoteChangeScanner.Outcome()
             }
+            // After `invalidate()` the system ignores any reply, so the changes
+            // the scan already saved are lost either way.
+            guard !Task.isCancelled else {
+                box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+                return
+            }
             HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges)
             // Folders listed for the first time since the last pass: report
             // their entries so Spotlight indexes them.
             var reported = Set(outcome.updated.map(\.itemIdentifier))
             var firstListed: [NSFileProviderItem] = []
+            var backendCache = ParentBackendCache<NSFileProviderItemIdentifier>()
             for container in SyncSnapshotStore.takeNewlyListed(remoteName: remoteName) {
+                let containerBackend = session.backendType(for: container, cache: &backendCache)
                 for record in SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: container) ?? []
                 where reported.insert(NSFileProviderItemIdentifier(record.identifier)).inserted {
-                    firstListed.append(FileProviderItem(record: record, parentIdentifier: container, remoteName: remoteName))
+                    firstListed.append(FileProviderItem(
+                        record: record,
+                        parentIdentifier: container,
+                        remoteName: remoteName,
+                        backendType: containerBackend
+                    ))
                 }
             }
             // The system keeps the root item it fetched first and never asks
@@ -207,12 +255,14 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
                     let rootItem = FileProviderItem.rootContainer(
                         remoteName: remoteName, displayName: displayName, hasFixedTopLevel: hasFixedTopLevel
                     )
+                    let rootBackend = session.backendType(for: .rootContainer, cache: &backendCache)
                     let topLevelFolders = (SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: .rootContainer) ?? [])
                         .filter(\.isDir)
                         .map {
                             FileProviderItem(
                                 record: $0, parentIdentifier: .rootContainer,
-                                remoteName: remoteName, hasFixedTopLevel: hasFixedTopLevel
+                                remoteName: remoteName, backendType: rootBackend,
+                                hasFixedTopLevel: hasFixedTopLevel
                             )
                         }
                     logger.info("working set \(remoteName, privacy: .public): root is \(rootItem.fileSystemFlags.contains(.userWritable) ? "writable" : "read-only", privacy: .public) now")
@@ -226,7 +276,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             box.observer.finishEnumeratingChanges(
                 upTo: Self.anchor(pins: changes.latest, generation: generation), moreComing: false
             )
-        }
+        })
     }
 
     /// Which folders this pass re-lists (#76): all of them when a full scan

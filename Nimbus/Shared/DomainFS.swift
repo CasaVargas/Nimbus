@@ -183,22 +183,39 @@ struct DomainFS: Sendable {
             || refusesWrite(at: destinationPath) == true
     }
 
-    func list(_ path: String) async throws -> [FileItem] {
+    /// One search result together with whether the rclone search call that
+    /// produced it requested MD5 hashes (`hashTypes` included `"md5"`).
+    /// A hit from a mixed nested combine where MD5 was not requested carries
+    /// `md5Requested == false` so missing hashes cannot misclassify a plain
+    /// `.webloc` as a Google-native link export.
+    struct SearchHit: Sendable {
+        let file: FileItem
+        let md5Requested: Bool
+    }
+
+    /// Lists directory `path` and returns the resolved leaf alongside the
+    /// entries, so enumerators resolve the container once.
+    func listWithLeaf(_ path: String) async throws -> (files: [FileItem], leaf: MemberLeaf) {
         try requireMembers()
         let (target, leaf) = router.listing(path)
         switch target {
         case .virtualFolders(let prefix, let folders):
-            return folders.map { folder in
+            let items = folders.map { folder in
                 let fullPath = prefix.isEmpty ? folder : "\(prefix)/\(folder)"
                 return synthesizedFolder(path: fullPath, name: folder)
             }
+            return (items, leaf)
         case .location(let loc):
             let files = try await client.listFiles(
                 fs: loc.fs, remote: loc.remote, hashTypes: leaf.hashTypes, timeout: Self.listTimeout)
-            return files.map { mapItem($0, location: loc) }
+            return (files.map { mapItem($0, location: loc) }, leaf)
         case .unknownFolder:
             throw DomainFSRefusal.unknownFolder
         }
+    }
+
+    func list(_ path: String) async throws -> [FileItem] {
+        try await listWithLeaf(path).files
     }
 
     func item(_ path: String) async throws -> FileItem? {
@@ -218,10 +235,10 @@ struct DomainFS: Sendable {
         }
     }
 
-    func search(
+    func searchHits(
         _ query: String,
         onMemberFailure: @escaping @Sendable (String, any Error) -> Void
-    ) async throws -> [FileItem] {
+    ) async throws -> [SearchHit] {
         try requireMembers()
         let upstreams: [CombineUpstream]
         if isRouted {
@@ -243,24 +260,32 @@ struct DomainFS: Sendable {
             // A routed combine without members has nothing to search, and no remote to ask.
             if isRouted { return [] }
             let whole = router.resolveLeafTarget("\(remoteName):")
-            return try await client.search(fs: whole.fs, query: query, hashTypes: whole.leaf.hashTypes)
+            let md5Requested = whole.leaf.requestsMD5
+            let files = try await client.search(fs: whole.fs, query: query, hashTypes: whole.leaf.hashTypes)
+            return files.map { SearchHit(file: $0, md5Requested: md5Requested) }
         }
 
         // Each upstream's own fs and hashes; a nested combine's root is left to rclone.
         var hashTypesByFs: [String: [String]] = [:]
+        var md5ByFolder: [String: Bool] = [:]
         let resolvedUpstreams = upstreams.map { upstream in
             let resolved = router.resolveLeafTarget(upstream.target)
             hashTypesByFs[resolved.fs] = resolved.leaf.hashTypes
+            md5ByFolder[upstream.folder] = resolved.leaf.requestsMD5
             return CombineUpstream(folder: upstream.folder, target: resolved.fs)
         }
         let client = self.client
-        return try await CombineUpstreams.search(
+        let files = try await CombineUpstreams.search(
             upstreams: resolvedUpstreams,
             query: query,
             remoteName: remoteName,
             search: { [hashTypesByFs] fs, q in try await client.search(fs: fs, query: q, hashTypes: hashTypesByFs[fs] ?? []) },
             onMemberFailure: { upstream, error in onMemberFailure(upstream.folder, error) }
         )
+        return files.map { file in
+            let topFolder = file.path.split(separator: "/", maxSplits: 1).first.map(String.init) ?? ""
+            return SearchHit(file: file, md5Requested: md5ByFolder[topFolder] ?? false)
+        }
     }
 
     /// True on a move retry when an earlier attempt already finished moving

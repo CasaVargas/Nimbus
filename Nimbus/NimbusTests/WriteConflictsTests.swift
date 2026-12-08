@@ -128,6 +128,23 @@ struct WriteConflictsTests {
         #expect(CollisionName.candidate(for: "Photos 4", number: 5, isFolder: true) == "Photos 5")
     }
 
+    @Test func collisionNamesPreserveProtectedSuffixForServiceDocuments() {
+        // Multi-dot link export (.link.html) keeps the full protected suffix.
+        #expect(CollisionName.firstNumber(for: "B.link.html", isFolder: false, protectedSuffix: ".link.html") == 2)
+        #expect(CollisionName.candidate(for: "B.link.html", number: 2, isFolder: false, protectedSuffix: ".link.html") == "B 2.link.html")
+        #expect(CollisionName.firstNumber(for: "B 2.link.html", isFolder: false, protectedSuffix: ".link.html") == 3)
+        #expect(CollisionName.candidate(for: "B 2.link.html", number: 3, isFolder: false, protectedSuffix: ".link.html") == "B 3.link.html")
+
+        // Dot-prefixed service document (.notes.docx) keeps its protected suffix.
+        #expect(CollisionName.firstNumber(for: ".notes.docx", isFolder: false, protectedSuffix: ".docx") == 2)
+        #expect(CollisionName.candidate(for: ".notes.docx", number: 2, isFolder: false, protectedSuffix: ".docx") == ".notes 2.docx")
+        #expect(CollisionName.firstNumber(for: ".notes 2.docx", isFolder: false, protectedSuffix: ".docx") == 3)
+        #expect(CollisionName.candidate(for: ".notes 2.docx", number: 3, isFolder: false, protectedSuffix: ".docx") == ".notes 3.docx")
+
+        // Empty protectedSuffix (show_all_gdocs) falls back to ordinary filename splitting.
+        #expect(CollisionName.candidate(for: "Q1.2026", number: 2, isFolder: false, protectedSuffix: "") == "Q1 2.2026")
+    }
+
     @Test func nonCounterTrailingNumbersAreKeptIntact() {
         // All digits with no space: not a counter.
         #expect(CollisionName.firstNumber(for: "2026", isFolder: true) == 2)

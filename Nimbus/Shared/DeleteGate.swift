@@ -60,8 +60,7 @@ enum DeleteGate {
                 stale = FolderStaleness.hasNewOrChangedEntries(
                     live: live, snapshot: records, remoteName: domainFS.remoteName)
             } else {
-                let serverVersion = ItemVersionBytes.content(
-                    seconds: item.modTime?.timeIntervalSince1970, size: item.size, isDir: item.isDir)
+                let serverVersion = item.contentVersion
                 stale = DeleteConflict.decide(
                     baseContentVersion: baseContentVersion,
                     baseIsBeforeFirstSync: false,

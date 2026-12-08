@@ -405,9 +405,9 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "work", entries: [:])
         let failures = OSAllocatedUnfairLock(initialState: [String]())
 
-        let results = try await fs.search("report") { folder, _ in
+        let results = try await fs.searchHits("report") { folder, _ in
             failures.withLock { $0.append(folder) }
-        }
+        }.map(\.file)
 
         #expect(!fs.isRouted)
         #expect(results.map(\.path) == ["docs/sub/report.pdf"])
@@ -428,9 +428,9 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "gdrive", entries: entries)
         let failures = OSAllocatedUnfairLock(initialState: [String]())
 
-        let results = try await fs.search("notes") { folder, _ in
+        let results = try await fs.searchHits("notes") { folder, _ in
             failures.withLock { $0.append(folder) }
-        }
+        }.map(\.file)
 
         #expect(results.map(\.path) == ["notes.txt"])
         #expect(failures.withLock { $0 }.isEmpty)
@@ -448,7 +448,7 @@ struct DomainFSTests {
         ]))
         let fs = DomainFS(client: fake, remoteName: "work", entries: [:])
 
-        let results = try await fs.search("fallback") { _, _ in }
+        let results = try await fs.searchHits("fallback") { _, _ in }.map(\.file)
         #expect(results.map(\.path) == ["fallback.txt"])
         #expect(fake.calls == [
             .combineUpstreams(fs: "work:"),
@@ -459,7 +459,7 @@ struct DomainFSTests {
         cancellingFake.stubCombineUpstreams(fs: "work:", result: .failure(CancellationError()))
         let cancellingFS = DomainFS(client: cancellingFake, remoteName: "work", entries: [:])
         await #expect(throws: CancellationError.self) {
-            _ = try await cancellingFS.search("anything") { _, _ in }
+            _ = try await cancellingFS.searchHits("anything") { _, _ in }
         }
         #expect(cancellingFake.calls == [.combineUpstreams(fs: "work:")])
     }
@@ -480,9 +480,9 @@ struct DomainFSTests {
         let fs = DomainFS(client: fake, remoteName: "work", entries: entries)
         let failures = OSAllocatedUnfairLock(initialState: [String]())
 
-        let results = try await fs.search("report") { folder, _ in
+        let results = try await fs.searchHits("report") { folder, _ in
             failures.withLock { $0.append(folder) }
-        }
+        }.map(\.file)
 
         #expect(results.map(\.path) == ["docs/sub/report.pdf"])
         #expect(results.map(\.qualifiedRemotePath) == ["work:docs/sub/report.pdf"])
@@ -589,7 +589,7 @@ struct DomainFSTests {
 
         #expect(try await fs.list("").isEmpty)
         #expect(try await fs.item("") != nil)
-        #expect(try await fs.search("q", onMemberFailure: { _, _ in }).isEmpty)
+        #expect(try await fs.searchHits("q", onMemberFailure: { _, _ in }).isEmpty)
         #expect(fake.calls.isEmpty)
     }
 
@@ -644,7 +644,7 @@ struct DomainFSTests {
         await #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try await fs.list("") }
         await #expect(throws: DomainFSRefusal.membersUnavailable) { _ = try await fs.item("a") }
         await #expect(throws: DomainFSRefusal.membersUnavailable) {
-            _ = try await fs.search("q", onMemberFailure: { _, _ in })
+            _ = try await fs.searchHits("q", onMemberFailure: { _, _ in })
         }
         await #expect(throws: DomainFSRefusal.membersUnavailable) {
             _ = try await fs.alreadyMoved(from: "a", to: "b", isDirectory: false)
@@ -768,7 +768,7 @@ struct DomainFSStringTests {
         let link = try await domainFS.shareLinkLocation("w/a")
         #expect(link.fs == expected)
         #expect(link.remote == "a")
-        _ = try await domainFS.search("q") { _, _ in }
+        _ = try await domainFS.searchHits("q") { _, _ in }
         #expect(fake.calls.contains(.listFiles(fs: expected, remote: "", timeout: DomainFS.listTimeout)))
         #expect(fake.calls.contains(.item(fs: expected, remote: "a")))
         #expect(fake.calls.contains(.search(fs: expected, query: "q")))
@@ -818,7 +818,7 @@ struct DomainFSStringTests {
         #expect(fake.hashTypes["crypt1:"] == [])
 
         let search = FakeDomainRclone()
-        _ = try await DomainFS(client: search, remoteName: "comb", entries: Self.entries).search("q") { _, _ in }
+        _ = try await DomainFS(client: search, remoteName: "comb", entries: Self.entries).searchHits("q") { _, _ in }
         #expect(search.hashTypes["gdrive:Work"] == ["md5"])
         #expect(search.hashTypes["myalias:"] == ["md5"])
         #expect(search.hashTypes["s3:b"] == [])
@@ -828,14 +828,14 @@ struct DomainFSStringTests {
 
     @Test func aNestedCombineWithANonDriveMemberGetsNoMD5() async throws {
         let fake = FakeDomainRclone()
-        _ = try await DomainFS(client: fake, remoteName: "outerMix", entries: Self.entries).search("q") { _, _ in }
+        _ = try await DomainFS(client: fake, remoteName: "outerMix", entries: Self.entries).searchHits("q") { _, _ in }
         #expect(fake.calls.contains(.search(fs: "mix:", query: "q")))
         #expect(fake.hashTypes["mix:"] == [])
     }
 
     @Test func searchThroughAnAliasIntoACombineAsksForMD5() async throws {
         let fake = FakeDomainRclone()
-        _ = try await DomainFS(client: fake, remoteName: "combAlias", entries: Self.entries).search("q") { _, _ in }
+        _ = try await DomainFS(client: fake, remoteName: "combAlias", entries: Self.entries).searchHits("q") { _, _ in }
         #expect(fake.calls.contains(.search(fs: "combAlias:", query: "q")))
         #expect(fake.hashTypes["combAlias:"] == ["md5"])
     }

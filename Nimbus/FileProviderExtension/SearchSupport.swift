@@ -64,15 +64,26 @@ final class CloudSearchEnumerator: NSObject, NSFileProviderSearchEnumerator, @un
         let task = Task {
             do {
                 let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
-                let files = try await domainFS.search(query) { folder, error in
+                let hits = try await domainFS.searchHits(query) { folder, error in
                     logger.error("search \(remoteName, privacy: .public)/\(folder, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 }
                 try Task.checkCancellation()
 
-                let results = files.prefix(cap).map { file in
-                    FileProviderItem(from: file, parentIdentifier: Self.parent(of: file.path, remoteName: remoteName), remoteName: remoteName)
+                var parentBackends = ParentBackendCache<String>()
+                let results = hits.prefix(cap).map { hit in
+                    let parentPath = (hit.file.path as NSString).deletingLastPathComponent
+                    let backendType = parentBackends.resolve(parentPath) {
+                        domainFS.router.listing($0).leaf.backendType
+                    }
+                    return FileProviderItem(
+                        from: hit.file,
+                        parentIdentifier: Self.parent(of: hit.file.path, remoteName: remoteName),
+                        remoteName: remoteName,
+                        backendType: backendType,
+                        md5Requested: hit.md5Requested
+                    )
                 }
-                logger.info("search \(remoteName, privacy: .public): \(files.count) matches, \(results.count) returned")
+                logger.info("search \(remoteName, privacy: .public): \(hits.count) matches, \(results.count) returned")
                 box.observer.didEnumerate(Array(results))
                 box.observer.finishEnumerating(upTo: nil)
             } catch is CancellationError {

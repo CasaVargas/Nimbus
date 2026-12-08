@@ -48,18 +48,19 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
             let started = Date()
             do {
                 let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
-                let files = try await FileProviderRetry.withReadRetry(
+                let (files, leaf) = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,
                     operation: "enumerateItems(\(remoteName):\(remotePath))"
                 ) {
-                    try await domainFS.list(remotePath)
+                    try await domainFS.listWithLeaf(remotePath)
                 }
 
                 let records = SyncSnapshotStore.buildRecords(
                     from: files,
                     parentIdentifier: parentId,
-                    remoteName: remoteName
+                    remoteName: remoteName,
+                    leaf: leaf
                 )
                 // Seed the change-tracking baseline from this full listing so
                 // the next `enumerateChanges` call has something real to diff
@@ -119,18 +120,19 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         Task { @Sendable in
             do {
                 let domainFS = try FileProviderRetry.finderDomainFS(rclone: rclone, remoteName: remoteName, logger: logger)
-                let files = try await FileProviderRetry.withReadRetry(
+                let (files, leaf) = try await FileProviderRetry.withReadRetry(
                     rclone: rclone,
                     logger: logger,
                     operation: "enumerateChanges(\(remoteName):\(remotePath))"
                 ) {
-                    try await domainFS.list(remotePath)
+                    try await domainFS.listWithLeaf(remotePath)
                 }
 
                 let records = SyncSnapshotStore.buildRecords(
                     from: files,
                     parentIdentifier: parentId,
-                    remoteName: remoteName
+                    remoteName: remoteName,
+                    leaf: leaf
                 )
                 let (diff, anchor) = SyncSnapshotStore.diffAndPersist(
                     remoteName: remoteName,

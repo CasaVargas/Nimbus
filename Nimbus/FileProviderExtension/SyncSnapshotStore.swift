@@ -35,17 +35,37 @@ struct SnapshotDiff {
 enum SyncSnapshotStore {
     private static let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "sync-snapshot")
 
+    /// `buildRecords` for a listing under `leaf`.
+    static func buildRecords(
+        from files: [FileItem],
+        parentIdentifier: NSFileProviderItemIdentifier,
+        remoteName: String,
+        leaf: MemberLeaf
+    ) -> [(item: FileProviderItem, record: SyncedItemRecord)] {
+        buildRecords(from: files, parentIdentifier: parentIdentifier, remoteName: remoteName,
+                     backendType: leaf.backendType, md5Requested: leaf.requestsMD5)
+    }
+
     /// Builds the comparable record set for a fresh listing, alongside the
     /// `FileProviderItem`s Finder needs for `didUpdate`.
     static func buildRecords(
         from files: [FileItem],
         parentIdentifier: NSFileProviderItemIdentifier,
-        remoteName: String
+        remoteName: String,
+        backendType: String?,
+        md5Requested: Bool
     ) -> [(item: FileProviderItem, record: SyncedItemRecord)] {
         let routesThroughMembers = CloudCapabilities.shared?.routesSharingThroughMembers(cloud: remoteName) ?? false
         // Mac junk already in the cloud stays out of the drive (#236).
         return files.filter { !MacJunk.isJunk($0.name) }.map { file in
-            let item = FileProviderItem(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName)
+            let item = FileProviderItem(
+                from: file,
+                parentIdentifier: parentIdentifier,
+                remoteName: remoteName,
+                backendType: backendType,
+                md5Requested: md5Requested
+            )
+            let serviceFields = item.serviceDocumentState.recordFields(from: file)
             // Already-listed combine folders converge on the next full scan
             // (up to `RemoteChangeCadence.fullInterval`, 10 min).
             let record = SyncedItemRecord(
@@ -55,7 +75,9 @@ enum SyncSnapshotStore {
                 size: file.size,
                 modTime: item.contentModificationDate?.timeIntervalSince1970,
                 keepState: item.keepState,
-                canShare: (routesThroughMembers && item.canShare) ? true : nil
+                canShare: (routesThroughMembers && item.canShare) ? true : nil,
+                mimeType: serviceFields.mimeType,
+                fileID: serviceFields.fileID
             )
             return (item, record)
         }
@@ -157,7 +179,9 @@ enum SyncSnapshotStore {
         remoteName: String,
         from oldIdentifier: NSFileProviderItemIdentifier,
         to newIdentifier: NSFileProviderItemIdentifier,
-        listing: [FileItem]
+        listing: [FileItem],
+        backendType: String?,
+        md5Requested: Bool
     ) {
         for raw in MovedFolderSnapshots.stale(
             root: oldIdentifier.rawValue,
@@ -168,8 +192,26 @@ enum SyncSnapshotStore {
         seed(
             remoteName: remoteName,
             containerIdentifier: newIdentifier,
-            current: buildRecords(from: listing, parentIdentifier: newIdentifier, remoteName: remoteName)
+            current: buildRecords(
+                from: listing,
+                parentIdentifier: newIdentifier,
+                remoteName: remoteName,
+                backendType: backendType,
+                md5Requested: md5Requested
+            )
         )
+    }
+
+    /// `folderMoved` for a listing under `leaf`.
+    static func folderMoved(
+        remoteName: String,
+        from oldIdentifier: NSFileProviderItemIdentifier,
+        to newIdentifier: NSFileProviderItemIdentifier,
+        listing: [FileItem],
+        leaf: MemberLeaf
+    ) {
+        folderMoved(remoteName: remoteName, from: oldIdentifier, to: newIdentifier, listing: listing,
+                    backendType: leaf.backendType, md5Requested: leaf.requestsMD5)
     }
 
     /// rclone path of a container: `""` for the root, otherwise the
