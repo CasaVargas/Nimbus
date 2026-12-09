@@ -208,18 +208,53 @@ final class TransferStore {
     /// Called once per finished backup run (completed, failed, limit hit or
     /// cancelled). `BackupRunner` records `lastRun` and starts the next job.
     @ObservationIgnored var onBackupFinished: (@MainActor (UUID, BackupRunSummary) async -> Void)?
+    @ObservationIgnored private let beginActivity: @MainActor (String) -> any NSObjectProtocol
+    @ObservationIgnored private let endActivity: @MainActor (any NSObjectProtocol) -> Void
+    /// Keeps the Mac from idle-sleeping while any non-backup transfer is
+    /// active. One activity for all of them; backups hold their own in
+    /// `BackupRunner`, so neither releases the other's.
+    @ObservationIgnored private var sleepActivity: (any NSObjectProtocol)?
+    /// Not shown to people (only in `pmset -g assertions`), so not localized.
+    static let sleepActivityReason = "Nimbus transfer in progress"
+    /// Idle system sleep only: lid close, the Sleep menu item and display
+    /// sleep work as before.
+    static let sleepActivityOptions: ProcessInfo.ActivityOptions = [.idleSystemSleepDisabled]
 
     init(
         history: any TransferHistoryPersisting = TransferHistoryFile(),
         retention: TransferHistoryRetention = .sevenDays,
         notifications: any TransferNotifying = NoopTransferNotifier(),
-        notificationMode: TransferNotificationMode = .failuresOnly
+        notificationMode: TransferNotificationMode = .failuresOnly,
+        beginActivity: @escaping @MainActor (String) -> any NSObjectProtocol = {
+            ProcessInfo.processInfo.beginActivity(options: TransferStore.sleepActivityOptions, reason: $0)
+        },
+        endActivity: @escaping @MainActor (any NSObjectProtocol) -> Void = {
+            ProcessInfo.processInfo.endActivity($0)
+        }
     ) {
         self.history = history
         historyWriter = TransferHistoryWriter(history: history)
         self.retention = retention
         self.notifications = notifications
         self.notificationMode = notificationMode
+        self.beginActivity = beginActivity
+        self.endActivity = endActivity
+    }
+
+    /// True while the store holds its idle-sleep activity.
+    var isPreventingIdleSleep: Bool { sleepActivity != nil }
+
+    /// Begins the activity when the first non-backup transfer is active and
+    /// ends it once none is. Only idle sleep is held off: lid close, the
+    /// Sleep menu item and display sleep still work.
+    private func updateSleepActivity() {
+        let needsActivity = transfers.contains { $0.status.isActive && $0.origin != .backup }
+        if needsActivity, sleepActivity == nil {
+            sleepActivity = beginActivity(Self.sleepActivityReason)
+        } else if !needsActivity, let activity = sleepActivity {
+            endActivity(activity)
+            sleepActivity = nil
+        }
     }
 
     var activeTransfers: [Transfer] {
@@ -261,6 +296,7 @@ final class TransferStore {
             removalLimit: removalLimit
         )
         transfers.append(transfer)
+        updateSleepActivity()
     }
 
     /// Updates the progress for an in-flight transfer. Clamped to `0...1`.
@@ -273,6 +309,7 @@ final class TransferStore {
         if let index = transfers.firstIndex(where: { $0.status.isActive && $0.jobID == jobId }) {
             transfers[index].status = .completed
             transfers[index].completedAt = Date()
+            updateSleepActivity()
             deliverNotification(for: transfers[index].record)
             await persistRetainedHistory()
         }
@@ -282,6 +319,7 @@ final class TransferStore {
         if let index = transfers.firstIndex(where: { $0.status.isActive && $0.jobID == jobId }) {
             transfers[index].status = .failed(error)
             transfers[index].completedAt = Date()
+            updateSleepActivity()
             deliverNotification(for: transfers[index].record)
             await persistRetainedHistory()
         }
@@ -292,6 +330,7 @@ final class TransferStore {
             let now = Date()
             transfers[index].status = .cancelled
             transfers[index].completedAt = now
+            updateSleepActivity()
             let finished = attachBackupSummary(at: index, outcome: .cancelled, stats: nil, now: now)
             await persistRetainedHistory()
             await notifyBackupFinished(finished)
@@ -389,6 +428,7 @@ final class TransferStore {
         let finished = attachBackupSummary(at: index, outcome: outcome, stats: stats, now: now)
         transfers[index].status = status
         transfers[index].completedAt = now
+        updateSleepActivity()
         deliverNotification(for: transfers[index].record)
         // Prune against the same clock the transfer finished on: a caller's
         // `now` (tests pin one) must not age its own record out.
