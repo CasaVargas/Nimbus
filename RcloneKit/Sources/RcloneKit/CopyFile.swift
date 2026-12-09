@@ -8,8 +8,8 @@ public struct CopyFileRequest: Sendable, Equatable {
     public var srcRemote: String
     public var dstFs: String
     public var dstRemote: String
-    /// `Suffix`: a file the copy would replace is first renamed to its name
-    /// plus this, so both survive.
+    /// `Suffix`: a file the copy would replace is first renamed with this
+    /// before its extension, so both survive (`ExistingFiles`).
     public var suffix: String?
     /// `IgnoreExisting`: a file already at the destination is left alone.
     public var ignoreExisting: Bool
@@ -39,9 +39,7 @@ public struct CopyFileRequest: Sendable, Equatable {
             "dstRemote": dstRemote,
             "_async": true,
         ]
-        var config: [String: any Sendable] = [:]
-        if let suffix { config["Suffix"] = suffix }
-        if ignoreExisting { config["IgnoreExisting"] = true }
+        let config = ExistingFiles.config(suffix: suffix, ignoreExisting: ignoreExisting)
         if !config.isEmpty { params["_config"] = config }
         return params
     }

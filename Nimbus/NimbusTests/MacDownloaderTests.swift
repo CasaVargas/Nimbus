@@ -64,6 +64,7 @@ struct MacDownloaderTests {
         let config = request.parameters["_config"] as? [String: any Sendable]
         #expect(config?["IgnoreExisting"] as? Bool == true)
         #expect(config?["Suffix"] == nil)
+        #expect(config?.count == 1)
     }
 
     @Test func keepBothPutsTheSuffixInConfig() {
@@ -80,6 +81,8 @@ struct MacDownloaderTests {
         #expect(params["dstRemote"] as? String == "a.jpg")
         let config = params["_config"] as? [String: any Sendable]
         #expect(config?["Suffix"] as? String == "_conflict-12345678")
+        #expect(config?["SuffixKeepExtension"] as? Bool == true)
+        #expect(config?.count == 2)
         // Never as a top-level key: rclone reads the option from `_config`.
         #expect(params["suffix"] == nil)
     }
@@ -174,7 +177,7 @@ struct MacDownloaderTests {
 
 @MainActor
 final class RecordingMacDownloadClient: MacDownloader.RcloneInterface {
-    var copyFileCalls: [MacDownloader.FileRequest] = []
+    var copyFileCalls: [CopyFileRequest] = []
     var syncCalls: [SyncRequest] = []
     var statusCalls: [Int] = []
     var failure: Error?
@@ -195,7 +198,7 @@ final class RecordingMacDownloadClient: MacDownloader.RcloneInterface {
         return try! JSONDecoder().decode(Job.self, from: Data(json.utf8))
     }
 
-    func startCopyFile(_ request: MacDownloader.FileRequest) async throws -> Int {
+    func startCopyFile(_ request: CopyFileRequest) async throws -> Int {
         if let failure { throw failure }
         copyFileCalls.append(request)
         defer { nextJobID += 1 }

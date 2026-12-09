@@ -132,7 +132,9 @@ struct DragDropCoordinatorTests {
         let config = try #require(params["_config"] as? [String: any Sendable])
         let suffix = config["Suffix"] as? String
         #expect(suffix?.hasPrefix("_conflict-") == true)
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
         #expect(config["IgnoreExisting"] == nil)
+        #expect(config.count == 2)
         // rclone ignores these as top-level parameters (#302).
         #expect(params["suffix"] == nil)
         #expect(params["ignore-existing"] == nil)
@@ -243,7 +245,8 @@ struct DragDropCoordinatorTests {
         let params = try #require(client.syncCopyCalls.first).parameters
         let config = try #require(params["_config"] as? [String: any Sendable])
         #expect((config["Suffix"] as? String)?.hasPrefix("_conflict-") == true)
-        #expect(config.count == 1)
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
+        #expect(config.count == 2)
         #expect(params["suffix"] == nil)
     }
 

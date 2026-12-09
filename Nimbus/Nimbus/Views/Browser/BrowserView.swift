@@ -348,7 +348,7 @@ struct BrowserView: View {
             }
             Button("Cancel", role: .cancel) { pendingDownload = nil }
         } message: { _ in
-            Text(String(localized: "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in.", comment: "Explains Keep Both for a copy."))
+            Text(ConflictPolicy.keepBothExplanation)
         }
         .sheet(item: $pendingCopy) { _ in
             ConfirmCopySheet(request: $pendingCopy) { req in

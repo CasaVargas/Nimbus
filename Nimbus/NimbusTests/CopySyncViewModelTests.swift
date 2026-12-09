@@ -38,6 +38,8 @@ struct CopySyncViewModelTests {
         #expect(r.maxDelete == nil)
         let config = r.parameters["_config"] as? [String: any Sendable]
         #expect(config?["Suffix"] as? String == "_conflict-1A2B3C4D")
+        #expect(config?["SuffixKeepExtension"] as? Bool == true)
+        #expect(config?.count == 2)
     }
 
     @Test func keepBothUsesTheSameSuffixAsADrop() {

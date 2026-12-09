@@ -111,7 +111,9 @@ struct SyncTests {
         let body = try #require(SyncCaptureURLProtocol.capturedBody)
         let config = try #require(body["_config"] as? [String: Any])
         #expect(config["Suffix"] as? String == "_conflict-1a2b3c4d")
-        #expect(config.count == 1)
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
+        #expect(config.count == 2)
+        #expect(Set(body.keys) == ["srcFs", "dstFs", "_async", "_config"])
     }
 
     @Test func skipCopyBodyCarriesIgnoreExisting() async throws {
@@ -148,8 +150,9 @@ struct SyncTests {
         #expect(body["_async"] as? Bool == true)
         let config = try #require(body["_config"] as? [String: Any])
         #expect(config["Suffix"] as? String == "_conflict-1a2b3c4d")
-        #expect(config.count == 1)
-        #expect(body["suffix"] == nil)
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
+        #expect(config.count == 2)
+        #expect(Set(body.keys) == ["srcFs", "srcRemote", "dstFs", "dstRemote", "_async", "_config"])
     }
 
     @Test func copyFileBodyCarriesIgnoreExistingInConfig() async throws {

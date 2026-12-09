@@ -10,8 +10,14 @@ enum ConflictPolicy: String, Sendable {
 }
 
 extension ConflictPolicy {
-    /// The tag appended to a file that "keep both" sets aside: `_conflict-` and
-    /// the first 8 hex digits of `nimbusUUID`, so it traces back to a transfer.
+    /// What Keep Both does for a copy, as the copy prompts and forms explain it.
+    static var keepBothExplanation: String {
+        String(localized: "The file already at the destination is kept under a new name with _conflict before its extension, and the new one is copied in.", comment: "Explains Keep Both for a copy.")
+    }
+
+    /// The tag that "keep both" puts before the extension of the file it sets
+    /// aside: `_conflict-` and the first 8 hex digits of `nimbusUUID`, so it
+    /// traces back to a transfer.
     static func conflictSuffix(for nimbusUUID: UUID) -> String {
         let tag = nimbusUUID.uuidString.replacingOccurrences(of: "-", with: "").prefix(8)
         return "_conflict-\(tag)"
