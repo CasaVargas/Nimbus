@@ -289,3 +289,119 @@ struct TransferRequestOriginTests {
         #expect(folder == SyncRequest(operation: .copy, srcFs: "/Users/j/Photos", dstFs: "b2:In/Photos"))
     }
 }
+
+// MARK: - Copy Between Clouds and Download keep their request
+
+/// Mock rclone transport for the Copy Between Clouds start: answers every
+/// call with a job id and records the body of each.
+private final class CopySyncStartURLProtocol: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var recorded: [(endpoint: String, body: Data)] = []
+
+    static func reset() { lock.withLock { recorded = [] } }
+    static var requests: [(endpoint: String, body: Data)] { lock.withLock { recorded } }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let url = request.url ?? URL(string: "http://127.0.0.1")!
+        let endpoint = url.path.hasPrefix("/") ? String(url.path.dropFirst()) : url.path
+        var body = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: buffer.count)
+                if read <= 0 { break }
+                body.append(buffer, count: read)
+            }
+            stream.close()
+        }
+        Self.lock.withLock { Self.recorded.append((endpoint, body)) }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"jobid": 42}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+@Suite("Copy Between Clouds and Download keep the request they started", .serialized)
+@MainActor
+struct TransferRequestStartTests {
+    private func copySyncViewModel() -> CopySyncViewModel {
+        CopySyncStartURLProtocol.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [CopySyncStartURLProtocol.self]
+        return CopySyncViewModel(client: RcloneClient(port: 5572, session: URLSession(configuration: config)))
+    }
+
+    private func json(_ data: Data) throws -> NSDictionary {
+        try #require(try JSONSerialization.jsonObject(with: data) as? NSDictionary)
+    }
+
+    @Test func copyBetweenCloudsSyncKeepsItsRemovalLimitAndFilters() async throws {
+        let store = TransferStore(history: InMemoryTransferHistory())
+        let vm = copySyncViewModel()
+        vm.options.removalLimit = 250
+        vm.options.versions = .insideDestination
+        await vm.startOperation(
+            operation: .sync,
+            source: .local(path: "/Users/j/Documents"),
+            destination: .cloud(remote: "b2", path: "mac/Docs"),
+            store: store
+        )
+        #expect(vm.error == nil)
+
+        let row = try #require(store.transfers.first)
+        guard case .sync(let kept)? = row.request else {
+            Issue.record("Expected a kept sync request, got \(String(describing: row.request))")
+            return
+        }
+        #expect(kept.operation == .sync)
+        #expect(kept.srcFs == "/Users/j/Documents")
+        #expect(kept.dstFs == "b2:mac/Docs")
+        #expect(kept.maxDelete == 250)
+        #expect(kept.excludeRules == [BackupRequest.versionsExcludeRule])
+        #expect(kept.backupDir?.hasPrefix("b2:mac/Docs/\(BackupJob.versionsFolderName)") == true)
+        #expect(row.retryRequest == nil) // still running
+
+        // The kept request is exactly what was sent to rclone.
+        let sent = try #require(CopySyncStartURLProtocol.requests.first { $0.endpoint == "sync/sync" })
+        let keptBody = try JSONSerialization.data(withJSONObject: kept.parameters)
+        #expect(try json(sent.body) == json(keptBody))
+    }
+
+    @Test func copyBetweenCloudsCopyKeepsItsConflictSuffix() async throws {
+        let store = TransferStore(history: InMemoryTransferHistory())
+        let vm = copySyncViewModel()
+        await vm.startOperation(
+            operation: .copy,
+            source: .cloud(remote: "gdrive", path: "Photos"),
+            destination: .cloud(remote: "s3", path: "Backup"),
+            store: store
+        )
+        let row = try #require(store.transfers.first)
+        let expected = vm.request(
+            operation: .copy,
+            source: .cloud(remote: "gdrive", path: "Photos"),
+            destination: .cloud(remote: "s3", path: "Backup"),
+            nimbusUUID: row.nimbusUUID
+        )
+        #expect(row.request == .sync(expected))
+    }
+
+    @Test func downloadKeepsFileAndFolderRequests() async throws {
+        let store = TransferStore(history: InMemoryTransferHistory())
+        let rclone = RecordingMacDownloadClient()
+        let downloader = MacDownloader(transferStore: store, rclone: rclone)
+        try await downloader.download([
+            NimbusFileRef(remoteName: "gdrive", path: "Photos/a.jpg", size: 100, isDir: false),
+            NimbusFileRef(remoteName: "gdrive", path: "Photos/Trip", size: 0, isDir: true),
+        ], to: URL(filePath: "/Users/me/Downloads", directoryHint: .isDirectory), policy: .rename)
+
+        #expect(store.transfers.map(\.request) == [.copyFile(rclone.copyFileCalls[0]), .sync(rclone.syncCalls[0])])
+    }
+}
