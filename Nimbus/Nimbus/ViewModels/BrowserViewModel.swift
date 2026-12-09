@@ -92,6 +92,10 @@ final class BrowserViewModel {
     /// — call sites resolve back to `FileItem.path` for rclone ops.
     let selection = Selection<String>()
 
+    /// The name of an item to select once the current folder is listed
+    /// (Show Destination); cleared when applied or when the folder changes.
+    var pendingSelection: String?
+
     /// Foundation keyboard coordinator. Owns the type-to-select buffer and any
     /// keyboard bindings registered by the browser scope.
     let keyboard = KeyboardCoordinator()
@@ -209,13 +213,24 @@ final class BrowserViewModel {
             }
             files = qualifiedFiles
             cache[cacheKey] = qualifiedFiles
+            applyPendingSelection()
         } catch {
             self.error = NimbusError.classify(error)
         }
     }
 
-    func navigateTo(path newPath: String) async {
+    /// Selects `pendingSelection` when it's in the listing, then clears it.
+    private func applyPendingSelection() {
+        guard let name = pendingSelection else { return }
+        pendingSelection = nil
+        let ordered = sortedFiles
+        guard let item = ordered.first(where: { $0.name == name }) else { return }
+        selection.select(item.id, in: ordered.map(\.id))
+    }
+
+    func navigateTo(path newPath: String, selecting name: String? = nil) async {
         selection.clear()
+        pendingSelection = name
         let cacheKey = "\(remote):\(newPath)"
         if cache[cacheKey] == nil {
             files = []
@@ -233,6 +248,7 @@ final class BrowserViewModel {
 
     func goBack() async {
         guard canGoBack else { return }
+        pendingSelection = nil
         historyIndex -= 1
         path = pathHistory[historyIndex]
         selection.clear()
@@ -241,6 +257,7 @@ final class BrowserViewModel {
 
     func goForward() async {
         guard canGoForward else { return }
+        pendingSelection = nil
         historyIndex += 1
         path = pathHistory[historyIndex]
         selection.clear()

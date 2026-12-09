@@ -101,6 +101,7 @@ struct VolumeView: View {
                 let model = BrowserViewModel(client: daemon.client)
                 model.remote = remote.name
                 model.path = browseTarget?.remote == remote.name ? (browseTarget?.path ?? "") : ""
+                model.pendingSelection = browseTarget?.remote == remote.name ? browseTarget?.select : nil
                 browserModel = model
             }
             // Combines and unions sum their members' quotas; their own `about`

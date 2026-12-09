@@ -249,7 +249,7 @@ struct BrowserView: View {
             // cross-remote/initialPath path covers first load).
             guard let target = newValue, target.remote == remoteName,
                   let viewModel else { return }
-            Task { await viewModel.navigateTo(path: target.path) }
+            Task { await viewModel.navigateTo(path: target.path, selecting: target.select) }
         }
         .alert("New Folder", isPresented: Binding(
             get: { viewModel?.showNewFolderDialog ?? false },

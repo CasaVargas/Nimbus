@@ -151,16 +151,22 @@ final class MacDownloader {
         let nimbusUUID = UUID()
         let step = Self.step(for: ref, into: folder, name: name, policy: policy, nimbusUUID: nimbusUUID)
         let jobId: Int
+        let started: TransferRequest
         switch step {
-        case .file(let request): jobId = try await rclone.startCopyFile(request)
-        case .folder(let request): jobId = try await rclone.startSync(request)
+        case .file(let request):
+            jobId = try await rclone.startCopyFile(request)
+            started = .copyFile(request)
+        case .folder(let request):
+            jobId = try await rclone.startSync(request)
+            started = .sync(request)
         }
         transferStore.addTransfer(
             jobId: jobId,
             operation: .copy,
             srcFs: step.srcFs,
             dstFs: step.dstFs,
-            nimbusUUID: nimbusUUID
+            nimbusUUID: nimbusUUID,
+            request: started
         )
         return jobId
     }

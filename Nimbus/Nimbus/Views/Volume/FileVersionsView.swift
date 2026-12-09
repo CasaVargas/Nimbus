@@ -166,10 +166,11 @@ struct FileVersionsSheet: View {
     private func restore(_ version: FileVersion) {
         Task {
             do {
-                let job = try await daemon.client.copyVersionAsync(
-                    fs: fs, version: version, dstFs: fs, dstRemote: file.path)
+                let request = Self.copyRequest(fs: fs, version: version, dstFs: fs, dstRemote: file.path)
+                let job = try await daemon.client.startCopyFile(request)
                 transfers.addTransfer(jobId: job, operation: .copy,
-                                      srcFs: "\(fs)\(version.path)", dstFs: "\(fs)\(file.path)")
+                                      srcFs: "\(fs)\(version.path)", dstFs: "\(fs)\(file.path)",
+                                      request: .copyFile(request))
                 status = .started(String(localized: "Restoring. Follow it in Transfers."))
             } catch {
                 status = .failed(String(localized: "Couldn't restore: \(UserFacingError.firstLine(error))",
@@ -192,10 +193,11 @@ struct FileVersionsSheet: View {
         let name = VersionSupport.downloadName(for: file.name, savedAt: version.savedAt)
         Task {
             do {
-                let job = try await daemon.client.copyVersionAsync(
-                    fs: fs, version: version, dstFs: folder, dstRemote: name)
+                let request = Self.copyRequest(fs: fs, version: version, dstFs: folder, dstRemote: name)
+                let job = try await daemon.client.startCopyFile(request)
                 transfers.addTransfer(jobId: job, operation: .copy,
-                                      srcFs: "\(fs)\(version.path)", dstFs: "\(folder)/\(name)")
+                                      srcFs: "\(fs)\(version.path)", dstFs: "\(folder)/\(name)",
+                                      request: .copyFile(request))
                 status = .started(String(localized: "Downloading “\(name)”. Follow it in Transfers.",
                                          comment: "Shown after saving an earlier copy of a file to this Mac. The text is the file's name."))
             } catch {
@@ -203,6 +205,13 @@ struct FileVersionsSheet: View {
                                     comment: "Why saving an earlier copy of a file failed. The text is the reason."))
             }
         }
+    }
+
+    /// Copies an earlier version to `dstFs`/`dstRemote`: the same call as
+    /// `RcloneClient.copyVersionAsync`, kept as a request so Retry can start
+    /// it again.
+    static func copyRequest(fs: String, version: FileVersion, dstFs: String, dstRemote: String) -> CopyFileRequest {
+        CopyFileRequest(srcFs: RcloneClient.versionsFs(fs), srcRemote: version.path, dstFs: dstFs, dstRemote: dstRemote)
     }
 
     // MARK: - Text
