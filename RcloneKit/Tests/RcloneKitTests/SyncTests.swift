@@ -127,6 +127,42 @@ struct SyncTests {
         #expect(config.count == 1)
     }
 
+    @Test(arguments: [SyncRequest.Operation.copy, .sync])
+    func createEmptySrcDirsIsATopLevelParameter(operation: SyncRequest.Operation) async throws {
+        let client = capturingClient()
+        _ = try await client.startSync(SyncRequest(
+            operation: operation, srcFs: "a:", dstFs: "b:", ignoreExisting: true, createEmptySrcDirs: true
+        ))
+        let url = try #require(SyncCaptureURLProtocol.capturedURL)
+        #expect(url.path.hasSuffix(operation.rawValue))
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        #expect(body["createEmptySrcDirs"] as? Bool == true)
+        let config = try #require(body["_config"] as? [String: Any])
+        #expect(config["createEmptySrcDirs"] == nil)
+        #expect(config["CreateEmptySrcDirs"] == nil)
+        #expect(config.count == 1)
+    }
+
+    @Test func createEmptySrcDirsOffIsNotSent() {
+        let request = SyncRequest(operation: .copy, srcFs: "a:", dstFs: "b:")
+        #expect(request.createEmptySrcDirs == false)
+        #expect(request.parameters["createEmptySrcDirs"] == nil)
+        #expect(request.parameters["_config"] == nil)
+    }
+
+    @Test func dryRunWithEmptyFoldersOnlyAddsTheFlag() throws {
+        var request = SyncRequest(operation: .sync, srcFs: "a:", dstFs: "b:", dryRun: true, maxDelete: 100)
+        let before = request.parameters
+        request.createEmptySrcDirs = true
+        let after = request.parameters
+        #expect(Set(after.keys) == Set(before.keys).union(["createEmptySrcDirs"]))
+        #expect(after["createEmptySrcDirs"] as? Bool == true)
+        let config = try #require(after["_config"] as? [String: any Sendable])
+        #expect(config["DryRun"] as? Bool == true)
+        #expect(config["MaxDelete"] as? Int == 100)
+        #expect(config.count == 2)
+    }
+
     @Test func ignoreExistingOffIsNotSent() {
         let request = SyncRequest(operation: .copy, srcFs: "a:", dstFs: "b:", ignoreExisting: false)
         #expect(request.parameters["_config"] == nil)

@@ -91,7 +91,8 @@ enum BrowserPaste {
 
     /// The rclone call for one copy. The choice for existing files goes in
     /// `_config`, as on the Copy Between Clouds screen: Keep Both renames
-    /// the file already there, Skip leaves it, Replace overwrites it.
+    /// the file already there, Skip leaves it, Replace overwrites it. A
+    /// folder brings its empty folders along, as in Finder.
     static func request(for copy: Copy, policy: ConflictPolicy, nimbusUUID: UUID) -> Request {
         let suffix = policy.suffix(nimbusUUID: nimbusUUID)
         let source = copy.source
@@ -101,7 +102,8 @@ enum BrowserPaste {
                 srcFs: "\(source.remoteName):\(source.path)",
                 dstFs: "\(copy.folder.remote):\(copy.destinationPath)",
                 suffix: suffix,
-                ignoreExisting: policy.ignoresExisting
+                ignoreExisting: policy.ignoresExisting,
+                createEmptySrcDirs: true
             ))
         }
         return .file(CopyFileRequest(

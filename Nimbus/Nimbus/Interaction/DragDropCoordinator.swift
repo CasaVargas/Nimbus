@@ -188,7 +188,9 @@ final class DragDropCoordinator {
                     srcFs: "\(sourceRemote):\(prefix)",
                     dstFs: "\(target.remote):\(target.path)",
                     suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
-                    ignoreExisting: conflictPolicy.ignoresExisting
+                    ignoreExisting: conflictPolicy.ignoresExisting,
+                    // Empty folders come along, as in Finder.
+                    createEmptySrcDirs: true
                 ))
                 transferStore.addTransfer(
                     jobId: jobId,

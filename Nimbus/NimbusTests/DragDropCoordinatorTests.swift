@@ -221,6 +221,8 @@ struct DragDropCoordinatorTests {
         #expect(syncCall.operation == .copy)
         #expect(syncCall.srcFs == "gdrive:/Photos")
         let params = syncCall.parameters
+        #expect(syncCall.createEmptySrcDirs == true)
+        #expect(params["createEmptySrcDirs"] as? Bool == true)
         let config = try #require(params["_config"] as? [String: any Sendable])
         #expect(config["IgnoreExisting"] as? Bool == true)
         #expect(config.count == 1)

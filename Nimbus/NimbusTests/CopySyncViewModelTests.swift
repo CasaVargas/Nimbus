@@ -123,6 +123,19 @@ struct CopySyncViewModelTests {
         #expect(preview == run)
     }
 
+    // MARK: - Empty folders come along
+
+    @Test(arguments: [TransferOperation.copy, .sync])
+    func copyAndSyncCreateEmptyFolders(operation: TransferOperation) {
+        let vm = viewModel(.rename)
+        let run = request(vm, operation)
+        #expect(run.createEmptySrcDirs == true)
+        #expect(run.parameters["createEmptySrcDirs"] as? Bool == true)
+        #expect((run.parameters["_config"] as? [String: any Sendable])?["createEmptySrcDirs"] == nil)
+        let preview = request(vm, operation, dryRun: true)
+        #expect(preview.createEmptySrcDirs == true)
+    }
+
     @Test func versionsFolderMustBeInTheDestinationsCloud() {
         let vm = viewModel()
         vm.options.versions = .custom(.cloud(remote: "s3", path: "v"))

@@ -30,6 +30,12 @@ public struct SyncRequest: Sendable, Equatable {
     public var ignoreExisting: Bool
     public var excludeRules: [String]
     public var reports: Set<SyncReportKind>
+    /// `createEmptySrcDirs`: empty folders in the source are created at the
+    /// destination too, as Finder does. A top-level RC parameter of
+    /// `sync/copy` and `sync/sync`, not a `_config` option. Sent only when
+    /// true; bucket-based remotes (S3) have no directories and rclone skips
+    /// them there.
+    public var createEmptySrcDirs: Bool
 
     public init(
         operation: Operation,
@@ -41,7 +47,8 @@ public struct SyncRequest: Sendable, Equatable {
         suffix: String? = nil,
         ignoreExisting: Bool = false,
         excludeRules: [String] = [],
-        reports: Set<SyncReportKind> = []
+        reports: Set<SyncReportKind> = [],
+        createEmptySrcDirs: Bool = false
     ) {
         self.operation = operation
         self.srcFs = srcFs
@@ -53,6 +60,7 @@ public struct SyncRequest: Sendable, Equatable {
         self.ignoreExisting = ignoreExisting
         self.excludeRules = excludeRules
         self.reports = reports
+        self.createEmptySrcDirs = createEmptySrcDirs
     }
 
     /// The exact RC body. Always async so the reports arrive in `job/status`.
@@ -69,6 +77,7 @@ public struct SyncRequest: Sendable, Equatable {
         if !config.isEmpty { params["_config"] = config }
         if !excludeRules.isEmpty { params["_filter"] = ["ExcludeRule": excludeRules] as [String: any Sendable] }
         for report in reports { params[report.rawValue] = true }
+        if createEmptySrcDirs { params["createEmptySrcDirs"] = true }
         return params
     }
 }
