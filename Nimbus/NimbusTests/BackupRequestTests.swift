@@ -29,6 +29,14 @@ struct BackupRequestTests {
         #expect(request.reports.isEmpty)
     }
 
+    /// Backups keep what they create unchanged: no empty folders.
+    @Test(arguments: [BackupJob.Mode.mirror, .addOnly], [false, true])
+    func backupLeavesEmptyFoldersOff(mode: BackupJob.Mode, dryRun: Bool) {
+        let request = BackupRequest.make(job: Self.job { $0.mode = mode }, dryRun: dryRun, stamp: Self.stamp)
+        #expect(request.createEmptySrcDirs == false)
+        #expect(request.parameters["createEmptySrcDirs"] == nil)
+    }
+
     @Test func addOnlyHasNoMaxDeleteAndNoMissingOnSrc() {
         let request = BackupRequest.make(job: Self.job { $0.mode = .addOnly }, dryRun: true, stamp: Self.stamp)
         #expect(request.operation == .copy)

@@ -17,7 +17,8 @@ struct CopySyncOptions: Equatable, Sendable {
 
 /// The one place the Copy Between Clouds screen becomes an rclone call.
 /// Preview and Start both come from here, so a preview can't drift from the
-/// run. It reuses `BackupRequest`'s stamp and versions rule.
+/// run. It reuses `BackupRequest`'s stamp and versions rule. Empty folders
+/// come along, as in Finder (backups leave that off).
 enum CopySyncRequest {
     static func make(
         operation: TransferOperation,
@@ -42,7 +43,8 @@ enum CopySyncRequest {
                 dryRun: dryRun,
                 backupDir: versions?.appending(stamp).fs,
                 maxDelete: options.removalLimit,
-                excludeRules: excludes
+                excludeRules: excludes,
+                createEmptySrcDirs: true
             )
         case .copy, .move:
             return SyncRequest(
@@ -51,7 +53,8 @@ enum CopySyncRequest {
                 dstFs: destination.fs,
                 dryRun: dryRun,
                 suffix: options.conflictPolicy.suffix(nimbusUUID: nimbusUUID),
-                ignoreExisting: options.conflictPolicy.ignoresExisting
+                ignoreExisting: options.conflictPolicy.ignoresExisting,
+                createEmptySrcDirs: true
             )
         }
     }

@@ -169,6 +169,20 @@ struct PasteRequestTests {
         #expect(config.count == 2)
     }
 
+    /// Paste and Duplicate both build a folder copy here.
+    @Test(arguments: [ConflictPolicy.rename, .skip, .overwrite])
+    func folderCopyCreatesEmptyFolders(policy: ConflictPolicy) {
+        let duplicate = BrowserPaste.Copy(source: ref("gdrive", "Docs/Photos", dir: true), folder: .init(remote: "gdrive", path: "Docs"), name: "Photos copy")
+        let paste = BrowserPaste.Copy(source: ref("gdrive", "Docs/Photos", dir: true), folder: .init(remote: "s3", path: "In"), name: "Photos")
+        for copy in [duplicate, paste] {
+            guard case .folder(let request) = BrowserPaste.request(for: copy, policy: policy, nimbusUUID: uuid) else {
+                Issue.record("expected a folder copy"); return
+            }
+            #expect(request.createEmptySrcDirs == true)
+            #expect(request.parameters["createEmptySrcDirs"] as? Bool == true)
+        }
+    }
+
     @Test func runStartsEachCopyAndListsItInTransfers() async throws {
         let rclone = RecordingPasteRclone()
         let transfers = TransferStore(history: InMemoryTransferHistory())
