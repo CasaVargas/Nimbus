@@ -22668,6 +22668,7 @@
     },
     "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in." : {
       "comment" : "Explains Keep Both for a copy.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -22682,6 +22683,9 @@
           }
         }
       }
+    },
+    "The file already at the destination is kept under a new name with _conflict before its extension, and the new one is copied in." : {
+      "comment" : "Explains Keep Both for a copy."
     },
     "The file is deleted in the cloud. It doesn't go to the Trash on this Mac." : {
       "comment" : "Question before a file is deleted in the browser.",

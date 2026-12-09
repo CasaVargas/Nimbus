@@ -163,7 +163,7 @@ struct CopySyncView: View {
     private var existingFilesHelp: String {
         switch viewModel?.options.conflictPolicy ?? settings.defaultConflictPolicy {
         case .rename:
-            String(localized: "The file already at the destination is kept under a new name ending in _conflict, and the new one is copied in.", comment: "Explains Keep Both for a copy.")
+            ConflictPolicy.keepBothExplanation
         case .skip:
             String(localized: "Files already at the destination are left as they are.", comment: "Explains Skip for a copy.")
         case .overwrite:

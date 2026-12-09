@@ -132,7 +132,8 @@ struct PasteRequestTests {
         #expect(params["dstRemote"] as? String == "In/a.txt")
         let config = try #require(params["_config"] as? [String: any Sendable])
         #expect(config["Suffix"] as? String == "_conflict-1A2B3C4D")
-        #expect(config.count == 1)
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
+        #expect(config.count == 2)
         // Top-level flags are ignored by rclone; nothing may be sent there.
         #expect(params["suffix"] == nil)
         #expect(params["ignore-existing"] == nil)
@@ -164,6 +165,8 @@ struct PasteRequestTests {
         #expect(request.dstFs == "gdrive:Docs/Photos copy")
         let config = try #require(request.parameters["_config"] as? [String: any Sendable])
         #expect(config["Suffix"] as? String == "_conflict-1A2B3C4D")
+        #expect(config["SuffixKeepExtension"] as? Bool == true)
+        #expect(config.count == 2)
     }
 
     @Test func runStartsEachCopyAndListsItInTransfers() async throws {

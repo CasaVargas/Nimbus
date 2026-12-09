@@ -22,8 +22,9 @@ public struct SyncRequest: Sendable, Equatable {
     public var dryRun: Bool
     public var backupDir: String?
     public var maxDelete: Int?
-    /// `Suffix`: a file the sync would replace is first renamed to its name
-    /// plus this (inside `backupDir` when that is set), so both survive.
+    /// `Suffix`: a file the sync would replace is first renamed with this
+    /// before its extension (inside `backupDir` when that is set), so both
+    /// survive (`ExistingFiles`).
     public var suffix: String?
     /// `IgnoreExisting`: files already on the destination are left alone.
     public var ignoreExisting: Bool
@@ -61,12 +62,10 @@ public struct SyncRequest: Sendable, Equatable {
             "dstFs": dstFs,
             "_async": true,
         ]
-        var config: [String: any Sendable] = [:]
+        var config = ExistingFiles.config(suffix: suffix, ignoreExisting: ignoreExisting)
         if dryRun { config["DryRun"] = true }
         if let backupDir { config["BackupDir"] = backupDir }
         if let maxDelete { config["MaxDelete"] = maxDelete }
-        if let suffix { config["Suffix"] = suffix }
-        if ignoreExisting { config["IgnoreExisting"] = true }
         if !config.isEmpty { params["_config"] = config }
         if !excludeRules.isEmpty { params["_filter"] = ["ExcludeRule": excludeRules] as [String: any Sendable] }
         for report in reports { params[report.rawValue] = true }

@@ -7,49 +7,22 @@ import RcloneKit
 ///
 /// A file goes through `operations/copyfile`, a folder through `sync/copy`
 /// (`sync/copy` refuses a single file as its source). Both take the
-/// existing-files choice the same way Copy Between Clouds does: Keep Both is
-/// rclone's `Suffix`, Skip is `IgnoreExisting`, each in `_config`.
+/// existing-files choice the same way Copy Between Clouds does, in
+/// `_config` (`CopyFileRequest`, `SyncRequest`).
 @MainActor
 final class MacDownloader {
     /// Test seam: the rclone calls a download needs. Production conformance
     /// lives on `RcloneClientAdapter`.
     @MainActor
     protocol RcloneInterface: AnyObject {
-        func startCopyFile(_ request: FileRequest) async throws -> Int
+        func startCopyFile(_ request: CopyFileRequest) async throws -> Int
         func startSync(_ request: SyncRequest) async throws -> Int
         func jobStatus(id: Int) async throws -> Job
     }
 
-    /// One `operations/copyfile` call that writes a cloud file into a folder
-    /// on this Mac.
-    struct FileRequest: Equatable, Sendable {
-        var srcFs: String
-        var srcRemote: String
-        var dstFs: String
-        var dstRemote: String
-        var suffix: String?
-        var ignoreExisting: Bool
-
-        /// The RC body. Async, so the job shows in Transfers.
-        var parameters: [String: any Sendable] {
-            var params: [String: any Sendable] = [
-                "srcFs": srcFs,
-                "srcRemote": srcRemote,
-                "dstFs": dstFs,
-                "dstRemote": dstRemote,
-                "_async": true,
-            ]
-            var config: [String: any Sendable] = [:]
-            if let suffix { config["Suffix"] = suffix }
-            if ignoreExisting { config["IgnoreExisting"] = true }
-            if !config.isEmpty { params["_config"] = config }
-            return params
-        }
-    }
-
     /// What one item becomes.
     enum Step: Equatable {
-        case file(FileRequest)
+        case file(CopyFileRequest)
         case folder(SyncRequest)
 
         /// The transfer row's source and destination.
@@ -104,7 +77,7 @@ final class MacDownloader {
                 stamp: ""
             ))
         }
-        return .file(FileRequest(
+        return .file(CopyFileRequest(
             srcFs: "\(ref.remoteName):",
             srcRemote: ref.path,
             dstFs: destination.fs,

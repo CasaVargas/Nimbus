@@ -62,11 +62,6 @@ extension RcloneClientAdapter: DragDropCoordinator.RcloneInterface {
 
 @MainActor
 extension RcloneClientAdapter: MacDownloader.RcloneInterface {
-    func startCopyFile(_ request: MacDownloader.FileRequest) async throws -> Int {
-        let response: AsyncJobResponse = try await client.call("operations/copyfile", params: request.parameters)
-        return response.jobid
-    }
-
     func startSync(_ request: SyncRequest) async throws -> Int {
         try await client.startSync(request)
     }
@@ -78,7 +73,8 @@ extension RcloneClientAdapter: MacDownloader.RcloneInterface {
 
 // MARK: - BrowserPaste.Rclone
 
-/// `startSync(_:)` is shared with MacDownloader.RcloneInterface above.
+/// `startSync(_:)` is shared with MacDownloader.RcloneInterface above, and
+/// `startCopyFile(_:)` serves that protocol too.
 @MainActor
 extension RcloneClientAdapter: BrowserPaste.Rclone {
     func startCopyFile(_ request: CopyFileRequest) async throws -> Int {
