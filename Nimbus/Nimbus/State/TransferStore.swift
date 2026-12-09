@@ -469,6 +469,28 @@ final class TransferStore {
         await cancelTransfer(jobId: jobId)
     }
 
+    /// Running transfers the app started that are not backup runs: what
+    /// quitting stops without running again.
+    var activeNonBackupTransfers: [Transfer] {
+        activeTransfers.filter { $0.origin != .backup }
+    }
+
+    /// Quit Nimbus confirmed: stops every running non-backup transfer the
+    /// way the Transfers screen's Cancel does, so each ends as cancelled in
+    /// the history. A backup run is left to the quit, which runs it again.
+    func stopNonBackupTransfers(client: RcloneClient) async {
+        await stopNonBackupTransfers { try await client.stopJob(id: $0) }
+    }
+
+    /// `stopJob` stops the rclone job; a failure still cancels locally, as
+    /// in `stop(jobId:client:)`.
+    func stopNonBackupTransfers(stopJob: (Int) async throws -> Void) async {
+        for jobID in activeNonBackupTransfers.compactMap(\.jobID) {
+            try? await stopJob(jobID)
+            await cancelTransfer(jobId: jobID)
+        }
+    }
+
     /// Removes one finished transfer from the list (row-level counterpart
     /// of `clearCompleted`). Active transfers are not removable.
     func remove(id: UUID) async {

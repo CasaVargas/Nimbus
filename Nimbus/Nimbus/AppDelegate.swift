@@ -34,6 +34,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// True while a backup is running or queued (set by NimbusApp). When it
     /// returns true, quitting asks first.
     var shouldConfirmQuit: (@MainActor () -> Bool)?
+    /// How many transfers other than backup runs are running (set by
+    /// NimbusApp). More than none, quitting asks first.
+    var runningTransferCount: (@MainActor () -> Int)?
+    /// Stops those transfers as the Transfers screen's Cancel does (set by
+    /// NimbusApp). Runs once the user confirms Quit in the alert.
+    var stopRunningTransfers: (@MainActor () async -> Void)?
     /// True when a running or queued backup runs again after a quit (set by
     /// NimbusApp); picks the alert's sentence.
     var interruptedBackupRunsAgain: (@MainActor () -> Bool)?
@@ -53,23 +59,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isPowerOff = false
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if !isTerminating,
-           QuitDecision.make(isBackupRunning: shouldConfirmQuit?() ?? false, isPowerOff: isPowerOff) == .askFirst,
-           !confirmQuit() {
-            return .terminateCancel
+        var confirmed = false
+        if !isTerminating {
+            let isBackupRunning = shouldConfirmQuit?() ?? false
+            let transferCount = runningTransferCount?() ?? 0
+            if QuitDecision.make(isBackupRunning: isBackupRunning, runningTransfers: transferCount,
+                                 isPowerOff: isPowerOff) == .askFirst {
+                guard confirmQuit(isBackupRunning: isBackupRunning, runningTransfers: transferCount) else {
+                    return .terminateCancel
+                }
+                confirmed = true
+            }
         }
         guard let shutdownHandler, !isTerminating else { return .terminateNow }
         isTerminating = true
+        let stopTransfers = confirmed ? stopRunningTransfers : nil
         Task { @MainActor in
+            await stopTransfers?()
             await shutdownHandler()
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }
 
-    private func confirmQuit() -> Bool {
+    private func confirmQuit(isBackupRunning: Bool, runningTransfers: Int) -> Bool {
         let alert = NSAlert()
-        alert.messageText = QuitDecision.alertMessage(runsAgain: interruptedBackupRunsAgain?() ?? true)
+        alert.messageText = QuitDecision.alertMessage(
+            isBackupRunning: isBackupRunning,
+            runsAgain: isBackupRunning && (interruptedBackupRunsAgain?() ?? true),
+            runningTransfers: runningTransfers
+        )
         alert.addButton(withTitle: String(localized: "Quit"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate()
