@@ -2,6 +2,9 @@ import SwiftUI
 
 struct TransferRow: View {
     let transfer: Transfer
+    /// Shows a Retry button when set (a failed or cancelled transfer that
+    /// can be started again).
+    var onRetry: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.m) {
@@ -25,6 +28,11 @@ struct TransferRow: View {
             }
 
             Spacer()
+
+            if let onRetry {
+                Button(TransfersView.retryTitle, systemImage: "arrow.clockwise", action: onRetry)
+                    .controlSize(.small)
+            }
 
             trailing
                 .frame(minWidth: 100, maxWidth: 200)

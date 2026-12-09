@@ -81,3 +81,23 @@ extension RcloneClientAdapter: BrowserPaste.Rclone {
         try await client.startCopyFile(request)
     }
 }
+
+// MARK: - TransferRequestStarting
+
+/// Retry on the Transfers screen starts the kept request through here.
+@MainActor
+extension RcloneClientAdapter: TransferRequestStarting {
+    func start(_ request: TransferRequest) async throws -> Int {
+        switch request {
+        case .sync(let request):
+            try await client.startSync(request)
+        case .copyFile(let request):
+            try await client.startCopyFile(request)
+        case .moveFile(let request):
+            try await client.moveFileAsync(
+                srcFs: request.srcFs, srcRemote: request.srcRemote,
+                dstFs: request.dstFs, dstRemote: request.dstRemote
+            )
+        }
+    }
+}

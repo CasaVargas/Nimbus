@@ -11,5 +11,7 @@ import Foundation
 struct BrowseTarget: Equatable, Sendable {
     let remote: String
     let path: String
+    /// The name of an item in `path` to select once it's listed.
+    var select: String? = nil
     private let token = UUID()
 }

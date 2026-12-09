@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum TransferFilter: String, CaseIterable, Identifiable {
@@ -36,8 +37,10 @@ struct TransfersView: View {
     var remoteFilter: String? = nil
     @Environment(TransferStore.self) private var transferStore
     @Environment(RcloneDaemon.self) private var daemon
+    @Environment(AppRouter.self) private var router
     @State private var filter: TransferFilter = .all
     @State private var showRecent = true
+    @State private var retryError: NimbusError?
 
     var body: some View {
         Group {
@@ -134,12 +137,25 @@ struct TransfersView: View {
                 Section {
                     if showRecent {
                         ForEach(Array(filteredCompleted.prefix(50))) { transfer in
-                            TransferRow(transfer: transfer)
-                                .contextMenu {
-                                    Button(String(localized: "Remove from List", comment: "Menu item: takes one finished transfer off the list. No files are deleted."), systemImage: "trash") {
-                                        Task { await transferStore.remove(id: transfer.id) }
+                            TransferRow(
+                                transfer: transfer,
+                                onRetry: transfer.retryRequest == nil ? nil : { retry(transfer) }
+                            )
+                            .contextMenu {
+                                if transfer.retryRequest != nil {
+                                    Button(Self.retryTitle, systemImage: "arrow.clockwise") {
+                                        retry(transfer)
                                     }
                                 }
+                                if let destination = transfer.showableDestination {
+                                    Button(String(localized: "Show Destination", comment: "Menu item on a finished transfer: opens the folder the files were copied to."), systemImage: "folder") {
+                                        show(destination)
+                                    }
+                                }
+                                Button(String(localized: "Remove from List", comment: "Menu item: takes one finished transfer off the list. No files are deleted."), systemImage: "trash") {
+                                    Task { await transferStore.remove(id: transfer.id) }
+                                }
+                            }
                         }
                     }
                 } header: {
@@ -156,6 +172,39 @@ struct TransfersView: View {
             }
         }
         .listStyle(.inset)
+        .alert(
+            String(localized: "Couldn't Retry the Transfer", comment: "Title of the alert shown when starting a failed transfer again didn't work."),
+            isPresented: Binding(get: { retryError != nil }, set: { if !$0 { retryError = nil } }),
+            presenting: retryError
+        ) { _ in
+            Button("OK", role: .cancel) { retryError = nil }
+        } message: { error in
+            Text(verbatim: error.message)
+        }
+    }
+
+    static let retryTitle = String(localized: "Retry", comment: "Button and menu item on a failed or cancelled transfer: starts the same transfer again.")
+
+    /// Starts the transfer again as a new row; the old one stays listed.
+    private func retry(_ transfer: Transfer) {
+        let starter = RcloneClientAdapter(client: daemon.client)
+        Task {
+            do {
+                try await transferStore.retry(id: transfer.id, using: starter)
+            } catch {
+                retryError = NimbusError.classify(error)
+            }
+        }
+    }
+
+    /// Opens the browser at a cloud destination; reveals one on this Mac in Finder.
+    private func show(_ destination: TransferDestination) {
+        switch destination {
+        case .cloud:
+            router.pending = destination.route
+        case .local(let path):
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        }
     }
 
     private func sectionHeader(_ title: LocalizedStringResource, count: Int, disclosure: Bool? = nil) -> some View {

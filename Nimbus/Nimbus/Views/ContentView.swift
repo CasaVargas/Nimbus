@@ -134,10 +134,10 @@ struct ContentView: View {
             selection = .home
         case .cloud(let name):
             selection = .remote(name)
-        case .browse(let name, let path):
+        case .browse(let name, let path, let select):
             requestedVolumeTab = .files
             selection = .remote(name)
-            browseTarget = BrowseTarget(remote: name, path: path)
+            browseTarget = BrowseTarget(remote: name, path: path, select: select)
         case .transfers(let name):
             requestedVolumeTab = .transfers
             selection = .remote(name)

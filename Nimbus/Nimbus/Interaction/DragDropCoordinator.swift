@@ -134,18 +134,25 @@ final class DragDropCoordinator {
         case .withinRemote(let items, let destPath, let sourceRemote):
             for item in items {
                 let dstPath = "\(destPath)/\(item.name)"
-                let jobId = try await rclone.operationsMoveFile(
+                let move = MoveFileRequest(
                     srcFs: "\(sourceRemote):",
                     srcRemote: item.path,
                     dstFs: "\(sourceRemote):",
                     dstRemote: dstPath
+                )
+                let jobId = try await rclone.operationsMoveFile(
+                    srcFs: move.srcFs,
+                    srcRemote: move.srcRemote,
+                    dstFs: move.dstFs,
+                    dstRemote: move.dstRemote
                 )
                 transferStore.addTransfer(
                     jobId: jobId,
                     operation: .move,
                     srcFs: "\(sourceRemote):\(item.path)",
                     dstFs: "\(sourceRemote):\(dstPath)",
-                    origin: .manual
+                    origin: .manual,
+                    request: .moveFile(move)
                 )
             }
 
@@ -161,21 +168,23 @@ final class DragDropCoordinator {
                     // Generate one UUID per job so the user-visible `_conflict-<8hex>`
                     // suffix is traceable back to the matching TransferStore row.
                     let nimbusUUID = UUID()
-                    let jobId = try await rclone.operationsCopyFile(CopyFileRequest(
+                    let copy = CopyFileRequest(
                         srcFs: "\(sourceRemote):",
                         srcRemote: item.path,
                         dstFs: "\(target.remote):",
                         dstRemote: dstPath,
                         suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
                         ignoreExisting: conflictPolicy.ignoresExisting
-                    ))
+                    )
+                    let jobId = try await rclone.operationsCopyFile(copy)
                     transferStore.addTransfer(
                         jobId: jobId,
                         operation: .copy,
                         srcFs: "\(sourceRemote):\(item.path)",
                         dstFs: "\(target.remote):\(dstPath)",
                         origin: .crossRemoteDrop,
-                        nimbusUUID: nimbusUUID
+                        nimbusUUID: nimbusUUID,
+                        request: .copyFile(copy)
                     )
                 }
             } else {
@@ -183,7 +192,7 @@ final class DragDropCoordinator {
                 // Generate one UUID for the job so the rename suffix and
                 // TransferStore row share an identifier.
                 let nimbusUUID = UUID()
-                let jobId = try await rclone.syncCopy(SyncRequest(
+                let batch = SyncRequest(
                     operation: .copy,
                     srcFs: "\(sourceRemote):\(prefix)",
                     dstFs: "\(target.remote):\(target.path)",
@@ -191,14 +200,16 @@ final class DragDropCoordinator {
                     ignoreExisting: conflictPolicy.ignoresExisting,
                     // Empty folders come along, as in Finder.
                     createEmptySrcDirs: true
-                ))
+                )
+                let jobId = try await rclone.syncCopy(batch)
                 transferStore.addTransfer(
                     jobId: jobId,
                     operation: .sync,
                     srcFs: "\(sourceRemote):\(prefix)",
                     dstFs: "\(target.remote):\(target.path)",
                     origin: .crossRemoteDrop,
-                    nimbusUUID: nimbusUUID
+                    nimbusUUID: nimbusUUID,
+                    request: .sync(batch)
                 )
             }
 

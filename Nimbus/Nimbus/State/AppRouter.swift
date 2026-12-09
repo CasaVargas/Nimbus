@@ -12,8 +12,9 @@ final class AppRouter {
     enum Route: Equatable {
         case home
         case cloud(String)
-        /// A cloud's Files tab, opened at a folder (Show Versions).
-        case browse(cloud: String, path: String)
+        /// A cloud's Files tab, opened at a folder (Show Versions), with the
+        /// item named `select` selected in it when set (Show Destination).
+        case browse(cloud: String, path: String, select: String? = nil)
         case transfers(String)
         case signIn(String)
         case addCloud

@@ -27,13 +27,15 @@ struct RcloneSendClient: SendClient {
     }
 
     func copyFile(localDirectory: String, name: String, remote: String, destinationPath: String) async throws -> Int {
-        try await client.copyFileAsync(
-            srcFs: localDirectory, srcRemote: name, dstFs: "\(remote):", dstRemote: destinationPath
-        )
+        try await client.startCopyFile(SendViewModel.copyFileRequest(
+            localDirectory: localDirectory, name: name, remote: remote, destinationPath: destinationPath
+        ))
     }
 
     func copyFolder(localPath: String, remote: String, destinationPath: String) async throws -> Int {
-        try await client.copy(srcFs: localPath, dstFs: "\(remote):\(destinationPath)")
+        try await client.startSync(SendViewModel.copyFolderRequest(
+            localPath: localPath, remote: remote, destinationPath: destinationPath
+        ))
     }
 }
 
@@ -94,17 +96,22 @@ final class SendViewModel {
                 let destination = SendPlan.destinationPath(folder: path, name: step.destinationName)
                 let source = step.item.url.path
                 let jobID: Int
+                let started: TransferRequest
                 if step.item.isDirectory {
                     jobID = try await client.copyFolder(localPath: source, remote: remote, destinationPath: destination)
+                    started = .sync(Self.copyFolderRequest(localPath: source, remote: remote, destinationPath: destination))
                 } else {
+                    let localDirectory = step.item.url.deletingLastPathComponent().path
                     jobID = try await client.copyFile(
-                        localDirectory: step.item.url.deletingLastPathComponent().path,
+                        localDirectory: localDirectory,
                         name: step.item.name, remote: remote, destinationPath: destination
                     )
+                    started = .copyFile(Self.copyFileRequest(localDirectory: localDirectory, name: step.item.name,
+                                                             remote: remote, destinationPath: destination))
                 }
                 store.addTransfer(
                     jobId: jobID, operation: .copy, srcFs: source, dstFs: "\(remote):\(destination)",
-                    origin: .sendToNimbus
+                    origin: .sendToNimbus, request: started
                 )
             }
             return true
@@ -112,5 +119,16 @@ final class SendViewModel {
             self.error = NimbusError.classify(error)
             return false
         }
+    }
+
+    /// The rclone request that copies one local file into a cloud folder.
+    /// `RcloneSendClient` starts exactly this, and Retry starts it again.
+    nonisolated static func copyFileRequest(localDirectory: String, name: String, remote: String, destinationPath: String) -> CopyFileRequest {
+        CopyFileRequest(srcFs: localDirectory, srcRemote: name, dstFs: "\(remote):", dstRemote: destinationPath)
+    }
+
+    /// The rclone request that copies a local folder's contents into a cloud folder.
+    nonisolated static func copyFolderRequest(localPath: String, remote: String, destinationPath: String) -> SyncRequest {
+        SyncRequest(operation: .copy, srcFs: localPath, dstFs: "\(remote):\(destinationPath)")
     }
 }

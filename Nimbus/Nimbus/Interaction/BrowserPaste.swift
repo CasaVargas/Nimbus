@@ -134,16 +134,22 @@ enum BrowserPaste {
         for copy in copies {
             let nimbusUUID = UUID()
             let jobId: Int
+            let started: TransferRequest
             switch request(for: copy, policy: policy, nimbusUUID: nimbusUUID) {
-            case .file(let request): jobId = try await rclone.startCopyFile(request)
-            case .folder(let request): jobId = try await rclone.startSync(request)
+            case .file(let request):
+                jobId = try await rclone.startCopyFile(request)
+                started = .copyFile(request)
+            case .folder(let request):
+                jobId = try await rclone.startSync(request)
+                started = .sync(request)
             }
             transfers.addTransfer(
                 jobId: jobId,
                 operation: .copy,
                 srcFs: "\(copy.source.remoteName):\(copy.source.path)",
                 dstFs: "\(copy.folder.remote):\(copy.destinationPath)",
-                nimbusUUID: nimbusUUID
+                nimbusUUID: nimbusUUID,
+                request: started
             )
         }
     }

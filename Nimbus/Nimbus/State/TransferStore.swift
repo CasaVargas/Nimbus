@@ -85,6 +85,9 @@ struct Transfer: Identifiable {
     var summary: BackupRunSummary?
     /// Which check rclone ran on the finished transfer; nil when unknown.
     var verification: TransferVerification?
+    /// The rclone call this transfer was started with, for Retry. In memory
+    /// only: rows restored from history and backup runs have none.
+    var request: TransferRequest?
 
     init(
         jobID: Int?,
@@ -102,7 +105,8 @@ struct Transfer: Identifiable {
         backup: BackupContext? = nil,
         removalLimit: Int? = nil,
         summary: BackupRunSummary? = nil,
-        verification: TransferVerification? = nil
+        verification: TransferVerification? = nil,
+        request: TransferRequest? = nil
     ) {
         self.jobID = jobID
         self.operation = operation
@@ -120,6 +124,7 @@ struct Transfer: Identifiable {
         self.removalLimit = removalLimit
         self.summary = summary
         self.verification = verification
+        self.request = request
     }
 
     init(record: TransferRecord) {
@@ -146,6 +151,23 @@ struct Transfer: Identifiable {
             summary: record.summary,
             verification: record.verification
         )
+    }
+
+    /// What Retry starts again: the original request of a failed or
+    /// cancelled transfer from this session. nil for active or completed
+    /// transfers, history rows and backups (those have Run Now).
+    var retryRequest: TransferRequest? {
+        guard backup == nil, origin != .backup, let request else { return nil }
+        switch status {
+        case .failed, .cancelled: return request
+        case .active, .completed: return nil
+        }
+    }
+
+    /// Where Show Destination goes: only a completed transfer has one.
+    var showableDestination: TransferDestination? {
+        guard case .completed = status else { return nil }
+        return TransferDestination.of(self)
     }
 
     var record: TransferRecord? {
@@ -208,18 +230,53 @@ final class TransferStore {
     /// Called once per finished backup run (completed, failed, limit hit or
     /// cancelled). `BackupRunner` records `lastRun` and starts the next job.
     @ObservationIgnored var onBackupFinished: (@MainActor (UUID, BackupRunSummary) async -> Void)?
+    @ObservationIgnored private let beginActivity: @MainActor (String) -> any NSObjectProtocol
+    @ObservationIgnored private let endActivity: @MainActor (any NSObjectProtocol) -> Void
+    /// Keeps the Mac from idle-sleeping while any non-backup transfer is
+    /// active. One activity for all of them; backups hold their own in
+    /// `BackupRunner`, so neither releases the other's.
+    @ObservationIgnored private var sleepActivity: (any NSObjectProtocol)?
+    /// Not shown to people (only in `pmset -g assertions`), so not localized.
+    static let sleepActivityReason = "Nimbus transfer in progress"
+    /// Idle system sleep only: lid close, the Sleep menu item and display
+    /// sleep work as before.
+    static let sleepActivityOptions: ProcessInfo.ActivityOptions = [.idleSystemSleepDisabled]
 
     init(
         history: any TransferHistoryPersisting = TransferHistoryFile(),
         retention: TransferHistoryRetention = .sevenDays,
         notifications: any TransferNotifying = NoopTransferNotifier(),
-        notificationMode: TransferNotificationMode = .failuresOnly
+        notificationMode: TransferNotificationMode = .failuresOnly,
+        beginActivity: @escaping @MainActor (String) -> any NSObjectProtocol = {
+            ProcessInfo.processInfo.beginActivity(options: TransferStore.sleepActivityOptions, reason: $0)
+        },
+        endActivity: @escaping @MainActor (any NSObjectProtocol) -> Void = {
+            ProcessInfo.processInfo.endActivity($0)
+        }
     ) {
         self.history = history
         historyWriter = TransferHistoryWriter(history: history)
         self.retention = retention
         self.notifications = notifications
         self.notificationMode = notificationMode
+        self.beginActivity = beginActivity
+        self.endActivity = endActivity
+    }
+
+    /// True while the store holds its idle-sleep activity.
+    var isPreventingIdleSleep: Bool { sleepActivity != nil }
+
+    /// Begins the activity when the first non-backup transfer is active and
+    /// ends it once none is. Only idle sleep is held off: lid close, the
+    /// Sleep menu item and display sleep still work.
+    private func updateSleepActivity() {
+        let needsActivity = transfers.contains { $0.status.isActive && $0.origin != .backup }
+        if needsActivity, sleepActivity == nil {
+            sleepActivity = beginActivity(Self.sleepActivityReason)
+        } else if !needsActivity, let activity = sleepActivity {
+            endActivity(activity)
+            sleepActivity = nil
+        }
     }
 
     var activeTransfers: [Transfer] {
@@ -246,7 +303,8 @@ final class TransferStore {
         origin: TransferOrigin = .manual,
         nimbusUUID: UUID = UUID(),
         backup: Transfer.BackupContext? = nil,
-        removalLimit: Int? = nil
+        removalLimit: Int? = nil,
+        request: TransferRequest? = nil
     ) {
         let transfer = Transfer(
             jobID: jobId,
@@ -258,9 +316,33 @@ final class TransferStore {
             origin: origin,
             nimbusUUID: nimbusUUID,
             backup: backup,
-            removalLimit: removalLimit
+            removalLimit: removalLimit,
+            request: request
         )
         transfers.append(transfer)
+        updateSleepActivity()
+    }
+
+    /// Starts a failed or cancelled transfer again with the request it was
+    /// started with, as a new row; the old row stays in the history. Does
+    /// nothing for a transfer that can't be retried. Returns the new row's id.
+    @discardableResult
+    func retry(id: UUID, using starter: any TransferRequestStarting) async throws -> UUID? {
+        guard let original = transfers.first(where: { $0.id == id }),
+              let request = original.retryRequest else { return nil }
+        let jobID = try await starter.start(request)
+        let newID = UUID()
+        addTransfer(
+            jobId: jobID,
+            operation: original.operation,
+            srcFs: original.srcFs,
+            dstFs: original.dstFs,
+            origin: original.origin,
+            nimbusUUID: newID,
+            removalLimit: original.removalLimit,
+            request: request
+        )
+        return newID
     }
 
     /// Updates the progress for an in-flight transfer. Clamped to `0...1`.
@@ -273,6 +355,7 @@ final class TransferStore {
         if let index = transfers.firstIndex(where: { $0.status.isActive && $0.jobID == jobId }) {
             transfers[index].status = .completed
             transfers[index].completedAt = Date()
+            updateSleepActivity()
             deliverNotification(for: transfers[index].record)
             await persistRetainedHistory()
         }
@@ -282,6 +365,7 @@ final class TransferStore {
         if let index = transfers.firstIndex(where: { $0.status.isActive && $0.jobID == jobId }) {
             transfers[index].status = .failed(error)
             transfers[index].completedAt = Date()
+            updateSleepActivity()
             deliverNotification(for: transfers[index].record)
             await persistRetainedHistory()
         }
@@ -292,6 +376,7 @@ final class TransferStore {
             let now = Date()
             transfers[index].status = .cancelled
             transfers[index].completedAt = now
+            updateSleepActivity()
             let finished = attachBackupSummary(at: index, outcome: .cancelled, stats: nil, now: now)
             await persistRetainedHistory()
             await notifyBackupFinished(finished)
@@ -389,6 +474,7 @@ final class TransferStore {
         let finished = attachBackupSummary(at: index, outcome: outcome, stats: stats, now: now)
         transfers[index].status = status
         transfers[index].completedAt = now
+        updateSleepActivity()
         deliverNotification(for: transfers[index].record)
         // Prune against the same clock the transfer finished on: a caller's
         // `now` (tests pin one) must not age its own record out.
@@ -467,6 +553,28 @@ final class TransferStore {
     func stop(jobId: Int, client: RcloneClient) async {
         try? await client.stopJob(id: jobId)
         await cancelTransfer(jobId: jobId)
+    }
+
+    /// Running transfers the app started that are not backup runs: what
+    /// quitting stops without running again.
+    var activeNonBackupTransfers: [Transfer] {
+        activeTransfers.filter { $0.origin != .backup }
+    }
+
+    /// Quit Nimbus confirmed: stops every running non-backup transfer the
+    /// way the Transfers screen's Cancel does, so each ends as cancelled in
+    /// the history. A backup run is left to the quit, which runs it again.
+    func stopNonBackupTransfers(client: RcloneClient) async {
+        await stopNonBackupTransfers { try await client.stopJob(id: $0) }
+    }
+
+    /// `stopJob` stops the rclone job; a failure still cancels locally, as
+    /// in `stop(jobId:client:)`.
+    func stopNonBackupTransfers(stopJob: (Int) async throws -> Void) async {
+        for jobID in activeNonBackupTransfers.compactMap(\.jobID) {
+            try? await stopJob(jobID)
+            await cancelTransfer(jobId: jobID)
+        }
     }
 
     /// Removes one finished transfer from the list (row-level counterpart

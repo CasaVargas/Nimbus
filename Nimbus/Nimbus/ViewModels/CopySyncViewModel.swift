@@ -94,7 +94,8 @@ final class CopySyncViewModel {
                 srcFs: request.srcFs,
                 dstFs: request.dstFs,
                 nimbusUUID: nimbusUUID,
-                removalLimit: request.maxDelete
+                removalLimit: request.maxDelete,
+                request: .sync(request)
             )
         } catch {
             self.error = NimbusError.classify(error)
