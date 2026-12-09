@@ -252,4 +252,31 @@ struct BrowserViewModelTests {
         try await vm.createFolder(name: "Sub")
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/mkdir" })
     }
+
+    // MARK: - Show Destination
+
+    @Test func navigateToSelectsTheRequestedItemOnceListed() async {
+        let vm = makeViewModel(remote: "s3") { endpoint, _ in
+            switch endpoint {
+            case "operations/list":
+                (200, Self.listJSON([("Backup/IMG.heic", "IMG.heic", false), ("Backup/other.txt", "other.txt", false)]))
+            default: (200, "{}")
+            }
+        }
+        await vm.navigateTo(path: "Backup", selecting: "IMG.heic")
+        let selected = vm.files.filter { vm.selection.ids.contains($0.id) }.map(\.name)
+        #expect(selected == ["IMG.heic"])
+        #expect(vm.pendingSelection == nil)
+    }
+
+    @Test func navigateToWithoutAnItemSelectsNothing() async {
+        let vm = makeViewModel(remote: "s3") { endpoint, _ in
+            switch endpoint {
+            case "operations/list": (200, Self.listJSON([("Backup/IMG.heic", "IMG.heic", false)]))
+            default: (200, "{}")
+            }
+        }
+        await vm.navigateTo(path: "Backup")
+        #expect(vm.selection.ids.isEmpty)
+    }
 }

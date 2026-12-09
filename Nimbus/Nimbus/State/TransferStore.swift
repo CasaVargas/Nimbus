@@ -85,6 +85,9 @@ struct Transfer: Identifiable {
     var summary: BackupRunSummary?
     /// Which check rclone ran on the finished transfer; nil when unknown.
     var verification: TransferVerification?
+    /// The rclone call this transfer was started with, for Retry. In memory
+    /// only: rows restored from history and backup runs have none.
+    var request: TransferRequest?
 
     init(
         jobID: Int?,
@@ -102,7 +105,8 @@ struct Transfer: Identifiable {
         backup: BackupContext? = nil,
         removalLimit: Int? = nil,
         summary: BackupRunSummary? = nil,
-        verification: TransferVerification? = nil
+        verification: TransferVerification? = nil,
+        request: TransferRequest? = nil
     ) {
         self.jobID = jobID
         self.operation = operation
@@ -120,6 +124,7 @@ struct Transfer: Identifiable {
         self.removalLimit = removalLimit
         self.summary = summary
         self.verification = verification
+        self.request = request
     }
 
     init(record: TransferRecord) {
@@ -146,6 +151,23 @@ struct Transfer: Identifiable {
             summary: record.summary,
             verification: record.verification
         )
+    }
+
+    /// What Retry starts again: the original request of a failed or
+    /// cancelled transfer from this session. nil for active or completed
+    /// transfers, history rows and backups (those have Run Now).
+    var retryRequest: TransferRequest? {
+        guard backup == nil, origin != .backup, let request else { return nil }
+        switch status {
+        case .failed, .cancelled: return request
+        case .active, .completed: return nil
+        }
+    }
+
+    /// Where Show Destination goes: only a completed transfer has one.
+    var showableDestination: TransferDestination? {
+        guard case .completed = status else { return nil }
+        return TransferDestination.of(self)
     }
 
     var record: TransferRecord? {
@@ -281,7 +303,8 @@ final class TransferStore {
         origin: TransferOrigin = .manual,
         nimbusUUID: UUID = UUID(),
         backup: Transfer.BackupContext? = nil,
-        removalLimit: Int? = nil
+        removalLimit: Int? = nil,
+        request: TransferRequest? = nil
     ) {
         let transfer = Transfer(
             jobID: jobId,
@@ -293,10 +316,33 @@ final class TransferStore {
             origin: origin,
             nimbusUUID: nimbusUUID,
             backup: backup,
-            removalLimit: removalLimit
+            removalLimit: removalLimit,
+            request: request
         )
         transfers.append(transfer)
         updateSleepActivity()
+    }
+
+    /// Starts a failed or cancelled transfer again with the request it was
+    /// started with, as a new row; the old row stays in the history. Does
+    /// nothing for a transfer that can't be retried. Returns the new row's id.
+    @discardableResult
+    func retry(id: UUID, using starter: any TransferRequestStarting) async throws -> UUID? {
+        guard let original = transfers.first(where: { $0.id == id }),
+              let request = original.retryRequest else { return nil }
+        let jobID = try await starter.start(request)
+        let newID = UUID()
+        addTransfer(
+            jobId: jobID,
+            operation: original.operation,
+            srcFs: original.srcFs,
+            dstFs: original.dstFs,
+            origin: original.origin,
+            nimbusUUID: newID,
+            removalLimit: original.removalLimit,
+            request: request
+        )
+        return newID
     }
 
     /// Updates the progress for an in-flight transfer. Clamped to `0...1`.

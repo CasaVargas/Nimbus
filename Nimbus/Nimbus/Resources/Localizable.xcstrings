@@ -10169,6 +10169,23 @@
         }
       }
     },
+    "Couldn't Retry the Transfer" : {
+      "comment" : "Title of the alert shown when starting a failed transfer again didn't work.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übertragung konnte nicht erneut versucht werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo reintentar la transferencia"
+          }
+        }
+      }
+    },
     "Couldn't Save Changes" : {
       "comment" : "Title when changes to a combine couldn't be saved. The reason is below.",
       "localizations" : {
@@ -19473,6 +19490,7 @@
       }
     },
     "Retry" : {
+      "comment" : "Button and menu item on a failed or cancelled transfer: starts the same transfer again.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20809,6 +20827,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mostrar"
+          }
+        }
+      }
+    },
+    "Show Destination" : {
+      "comment" : "Menu item on a finished transfer: opens the folder the files were copied to.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar destino"
           }
         }
       }
