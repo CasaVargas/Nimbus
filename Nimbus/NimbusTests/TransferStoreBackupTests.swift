@@ -257,6 +257,44 @@ struct TransferStoreBackupTests {
         #expect(calls == 1)
     }
 
+    // MARK: - Quit
+
+    @Test func quitCountsOnlyNonBackupTransfers() async {
+        let store = TransferStore(history: SavedHistory(), retention: .forever)
+        store.addTransfer(jobId: 1, operation: .sync, srcFs: "a:", dstFs: "b:", origin: .backup, backup: context())
+        store.addTransfer(jobId: 2, operation: .copy, srcFs: "a:", dstFs: "b:", origin: .crossRemoteDrop)
+        store.addTransfer(jobId: 3, operation: .move, srcFs: "a:", dstFs: "b:", origin: .sendToNimbus)
+        store.addTransfer(jobId: 4, operation: .copy, srcFs: "a:", dstFs: "b:")
+        await store.completeTransfer(jobId: 4)
+        #expect(store.activeNonBackupTransfers.map(\.jobID) == [2, 3])
+    }
+
+    @Test func quitStopsNonBackupTransfersAsCancelled() async {
+        let store = TransferStore(history: SavedHistory(), retention: .forever)
+        var backupCalls = 0
+        store.onBackupFinished = { _, _ in backupCalls += 1 }
+        store.addTransfer(jobId: 1, operation: .sync, srcFs: "a:", dstFs: "b:", origin: .backup, backup: context())
+        store.addTransfer(jobId: 2, operation: .copy, srcFs: "a:", dstFs: "b:", origin: .copySyncJob)
+        store.addTransfer(jobId: 3, operation: .copy, srcFs: "a:", dstFs: "b:", origin: .manual)
+        var stopped: [Int] = []
+        await store.stopNonBackupTransfers { jobID in
+            stopped.append(jobID)
+            // An rclone stop that fails still cancels, as the Transfers screen's Cancel does.
+            if jobID == 3 { throw URLError(.cannotConnectToHost) }
+        }
+        #expect(stopped == [2, 3])
+        for jobID in [2, 3] {
+            guard case .cancelled = store.transfers.first(where: { $0.jobID == jobID })?.status else {
+                Issue.record("transfer \(jobID) must end as cancelled")
+                continue
+            }
+        }
+        // The backup run is left running for the quit; it runs again next launch.
+        #expect(store.activeTransfers.map(\.jobID) == [1])
+        #expect(backupCalls == 0)
+        #expect(store.activeNonBackupTransfers.isEmpty)
+    }
+
     // MARK: - Filter
 
     @Test func backupsFilterShowsOnlyBackups() {

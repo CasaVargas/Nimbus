@@ -4,14 +4,24 @@ import Testing
 
 @Suite("Quit guard")
 struct QuitGuardTests {
-    @Test func quitAsksOnlyWhileRunning() {
-        #expect(QuitDecision.make(isBackupRunning: true, isPowerOff: false) == .askFirst)
-        #expect(QuitDecision.make(isBackupRunning: false, isPowerOff: false) == .quit)
+    @Test func noWorkQuits() {
+        #expect(QuitDecision.make(isBackupRunning: false, runningTransfers: 0, isPowerOff: false) == .quit)
+    }
+
+    @Test func runningWorkAsksFirst() {
+        // Transfer only, backup only, both.
+        #expect(QuitDecision.make(isBackupRunning: false, runningTransfers: 1, isPowerOff: false) == .askFirst)
+        #expect(QuitDecision.make(isBackupRunning: false, runningTransfers: 3, isPowerOff: false) == .askFirst)
+        #expect(QuitDecision.make(isBackupRunning: true, runningTransfers: 0, isPowerOff: false) == .askFirst)
+        #expect(QuitDecision.make(isBackupRunning: true, runningTransfers: 2, isPowerOff: false) == .askFirst)
     }
 
     @Test func logoutAndRestartSkipTheAlert() {
-        #expect(QuitDecision.make(isBackupRunning: true, isPowerOff: true) == .quit)
-        #expect(QuitDecision.make(isBackupRunning: false, isPowerOff: true) == .quit)
+        for backup in [false, true] {
+            for transfers in [0, 1, 4] {
+                #expect(QuitDecision.make(isBackupRunning: backup, runningTransfers: transfers, isPowerOff: true) == .quit)
+            }
+        }
     }
 
     static let specSentence = "A backup is running. If you quit, it stops and runs again the next time Nimbus opens."
@@ -19,7 +29,8 @@ struct QuitGuardTests {
 
     /// The alert for quitting while `jobs` are running or queued.
     private func message(_ jobs: [BackupJob]) -> String {
-        QuitDecision.alertMessage(runsAgain: QuitDecision.runsAgain(interrupting: jobs))
+        QuitDecision.alertMessage(isBackupRunning: true, runsAgain: QuitDecision.runsAgain(interrupting: jobs),
+                                  runningTransfers: 0)
     }
 
     private func job(_ schedule: BackupSchedule, paused: Bool = false) -> BackupJob {
@@ -42,6 +53,32 @@ struct QuitGuardTests {
 
     @Test func manualRunningWithScheduledQueuedKeepsTheSpecsSentence() {
         #expect(message([job(.manual), job(.daily(hour: 2, minute: 0))]) == Self.specSentence)
+    }
+
+    @Test func transfersOnlySayHowManyStop() {
+        // `runsAgain` is about a backup; with none running it changes nothing.
+        for runsAgain in [false, true] {
+            #expect(QuitDecision.alertMessage(isBackupRunning: false, runsAgain: runsAgain, runningTransfers: 1)
+                == "1 transfer is running. If you quit, it stops.")
+            #expect(QuitDecision.alertMessage(isBackupRunning: false, runsAgain: runsAgain, runningTransfers: 3)
+                == "3 transfers are running. If you quit, they stop.")
+        }
+    }
+
+    @Test func backupAndTransfersNameBoth() {
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: true, runningTransfers: 1)
+            == "A backup and 1 transfer are running. If you quit, they stop. The backup runs again the next time Nimbus opens.")
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: true, runningTransfers: 2)
+            == "A backup and 2 transfers are running. If you quit, they stop. The backup runs again the next time Nimbus opens.")
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: false, runningTransfers: 1)
+            == "A backup and 1 transfer are running. If you quit, they stop.")
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: false, runningTransfers: 5)
+            == "A backup and 5 transfers are running. If you quit, they stop.")
+    }
+
+    @Test func backupOnlyKeepsTodaysMessages() {
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: true, runningTransfers: 0) == Self.specSentence)
+        #expect(QuitDecision.alertMessage(isBackupRunning: true, runsAgain: false, runningTransfers: 0) == Self.shortSentence)
     }
 }
 
