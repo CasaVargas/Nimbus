@@ -276,17 +276,18 @@ struct BrowserView: View {
         }
         .alert("Rename", isPresented: Binding(
             get: { viewModel?.renamingFile != nil },
-            set: { if !$0 { viewModel?.renamingFile = nil } }
+            set: { if !$0 { viewModel?.endRename() } }
         )) {
             TextField("New name", text: Binding(
                 get: { viewModel?.renameText ?? "" },
                 set: { viewModel?.renameText = $0 }
             ))
+            // A new field each time: a macOS alert's field opens empty unless renameText changed.
+            .id(viewModel?.renameAttempt)
             Button("Rename") {
                 if let viewModel, let file = viewModel.renamingFile {
                     let newName = viewModel.renameText
-                    viewModel.renamingFile = nil
-                    viewModel.renameText = ""
+                    viewModel.endRename()
                     Task {
                         do {
                             try await viewModel.renameItem(oldPath: file.path, newName: newName)
@@ -296,10 +297,7 @@ struct BrowserView: View {
                     }
                 }
             }
-            Button("Cancel", role: .cancel) {
-                viewModel?.renamingFile = nil
-                viewModel?.renameText = ""
-            }
+            Button("Cancel", role: .cancel) { viewModel?.endRename() }
         }
         .alert(
             viewModel?.pendingDelete?.title ?? "",
@@ -518,8 +516,7 @@ struct BrowserView: View {
         case .open:
             handleOpen(file, viewModel: viewModel)
         case .rename:
-            viewModel.renamingFile = file
-            viewModel.renameText = file.name
+            viewModel.beginRename(file)
         case .delete:
             viewModel.requestDelete(file)
         case .bookmark:

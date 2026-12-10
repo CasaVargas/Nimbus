@@ -102,8 +102,12 @@ final class BrowserViewModel {
 
     var showNewFolderDialog = false
     var newFolderName = ""
-    var renamingFile: FileItem?
+    /// Set while the browser asks for a new name; see `beginRename(_:)`.
+    private(set) var renamingFile: FileItem?
     var renameText = ""
+    /// Changes each time Rename is asked for, so the alert's field is a new
+    /// one that starts from `renameText`.
+    private(set) var renameAttempt = 0
     /// Set while the browser asks whether to delete; nothing is deleted
     /// until `confirmDelete()`.
     var pendingDelete: DeleteConfirmation?
@@ -303,6 +307,19 @@ final class BrowserViewModel {
         guard let pending = pendingDelete else { return }
         pendingDelete = nil
         try await deleteItems(paths: [pending.path])
+    }
+
+    /// Asks for a new name for `file`, starting from its current one.
+    func beginRename(_ file: FileItem) {
+        renameText = file.name
+        renameAttempt += 1
+        renamingFile = file
+    }
+
+    /// Closes the Rename alert. `renameText` is left as it is: the next
+    /// `beginRename(_:)` replaces it.
+    func endRename() {
+        renamingFile = nil
     }
 
     func renameItem(oldPath: String, newName: String) async throws {
