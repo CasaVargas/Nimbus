@@ -10037,6 +10037,40 @@
         }
       }
     },
+    "Couldn't Open %lld Files" : {
+      "comment" : "Title of the alert when several files from the cloud couldn't be opened in an app on this Mac. The number is how many, always 2 or more.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Konnte %lld Datei nicht öffnen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Konnte %lld Dateien nicht öffnen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Couldn't Open “%@”" : {
+      "comment" : "Title of the alert when a file from the cloud couldn't be opened in an app on this Mac. The text is the file's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte „%@“ nicht öffnen"
+          }
+        }
+      }
+    },
     "Couldn't Paste" : {
       "comment" : "Title of an alert: copying files into the folder with Edit > Paste failed.",
       "localizations" : {
@@ -17898,6 +17932,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Al abrir Nimbus o una unidad en el Finder, se vuelve a conectar. Las transferencias, las copias de seguridad y las unidades de red lo mantienen conectado."
+          }
+        }
+      }
+    },
+    "Opening…" : {
+      "comment" : "Shown at the bottom of the browser while a file from the cloud is downloaded to be opened in an app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geöffnet …"
           }
         }
       }

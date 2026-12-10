@@ -42,6 +42,7 @@ struct BrowserView: View {
     /// Draws the gallery's pictures. Made with the view model, once the
     /// daemon client is known.
     @State private var thumbnailLoader: BrowserThumbnailLoader?
+    @State private var opener: BrowserOpener?
     /// Keeps the file promises of list rows dragged out to Finder. Made
     /// once, so a promise in flight keeps its writer across re-renders.
     @State private var promiseWriter: FilePromiseWriter?
@@ -149,13 +150,17 @@ struct BrowserView: View {
                 .onCommand(#selector(NSText.paste(_:)), perform: pasteCommand(viewModel: viewModel))
                 .overlay(alignment: .bottom) {
                     if ShareHost.shared.isPreparing {
-                        Label("Getting ready to share…", systemImage: "square.and.arrow.up")
-                            .font(DesignSystem.Typography.callout)
-                            .padding(.horizontal, DesignSystem.Spacing.m)
-                            .padding(.vertical, DesignSystem.Spacing.s)
-                            .background(.regularMaterial, in: Capsule())
-                            .padding(DesignSystem.Spacing.l)
-                            .transition(.opacity)
+                        busyCapsule {
+                            Label("Getting ready to share…", systemImage: "square.and.arrow.up")
+                        }
+                    } else if opener?.isPreparing == true {
+                        busyCapsule {
+                            Label {
+                                Text("Opening…", comment: "Shown at the bottom of the browser while a file from the cloud is downloaded to be opened in an app.")
+                            } icon: {
+                                Image(systemName: "arrow.up.forward.app")
+                            }
+                        }
                     }
                 }
                 .overlay {
@@ -214,6 +219,7 @@ struct BrowserView: View {
                     canDownload: !viewModel.selection.ids.isEmpty,
                     download: { downloadToMac(selectedFiles(viewModel)) },
                     file: fileMenuState(viewModel),
+                    open: { open(selectedFiles(viewModel), viewModel: viewModel) },
                     perform: { action in
                         let selected = liveSelection(viewModel)
                         if selected.count == 1 { handleAction(selected[0], action, viewModel: viewModel) }
@@ -239,6 +245,9 @@ struct BrowserView: View {
                     client: RcloneClientAdapter(client: daemon.client),
                     cache: BrowserThumbnailLoader.defaultCache()
                 )
+            }
+            if opener == nil {
+                opener = makeOpener()
             }
             if promiseWriter == nil {
                 let settings = settings
@@ -506,12 +515,73 @@ struct BrowserView: View {
         .accessibilityLabel("Current folder")
     }
 
+    /// Open for a file in the list or its context menu: the whole selection when the file is part of it.
     private func handleOpen(_ file: FileItem, viewModel: BrowserViewModel) {
-        if file.isDir {
-            Task { await viewModel.navigateTo(path: file.path) }
-        } else {
-            previewFiles([file])
+        open(actionItems(for: file, viewModel: viewModel), viewModel: viewModel)
+    }
+
+    /// Opens `items` as Finder would: a lone folder is entered, files open in
+    /// their apps, and folders among several items are skipped.
+    private func open(_ items: [FileItem], viewModel: BrowserViewModel) {
+        switch viewModel.openPlan(for: items, isInFinder: isInFinder) {
+        case .navigate(let path):
+            Task { await viewModel.navigateTo(path: path) }
+        case .open(let routes):
+            guard let opener, !routes.isEmpty else { return }
+            Task {
+                let failures = await opener.open(routes)
+                if let first = failures.first {
+                    actionError = ActionError(title: openFailureTitle(failures), message: NimbusError.classify(first.error).message)
+                }
+            }
         }
+    }
+
+    /// Names the file that couldn't be opened, or how many files couldn't.
+    private func openFailureTitle(_ failures: [BrowserOpener.Failure]) -> String {
+        if failures.count == 1, let failure = failures.first {
+            return String(
+                localized: "Couldn't Open “\(failure.file.name)”",
+                comment: "Title of the alert when a file from the cloud couldn't be opened in an app on this Mac. The text is the file's name."
+            )
+        }
+        return String(
+            localized: "Couldn't Open \(failures.count) Files",
+            comment: "Title of the alert when several files from the cloud couldn't be opened in an app on this Mac. The number is how many, always 2 or more."
+        )
+    }
+
+    private func makeOpener() -> BrowserOpener {
+        let remote = remoteName
+        let bridge = fileProviderBridge
+        let copies = OpenCopyStore.standard
+        let client = RcloneClientAdapter(client: daemon.client)
+        return BrowserOpener(seams: .init(
+            hasApp: BrowserOpener.hasApp(for:),
+            // A file the browser just wrote may not be in Finder's replica yet.
+            finderURL: { path in
+                guard let url = await bridge.urlForItem(remote: remote, path: path),
+                      FileManager.default.fileExists(atPath: url.path) else { return nil }
+                return url
+            },
+            makeCopy: { try await copies.makeCopy(of: $0, remote: remote, client: client) },
+            removeCopy: { copies.remove($0) },
+            // Nimbus can run for weeks, so copies a day old go now, not only at launch.
+            sweepCopies: { Task.detached(priority: .utility) { copies.sweep() } },
+            open: { _ = try await NSWorkspace.shared.open($0, configuration: NSWorkspace.OpenConfiguration()) },
+            preview: { previewFiles($0) }
+        ))
+    }
+
+    /// A pill at the bottom of the browser for work that doesn't block it.
+    private func busyCapsule<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .font(DesignSystem.Typography.callout)
+            .padding(.horizontal, DesignSystem.Spacing.m)
+            .padding(.vertical, DesignSystem.Spacing.s)
+            .background(.regularMaterial, in: Capsule())
+            .padding(DesignSystem.Spacing.l)
+            .transition(.opacity)
     }
 
     private func previewFiles(_ items: [FileItem]) {
@@ -544,15 +614,13 @@ struct BrowserView: View {
             break
         case .downloadToMac:
             // Downloading a file that's part of the selection downloads all of it.
-            let selected = selectedFiles(viewModel)
-            downloadToMac(selected.contains { $0.id == file.id } ? selected : [file])
+            downloadToMac(actionItems(for: file, viewModel: viewModel))
         case .evict:
             // Will use NSFileProviderManager when wired up
             break
         case .share:
             // Sharing a file that's part of the selection shares all of it.
-            let selected = viewModel.sortedFiles.filter { viewModel.selection.ids.contains($0.id) }
-            let items = selected.contains { $0.id == file.id } ? selected : [file]
+            let items = actionItems(for: file, viewModel: viewModel)
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
         case .revealInFinder:
@@ -662,7 +730,7 @@ struct BrowserView: View {
 
     /// The selection when `file` is part of it or no file is named, else just `file`.
     private func actionItems(for file: FileItem?, viewModel: BrowserViewModel) -> [FileItem] {
-        let selected = viewModel.sortedFiles.filter { viewModel.selection.ids.contains($0.id) }
+        let selected = selectedFiles(viewModel)
         guard let file else { return selected }
         return selected.contains { $0.id == file.id } ? selected : [file]
     }

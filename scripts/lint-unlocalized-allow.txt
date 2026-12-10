@@ -79,3 +79,4 @@ Nimbus/Shared/ErrorSignals.swift:sign in  # matched against rclone/network error
 Nimbus/Shared/ShareInbox.swift:Shared Item  # becomes a file name in the share inbox on disk, kept in English
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp) \(number))  # name written to storage, must not vary by language
 Nimbus/Shared/WriteConflicts.swift: (conflicted copy \(stamp))  # name written to storage, must not vary by language
+Nimbus/Nimbus/Interaction/OpenCopyStore.swift:Open Copies  # cache folder name on disk, kept in English
