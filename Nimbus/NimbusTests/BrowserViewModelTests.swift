@@ -205,6 +205,33 @@ struct BrowserViewModelTests {
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
     }
 
+    @Test func eachRenameStartsFromTheFilesNameInANewField() {
+        let vm = makeViewModel { _, _ in (200, "{}") }
+        let file = FileItem(path: "docs/a.txt", name: "a.txt", size: 1, mimeType: "", modTime: nil,
+                            isDir: false, fileID: nil, qualifiedRemotePath: "clouds:docs/a.txt")
+        vm.beginRename(file)
+        let first = vm.renameAttempt
+        #expect(vm.renameText == "a.txt")
+        #expect(vm.renamingFile?.path == "docs/a.txt")
+
+        // Canceled after typing; the same file again starts over.
+        vm.renameText = "typed"
+        vm.endRename()
+        #expect(vm.renamingFile == nil)
+        vm.beginRename(file)
+        let second = vm.renameAttempt
+        #expect(vm.renameText == "a.txt")
+        #expect(vm.renamingFile?.path == "docs/a.txt")
+        #expect(second > first)
+
+        // Canceled without typing: the text is unchanged, so only a new
+        // field shows it again.
+        vm.endRename()
+        vm.beginRename(file)
+        #expect(vm.renameText == "a.txt")
+        #expect(vm.renameAttempt > second)
+    }
+
     @Test func deleteWaitsForConfirmation() async throws {
         let vm = makeViewModel { endpoint, _ in
             switch endpoint {
