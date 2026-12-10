@@ -20,6 +20,7 @@ struct FileTable: View {
     /// inside Nimbus.
     var promiseWriter: FilePromiseWriter?
     var isInFinder = false
+    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
     var editCommands = BrowserEditCommands()
 
     var body: some View {
@@ -44,6 +45,7 @@ struct FileTable: View {
             allowsModifying: allowsModifying,
             promiseWriter: promiseWriter,
             isInFinder: isInFinder,
+            serviceOpenKind: serviceOpenKind,
             editCommands: editCommands
         )
     }

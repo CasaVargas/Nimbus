@@ -24,6 +24,8 @@ struct FileGallery: View {
     let onQuickLook: ([FileItem]) -> Void
     var allowsModifying = true
     var isInFinder = false
+    /// The kind of Google document a file is, if it is one (its Open in menu item).
+    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
 
     @FocusState private var hasFocus: Bool
 
@@ -74,7 +76,7 @@ struct FileGallery: View {
                 .gesture(TapGesture(count: 2).onEnded { onOpen(file) })
                 .contextMenu {
                     FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                                    isInFinder: isInFinder)
+                                    isInFinder: isInFinder, serviceOpenKind: serviceOpenKind)
                 }
                 .accessibilityLabel(file.name)
 
@@ -160,7 +162,7 @@ struct FileGallery: View {
         ]))
         .contextMenu {
             FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                            isInFinder: isInFinder)
+                            isInFinder: isInFinder, serviceOpenKind: serviceOpenKind)
         }
         .help(file.name)
         .accessibilityLabel(file.name)

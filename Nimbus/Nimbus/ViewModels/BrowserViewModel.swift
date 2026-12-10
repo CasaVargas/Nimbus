@@ -30,6 +30,13 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
     case fixedTopLevelCreate
     /// Renaming would replace another item that already has the new name.
     case nameTaken(String)
+    /// The new name would change or drop an online document's export
+    /// extension, which makes the cloud replace the document with a copy of
+    /// its export.
+    case serviceDocumentRename(String)
+    /// Moving an online document into another member of a combined cloud
+    /// would copy its export and delete the document.
+    case serviceDocumentMove(String)
 
     var errorDescription: String? {
         switch self {
@@ -41,6 +48,10 @@ enum BrowserActionError: LocalizedError, Equatable, Sendable {
             String(localized: "New folders can't be created at the top level of this cloud. Open one of its folders first.")
         case .nameTaken(let name):
             String(localized: "An item named “\(name)” already exists in this folder. Choose a different name.", comment: "Error when renaming a file or folder in the browser to a name that another item in the same folder already has. The placeholder is that name.")
+        case .serviceDocumentRename(let name):
+            String(localized: "“\(name)” is an online document. Renaming it so that its file extension changes would delete the document and leave only an exported copy. Keep the extension in the new name.", comment: "Error when renaming an online document (Google Docs, Sheets or Slides, say) in the browser to a name with a different file extension. The placeholder is the file's current name.")
+        case .serviceDocumentMove(let name):
+            String(localized: "“\(name)” is an online document. Moving it to another cloud inside this combined cloud would delete the document and leave only an exported copy. Copy it instead.", comment: "Error when moving an online document (Google Docs, Sheets or Slides, say) in the browser into a folder that belongs to a different cloud of a combined cloud. The placeholder is the file's name.")
         }
     }
 }
@@ -116,10 +127,75 @@ final class BrowserViewModel {
     private(set) var historyIndex: Int = 0
 
     private let client: RcloneClient
-    private var cache: [String: [FileItem]] = [:]
+    private var cache: [String: (files: [FileItem], requestedMD5: Bool)] = [:]
+    /// Whether the listing in `files` asked rclone for MD5 hashes. Without
+    /// them a plain `.webloc` can't be told from a Google link, so what
+    /// counts as a service document follows what was asked then, not what the
+    /// capabilities say now.
+    private var filesRequestedMD5 = false
+    /// Counts `loadFiles` calls: a listing that returns after a newer one
+    /// started (another folder, or the same one asked again with MD5) is
+    /// dropped instead of replacing the newer one.
+    private var loadGeneration = 0
+    /// Whether the listing rclone is answering now asked for MD5; nil while
+    /// no listing has been asked for yet.
+    private var pendingListingRequestedMD5: Bool?
 
-    init(client: RcloneClient) {
+    /// What the browser routes paths with: which cloud and backend each path
+    /// reaches (a combine's members, an alias's target). The app's own
+    /// picture, built from the saved configs and never persisted; the
+    /// default is what the app last saved for Finder.
+    private(set) var capabilityEntries: [String: CloudCapabilities.Entry]
+
+    init(client: RcloneClient, capabilityEntries: [String: CloudCapabilities.Entry] = CloudCapabilities.shared?.entries() ?? [:]) {
         self.client = client
+        self.capabilityEntries = capabilityEntries
+    }
+
+    /// The entries for `remotes`, follows alias and combine chains across the
+    /// whole list. A combine's members are known only once `CloudMonitor` has
+    /// saved its `fixedTopLevel`; until then it is unrouted and nothing in it
+    /// is offered or moved on a guess.
+    static func capabilityEntries(from remotes: [Remote]) -> [String: CloudCapabilities.Entry] {
+        let saved = CloudCapabilities.shared?.entries() ?? [:]
+        return CloudCapabilities.entries(from: remotes, fixedTopLevel: saved.mapValues(\.fixedTopLevel))
+    }
+
+    /// Takes new `entries`. A listing made, or still running, before they
+    /// asked for MD5 is made again, once, so its links are classified by
+    /// their hashes.
+    func updateCapabilityEntries(_ entries: [String: CloudCapabilities.Entry]) async {
+        capabilityEntries = entries
+        guard router.listing(path).leaf.requestsMD5 else { return }
+        // A listing not yet asked for reads the new entries itself.
+        let listedWithoutMD5 = isLoading
+            ? pendingListingRequestedMD5 == false
+            : !files.isEmpty && !filesRequestedMD5
+        if listedWithoutMD5 {
+            await loadFiles()
+        }
+    }
+
+    private var router: MemberRouter {
+        MemberRouter(remoteName: remote, entries: capabilityEntries)
+    }
+
+    /// What the Open in (service) menu item opens for `file` in the current
+    /// listing, nil unless it is an online document on a Drive the browser can resolve
+    /// (the rules Finder uses: `ServiceDocumentItemState`).
+    func serviceOpenTarget(for file: FileItem) -> ServiceOpenTarget? {
+        let leaf = router.routing(file.path).leaf
+        let state = ServiceDocumentItemState(file: file, backendType: leaf.backendType, md5Requested: filesRequestedMD5)
+        return state.openKind.flatMap { ServiceOpenTarget(kind: $0, fileID: file.fileID) }
+    }
+
+    /// Throws when moving `sourcePath` to `destinationPath` would lose a
+    /// service document (`BrowserServiceDocumentGuard`).
+    func checkServiceDocumentMove(sourcePath: String, destinationPath: String) async throws {
+        let guardian = BrowserServiceDocumentGuard(remote: remote, entries: capabilityEntries)
+        try await guardian.check(
+            sourcePath: sourcePath, destinationPath: destinationPath,
+            lookup: guardian.lookup(client: client, listed: files, listedWithMD5: filesRequestedMD5))
     }
 
     var sortedFiles: [FileItem] {
@@ -166,31 +242,45 @@ final class BrowserViewModel {
     var protectsTopLevel: Bool { hasFixedTopLevel && path.isEmpty }
 
     func loadFiles() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        // The folder this call lists, even if the browser moves on meanwhile.
+        let remote = remote
+        let path = path
         let cacheKey = "\(remote):\(path)"
         if let cached = cache[cacheKey] {
-            files = cached
+            files = cached.files
+            filesRequestedMD5 = cached.requestedMD5
         }
 
         isLoading = true
         isSlow = false
         error = nil
+        pendingListingRequestedMD5 = nil
         let slowTimer = Task { [weak self] in
             try? await Task.sleep(for: Self.slowAfter)
-            if !Task.isCancelled { self?.isSlow = true }
+            if !Task.isCancelled, self?.loadGeneration == generation { self?.isSlow = true }
         }
         defer {
             slowTimer.cancel()
-            isLoading = false
-            isSlow = false
+            if generation == loadGeneration {
+                isLoading = false
+                isSlow = false
+                pendingListingRequestedMD5 = nil
+            }
         }
 
-        let checking = remote
-        if let result = try? await client.hasFixedTopLevel(fs: "\(checking):"), checking == remote {
-            hasFixedTopLevel = result
-        }
+        let fixedTopLevel = try? await client.hasFixedTopLevel(fs: "\(remote):")
+        guard generation == loadGeneration else { return }
+        if let fixedTopLevel { hasFixedTopLevel = fixedTopLevel }
 
         do {
-            let result = try await client.listFiles(fs: fs, remote: path, timeout: Self.listTimeout)
+            let hashTypes = MemberRouter(remoteName: remote, entries: capabilityEntries).listing(path).leaf.hashTypes
+            let requestedMD5 = hashTypes.contains("md5")
+            pendingListingRequestedMD5 = requestedMD5
+            let result = try await client.listFiles(
+                fs: "\(remote):", remote: path, hashTypes: hashTypes, timeout: Self.listTimeout)
+            guard generation == loadGeneration else { return }
             // rclone returns each item's Path from the root of the remote
             // (`dir/name`), which is what delete, rename and copy take. Stamp
             // each item with `remote:dir/name` as well: it names the item
@@ -200,11 +290,12 @@ final class BrowserViewModel {
                 item.relocated(path: item.path, qualifiedRemotePath: "\(remote):\(item.path)")
             }
             files = qualifiedFiles
-            cache[cacheKey] = qualifiedFiles
+            filesRequestedMD5 = requestedMD5
+            cache[cacheKey] = (qualifiedFiles, requestedMD5)
             applyPendingSelection()
-        } catch {
+        } catch where generation == loadGeneration {
             self.error = NimbusError.classify(error)
-        }
+        } catch {}
     }
 
     /// Selects `pendingSelection` when it's in the listing, then clears it.
@@ -222,6 +313,7 @@ final class BrowserViewModel {
         let cacheKey = "\(remote):\(newPath)"
         if cache[cacheKey] == nil {
             files = []
+            filesRequestedMD5 = false
         }
         path = newPath
 
@@ -314,6 +406,7 @@ final class BrowserViewModel {
             ? String(oldPath[oldPath.startIndex..<oldPath.lastIndex(of: "/")!])
             : ""
         let newPath = parentPath.isEmpty ? newName : "\(parentPath)/\(newName)"
+        try await checkServiceDocumentMove(sourcePath: oldPath, destinationPath: newPath)
         // rclone's movefile replaces whatever is at the destination. A change
         // of case only is the same item on case-insensitive providers, so it
         // is left to the provider.

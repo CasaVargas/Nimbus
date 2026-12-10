@@ -21,7 +21,8 @@ struct BrowserMenuStateTests {
         isInFinder: Bool = true,
         hasInfo: Bool = true,
         isShowingInfo: Bool = false,
-        isBlocked: Bool = false
+        isBlocked: Bool = false,
+        serviceOpenKind: ServiceOpenKind? = nil
     ) -> BrowserFileMenuState {
         BrowserFileMenuState(
             selectionCount: items.count,
@@ -30,7 +31,8 @@ struct BrowserMenuStateTests {
             isInFinder: isInFinder,
             hasInfo: hasInfo,
             isShowingInfo: isShowingInfo,
-            isBlocked: isBlocked
+            isBlocked: isBlocked,
+            serviceOpenKind: serviceOpenKind
         )
     }
 
@@ -65,6 +67,20 @@ struct BrowserMenuStateTests {
         #expect(state.canShowInFinder)
         #expect(state.canDelete)
         #expect(state.canCopyPath)
+    }
+
+    @Test func aGoogleDocumentCanOpenInItsWebApp() {
+        let document = Self.state(selecting: [Self.item("Notes.docx")], serviceOpenKind: .googleDocs)
+        #expect(document.canOpenInService)
+        #expect(!Self.state(selecting: [Self.item("a.txt")]).canOpenInService)
+        let blocked = Self.state(selecting: [Self.item("Notes.docx")], isBlocked: true, serviceOpenKind: .googleDocs)
+        #expect(!blocked.canOpenInService)
+        let none = Self.state(serviceOpenKind: .googleDocs)
+        #expect(none.openInServiceKind == nil)
+        #expect(!none.canOpenInService)
+        let two = Self.state(selecting: [Self.item("Notes.docx"), Self.item("b.txt")], serviceOpenKind: .googleDocs)
+        #expect(two.openInServiceKind == nil)
+        #expect(!two.canOpenInService)
     }
 
     @Test func twoItemsOnlyAllowPreviewAndInfo() {

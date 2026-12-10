@@ -15,9 +15,11 @@ struct FileTableCoordinatorTests {
         )
     }
 
-    private func file(_ name: String, id: String? = nil, size: Int64 = -1) -> FileItem {
+    private func file(
+        _ name: String, id: String? = nil, hashes: [String: String]? = nil, size: Int64 = -1
+    ) -> FileItem {
         FileItem(path: name, name: name, size: size, mimeType: "", modTime: nil, isDir: false,
-                 fileID: id ?? "id-\(name)", qualifiedRemotePath: "r:\(name)")
+                 fileID: id ?? "id-\(name)", qualifiedRemotePath: "r:\(name)", hashes: hashes)
     }
 
     @Test func anEmptyFolderReloadsOnceOnly() {
@@ -36,8 +38,9 @@ struct FileTableCoordinatorTests {
         let coordinator = makeCoordinator()
         #expect(coordinator.applyFilesIfChanged([file("a"), file("b")]))
 
-        let fresh = [file("a", size: 10), file("b")]
+        let fresh = [file("a", hashes: ["md5": "abc"], size: 10), file("b")]
         #expect(coordinator.applyFilesIfChanged(fresh))
+        #expect(coordinator.files.first?.hashes == ["md5": "abc"])
         #expect(coordinator.files.first?.size == 10)
     }
 
@@ -65,5 +68,20 @@ struct FileTableCoordinatorTests {
         #expect(coordinator.applyFilesIfChanged([file("a"), file("b")]))
         #expect(coordinator.applyFilesIfChanged([file("b"), file("a")]))
         #expect(coordinator.files.map(\.name) == ["b", "a"])
+    }
+
+    @Test func theListMenuOffersOpenInFromTheLatestMetadata() throws {
+        let coordinator = makeCoordinator()
+        // A Google document is one that has no MD5 yet to tell it from a plain link.
+        coordinator.serviceOpenKind = { $0.hashes == nil ? .googleDocs : nil }
+        _ = coordinator.applyFilesIfChanged([file("a")])
+        func titles() throws -> [String] {
+            try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        }
+        #expect(try titles().contains("Open in Google Docs"))
+
+        // The same row, now with an MD5.
+        #expect(coordinator.applyFilesIfChanged([file("a", hashes: ["md5": "abc"])]))
+        #expect(try !titles().contains("Open in Google Docs"))
     }
 }

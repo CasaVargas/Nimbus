@@ -24,6 +24,8 @@ struct FileGrid: View {
     let onContextAction: (FileItem, FileAction) -> Void
     var allowsModifying = true
     var isInFinder = false
+    /// The kind of Google document a file is, if it is one (its Open in menu item).
+    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
     /// Focus lets Edit > Copy and Paste reach the grid, as they reach the
     /// gallery and the list.
     @FocusState private var hasFocus: Bool
@@ -46,7 +48,8 @@ struct FileGrid: View {
                         .contextMenu {
                             FileContextMenu(file: file, onAction: { action in
                                 onContextAction(file, action)
-                            }, allowsModifying: allowsModifying, isInFinder: isInFinder)
+                            }, allowsModifying: allowsModifying, isInFinder: isInFinder,
+                            serviceOpenKind: serviceOpenKind)
                         }
                 }
             }

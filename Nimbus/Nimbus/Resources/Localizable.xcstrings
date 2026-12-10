@@ -17755,6 +17755,18 @@
         }
       }
     },
+    "Open in Google Docs" : {
+      "comment" : "Finder and browser menu item that opens a Google Docs document in the web browser. A verb."
+    },
+    "Open in Google Drive" : {
+      "comment" : "Finder and browser menu item that opens a Google Drive file in the web browser, when no single Google app owns its type (a form, say). A verb."
+    },
+    "Open in Google Sheets" : {
+      "comment" : "Finder and browser menu item that opens a Google Sheets spreadsheet in the web browser. A verb."
+    },
+    "Open in Google Slides" : {
+      "comment" : "Finder and browser menu item that opens a Google Slides presentation in the web browser. A verb."
+    },
     "Open it to see what went wrong." : {
       "comment" : "Under a cloud that Nimbus can't connect to. It is the cloud.",
       "localizations" : {
@@ -27120,6 +27132,12 @@
           }
         }
       }
+    },
+    "“%@” is an online document. Moving it to another cloud inside this combined cloud would delete the document and leave only an exported copy. Copy it instead." : {
+      "comment" : "Error when moving an online document (Google Docs, Sheets or Slides, say) in the browser into a folder that belongs to a different cloud of a combined cloud. The placeholder is the file's name."
+    },
+    "“%@” is an online document. Renaming it so that its file extension changes would delete the document and leave only an exported copy. Keep the extension in the new name." : {
+      "comment" : "Error when renaming an online document (Google Docs, Sheets or Slides, say) in the browser to a name with a different file extension. The placeholder is the file's current name."
     },
     "“%@” is a file, not a folder. Choose a folder instead." : {
       "comment" : "Why a combine couldn't be saved. The text is a path in a cloud, such as gdrive:notes.txt.",
