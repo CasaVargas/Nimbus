@@ -31,8 +31,7 @@ final class FileProviderMaterializationProvider: MaterializationProvider {
     }
 
     func resolveURL(for item: FileItem, remote: String) async throws -> URL {
-        // FileItem.path is the leaf name relative to the current listed dir.
-        // FileItem.qualifiedRemotePath ("remote:dir/sub/leaf") encodes the full path from the remote root.
+        // FileItem.qualifiedRemotePath ("remote:dir/sub/leaf") is the full path from the remote root.
         // Strip the "remote:" prefix to get the path the FP-mounted root URL expects.
         let prefix = "\(remote):"
         let fullPath: String

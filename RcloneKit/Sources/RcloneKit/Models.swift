@@ -12,10 +12,10 @@ public struct FileItem: Codable, Identifiable, Sendable {
     public let fileID: String?
 
     /// The fully-qualified rclone path in the form `remote:dir/name`, set by
-    /// `BrowserViewModel` after each directory listing. This is used as the
-    /// SwiftUI identity so that two files with the same name at the same
-    /// directory level are still distinguished. `path` is kept as the
-    /// rclone-relative path that API calls require.
+    /// `BrowserViewModel` after each directory listing: `remote:` plus
+    /// `path`, which rclone already gives from the remote root. It names the
+    /// item across clouds (the identity when there's no `fileID`), and
+    /// Quick Look, Share and thumbnails download from it.
     public let qualifiedRemotePath: String
 
     /// Stable SwiftUI identity. Prefers the provider-assigned `fileID` (Google

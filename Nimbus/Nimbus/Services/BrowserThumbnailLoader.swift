@@ -24,8 +24,8 @@ struct ThumbnailRequest: Hashable, Sendable {
     }
 
     init(file: FileItem, remote: String, maxPixel: Int) {
-        // `FileItem.path` is relative to the listed folder; the qualified
-        // path ("remote:dir/leaf") carries the full one.
+        // The qualified path ("remote:dir/leaf") without its "remote:"
+        // prefix is the full path from the remote root.
         let prefix = "\(remote):"
         let path = file.qualifiedRemotePath.hasPrefix(prefix)
             ? String(file.qualifiedRemotePath.dropFirst(prefix.count))

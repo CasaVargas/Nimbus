@@ -279,4 +279,18 @@ struct BrowserViewModelTests {
         await vm.navigateTo(path: "Backup")
         #expect(vm.selection.ids.isEmpty)
     }
+
+    // MARK: - Listing
+
+    @Test func listedItemsInAFolderNameTheirPathFromTheRemoteRoot() async {
+        let vm = makeViewModel(remote: "s3") { endpoint, _ in
+            switch endpoint {
+            case "operations/list": (200, Self.listJSON([("Backup/2026/IMG.heic", "IMG.heic", false)]))
+            default: (200, "{}")
+            }
+        }
+        await vm.navigateTo(path: "Backup/2026")
+        #expect(vm.files.map(\.qualifiedRemotePath) == ["s3:Backup/2026/IMG.heic"])
+        #expect(vm.files.map(\.id) == ["s3:Backup/2026/IMG.heic"])
+    }
 }
