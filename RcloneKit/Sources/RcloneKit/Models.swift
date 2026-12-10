@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - File Operations
 
-public struct FileItem: Codable, Identifiable, Sendable {
+public struct FileItem: Codable, Equatable, Identifiable, Sendable {
     public let path: String
     public let name: String
     public let size: Int64
