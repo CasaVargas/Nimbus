@@ -184,9 +184,29 @@ final class BrowserViewModel {
     /// listing, nil unless it is an online document on a Drive the browser can resolve
     /// (the rules Finder uses: `ServiceDocumentItemState`).
     func serviceOpenTarget(for file: FileItem) -> ServiceOpenTarget? {
+        serviceDocumentState(for: file).openTarget(fileID: file.fileID)
+    }
+
+    private func serviceDocumentState(for file: FileItem) -> ServiceDocumentItemState {
         let leaf = router.routing(file.path).leaf
-        let state = ServiceDocumentItemState(file: file, backendType: leaf.backendType, md5Requested: filesRequestedMD5)
-        return state.openKind.flatMap { ServiceOpenTarget(kind: $0, fileID: file.fileID) }
+        return ServiceDocumentItemState(file: file, backendType: leaf.backendType, md5Requested: filesRequestedMD5)
+    }
+
+    /// How Open handles `items`: a lone folder is navigated into; otherwise
+    /// folders are skipped and each file gets its own route.
+    func openPlan(for items: [FileItem], isInFinder: Bool) -> BrowserOpenPlan {
+        if items.count == 1, let folder = items.first, folder.isDir {
+            return .navigate(path: folder.path)
+        }
+        return .open(items.filter { !$0.isDir }.map { file in
+            let state = serviceDocumentState(for: file)
+            let route = BrowserOpenRoute.route(
+                isServiceDocument: state.isServiceDocument,
+                webURL: state.openTarget(fileID: file.fileID)?.url,
+                isInFinder: isInFinder
+            )
+            return (file, route)
+        })
     }
 
     /// Throws when moving `sourcePath` to `destinationPath` would lose a
@@ -420,5 +440,12 @@ final class BrowserViewModel {
             dstFs: fs, dstRemote: newPath
         )
         await loadFiles()
+    }
+}
+
+private extension ServiceDocumentItemState {
+    /// Where the document opens on the web, nil without an open kind or a valid file ID.
+    func openTarget(fileID: String?) -> ServiceOpenTarget? {
+        openKind.flatMap { ServiceOpenTarget(kind: $0, fileID: fileID) }
     }
 }
