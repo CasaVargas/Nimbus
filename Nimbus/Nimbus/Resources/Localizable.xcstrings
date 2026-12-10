@@ -20985,6 +20985,9 @@
         }
       }
     },
+    "Show as list, grid or gallery (⌘1, ⌘2, ⌘3)" : {
+      "comment" : "Tooltip of the toolbar control that shows the files as a list, a grid or a gallery. ⌘1, ⌘2 and ⌘3 are its keyboard shortcuts."
+    },
     "Show file in Finder" : {
       "comment" : "Button or menu item that opens the Finder with a file selected, as in macOS.",
       "extractionState" : "extracted_with_value",
