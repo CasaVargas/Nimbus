@@ -4,8 +4,8 @@ import RcloneKit
 import os
 
 extension FileItem {
-    /// Full path from the remote's root. `path` is relative to the listed
-    /// folder; the qualified path ("remote:dir/leaf") carries the full one.
+    /// Full path from the remote's root: the qualified path ("remote:dir/leaf")
+    /// without its "remote:" prefix.
     func pathFromRoot(remote: String) -> String {
         let prefix = "\(remote):"
         return qualifiedRemotePath.hasPrefix(prefix) ? String(qualifiedRemotePath.dropFirst(prefix.count)) : path

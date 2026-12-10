@@ -191,20 +191,13 @@ final class BrowserViewModel {
 
         do {
             let result = try await client.listFiles(fs: fs, remote: path, timeout: Self.listTimeout)
-            // rclone returns each item's Path relative to the listed directory
-            // (e.g. just the filename when listing a flat folder). Two files with
-            // the same display name at the same level therefore produce identical
-            // Path values, which triggers the SwiftUI ForEach duplicate-ID warning.
-            // Stamp each item with a qualifiedRemotePath in the form
-            // `remote:dir/name` so the SwiftUI identity is globally unique.
-            // The original `path` is left untouched because it is what the rclone
-            // API expects for delete/rename/copy operations.
-            let currentDir = path  // capture before potential mutation
+            // rclone returns each item's Path from the root of the remote
+            // (`dir/name`), which is what delete, rename and copy take. Stamp
+            // each item with `remote:dir/name` as well: it names the item
+            // across clouds, and Quick Look, Share and thumbnails download
+            // from it. Don't prefix the listed folder again.
             let qualifiedFiles = result.map { item in
-                let qualifiedPath = currentDir.isEmpty
-                    ? "\(remote):\(item.path)"
-                    : "\(remote):\(currentDir)/\(item.path)"
-                return FileItem(
+                FileItem(
                     path: item.path,
                     name: item.name,
                     size: item.size,
@@ -212,7 +205,7 @@ final class BrowserViewModel {
                     modTime: item.modTime,
                     isDir: item.isDir,
                     fileID: item.fileID,
-                    qualifiedRemotePath: qualifiedPath
+                    qualifiedRemotePath: "\(remote):\(item.path)"
                 )
             }
             files = qualifiedFiles

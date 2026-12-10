@@ -11,9 +11,7 @@ import UniformTypeIdentifiers
 /// `"Documents/Adobe/<name>"`, container prefix included. `file.path` is
 /// therefore already the full path from the remote root and MUST NOT be
 /// re-qualified with the container path (doing so double-prefixes every
-/// child and breaks enumeration below the first level). A comment in
-/// `BrowserViewModel` claims container-relative Paths; its code works only
-/// because it feeds `item.path` back to rclone unmodified.
+/// child and breaks enumeration below the first level).
 final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDecorating, @unchecked Sendable {
     let itemIdentifier: NSFileProviderItemIdentifier
     let parentItemIdentifier: NSFileProviderItemIdentifier

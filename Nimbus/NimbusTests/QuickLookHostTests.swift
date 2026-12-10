@@ -81,7 +81,7 @@ struct QuickLookHostTests {
         let bridge = RecordingFileProviderBridge(mountedRemotes: ["gdrive"])
         let provider = FileProviderMaterializationProvider(bridge: bridge)
         let item = FileItem(
-            path: "deep.txt", // leaf name only
+            path: "deep.txt", // differs from qualifiedRemotePath, so the test shows which one is used
             name: "deep.txt",
             size: 12,
             mimeType: "text/plain",
