@@ -13392,6 +13392,9 @@
         }
       }
     },
+    "Get Info" : {
+      "comment" : "File menu item, like the Finder's: shows the details of the selected file or folder in the inspector. A verb."
+    },
     "Getting ready to share…" : {
       "localizations" : {
         "de" : {
@@ -13591,6 +13594,9 @@
           }
         }
       }
+    },
+    "Hide Info" : {
+      "comment" : "File menu item that hides the inspector, which shows the details of the selected files. Replaces Get Info while the inspector is showing. A verb."
     },
     "Hide value" : {
       "localizations" : {
@@ -18272,6 +18278,7 @@
       }
     },
     "Quick Look" : {
+      "comment" : "Menu item and button that previews the selected files with Apple's Quick Look. The feature's name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

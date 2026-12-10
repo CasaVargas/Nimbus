@@ -167,6 +167,7 @@ struct VolumeView: View {
     /// navigation history.
     @ViewBuilder
     private var tabContent: some View {
+        @Bindable var settings = settings
         ZStack {
             if let browserModel {
                 HStack(spacing: 0) {
@@ -175,7 +176,8 @@ struct VolumeView: View {
                         initialPath: browserModel.path,
                         browseTarget: browseTarget,
                         showsToolbar: tab == .files,
-                        sharedModel: browserModel
+                        sharedModel: browserModel,
+                        inspectorVisible: $settings.inspectorVisible
                     )
                     if settings.inspectorVisible {
                         Divider()

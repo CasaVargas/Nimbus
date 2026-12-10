@@ -15,6 +15,9 @@ struct BrowserView: View {
     /// Optional model owned by the parent (the volume pane shares it with
     /// the inspector). When nil the browser creates and owns its own.
     var sharedModel: BrowserViewModel? = nil
+    /// Whether the inspector is showing (File > Get Info toggles it). Nil
+    /// where there isn't one.
+    var inspectorVisible: Binding<Bool>? = nil
     @Environment(RcloneDaemon.self) private var daemon
     @Environment(AppSettings.self) private var settings
     @Environment(BookmarkStore.self) private var bookmarkStore
@@ -206,7 +209,14 @@ struct BrowserView: View {
                     },
                     setViewMode: { viewModel.viewMode = $0 },
                     canDownload: !viewModel.selection.ids.isEmpty,
-                    download: { downloadToMac(selectedFiles(viewModel)) }
+                    download: { downloadToMac(selectedFiles(viewModel)) },
+                    file: fileMenuState(viewModel),
+                    perform: { action in
+                        let selected = liveSelection(viewModel)
+                        if selected.count == 1 { handleAction(selected[0], action, viewModel: viewModel) }
+                    },
+                    quickLook: { previewFiles(selectedFiles(viewModel).filter { !$0.isDir }) },
+                    getInfo: { inspectorVisible?.wrappedValue.toggle() }
                 ))
             } else {
                 ProgressView("Loading...")
@@ -550,6 +560,28 @@ struct BrowserView: View {
         case .duplicate:
             duplicate(actionItems(for: file, viewModel: viewModel), viewModel: viewModel)
         }
+    }
+
+    /// The listed items that are selected; stale selected IDs don't count.
+    private func liveSelection(_ viewModel: BrowserViewModel) -> [FileItem] {
+        guard !viewModel.selection.ids.isEmpty else { return [] }
+        return viewModel.files.filter { viewModel.selection.ids.contains($0.id) }
+    }
+
+    private func fileMenuState(_ viewModel: BrowserViewModel) -> BrowserFileMenuState {
+        let selected = liveSelection(viewModel)
+        return BrowserFileMenuState(
+            selectionCount: selected.count,
+            selectedFileCount: selected.count { !$0.isDir },
+            allowsModifying: !viewModel.protectsTopLevel,
+            isInFinder: isInFinder,
+            hasInfo: inspectorVisible != nil,
+            isShowingInfo: inspectorVisible?.wrappedValue ?? false,
+            isBlocked: viewModel.renamingFile != nil || viewModel.showNewFolderDialog
+                || viewModel.pendingDelete != nil || viewModel.error != nil
+                || actionError != nil || pendingDownload != nil
+                || pendingCopy != nil || pendingPaste != nil || pendingSend != nil
+        )
     }
 
     private func selectedFiles(_ viewModel: BrowserViewModel) -> [FileItem] {

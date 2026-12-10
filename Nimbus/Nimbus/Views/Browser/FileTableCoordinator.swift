@@ -239,17 +239,19 @@ extension FileTableCoordinator: FileTableKeyResponding {
             return true
         }
 
+        // ⌘, ⌥ or ⌃ with these keys is a menu shortcut (⌘⌫ is File > Delete).
+        let isPlainKey = modifiers.isDisjoint(with: [.command, .option, .control])
         switch event.keyCode {
-        case 49: // space → Quick Look
+        case 49 where isPlainKey: // space → Quick Look
             let items = files.filter { selection.ids.contains($0.id) }
             if !items.isEmpty { onQuickLook(items) }
             return true
-        case 36, 76: // return / enter → open anchor
+        case 36 where isPlainKey, 76 where isPlainKey: // return / enter → open anchor
             if let id = selection.anchor, let f = files.first(where: { $0.id == id }) {
                 onOpen(f)
             }
             return true
-        case 51, 117: // delete / forward-delete → context delete
+        case 51 where isPlainKey, 117 where isPlainKey: // delete / forward-delete → context delete
             if allowsModifying, let id = selection.anchor, let f = files.first(where: { $0.id == id }) {
                 onContextAction(f, .delete)
             }

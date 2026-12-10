@@ -1,8 +1,70 @@
+import AppKit
 import SwiftUI
+
+/// What the selection allows, as the File and Edit menus see it. Plain data
+/// with the enable rules as properties, so they can be tested without a view.
+struct BrowserFileMenuState {
+    /// How many of the listed items are selected.
+    var selectionCount = 0
+    /// How many of those are files rather than folders.
+    var selectedFileCount = 0
+    /// False at a fixed top level, where nothing can be renamed or deleted.
+    var allowsModifying = true
+    var isInFinder = false
+    /// Whether this browser has an inspector to show.
+    var hasInfo = false
+    /// Whether the inspector is showing: Get Info then hides it.
+    var isShowingInfo = false
+    /// An alert, sheet or error is up: no file command applies behind it.
+    var isBlocked = false
+
+    private var hasOneSelected: Bool { !isBlocked && selectionCount == 1 }
+
+    var canOpen: Bool { hasOneSelected }
+    /// Get Info shows the inspector for a selection, and hides it again.
+    var canGetInfo: Bool { !isBlocked && hasInfo && (isShowingInfo || selectionCount > 0) }
+    var canRename: Bool { hasOneSelected && allowsModifying }
+    var canQuickLook: Bool { !isBlocked && selectedFileCount > 0 }
+    var canShowInFinder: Bool { hasOneSelected && isInFinder }
+    var canDelete: Bool { hasOneSelected && allowsModifying }
+    var canCopyPath: Bool { hasOneSelected }
+}
+
+/// Whether text is being edited, in which case menu key equivalents such as
+/// ⌘⌫ belong to the text and must leave files alone.
+@MainActor
+enum TextEditing {
+    static func isEditing(_ responder: NSResponder?) -> Bool {
+        responder is NSText
+    }
+
+    /// Whether the key window's first responder is editing text (a field
+    /// editor is an `NSText`).
+    static var isActive: Bool {
+        isEditing(NSApp.keyWindow?.firstResponder)
+    }
+}
+
+/// Whether a sheet, alert or modal window is in front, in which case the
+/// file commands must leave the browser behind it alone. Covers what other
+/// views present (the inspector's versions sheet, Edit Cloud, …); the
+/// browser's own alerts also gray the items out through `isBlocked`.
+@MainActor
+enum ModalPresentation {
+    static func isPresenting(keyWindow: NSWindow?, modalWindow: NSWindow?) -> Bool {
+        modalWindow != nil || keyWindow?.sheetParent != nil || keyWindow?.attachedSheet != nil
+    }
+
+    static var isActive: Bool {
+        isPresenting(keyWindow: NSApp.keyWindow, modalWindow: NSApp.modalWindow)
+    }
+}
 
 /// Actions the frontmost browser exposes to the menu bar. Published by
 /// `BrowserView` via `.focusedSceneValue`; consumed by `AppCommands` so the
-/// File/Go/View menus operate on whichever browser has focus.
+/// File/Edit/Go/View menus operate on whichever browser has focus. The file
+/// commands (Open, Rename, Delete, Show in Finder, Copy Path) are enabled by
+/// `file` and run through `perform`, the same path as the context menu.
 struct BrowserMenuActions {
     var canGoBack: Bool
     var canGoForward: Bool
@@ -21,6 +83,14 @@ struct BrowserMenuActions {
     /// Download… for the selection; false while nothing is selected.
     var canDownload = false
     var download: () -> Void = {}
+    var file = BrowserFileMenuState()
+    /// Runs a context-menu action on the one selected item; does nothing
+    /// unless exactly one is selected.
+    var perform: (FileAction) -> Void = { _ in }
+    /// File > Quick Look: previews the selection.
+    var quickLook: () -> Void = {}
+    /// File > Get Info: shows or hides the inspector.
+    var getInfo: () -> Void = {}
 }
 
 extension FocusedValues {
@@ -36,6 +106,28 @@ struct AppCommands: Commands {
     @FocusedValue(\.browserActions) private var browser
     @FocusedValue(\.sidebarSelection) private var sidebarSelection
 
+    /// The focused browser's file-command state; everything off without one.
+    private var file: BrowserFileMenuState { browser?.file ?? BrowserFileMenuState() }
+
+    /// Runs a file command on the focused browser, unless text is being
+    /// edited or a sheet or alert is in front of it.
+    private func fileCommand(_ run: (BrowserMenuActions) -> Void) {
+        guard let browser, !TextEditing.isActive, !ModalPresentation.isActive else { return }
+        run(browser)
+    }
+
+    /// ⌘⌫ in a text field deletes to the start of the line, never a file.
+    private func deleteCommand() {
+        if TextEditing.isActive {
+            // Only ⌘⌫ itself edits text; choosing the item from the menu does nothing.
+            if let event = NSApp.currentEvent, event.type == .keyDown, event.modifierFlags.contains(.command) {
+                NSApp.sendAction(#selector(NSResponder.deleteToBeginningOfLine(_:)), to: nil, from: nil)
+            }
+            return
+        }
+        fileCommand { $0.perform(.delete) }
+    }
+
     var body: some Commands {
         CommandGroup(after: .appInfo) {
             CheckForUpdatesButton(updater: updater)
@@ -45,18 +137,40 @@ struct AppCommands: Commands {
             Button("New Folder") { browser?.newFolder() }
                 .keyboardShortcut("n")
                 .disabled(browser == nil || browser?.canCreateFolder == false)
-            Button(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")) { browser?.download() }
-                .disabled(browser?.canDownload != true)
             Button(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown.")) { browser?.upload() }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 .disabled(browser == nil || browser?.canUpload == false)
-        }
-
-        CommandGroup(after: .newItem) {
+            Button(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")) { browser?.download() }
+                .disabled(browser?.canDownload != true)
+            Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { fileCommand { $0.perform(.open) } }
+                .keyboardShortcut("o")
+                .disabled(!file.canOpen)
             Divider()
+            Button(file.isShowingInfo
+                   ? String(localized: "Hide Info", comment: "File menu item that hides the inspector, which shows the details of the selected files. Replaces Get Info while the inspector is showing. A verb.")
+                   : String(localized: "Get Info", comment: "File menu item, like the Finder's: shows the details of the selected file or folder in the inspector. A verb.")) { fileCommand { $0.getInfo() } }
+                .keyboardShortcut("i")
+                .disabled(!file.canGetInfo)
+            Button("Rename") { fileCommand { $0.perform(.rename) } }
+                .disabled(!file.canRename)
             Button(FileContextMenu.duplicateTitle) { browser?.duplicate() }
                 .keyboardShortcut("d")
                 .disabled(!(browser?.canDuplicate ?? false))
+            Button(String(localized: "Quick Look", comment: "Menu item and button that previews the selected files with Apple's Quick Look. The feature's name.")) { fileCommand { $0.quickLook() } }
+                .keyboardShortcut("y")
+                .disabled(!file.canQuickLook)
+            Button(FinderIntegration.showItemTitle) { fileCommand { $0.perform(.revealInFinder) } }
+                .disabled(!file.canShowInFinder)
+            Divider()
+            Button(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in.")) { deleteCommand() }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(!file.canDelete)
+        }
+
+        CommandGroup(after: .pasteboard) {
+            Button(FinderIntegration.copyPathTitle) { fileCommand { $0.perform(.copyPath) } }
+                .keyboardShortcut("c", modifiers: [.command, .option])
+                .disabled(!file.canCopyPath)
         }
 
         CommandGroup(after: .toolbar) {
