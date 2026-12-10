@@ -62,7 +62,7 @@ struct FileInspector: View {
         }
         keyValues([
             (String(localized: "Kind", comment: "Inspector row: what sort of file this is, such as PDF document"), Self.kind(of: file)),
-            (String(localized: "Size"), file.isDir ? "--" : FileRowView.formatSize(file.size)),
+            (String(localized: "Size"), ItemSize.formatItem(size: file.size, isDir: file.isDir)),
             (String(localized: "Modified", comment: "When a file was last changed: a way to sort, and a label before the date."),
              file.modTime.map { Self.dateFormatter.string(from: $0) } ?? "--"),
             (String(localized: "Location"), location(of: file)),
@@ -95,11 +95,11 @@ struct FileInspector: View {
         Text(verbatim: Self.selectedText(count: items.count))
             .font(DesignSystem.Typography.headline)
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
-        let total = items.filter { !$0.isDir }.map(\.size).reduce(0, +)
+        let total = ItemSize.formatTotal(items.filter { !$0.isDir }.map(\.size))
         keyValues([
             (String(localized: "Files", comment: "Files, as a plain noun: the tab of a cloud that lists its files, the label before a count of files, and a Shortcuts parameter."), "\(items.filter { !$0.isDir }.count)"),
             (String(localized: "Folders"), "\(items.filter(\.isDir).count)"),
-            (String(localized: "Total size", comment: "Inspector row: the size of everything selected"), FileRowView.formatSize(total)),
+            (String(localized: "Total size", comment: "Inspector row: the size of everything selected"), total),
         ])
         Button("Quick Look") { onQuickLook(items.filter { !$0.isDir }) }
             .buttonStyle(.bordered)
@@ -119,10 +119,10 @@ struct FileInspector: View {
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
             .lineLimit(2)
         let files = model.sortedFiles
-        let total = files.filter { !$0.isDir }.map(\.size).reduce(0, +)
+        let total = ItemSize.formatTotal(files.filter { !$0.isDir }.map(\.size))
         keyValues([
             (String(localized: "Items", comment: "Label of a row that says how many items there are"), "\(files.count)"),
-            (String(localized: "Size of files", comment: "Inspector row: the size of the files in the open folder"), FileRowView.formatSize(total)),
+            (String(localized: "Size of files", comment: "Inspector row: the size of the files in the open folder"), total),
             (String(localized: "Location"),
              model.path.isEmpty ? remote : "\(remote) › \(model.path)"),
         ])

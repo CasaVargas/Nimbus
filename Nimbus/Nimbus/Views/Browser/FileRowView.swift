@@ -59,7 +59,7 @@ struct FileRowView: View {
             .font(DesignSystem.Typography.callout)
             .frame(width: Self.dateColumnWidth, alignment: .leading)
 
-            Text(file.isDir ? "--" : Self.formatSize(file.size))
+            Text(verbatim: ItemSize.formatItem(size: file.size, isDir: file.isDir))
                 .font(DesignSystem.Typography.callout)
                 .foregroundStyle(invertsText
                                  ? Color.white.opacity(0.85)
@@ -88,12 +88,6 @@ struct FileRowView: View {
         case "txt", "md": return "doc.text"
         default: return "doc"
         }
-    }
-
-    static func formatSize(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
     }
 }
 

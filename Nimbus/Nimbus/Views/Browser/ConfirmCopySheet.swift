@@ -43,7 +43,7 @@ struct ConfirmCopySheet: View {
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                     row(label: String(localized: "Source"), value: "\(req.sourceRemote):")
                     row(label: String(localized: "Target", comment: "Row in the question before a copy: the cloud and folder the files are copied to. The row above it is Source."), value: "\(req.target.remote):\(req.target.path)")
-                    row(label: String(localized: "Items", comment: "Label of a row that says how many items there are"), value: Self.itemsText(count: req.items.count, total: formatTotal(req.items)))
+                    row(label: String(localized: "Items", comment: "Label of a row that says how many items there are"), value: Self.itemsText(count: req.items.count, total: DropIntent.Item.totalSizeText(req.items)))
                 }
                 .padding(DesignSystem.Spacing.m)
                 .background(
@@ -54,7 +54,7 @@ struct ConfirmCopySheet: View {
                 if req.items.count <= 5 {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(req.items.prefix(5), id: \.path) { item in
-                            Text("• \(item.name) (\(formatSize(item.size)))", comment: "A line in the list of files to copy. First: the file's name. Second: its size.")
+                            Text("• \(item.name) (\(item.sizeText))", comment: "A line in the list of files to copy. First: the file's name. Second: its size.")
                                 .font(DesignSystem.Typography.callout)
                                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                         }
@@ -124,15 +124,18 @@ struct ConfirmCopySheet: View {
                defaultValue: "\(count) items · \(total)",
                comment: "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.")
     }
+}
 
-    private func formatTotal(_ items: [DropIntent.Item]) -> String {
-        let total = items.reduce(0) { $0 + $1.size }
-        let f = ByteCountFormatter(); f.countStyle = .file
-        return f.string(fromByteCount: total)
+/// How the copy question words sizes. An extension of the item, not statics
+/// on the sheet, so it isn't isolated to the main actor like a view.
+extension DropIntent.Item {
+    /// Folders have no size of their own.
+    var sizeText: String {
+        ItemSize.formatItem(size: size, isDir: isDir)
     }
 
-    private func formatSize(_ b: Int64) -> String {
-        let f = ByteCountFormatter(); f.countStyle = .file
-        return f.string(fromByteCount: b)
+    /// The files' total; folders add nothing.
+    static func totalSizeText(_ items: [DropIntent.Item]) -> String {
+        ItemSize.formatTotal(items.filter { !$0.isDir }.map(\.size))
     }
 }

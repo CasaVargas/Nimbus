@@ -68,4 +68,47 @@ struct ItemSizeTests {
         #expect(ItemSize.contentVersionSuffix(listed: 39_520) == [])
         #expect(ItemSize.contentVersionSuffix(listed: .max) == [])
     }
+
+    // MARK: Showing sizes
+
+    @Test func anUnknownSizeShowsAsDashes() {
+        #expect(ItemSize.formatBytes(-1) == "--")
+        #expect(ItemSize.formatBytes(.min) == "--")
+        #expect(ItemSize.formatBytes(0) == "Zero KB")
+        #expect(ItemSize.formatBytes(2_000_000) == "2 MB")
+    }
+
+    @Test func aTotalIgnoresUnknownSizes() {
+        #expect(ItemSize.totalKnownBytes([-1, 1_000, -1, 500]) == 1_500)
+        #expect(ItemSize.totalKnownBytes([-1, -1]) == nil)
+        #expect(ItemSize.totalKnownBytes([]) == nil)
+        #expect(ItemSize.totalKnownBytes([0, -1]) == 0)
+    }
+
+    @Test func aTotalOfNothingKnownIsDashesNotZero() {
+        #expect(ItemSize.formatTotal([-1, -1]) == "--")
+        #expect(ItemSize.formatTotal([]) == "--")
+        #expect(ItemSize.formatTotal([0]) == "Zero KB")
+        #expect(ItemSize.formatTotal([-1, 2_000_000]) == "2 MB")
+    }
+
+    @Test func aFolderShowsDashesWhateverSizeItReports() {
+        #expect(ItemSize.formatItem(size: 4_096, isDir: true) == "--")
+        #expect(ItemSize.formatItem(size: 0, isDir: true) == "--")
+        #expect(ItemSize.formatItem(size: -1, isDir: false) == "--")
+        #expect(ItemSize.formatItem(size: 0, isDir: false) == "Zero KB")
+        #expect(ItemSize.formatItem(size: 2_000_000, isDir: false) == "2 MB")
+    }
+
+    @Test func theCopySheetCountsFilesOnly() {
+        let document = DropIntent.Item(name: "Doc.docx", path: "Doc.docx", size: -1, isDir: false)
+        let file = DropIntent.Item(name: "a.bin", path: "a.bin", size: 2_000_000, isDir: false)
+        let folder = DropIntent.Item(name: "Folder", path: "Folder", size: 4_096, isDir: true)
+        #expect(document.sizeText == "--")
+        #expect(file.sizeText == "2 MB")
+        #expect(folder.sizeText == "--")
+        #expect(DropIntent.Item.totalSizeText([document, folder]) == "--")
+        #expect(DropIntent.Item.totalSizeText([file, folder]) == "2 MB")
+        #expect(DropIntent.Item.totalSizeText([.init(name: "e", path: "e", size: 0, isDir: false), folder]) == "Zero KB")
+    }
 }
