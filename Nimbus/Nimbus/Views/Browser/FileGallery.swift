@@ -105,8 +105,8 @@ struct FileGallery: View {
         var parts: [String] = []
         if file.isDir {
             parts.append(String(localized: "Folder"))
-        } else if file.size >= 0 {
-            parts.append(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
+        } else if let size = ItemSize.knownSize(listed: file.size) {
+            parts.append(ItemSize.formatBytes(size))
         }
         if let date = file.modTime {
             parts.append(date.formatted(date: .abbreviated, time: .omitted))

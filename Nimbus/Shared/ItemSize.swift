@@ -1,8 +1,8 @@
 import Foundation
 
-/// The size a File Provider item reports, and a file's size on disk, kept
-/// apart from FileProvider types so the rules can be unit-tested in the app's
-/// test target.
+/// The size a File Provider item reports, a file's size on disk, and how the
+/// browser shows sizes, kept apart from FileProvider and SwiftUI types so the
+/// rules can be unit-tested in the app's test target.
 enum ItemSize {
     /// The `documentSize` of a file rclone doesn't know the size of: the
     /// smallest that isn't empty (see `documentSize(listed:downloaded:)`).
@@ -30,6 +30,35 @@ enum ItemSize {
     /// on disk; a difference counts as a local edit and is uploaded.
     static func documentSize(listed: Int64, downloaded: Int64? = nil) -> Int64 {
         downloaded ?? knownSize(listed: listed) ?? unknownSizePlaceholder
+    }
+
+    /// What the browser shows where a size isn't known (and for folders).
+    static let unknownSizeText = "--"
+
+    /// "14.2 MB", or `unknownSizeText` for a size rclone doesn't know (listed
+    /// as -1): showing it as "-1 byte" misleads.
+    static func formatBytes(_ bytes: Int64) -> String {
+        guard knownSize(listed: bytes) != nil else { return unknownSizeText }
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    /// A listed entry's size as the browser shows it: folders have none.
+    static func formatItem(size: Int64, isDir: Bool) -> String {
+        isDir ? unknownSizeText : formatBytes(size)
+    }
+
+    /// The sum of the sizes rclone knows, or `nil` when it knows none: an
+    /// unknown size says nothing, so it doesn't count as 0, and a total of
+    /// nothing known isn't "Zero KB".
+    static func totalKnownBytes(_ sizes: some Sequence<Int64>) -> Int64? {
+        sizes.reduce(nil) { total, size in
+            knownSize(listed: size).map { (total ?? 0) + $0 } ?? total
+        }
+    }
+
+    /// `totalKnownBytes`, as text.
+    static func formatTotal(_ sizes: some Sequence<Int64>) -> String {
+        totalKnownBytes(sizes).map(formatBytes) ?? unknownSizeText
     }
 
     /// The size of the file at `url`. An empty file is a real size of 0.

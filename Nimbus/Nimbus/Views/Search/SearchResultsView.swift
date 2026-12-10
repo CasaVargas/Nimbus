@@ -171,7 +171,7 @@ struct SearchResultRow: View {
             }
             Spacer(minLength: DesignSystem.Spacing.m)
             if !file.isDir {
-                Text(file.size, format: .byteCount(style: .file))
+                Text(verbatim: ItemSize.formatBytes(file.size))
                     .font(DesignSystem.Typography.callout)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .frame(width: 80, alignment: .trailing)

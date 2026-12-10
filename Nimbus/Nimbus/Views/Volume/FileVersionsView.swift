@@ -136,7 +136,7 @@ struct FileVersionsSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: Self.dateText(version.savedAt))
                     .font(DesignSystem.Typography.body)
-                Text(verbatim: FileRowView.formatSize(version.size))
+                Text(verbatim: ItemSize.formatBytes(version.size))
                     .font(DesignSystem.Typography.caption)
                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
