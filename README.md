@@ -50,10 +50,6 @@ Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, WebDAV and anything els
 List, icon and Gallery views, multi-select, column sorting, type-to-select, Quick Look, and drag and drop within and across clouds. It is SwiftUI and AppKit, not a web view, so it works the way the rest of your Mac does.
 
 <p align="center">
-  <img src="docs/screenshots/window-files.png" width="900" alt="A Google Drive cloud named Personal open in list view: its used and free space, tabs for Files, Transfers, Finder and Settings, and folders and files with dates, sizes and whether each is on this Mac. Demo data.">
-</p>
-
-<p align="center">
   <img src="docs/screenshots/window-gallery.png" width="900" alt="A folder of photos open in Gallery view: one large picture of hills at dusk over a filmstrip of the folder, with two documents and a video among the photos. Demo data, drawn pictures.">
 </p>
 
@@ -62,11 +58,11 @@ List, icon and Gallery views, multi-select, column sorting, type-to-select, Quic
 Each cloud can appear in Finder's sidebar, or all of them under one All Clouds location. Files download when you open them, Keep Downloaded pins the ones you need offline, and photos and PDFs get thumbnails before they are downloaded. Prefer a classic mount? NFS network drives are there too.
 
 <p align="center">
-  <img src="docs/screenshots/finder-thumbnails.png" width="700" alt="A Finder window on Nimbus - Personal in the sidebar: folders, photos and documents with thumbnails, each with a cloud mark showing it has not been downloaded. Demo data, drawn pictures.">
+  <img src="docs/screenshots/finder-thumbnails.png" width="640" alt="A Finder window on Nimbus - Personal in the sidebar: folders, photos and documents with thumbnails, each with a cloud mark showing it has not been downloaded. Demo data, drawn pictures.">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-finder.png" width="700" alt="Settings, Finder pane: each cloud with whether it is shown in Finder, switches for showing new clouds in Finder and opening Nimbus when a drive is used, and the defaults for network drives. Demo data.">
+  <img src="docs/screenshots/settings-finder.png" width="640" alt="Settings, Finder pane: each cloud with whether it is shown in Finder, switches for showing new clouds in Finder and opening Nimbus when a drive is used, and the defaults for network drives. Demo data.">
 </p>
 
 ### Backups you can check first
@@ -86,8 +82,8 @@ Back up a folder or a cloud to another cloud on a schedule. Before the first run
 Pick a service, answer the questions rclone asks, sign in. Nimbus drives rclone's own setup, so a backend that rclone adds works without an app update. Guided setups cover an encrypted folder inside any cloud, combining clouds into one, and your own Google sign-in for Google Drive.
 
 <p align="center">
-  <img src="docs/screenshots/add-cloud.png" width="440" alt="The Add Cloud sheet: three steps, a search field over 73 services, Popular tiles for Google Drive, OneDrive, Dropbox, iCloud Drive, Box, pCloud, Proton Drive and MEGA, then S3, Backblaze B2, SFTP and WebDAV, above the full list.">
-  <img src="docs/screenshots/encrypted-folder.png" width="410" alt="The New Encrypted Folder sheet: a cloud and folder to encrypt, a name, a password entered twice, and a warning that nobody can recover the files if the password is forgotten. Demo data.">
+  <img src="docs/screenshots/add-cloud.png" width="400" alt="The Add Cloud sheet: three steps, a search field over 73 services, Popular tiles for Google Drive, OneDrive, Dropbox, iCloud Drive, Box, pCloud, Proton Drive and MEGA, then S3, Backblaze B2, SFTP and WebDAV, above the full list.">
+  <img src="docs/screenshots/encrypted-folder.png" width="378" alt="The New Encrypted Folder sheet: a cloud and folder to encrypt, a name, a password entered twice, and a warning that nobody can recover the files if the password is forgotten. Demo data.">
 </p>
 
 ### Private by design
