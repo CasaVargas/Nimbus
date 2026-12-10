@@ -303,6 +303,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
             add(FileContextMenu.duplicateTitle, .duplicate)
             menu.addItem(.separator())
             add(String(localized: "Rename"), .rename)
+            menu.addItem(.separator())
             add(String(localized: "Delete", comment: "Menu item that deletes files or folders from the cloud they are in."), .delete)
         }
         return menu

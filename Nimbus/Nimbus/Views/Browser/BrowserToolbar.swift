@@ -56,6 +56,7 @@ struct BrowserToolbar: ViewModifier {
                     Image(systemName: "squares.below.rectangle").tag(ViewMode.gallery)
                 }
                 .pickerStyle(.segmented)
+                .help(String(localized: "Show as list, grid or gallery (⌘1, ⌘2, ⌘3)", comment: "Tooltip of the toolbar control that shows the files as a list, a grid or a gallery. ⌘1, ⌘2 and ⌘3 are its keyboard shortcuts."))
 
                 Menu {
                     Picker("Sort By", selection: $sortField) {

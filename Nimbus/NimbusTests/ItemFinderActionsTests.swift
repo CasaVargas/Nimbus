@@ -82,6 +82,14 @@ struct ItemFinderActionsTests {
         #expect(titles(menu) == ["Open", "Download…", "Copy Path", "Copy", "Duplicate", "Rename", "Delete"])
     }
 
+    @Test func listMenuSetsDeleteApartFromRename() throws {
+        let menu = try #require(coordinator(isInFinder: true).contextMenu(forRow: 0))
+        let delete = try #require(menu.items.firstIndex { $0.title == "Delete" })
+        try #require(delete >= 2)
+        #expect(menu.items[delete - 1].isSeparatorItem)
+        #expect(menu.items[delete - 2].title == "Rename")
+    }
+
     @Test func listMenuOffersBothOnAFixedTopLevelFolder() {
         let menu = coordinator(isInFinder: true, allowsModifying: false).contextMenu(forRow: 1)
         #expect(titles(menu) == ["Open", "Add to Bookmarks", "Download…", "Show in Finder", "Copy Path", "Copy"])
