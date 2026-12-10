@@ -38,20 +38,35 @@ final class DaemonLog: @unchecked Sendable {
         return pipe
     }
 
+    /// Appends synchronously. The pipe's readability handler calls this, so a
+    /// process that writes faster than the disk keeps up blocks on its own
+    /// stderr instead of piling chunks up in memory. (An async queue here
+    /// grew without bound: one rclone listing that failed per object queued
+    /// 14 million 16 KB chunks, 230 GB, while each one rewrote the whole file.)
     func append(_ data: Data) {
-        queue.async { [url, limit] in
-            let manager = FileManager.default
+        queue.sync { write(data) }
+    }
+
+    private func write(_ data: Data) {
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: url.path) {
             try? manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var contents = (try? Data(contentsOf: url)) ?? Data()
-            contents.append(data)
-            if contents.count > limit {
-                // Keep the newer half, starting on a line boundary.
-                let tail = contents.suffix(limit / 2)
-                let start = tail.firstIndex(of: UInt8(ascii: "\n")).map { tail.index(after: $0) } ?? tail.startIndex
-                contents = Data(tail[start...])
-            }
-            try? contents.write(to: url, options: .atomic)
+            manager.createFile(atPath: url.path, contents: nil)
         }
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        let size = (try? handle.seekToEnd()) ?? 0
+        try? handle.write(contentsOf: data)
+        try? handle.close()
+        if Int(size) + data.count > limit { trim() }
+    }
+
+    /// Keeps the newer half, starting on a line boundary. Runs only when the
+    /// file passes `limit`, not on every append.
+    private func trim() {
+        guard let contents = try? Data(contentsOf: url) else { return }
+        let tail = contents.suffix(limit / 2)
+        let start = tail.firstIndex(of: UInt8(ascii: "\n")).map { tail.index(after: $0) } ?? tail.startIndex
+        try? Data(tail[start...]).write(to: url, options: .atomic)
     }
 
     /// Waits for pending writes. For tests.

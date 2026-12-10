@@ -141,6 +141,26 @@ struct SharedGoogleClientIDTests {
         #expect(text.hasPrefix("line number "))
     }
 
+    /// Appends land before `append` returns, so the pipe applies back-pressure
+    /// to a chatty process instead of queueing its output in memory.
+    @Test func daemonLogWritesBeforeAppendReturns() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nimbus-daemon-log-\(UUID().uuidString)/rclone.log")
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let log = DaemonLog(url: url, limit: 10_000)
+
+        let chunk = Data(String(repeating: "NOTICE: failed to read metadata\n", count: 500).utf8)
+        for _ in 0..<200 {
+            log.append(chunk)
+            let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+            #expect(size > 0)
+            #expect(size <= 10_000)
+        }
+        let text = try String(contentsOf: url, encoding: .utf8)
+        #expect(text.hasPrefix("NOTICE: "))
+        #expect(text.hasSuffix("NOTICE: failed to read metadata\n"))
+    }
+
     @Test func daemonLogCollectsWhatAProcessWritesToStderr() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("nimbus-daemon-log-\(UUID().uuidString)/rclone.log")
