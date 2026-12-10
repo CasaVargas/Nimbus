@@ -76,4 +76,26 @@ struct ItemLookupTests {
         let client = StatURLProtocol.client(replying: #"{"item": null}"#)
         #expect(try await client.item(fs: "cloud:", remote: "no/such/file") == nil)
     }
+
+    private static func sentOpt() throws -> [String: Any]? {
+        let body = try #require(StatURLProtocol.lastBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        return json["opt"] as? [String: Any]
+    }
+
+    @Test func asksForHashesOnlyWhenTold() async throws {
+        let client = StatURLProtocol.client(replying: #"{"item": null}"#)
+        _ = try await client.item(fs: "gdrive:", remote: "a")
+        #expect(try Self.sentOpt() == nil)
+        _ = try await client.item(fs: "gdrive:", remote: "a", hashTypes: ["md5"])
+        #expect(try Self.sentOpt()?["hashTypes"] as? [String] == ["md5"])
+    }
+
+    @Test func listingAsksForHashesOnlyWhenTold() async throws {
+        let client = StatURLProtocol.client(replying: #"{"list": []}"#)
+        _ = try await client.listFiles(fs: "gdrive:", remote: "")
+        #expect(try Self.sentOpt() == nil)
+        _ = try await client.listFiles(fs: "gdrive:", remote: "", hashTypes: ["md5"], timeout: 120)
+        #expect(try Self.sentOpt()?["hashTypes"] as? [String] == ["md5"])
+    }
 }

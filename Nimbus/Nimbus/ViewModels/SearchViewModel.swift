@@ -184,13 +184,7 @@ final class SearchViewModel {
         switch outcome {
         case .found(let items):
             let sorted = items
-                .map { item in
-                    FileItem(
-                        path: item.path, name: item.name, size: item.size, mimeType: item.mimeType,
-                        modTime: item.modTime, isDir: item.isDir, fileID: item.fileID,
-                        qualifiedRemotePath: "\(remote):\(item.path)"
-                    )
-                }
+                .map { $0.relocated(path: $0.path, qualifiedRemotePath: "\(remote):\($0.path)") }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             clouds[index].items = Array(sorted.prefix(Self.resultCap))
             clouds[index].total = sorted.count

@@ -1,0 +1,262 @@
+import Testing
+import Foundation
+import RcloneKit
+@testable import Nimbus
+
+/// Backend resolution through combines, the one location and aliases, and
+/// where `DriveFinderFS` lands (the alias leaf rule).
+@Suite("MemberRouter leaves")
+struct MemberLeafTests {
+    private static let exports = "export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats=''"
+
+    private static func typed(_ type: String, alias: String? = nil) -> CloudCapabilities.Entry {
+        .init(shareLinks: false, backendType: type, aliasTarget: alias, schemaVersion: 1)
+    }
+
+    private static func combine(_ targets: [String: String]) -> CloudCapabilities.Entry {
+        .init(shareLinks: false, fixedTopLevel: true, memberTargets: targets, backendType: "combine", schemaVersion: 1)
+    }
+
+    static let entries: [String: CloudCapabilities.Entry] = [
+        "gdrive": typed("drive"),
+        "s3": typed("s3"),
+        "crypt1": typed("crypt"),
+        "myalias": typed("alias", alias: "gdrive:Base"),
+        "workalias": typed("alias", alias: "gdrive:Work"),
+        "a2": typed("alias", alias: "myalias:Deeper"),
+        "s3alias": typed("alias", alias: "s3:bucket"),
+        "cryptalias": typed("alias", alias: "crypt1:"),
+        "goneAlias": typed("alias", alias: "deleted:"),
+        "loopA": typed("alias", alias: "loopB:"),
+        "loopB": typed("alias", alias: "loopA:"),
+        "combAlias": typed("alias", alias: "comb:w/Reports"),
+        "comb": combine([
+            "g": "gdrive:",
+            "w": "gdrive:Work",
+            "sw": "gdrive,shared_with_me=true:",
+            "l": "/Volumes/x",
+            "otf": ":drive:",
+            "os3": ":s3:bkt",
+            "a": "myalias:",
+            "c": "crypt1:",
+            "gone": "deleted:",
+            "s": "s3:b",
+        ]),
+        "unrouted": .init(shareLinks: false, fixedTopLevel: false, backendType: "combine", schemaVersion: 1),
+        "outer": combine(["in": "comb,x=y:"]),
+        "#clouds": combine(["comb": "comb:", "myalias": "myalias:"]),
+    ]
+
+    private static func router(_ name: String, overrides: Bool = false) -> MemberRouter {
+        MemberRouter(remoteName: name, entries: entries, appliesOverrides: overrides)
+    }
+
+    private static func whole(_ fs: String, _ remote: String, prefix: String = "") -> MemberRoute {
+        .whole(MemberLocation(fs: fs, remote: remote, prefix: prefix))
+    }
+
+    private static func member(_ fs: String, _ remote: String, _ prefix: String) -> MemberRoute {
+        .member(MemberLocation(fs: fs, remote: remote, prefix: prefix))
+    }
+
+    // MARK: Leaves
+
+    @Test(arguments: [
+        ("gdrive", "x", "drive", "gdrive"),
+        ("myalias", "x", "drive", "gdrive"),
+        ("a2", "x", "drive", "gdrive"),
+        ("s3alias", "x", "s3", "s3"),
+        ("cryptalias", "x", "crypt", "crypt1"),
+        ("comb", "g/x", "drive", "gdrive"),
+        ("comb", "w/x", "drive", "gdrive"),
+        ("comb", "sw/x", "drive", "gdrive,shared_with_me='true'"),
+        ("comb", "l/x", "local", ":local"),
+        ("comb", "otf/x", "drive", ":drive"),
+        ("comb", "os3/x", "s3", ":s3"),
+        ("comb", "a/x", "drive", "gdrive"),
+        ("comb", "c/x", "crypt", "crypt1"),
+        ("#clouds", "comb/a/x", "drive", "gdrive"),
+        ("#clouds", "myalias/x", "drive", "gdrive"),
+        ("combAlias", "x", "drive", "gdrive"),
+    ] as [(String, String, String, String)])
+    func resolvesTheLeaf(remote: String, path: String, type: String, identity: String) {
+        let router = Self.router(remote)
+        #expect(router.routing(path).leaf == MemberLeaf(backendType: type, identity: identity))
+    }
+
+    @Test func unresolvedLeaves() {
+        // A deleted member, an alias to a deleted remote, a cycle.
+        #expect(Self.router("comb").routing("gone/x").leaf == .unresolved)
+        #expect(Self.router("goneAlias").routing("x").leaf == .unresolved)
+        #expect(Self.router("loopA").routing("x").leaf == .unresolved)
+        // An unrouted combine, and a routed one's own folders.
+        #expect(Self.router("unrouted").routing("x/y").leaf == .combine)
+        #expect(Self.router("comb").routing("g").leaf == .combine)
+        #expect(Self.router("comb").routing("").leaf == .combine)
+        #expect(Self.router("comb").routing("nope/x").leaf == .unresolved)
+    }
+
+    @Test func aliasesOverOneDriveShareTheirIdentity() {
+        #expect(Self.router("myalias").routing("x").leaf == Self.router("workalias").routing("y").leaf)
+        #expect(Self.router("comb").routing("sw/x").leaf != Self.router("comb").routing("g/x").leaf)
+    }
+
+    @Test func listingATopLevelDriveFolderIsDrive() {
+        #expect(Self.router("comb").listing("g").leaf.backendType == "drive")
+        #expect(Self.router("comb").listing("").leaf.backendType == "combine")
+        #expect(Self.router("#clouds").listing("myalias").leaf.backendType == "drive")
+    }
+
+    @Test func resolveLeafTargetFollowsAliasesAndCombineSubpaths() {
+        let router = Self.router("comb")
+        #expect(router.resolveLeafTarget("myalias:") == ("myalias:", MemberLeaf(backendType: "drive", identity: "gdrive")))
+        #expect(router.resolveLeafTarget("s3:b").leaf.backendType == "s3")
+        #expect(router.resolveLeafTarget("comb:") == ("comb:", .combine))
+        #expect(router.resolveLeafTarget("combAlias:").fs == "combAlias:")
+        #expect(router.resolveLeafTarget("combAlias:").leaf.backendType == "drive")
+        let on = Self.router("comb", overrides: true)
+        #expect(on.resolveLeafTarget("myalias:").fs == "gdrive,\(Self.exports):Base")
+        #expect(on.resolveLeafTarget("combAlias:").fs == "gdrive,\(Self.exports):Work/Reports")
+        #expect(on.resolveLeafTarget("comb:") == ("comb:", .combine))
+    }
+
+    // MARK: Locations
+
+    @Test func overridesOffKeepTodaysStrings() {
+        #expect(Self.router("myalias").routing("x").route == Self.whole("myalias:", "x"))
+        #expect(Self.router("a2").routing("x").route == Self.whole("a2:", "x"))
+        #expect(Self.router("combAlias").routing("x").route == Self.whole("combAlias:", "x"))
+        #expect(Self.router("comb").routing("a/x").route == Self.member("myalias:", "x", "a"))
+        #expect(Self.router("comb").routing("c/x").route == Self.member("crypt1:", "x", "c"))
+        #expect(Self.router("comb").routing("otf/x").route == Self.member(":drive:", "x", "otf"))
+        #expect(Self.router("#clouds").routing("comb/a/x").route == Self.member("myalias:", "x", "comb/a"))
+    }
+
+    @Test func aliasLeafRuleAppliesOverridesToTheLeaf() {
+        #expect(Self.router("myalias", overrides: true).routing("x").route
+                == Self.whole("gdrive,\(Self.exports):Base", "x"))
+        #expect(Self.router("a2", overrides: true).routing("x").route
+                == Self.whole("gdrive,\(Self.exports):Base/Deeper", "x"))
+        #expect(Self.router("comb", overrides: true).routing("a/x").route
+                == Self.member("gdrive,\(Self.exports):Base", "x", "a"))
+        #expect(Self.router("#clouds", overrides: true).routing("comb/a/x").route
+                == Self.member("gdrive,\(Self.exports):Base", "x", "comb/a"))
+        // alias -> comb:sub -> Drive member: the member's leaf.
+        #expect(Self.router("combAlias", overrides: true).routing("x").route
+                == Self.whole("gdrive,\(Self.exports):Work/Reports", "x"))
+        #expect(Self.router("comb", overrides: true).routing("otf/x").route
+                == Self.member(":drive,\(Self.exports):", "x", "otf"))
+    }
+
+    @Test func overridesLeaveOtherBackendsAlone() {
+        #expect(Self.router("s3alias", overrides: true).routing("x").route == Self.whole("s3alias:", "x"))
+        #expect(Self.router("cryptalias", overrides: true).routing("x").route == Self.whole("cryptalias:", "x"))
+        #expect(Self.router("comb", overrides: true).routing("c/x").route == Self.member("crypt1:", "x", "c"))
+        #expect(Self.router("comb", overrides: true).routing("l/x").route == Self.member("/Volumes/x", "x", "l"))
+        #expect(Self.router("goneAlias", overrides: true).routing("x").route == Self.whole("goneAlias:", "x"))
+    }
+
+    @Test func forcesTrashTable() {
+        let comb = Self.router("comb")
+        #expect(comb.routing("w/x", forcesTrash: true).route == Self.member("gdrive,use_trash='true':Work", "x", "w"))
+        #expect(comb.routing("sw/x", forcesTrash: true).route
+                == Self.member("gdrive,shared_with_me='true',use_trash='true':", "x", "sw"))
+        #expect(comb.routing("s/x", forcesTrash: true).route == Self.member("s3:b", "x", "s"))
+        #expect(Self.router("myalias").routing("x", forcesTrash: true).route == Self.whole("gdrive,use_trash='true':Base", "x"))
+        #expect(Self.router("s3alias").routing("x", forcesTrash: true).route == Self.whole("s3alias:", "x"))
+    }
+
+    @Test func aliasOverCombineRootDoesNotBecomeRouted() throws {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "rootAlias": Self.typed("alias", alias: "comb:"),
+            "comb": Self.combine(["g": "gdrive:"]),
+            "gdrive": Self.typed("drive"),
+        ]
+        let router = MemberRouter(remoteName: "rootAlias", entries: entries)
+        #expect(!router.isRouted)
+        #expect(router.routing("g/x").route == Self.whole("rootAlias:", "g/x"))
+        #expect(router.routing("g/x").leaf.backendType == "drive")
+        #expect(router.routing("g").leaf == .combine)
+        let on = MemberRouter(remoteName: "rootAlias", entries: entries, appliesOverrides: true)
+        #expect(on.routing("g").route == Self.whole("rootAlias:", "g"))
+        #expect(on.routing("g", forcesTrash: true).route == Self.whole("rootAlias:", "g"))
+        // Inside the folder the alias leaf rule applies, as for any alias.
+        #expect(on.routing("g/x").route == Self.whole("gdrive,\(Self.exports):", "x", prefix: "g"))
+        let fs = DomainFS(client: NoopDomainRclone(), remoteName: "rootAlias", entries: entries)
+        #expect(try fs.refusesWrite(at: "g") == nil)
+    }
+
+    @Test func memberTargetWithParamsIsFollowedAsOnMain() {
+        let router = Self.router("outer")
+        #expect(router.routing("in/w/x").route == Self.member("gdrive:Work", "x", "in/w"))
+        #expect(router.listing("in").target == .virtualFolders(prefix: "in", folders: Self.entries["comb"]!.memberTargets!.keys.sorted()))
+    }
+
+    /// Depths 1-4 route as they did with `maxHops` 4.
+    @Test func shallowChainsRouteAsBefore() {
+        var entries: [String: CloudCapabilities.Entry] = [:]
+        for level in 1...4 {
+            entries["c\(level)"] = Self.combine(["f\(level)": level == 4 ? "gdrive:Leaf" : "c\(level + 1):"])
+        }
+        let router = MemberRouter(remoteName: "c1", entries: entries)
+        #expect(router.routing("f1/f2/f3/f4/x").route == Self.member("gdrive:Leaf", "x", "f1/f2/f3/f4"))
+        #expect(router.routing("f1/f2/f3").route == .topLevel(folder: "f1/f2/f3"))
+    }
+
+    @Test func selfReferencingCombineAndDiamondLeaves() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": Self.typed("drive"),
+            "myalias": Self.typed("alias", alias: "gdrive:Base"),
+            "selfComb": Self.combine(["a": "selfComb:", "b": "selfComb:"]),
+            "selfWithDrive": Self.combine(["a": "selfWithDrive:", "g": "gdrive:"]),
+            "wideSelf": Self.combine(Dictionary(uniqueKeysWithValues: (0..<12).map { ("m\($0)", "wideSelf:") })),
+            "combAliasLoop": Self.combine(["a": "backToComb:"]),
+            "backToComb": Self.typed("alias", alias: "combAliasLoop:"),
+            "diamond": Self.combine(["left": "midA:", "right": "midB:"]),
+            "midA": Self.combine(["s": "shared:"]),
+            "midB": Self.combine(["s": "shared:"]),
+            "shared": Self.combine(["d": "gdrive:"]),
+            "aliasDiamond": Self.combine(["a": "myalias:", "b": "myalias:"]),
+        ]
+        for cyclic in ["selfComb", "selfWithDrive", "wideSelf", "combAliasLoop"] {
+            let router = MemberRouter(remoteName: cyclic, entries: entries)
+            #expect(router.routing("").leaf == .combine, "\(cyclic)")
+            #expect(router.listing("").leaf == .combine, "\(cyclic)")
+            #expect(router.resolveLeafTarget("\(cyclic):").leaf == .combine, "\(cyclic)")
+        }
+
+        let md5Combine = MemberLeaf(backendType: "combine", identity: nil, hashTypes: MemberLeaf.md5)
+        let diamond = MemberRouter(remoteName: "diamond", entries: entries)
+        #expect(diamond.routing("").leaf == md5Combine)
+        #expect(diamond.listing("").leaf == md5Combine)
+        #expect(diamond.resolveLeafTarget("diamond:").leaf == md5Combine)
+        #expect(diamond.routing("left/s/d/x").leaf == MemberLeaf(backendType: "drive", identity: "gdrive"))
+        #expect(diamond.routing("right/s/d/x").leaf == MemberLeaf(backendType: "drive", identity: "gdrive"))
+
+        let aliasDiamond = MemberRouter(remoteName: "aliasDiamond", entries: entries)
+        #expect(aliasDiamond.routing("").leaf == md5Combine)
+    }
+
+    @Test func emptyAliasTargetIsUnresolvedNotLocal() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "emptyAlias": Self.typed("alias", alias: ""),
+            "toEmptySub": Self.typed("alias", alias: "emptyAlias:sub"),
+            "comb": Self.combine(["e": "emptyAlias:sub", "r": "emptyAlias:"]),
+        ]
+        #expect(MemberRouter(remoteName: "emptyAlias", entries: entries).routing("x").leaf == .unresolved)
+        #expect(MemberRouter(remoteName: "toEmptySub", entries: entries).routing("x").leaf == .unresolved)
+        let comb = MemberRouter(remoteName: "comb", entries: entries)
+        #expect(comb.routing("e/x").leaf == .unresolved)
+        #expect(comb.routing("r/x").leaf == .unresolved)
+        #expect(comb.resolveLeafTarget("emptyAlias:sub").leaf == .unresolved)
+    }
+}
+
+/// A client that answers nothing, for tests that never reach rclone.
+struct NoopDomainRclone: DomainRclone {
+    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { [] }
+    func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem? { nil }
+    func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] { [] }
+    func combineUpstreams(fs: String) async throws -> [CombineUpstream]? { nil }
+    func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String) { (fs, remote) }
+}

@@ -5,15 +5,23 @@ extension RcloneClient {
         try await listFiles(fs: fs, remote: remote, timeout: nil)
     }
 
-    /// - Parameter timeout: Overrides the 30s default. A listing the user
-    ///   is waiting on passes a longer one: a rate-limited service (Google
-    ///   Drive on rclone's shared client ID) answers after rclone's backoff,
-    ///   which can run past 30s.
-    public func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem] {
-        let response: ListResponse = try await call("operations/list", params: [
-            "fs": fs,
-            "remote": remote,
-        ], timeout: timeout)
+    /// - Parameters:
+    ///   - hashTypes: Hashes to return in `FileItem.hashes` (`["md5"]`). Only
+    ///     ask where the service stores them: elsewhere rclone reads each file
+    ///     to compute them.
+    ///   - timeout: Overrides the 30s default. A listing the user is waiting
+    ///     on passes a longer one: a rate-limited service (Google Drive on
+    ///     rclone's shared client ID) answers after rclone's backoff, which
+    ///     can run past 30s.
+    public func listFiles(
+        fs: String,
+        remote: String,
+        hashTypes: [String] = [],
+        timeout: TimeInterval? = nil
+    ) async throws -> [FileItem] {
+        var params: [String: any Sendable] = ["fs": fs, "remote": remote]
+        if !hashTypes.isEmpty { params["opt"] = ["hashTypes": hashTypes] as [String: any Sendable] }
+        let response: ListResponse = try await call("operations/list", params: params, timeout: timeout)
         return response.list
     }
 
@@ -89,11 +97,11 @@ extension RcloneClient {
     /// file up directly and lists only the parent of a folder, so for a
     /// file in a large folder this is far cheaper than `listFiles` on its
     /// parent.
-    public func item(fs: String, remote: String) async throws -> FileItem? {
-        let response: OptionalStatResponse = try await call("operations/stat", params: [
-            "fs": fs,
-            "remote": remote,
-        ])
+    /// `hashTypes` as for `listFiles`.
+    public func item(fs: String, remote: String, hashTypes: [String] = []) async throws -> FileItem? {
+        var params: [String: any Sendable] = ["fs": fs, "remote": remote]
+        if !hashTypes.isEmpty { params["opt"] = ["hashTypes": hashTypes] as [String: any Sendable] }
+        let response: OptionalStatResponse = try await call("operations/stat", params: params)
         return response.item
     }
 
@@ -128,20 +136,14 @@ extension RcloneClient {
     public func combineUpstreams(fs: String) async throws -> [CombineUpstream]? {
         var current = fs
         // Bounded loop matches `dataLocation(ofFs:)` and stops alias cycles.
-        for _ in 0..<5 {
-            guard !current.hasPrefix("~") else { return nil }
-            let split = Self.splitFs(current)
-            guard let name = split.name, split.root.isEmpty else { return nil }
+        for _ in 0..<CombineUpstreams.maxRootHops {
+            guard let name = CombineUpstreams.rootHopRemote(of: current) else { return nil }
             let config: RemoteConfigResponse = try await call("config/get", params: ["name": name])
-            guard let type = config.type else { return nil }
-            if type == "combine" {
-                return CombineUpstreams.parse(config.upstreams ?? "")
+            switch CombineUpstreams.rootStep(type: config.type, remote: config.remote, upstreams: config.upstreams) {
+            case .upstreams(let upstreams): return upstreams
+            case .follow(let wrapped): current = wrapped
+            case .stop: return nil
             }
-            if type == "alias", let wrapped = config.remote, !wrapped.isEmpty {
-                current = wrapped
-                continue
-            }
-            return nil
         }
         return nil
     }
@@ -166,7 +168,7 @@ extension RcloneClient {
         var current = fs
         var atRoot = true
         // Wrappers nest (alias over crypt over S3); the bound stops a loop.
-        for _ in 0..<5 {
+        for _ in 0..<CombineUpstreams.maxRootHops {
             let split = Self.splitFs(current)
             guard let name = split.name else { return nil }
             if !split.root.isEmpty { atRoot = false }
@@ -181,14 +183,17 @@ extension RcloneClient {
         return nil
     }
 
-    /// Splits `"name:path/inside"` into the remote name and the path. Nil
-    /// name for a local path or an on-the-fly `:backend:` remote.
+    /// Splits `"name:path/inside"` into the remote name and the path, for the
+    /// walks that ask `config/get` about each hop. Nil name for a local path,
+    /// an on-the-fly `:backend:` remote, and a target with connection-string
+    /// parameters: rclone applies those to that hop's config, so a walk
+    /// through its saved config would describe something else. It stops there.
     static func splitFs(_ fs: String) -> (name: String?, root: String) {
-        guard !fs.hasPrefix("/"), !fs.hasPrefix(":"), let colon = fs.firstIndex(of: ":") else {
+        guard let parsed = try? RcloneConnectionString(parsing: fs),
+              let name = parsed.remoteName, parsed.params.isEmpty else {
             return (nil, fs)
         }
-        let root = fs[fs.index(after: colon)...].trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return (String(fs[..<colon]), root)
+        return (name, parsed.subpath)
     }
 
     public func deleteFile(fs: String, remote: String) async throws {

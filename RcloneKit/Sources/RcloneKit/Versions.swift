@@ -57,8 +57,10 @@ extension RcloneClient {
     /// The same remote with old versions listed: `"r:"` → `"r,versions:"`,
     /// `"r:bucket"` → `"r,versions:bucket"`, `"r,x=1:"` → `"r,x=1,versions:"`.
     public static func versionsFs(_ fs: String) -> String {
-        guard let colon = fs.firstIndex(of: ":") else { return fs + ",versions:" }
-        return fs[..<colon] + ",versions" + fs[colon...]
+        guard let parsed = try? RcloneConnectionString(parsing: fs), !parsed.isLocalPath else {
+            return fs + ",versions:"
+        }
+        return "\(parsed.configString),versions:\(parsed.path)"
     }
 
     /// Earlier versions of the file at `remote`, newest first. Lists the

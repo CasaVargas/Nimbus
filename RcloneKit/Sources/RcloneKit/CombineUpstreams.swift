@@ -77,26 +77,53 @@ public enum CombineUpstreams {
 
     /// The configured remote a target points into (`"gdrive:Docs"` -> `"gdrive"`,
     /// `"gdrive,opt=x:"` -> `"gdrive"`, `"s3,profile=a/b:bucket"` -> `"s3"`).
-    /// Nil for a local path (leading `/` or `~`, no `:`, `/` or `\` in the name,
-    /// or a Windows drive path like `C:\...` / `C:/...`) and for an on-the-fly
-    /// `:backend:` target. A one-letter remote (`a:`, `a:sub`) stays a remote.
+    /// Nil for a local path, an on-the-fly `:backend:` target, and anything
+    /// rclone wouldn't parse (`~/x`). A one-letter remote (`a:`, `a:sub`)
+    /// stays a remote, but, as this function always did, not one followed by
+    /// `/` or `\` (`C:/Users`, `C:\Users`): its callers read that as a drive.
+    /// rclone itself (and every other parse here) reads it as a remote.
     public static func remoteName(ofTarget target: String) -> String? {
-        guard !target.hasPrefix("/"), !target.hasPrefix("~"), !target.hasPrefix(":"),
-              let colon = target.firstIndex(of: ":") else {
+        guard let parsed = try? RcloneConnectionString(parsing: target), let name = parsed.remoteName else {
             return nil
         }
-        let head = target[..<colon]
-        guard !head.isEmpty else { return nil }
-        let name = head.split(separator: ",", maxSplits: 1, omittingEmptySubsequences: false).first ?? head
-        guard !name.isEmpty, !name.contains("/"), !name.contains("\\") else { return nil }
-        // A single ASCII letter followed by `:\` or `:/` is a Windows drive path.
-        if head.count == 1, let ch = head.first, ch.isASCII, ch.isLetter {
-            let afterColon = target.index(after: colon)
-            if afterColon < target.endIndex, target[afterColon] == "\\" || target[afterColon] == "/" {
-                return nil
-            }
+        let isDriveLetter = name.count == 1 && name.first?.isASCII == true && name.first?.isLetter == true
+        if parsed.params.isEmpty, isDriveLetter, parsed.path.hasPrefix("/") || parsed.path.hasPrefix("\\") { return nil }
+        return name
+    }
+
+    /// How many `config/get` hops a walk to a combine's root takes at most.
+    public static let maxRootHops = 5
+
+    /// One hop of the walk from an fs to the combine at its root.
+    public enum RootStep: Equatable, Sendable {
+        /// The hop is a combine: these are its upstreams.
+        case upstreams([CombineUpstream])
+        /// An alias: continue at its target.
+        case follow(String)
+        /// Anything else: not a combine's root.
+        case stop
+    }
+
+    /// The remote a walk asks about at `fs`: a configured remote given at
+    /// its root, without connection-string parameters. Nil stops the walk.
+    public static func rootHopRemote(of fs: String) -> String? {
+        let split = RcloneClient.splitFs(fs)
+        guard let name = split.name, split.root.isEmpty else { return nil }
+        return name
+    }
+
+    /// The step for `rootHopRemote(of:)`'s remote, from its saved config
+    /// (`type`, an alias's `remote`, a combine's `upstreams`).
+    public static func rootStep(type: String?, remote: String?, upstreams: String?) -> RootStep {
+        switch type {
+        case "combine":
+            return .upstreams(parse(upstreams ?? ""))
+        case "alias":
+            guard let remote, !remote.isEmpty else { return .stop }
+            return .follow(remote)
+        default:
+            return .stop
         }
-        return String(name)
     }
 
     /// Rewrites a member search hit's path into the combine's namespace:
@@ -104,16 +131,7 @@ public enum CombineUpstreams {
     /// path `"gdrive/sub/a.pdf"` with qualified path `"clouds:gdrive/sub/a.pdf"`.
     public static func qualified(_ file: FileItem, folder: String, remoteName: String) -> FileItem {
         let newPath = file.path.isEmpty ? folder : "\(folder)/\(file.path)"
-        return FileItem(
-            path: newPath,
-            name: file.name,
-            size: file.size,
-            mimeType: file.mimeType,
-            modTime: file.modTime,
-            isDir: file.isDir,
-            fileID: file.fileID,
-            qualifiedRemotePath: "\(remoteName):\(newPath)"
-        )
+        return file.relocated(path: newPath, qualifiedRemotePath: "\(remoteName):\(newPath)")
     }
 
     /// Splits rclone's `fs.SpaceSepList` format on ASCII space (`' '`) only.

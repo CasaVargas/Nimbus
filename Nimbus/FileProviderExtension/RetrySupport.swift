@@ -94,6 +94,21 @@ enum FileProviderRetry {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
     }
 
+    /// Finder's `DomainFS` for `remoteName` (`DomainFS.resolvedFinder`). When
+    /// the capabilities aren't ready it logs why and wakes or opens the app
+    /// (`AppWaker.connectionFailed()`), which rewrites them, then rethrows:
+    /// nothing retries `.serverUnreachable`, so fileproviderd asks again.
+    /// The working-set scan calls `resolvedFinder` itself: it never wakes.
+    static func finderDomainFS(rclone: RcloneClient, remoteName: String, logger: Logger) throws -> DomainFS {
+        try CapabilitiesMarker.wakingWhenNotReady(
+            remoteName: remoteName,
+            wake: { AppWaker.connectionFailed() },
+            log: { logger.error("\($0, privacy: .public)") }
+        ) {
+            try DomainFS.resolvedFinder(client: rclone, remoteName: remoteName)
+        }
+    }
+
     /// Runs a read `body` with up to `maxAttempts` tries. Reads retry
     /// anything that may be transient, including an rclone 5xx.
     static func withReadRetry<T: Sendable>(

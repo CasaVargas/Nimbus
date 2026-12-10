@@ -10,8 +10,8 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "gdrive", entries: entries)
         #expect(router.topLevelFolders.isEmpty)
-        #expect(router.route("a/b") == .whole(MemberLocation(fs: "gdrive:", remote: "a/b", prefix: "")))
-        #expect(router.route("") == .whole(MemberLocation(fs: "gdrive:", remote: "", prefix: "")))
+        #expect(router.routing("a/b").route == .whole(MemberLocation(fs: "gdrive:", remote: "a/b", prefix: "")))
+        #expect(router.routing("").route == .whole(MemberLocation(fs: "gdrive:", remote: "", prefix: "")))
     }
 
     @Test func combineWithoutTargetsIsWhole() {
@@ -20,8 +20,8 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
         #expect(router.topLevelFolders.isEmpty)
-        #expect(router.route("docs/a") == .whole(MemberLocation(fs: "work:", remote: "docs/a", prefix: "")))
-        #expect(router.route("") == .whole(MemberLocation(fs: "work:", remote: "", prefix: "")))
+        #expect(router.routing("docs/a").route == .whole(MemberLocation(fs: "work:", remote: "docs/a", prefix: "")))
+        #expect(router.routing("").route == .whole(MemberLocation(fs: "work:", remote: "", prefix: "")))
     }
 
     @Test func rootAndTopLevel() {
@@ -34,9 +34,9 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
         #expect(router.topLevelFolders == ["docs", "pics"])
-        #expect(router.route("") == .root)
-        #expect(router.route("docs") == .topLevel(folder: "docs"))
-        #expect(router.route("pics") == .topLevel(folder: "pics"))
+        #expect(router.routing("").route == .root)
+        #expect(router.routing("docs").route == .topLevel(folder: "docs"))
+        #expect(router.routing("pics").route == .topLevel(folder: "pics"))
     }
 
     @Test func memberPath() {
@@ -49,7 +49,7 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
         #expect(
-            router.route("docs/a/b")
+            router.routing("docs/a/b").route
                 == .member(MemberLocation(fs: "gdrive:Work", remote: "a/b", prefix: "docs"))
         )
     }
@@ -64,7 +64,7 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
         #expect(
-            router.route("pics/x")
+            router.routing("pics/x").route
                 == .member(MemberLocation(fs: "photos:", remote: "x", prefix: "pics"))
         )
     }
@@ -78,8 +78,8 @@ struct MemberRouterTests {
             ),
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
-        #expect(router.route("nope/x") == .unknownFolder)
-        #expect(router.route("nope") == .unknownFolder)
+        #expect(router.routing("nope/x").route == .unknownFolder)
+        #expect(router.routing("nope").route == .unknownFolder)
     }
 
     @Test func qualifiedJoinsTargets() {
@@ -119,13 +119,13 @@ struct MemberRouterTests {
             ),
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
-        let driveRoute = router.route("My Drive/notes/a.txt")
+        let driveRoute = router.routing("My Drive/notes/a.txt").route
         #expect(driveRoute == .member(MemberLocation(fs: "gdrive:Work", remote: "notes/a.txt", prefix: "My Drive")))
         if case .member(let loc) = driveRoute {
             #expect(loc.domainPath("notes/a.txt") == "My Drive/notes/a.txt")
         }
 
-        let unicodeRoute = router.route("über/café.pdf")
+        let unicodeRoute = router.routing("über/café.pdf").route
         #expect(unicodeRoute == .member(MemberLocation(fs: "s3:bucket", remote: "café.pdf", prefix: "über")))
         if case .member(let loc) = unicodeRoute {
             #expect(loc.domainPath("café.pdf") == "über/café.pdf")
@@ -138,13 +138,13 @@ struct MemberRouterTests {
             "inner": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["x": "gdrive:X"]),
         ]
         let router = MemberRouter(remoteName: "outer", entries: entries)
-        #expect(router.route("in") == .topLevel(folder: "in"))
-        #expect(router.route("in/x") == .topLevel(folder: "in/x"))
+        #expect(router.routing("in").route == .topLevel(folder: "in"))
+        #expect(router.routing("in/x").route == .topLevel(folder: "in/x"))
         #expect(
-            router.route("in/x/f")
+            router.routing("in/x/f").route
                 == .member(MemberLocation(fs: "gdrive:X", remote: "f", prefix: "in/x"))
         )
-        #expect(router.route("in/missing/f") == .unknownFolder)
+        #expect(router.routing("in/missing/f").route == .unknownFolder)
     }
 
     @Test func nestedHopLimitAndCycle() {
@@ -157,11 +157,25 @@ struct MemberRouterTests {
             "c5": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["f5": "leaf:"]),
         ]
         let chainRouter = MemberRouter(remoteName: "c1", entries: chainEntries)
-        // Stops after 4 hops: c1(1)->c2(2)->c3(3)->c4(4), returning c5: as fs.
+        // Five combines deep now routes to the leaf (was handed to rclone at c5: with 4 hops).
         #expect(
-            chainRouter.route("f1/f2/f3/f4/f5/file.txt")
-                == .member(MemberLocation(fs: "c5:", remote: "f5/file.txt", prefix: "f1/f2/f3/f4"))
+            chainRouter.routing("f1/f2/f3/f4/f5/file.txt").route
+                == .member(MemberLocation(fs: "leaf:", remote: "file.txt", prefix: "f1/f2/f3/f4/f5"))
         )
+
+        // Past `maxHops` (8) a chain stops as a chain past 4 did: c1..c8 are followed,
+        // c9: is handed to rclone with the rest of the path.
+        var deepEntries: [String: CloudCapabilities.Entry] = [:]
+        for level in 1...10 {
+            deepEntries["c\(level)"] = .init(
+                shareLinks: false, fixedTopLevel: true, memberTargets: ["f\(level)": "c\(level + 1):"])
+        }
+        let deepRouter = MemberRouter(remoteName: "c1", entries: deepEntries)
+        #expect(
+            deepRouter.routing("f1/f2/f3/f4/f5/f6/f7/f8/f9/file.txt").route
+                == .member(MemberLocation(fs: "c9:", remote: "f9/file.txt", prefix: "f1/f2/f3/f4/f5/f6/f7/f8"))
+        )
+        #expect(deepRouter.routing("f1/f2/f3/f4/f5/f6/f7/f8/f9/file.txt").leaf == .unresolved)
 
         // Cycle: a -> b -> a
         let cycleEntries: [String: CloudCapabilities.Entry] = [
@@ -170,7 +184,7 @@ struct MemberRouterTests {
         ]
         let cycleRouter = MemberRouter(remoteName: "a", entries: cycleEntries)
         #expect(
-            cycleRouter.route("m/m/file.txt")
+            cycleRouter.routing("m/m/file.txt").route
                 == .member(MemberLocation(fs: "a:", remote: "file.txt", prefix: "m/m"))
         )
     }
@@ -194,8 +208,8 @@ struct MemberRouterTests {
             "gdrive": .init(shareLinks: true, fixedTopLevel: false),
         ]
         let plain = MemberRouter(remoteName: "gdrive", entries: plainEntries)
-        #expect(plain.listingTarget("") == .location(MemberLocation(fs: "gdrive:", remote: "", prefix: "")))
-        #expect(plain.listingTarget("a/b") == .location(MemberLocation(fs: "gdrive:", remote: "a/b", prefix: "")))
+        #expect(plain.listing("").target == .location(MemberLocation(fs: "gdrive:", remote: "", prefix: "")))
+        #expect(plain.listing("a/b").target == .location(MemberLocation(fs: "gdrive:", remote: "a/b", prefix: "")))
 
         let entries: [String: CloudCapabilities.Entry] = [
             "outer": .init(
@@ -210,17 +224,17 @@ struct MemberRouterTests {
             ),
         ]
         let router = MemberRouter(remoteName: "outer", entries: entries)
-        #expect(router.listingTarget("") == .virtualFolders(prefix: "", folders: ["docs", "in", "pics"]))
-        #expect(router.listingTarget("docs") == .location(MemberLocation(fs: "gdrive:Work", remote: "", prefix: "docs")))
-        #expect(router.listingTarget("docs/a") == .location(MemberLocation(fs: "gdrive:Work", remote: "a", prefix: "docs")))
-        #expect(router.listingTarget("pics") == .location(MemberLocation(fs: "photos:", remote: "", prefix: "pics")))
-        #expect(router.listingTarget("nope") == .unknownFolder)
-        #expect(router.listingTarget("nope/a") == .unknownFolder)
+        #expect(router.listing("").target == .virtualFolders(prefix: "", folders: ["docs", "in", "pics"]))
+        #expect(router.listing("docs").target == .location(MemberLocation(fs: "gdrive:Work", remote: "", prefix: "docs")))
+        #expect(router.listing("docs/a").target == .location(MemberLocation(fs: "gdrive:Work", remote: "a", prefix: "docs")))
+        #expect(router.listing("pics").target == .location(MemberLocation(fs: "photos:", remote: "", prefix: "pics")))
+        #expect(router.listing("nope").target == .unknownFolder)
+        #expect(router.listing("nope/a").target == .unknownFolder)
 
-        #expect(router.listingTarget("in") == .virtualFolders(prefix: "in", folders: ["x", "y"]))
-        #expect(router.listingTarget("in/x") == .location(MemberLocation(fs: "gdrive:X", remote: "", prefix: "in/x")))
-        #expect(router.listingTarget("in/x/sub") == .location(MemberLocation(fs: "gdrive:X", remote: "sub", prefix: "in/x")))
-        #expect(router.listingTarget("in/missing") == .unknownFolder)
+        #expect(router.listing("in").target == .virtualFolders(prefix: "in", folders: ["x", "y"]))
+        #expect(router.listing("in/x").target == .location(MemberLocation(fs: "gdrive:X", remote: "", prefix: "in/x")))
+        #expect(router.listing("in/x/sub").target == .location(MemberLocation(fs: "gdrive:X", remote: "sub", prefix: "in/x")))
+        #expect(router.listing("in/missing").target == .unknownFolder)
     }
 
     @Test func nestedCombineWithSubpathTarget() {
@@ -242,33 +256,33 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "outer", entries: entries)
 
-        #expect(router.route("sub") == .topLevel(folder: "sub"))
+        #expect(router.routing("sub").route == .topLevel(folder: "sub"))
         #expect(
-            router.route("sub/file.txt")
+            router.routing("sub/file.txt").route
                 == .member(MemberLocation(fs: "gdrive:X/deep", remote: "file.txt", prefix: "sub"))
         )
         #expect(
-            router.listingTarget("sub")
+            router.listing("sub").target
                 == .location(MemberLocation(fs: "gdrive:X/deep", remote: "", prefix: "sub"))
         )
         #expect(
-            router.listingTarget("sub/a")
+            router.listing("sub/a").target
                 == .location(MemberLocation(fs: "gdrive:X/deep", remote: "a", prefix: "sub"))
         )
 
         #expect(
-            router.route("exact/file.txt")
+            router.routing("exact/file.txt").route
                 == .member(MemberLocation(fs: "gdrive:X", remote: "file.txt", prefix: "exact"))
         )
         #expect(
-            router.listingTarget("exact")
+            router.listing("exact").target
                 == .location(MemberLocation(fs: "gdrive:X", remote: "", prefix: "exact"))
         )
 
-        #expect(router.route("bad") == .topLevel(folder: "bad"))
-        #expect(router.route("bad/file.txt") == .unknownFolder)
-        #expect(router.listingTarget("bad") == .unknownFolder)
-        #expect(router.listingTarget("bad/a") == .unknownFolder)
+        #expect(router.routing("bad").route == .topLevel(folder: "bad"))
+        #expect(router.routing("bad/file.txt").route == .unknownFolder)
+        #expect(router.listing("bad").target == .unknownFolder)
+        #expect(router.listing("bad/a").target == .unknownFolder)
     }
 
     @Test func localAndOnTheFlyTargetsRouteAndList() {
@@ -284,31 +298,31 @@ struct MemberRouterTests {
         ]
         let router = MemberRouter(remoteName: "work", entries: entries)
 
-        #expect(router.route("local") == .topLevel(folder: "local"))
+        #expect(router.routing("local").route == .topLevel(folder: "local"))
         #expect(
-            router.route("local/a/b.txt")
+            router.routing("local/a/b.txt").route
                 == .member(MemberLocation(fs: "/Volumes/x/dir", remote: "a/b.txt", prefix: "local"))
         )
         #expect(
-            router.listingTarget("local")
+            router.listing("local").target
                 == .location(MemberLocation(fs: "/Volumes/x/dir", remote: "", prefix: "local"))
         )
         #expect(
-            router.listingTarget("local/a")
+            router.listing("local/a").target
                 == .location(MemberLocation(fs: "/Volumes/x/dir", remote: "a", prefix: "local"))
         )
 
-        #expect(router.route("s3") == .topLevel(folder: "s3"))
+        #expect(router.routing("s3").route == .topLevel(folder: "s3"))
         #expect(
-            router.route("s3/k/v")
+            router.routing("s3/k/v").route
                 == .member(MemberLocation(fs: ":s3,provider=AWS:bucket", remote: "k/v", prefix: "s3"))
         )
         #expect(
-            router.listingTarget("s3")
+            router.listing("s3").target
                 == .location(MemberLocation(fs: ":s3,provider=AWS:bucket", remote: "", prefix: "s3"))
         )
         #expect(
-            router.listingTarget("s3/k")
+            router.listing("s3/k").target
                 == .location(MemberLocation(fs: ":s3,provider=AWS:bucket", remote: "k", prefix: "s3"))
         )
     }
@@ -322,10 +336,12 @@ struct MemberRouterTests {
             "c5": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["f5": "leaf:"]),
         ]
         let chainRouter = MemberRouter(remoteName: "c1", entries: chainEntries)
-        #expect(chainRouter.listingTarget("f1/f2/f3") == .virtualFolders(prefix: "f1/f2/f3", folders: ["f4"]))
+        #expect(chainRouter.listing("f1/f2/f3").target == .virtualFolders(prefix: "f1/f2/f3", folders: ["f4"]))
+        // Within `maxHops` (8) the fifth combine is virtual too, as the shallower ones are.
+        #expect(chainRouter.listing("f1/f2/f3/f4").target == .virtualFolders(prefix: "f1/f2/f3/f4", folders: ["f5"]))
         #expect(
-            chainRouter.listingTarget("f1/f2/f3/f4")
-                == .location(MemberLocation(fs: "c5:", remote: "", prefix: "f1/f2/f3/f4"))
+            chainRouter.listing("f1/f2/f3/f4/f5").target
+                == .location(MemberLocation(fs: "leaf:", remote: "", prefix: "f1/f2/f3/f4/f5"))
         )
 
         let cycleEntries: [String: CloudCapabilities.Entry] = [
@@ -334,7 +350,7 @@ struct MemberRouterTests {
         ]
         let cycleRouter = MemberRouter(remoteName: "a", entries: cycleEntries)
         #expect(
-            cycleRouter.listingTarget("m/m")
+            cycleRouter.listing("m/m").target
                 == .location(MemberLocation(fs: "a:", remote: "", prefix: "m/m"))
         )
     }
@@ -359,8 +375,8 @@ struct MemberRouterTests {
             "#clouds": .init(shareLinks: false, fixedTopLevel: true, memberRemotes: [:], memberTargets: [:]),
             "work": .init(shareLinks: false, fixedTopLevel: true, memberTargets: [:]),
         ]
-        #expect(MemberRouter(remoteName: "#clouds", entries: entries).route("") == .root)
-        #expect(MemberRouter(remoteName: "#clouds", entries: entries).route("a") == .unknownFolder)
+        #expect(MemberRouter(remoteName: "#clouds", entries: entries).routing("").route == .root)
+        #expect(MemberRouter(remoteName: "#clouds", entries: entries).routing("a").route == .unknownFolder)
         #expect(!MemberRouter(remoteName: "work", entries: entries).isRouted)
     }
 }

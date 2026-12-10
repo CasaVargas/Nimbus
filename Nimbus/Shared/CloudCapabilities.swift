@@ -25,17 +25,43 @@ final class CloudCapabilities: @unchecked Sendable {
         /// `":s3,provider=AWS:bucket"`, `"inner:"`). Includes local and
         /// on-the-fly targets; nil on non-combines.
         var memberTargets: [String: String]?
+        /// The remote's backend type (`"drive"`, `"alias"`, `"combine"`, ...).
+        var backendType: String?
+        /// For an `alias` remote: its `remote` setting (`"gdrive:Base"`).
+        var aliasTarget: String?
+        /// For a `drive` remote: its `export_formats` setting.
+        var exportFormats: String?
+        /// For a `drive` remote: its legacy `formats` setting.
+        var legacyFormats: String?
+        /// Set by builds that write every field above (`currentSchemaVersion`);
+        /// nil in a file an older build wrote. See `CapabilitiesMarker`.
+        var schemaVersion: Int?
+
+        static let currentSchemaVersion = 1
+
+        /// Written by a build that records backend types and alias targets.
+        var isMarked: Bool { schemaVersion != nil }
 
         init(
             shareLinks: Bool,
             fixedTopLevel: Bool = false,
             memberRemotes: [String: String]? = nil,
-            memberTargets: [String: String]? = nil
+            memberTargets: [String: String]? = nil,
+            backendType: String? = nil,
+            aliasTarget: String? = nil,
+            exportFormats: String? = nil,
+            legacyFormats: String? = nil,
+            schemaVersion: Int? = nil
         ) {
             self.shareLinks = shareLinks
             self.fixedTopLevel = fixedTopLevel
             self.memberRemotes = memberRemotes
             self.memberTargets = memberTargets
+            self.backendType = backendType
+            self.aliasTarget = aliasTarget
+            self.exportFormats = exportFormats
+            self.legacyFormats = legacyFormats
+            self.schemaVersion = schemaVersion
         }
 
         enum CodingKeys: String, CodingKey {
@@ -43,6 +69,11 @@ final class CloudCapabilities: @unchecked Sendable {
             case fixedTopLevel
             case memberRemotes
             case memberTargets
+            case backendType
+            case aliasTarget
+            case exportFormats
+            case legacyFormats
+            case schemaVersion
         }
 
         init(from decoder: Decoder) throws {
@@ -51,6 +82,11 @@ final class CloudCapabilities: @unchecked Sendable {
             fixedTopLevel = try container.decodeIfPresent(Bool.self, forKey: .fixedTopLevel) ?? false
             memberRemotes = try container.decodeIfPresent([String: String].self, forKey: .memberRemotes)
             memberTargets = try container.decodeIfPresent([String: String].self, forKey: .memberTargets)
+            backendType = try container.decodeIfPresent(String.self, forKey: .backendType)
+            aliasTarget = try container.decodeIfPresent(String.self, forKey: .aliasTarget)
+            exportFormats = try container.decodeIfPresent(String.self, forKey: .exportFormats)
+            legacyFormats = try container.decodeIfPresent(String.self, forKey: .legacyFormats)
+            schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion)
         }
 
         /// Builds `memberTargets` from parsed combine upstreams. The first
@@ -64,10 +100,75 @@ final class CloudCapabilities: @unchecked Sendable {
         }
     }
 
+    /// Every remote's entry, from the remotes' saved configs (one
+    /// `config/dump`) plus what only an rclone call knows, keyed by remote
+    /// name (a missing name is `false`). Reads only non-secret keys: `type`,
+    /// an alias's `remote`, a combine's `upstreams`, a drive's
+    /// `export_formats` and `formats`.
+    ///
+    /// The members of a combine (`memberRemotes`, `memberTargets`) are set
+    /// only when `fixedTopLevel` is true and a walk from the remote's root
+    /// reaches a combine: through aliases with no path, at most
+    /// `CombineUpstreams.maxRootHops` hops, as `RcloneClient.combineUpstreams`
+    /// walks it. An alias's members live on its target's config, so this
+    /// needs the whole list.
+    static func entries(
+        from remotes: [Remote],
+        shareLinks: [String: Bool] = [:],
+        fixedTopLevel: [String: Bool] = [:]
+    ) -> [String: Entry] {
+        let byName = Dictionary(remotes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var entries: [String: Entry] = [:]
+        for remote in remotes {
+            let upstreams = fixedTopLevel[remote.name] == true ? rootUpstreams(of: remote.name, remotes: byName) : nil
+            entries[remote.name] = entry(
+                for: remote,
+                shareLinks: shareLinks[remote.name] ?? false,
+                fixedTopLevel: fixedTopLevel[remote.name] ?? false,
+                upstreams: upstreams
+            )
+        }
+        return entries
+    }
+
+    private static func entry(for remote: Remote, shareLinks: Bool, fixedTopLevel: Bool, upstreams: [CombineUpstream]?) -> Entry {
+        var memberRemotes: [String: String] = [:]
+        for upstream in upstreams ?? [] where memberRemotes[upstream.folder] == nil {
+            memberRemotes[upstream.folder] = CombineUpstreams.remoteName(ofTarget: upstream.target)
+        }
+        let isDrive = remote.type == "drive"
+        return Entry(
+            shareLinks: shareLinks,
+            fixedTopLevel: fixedTopLevel,
+            memberRemotes: memberRemotes.isEmpty ? nil : memberRemotes,
+            memberTargets: upstreams.flatMap(Entry.memberTargets(from:)),
+            backendType: remote.type,
+            aliasTarget: remote.type == "alias" ? remote.config["remote"] : nil,
+            exportFormats: isDrive ? remote.config["export_formats"] : nil,
+            legacyFormats: isDrive ? remote.config["formats"] : nil,
+            schemaVersion: Entry.currentSchemaVersion
+        )
+    }
+
+    /// `RcloneClient.combineUpstreams(fs:)` answered from saved configs.
+    private static func rootUpstreams(of name: String, remotes: [String: Remote]) -> [CombineUpstream]? {
+        var current = "\(name):"
+        for _ in 0..<CombineUpstreams.maxRootHops {
+            guard let hop = CombineUpstreams.rootHopRemote(of: current), let remote = remotes[hop] else { return nil }
+            switch CombineUpstreams.rootStep(type: remote.type, remote: remote.config["remote"], upstreams: remote.config["upstreams"]) {
+            case .upstreams(let upstreams): return upstreams
+            case .follow(let wrapped): current = wrapped
+            case .stop: return nil
+            }
+        }
+        return nil
+    }
+
     private let url: URL
     private let savedMembers: @Sendable () -> [String]?
     private let lock = NSLock()
-    private var cache: (modified: Date?, entries: [String: Entry])?
+    /// The file's entries, nil when it is missing or unreadable.
+    private var cache: (modified: Date?, entries: [String: Entry]?)?
     /// `entries()`'s merged result, for the file date and saved members it was built from.
     private var merged: (modified: Date?, members: [String]?, entries: [String: Entry])?
 
@@ -107,9 +208,10 @@ final class CloudCapabilities: @unchecked Sendable {
             return merged.entries
         }
         lock.unlock()
-        var entries = storedEntries(modified: modified)
+        let stored = storedEntries(modified: modified)
+        var entries = stored ?? [:]
         if let members {
-            entries[OneLocation.domain] = Self.oneLocationEntry(members: members)
+            entries[OneLocation.domain] = Self.oneLocationEntry(members: members, stored: stored)
         }
         lock.lock()
         merged = (modified, members, entries)
@@ -118,13 +220,19 @@ final class CloudCapabilities: @unchecked Sendable {
     }
 
     /// A combine of the members' own remotes, deduplicated, without empty names.
-    private static func oneLocationEntry(members: [String]) -> Entry {
+    /// Marked when the stored file is a complete snapshot from a marking
+    /// build: every entry marked, or an existing file with none (an empty
+    /// config). A missing file (`stored` nil) or an older one leaves it unmarked.
+    private static func oneLocationEntry(members: [String], stored: [String: Entry]?) -> Entry {
         let remotes = Dictionary(members.filter { !$0.isEmpty }.map { ($0, $0) }, uniquingKeysWith: { first, _ in first })
+        let marked = stored.map { $0.values.allSatisfy(\.isMarked) } ?? false
         return Entry(
             shareLinks: false,
             fixedTopLevel: true,
             memberRemotes: remotes,
-            memberTargets: remotes.mapValues { "\($0):" }
+            memberTargets: remotes.mapValues { "\($0):" },
+            backendType: "combine",
+            schemaVersion: marked ? Entry.currentSchemaVersion : nil
         )
     }
 
@@ -136,8 +244,9 @@ final class CloudCapabilities: @unchecked Sendable {
         return (try? fresh.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     }
 
-    /// The file's entries; `modified` is its date when the caller has just read it.
-    private func storedEntries(modified: Date? = nil) -> [String: Entry] {
+    /// The file's entries, nil when it is missing or unreadable; `modified`
+    /// is its date when the caller has just read it.
+    private func storedEntries(modified: Date? = nil) -> [String: Entry]? {
         let modified = modified ?? modificationDate()
         lock.lock()
         if let cache, cache.modified == modified, modified != nil {
@@ -145,7 +254,7 @@ final class CloudCapabilities: @unchecked Sendable {
             return cache.entries
         }
         lock.unlock()
-        let entries = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+        let entries = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) }
         lock.lock()
         cache = (modified, entries)
         lock.unlock()
@@ -200,11 +309,12 @@ final class CloudCapabilities: @unchecked Sendable {
     /// The remote a path of the routed combine `cloud` lands in.
     /// Nil for a top-level folder, an unknown folder, or a local or on-the-fly member.
     private static func routedLanding(cloud: String, path: String, entries: [String: Entry]) -> Landing? {
-        guard case .member(let location) = MemberRouter(remoteName: cloud, entries: entries).route(path),
-              let remote = CombineUpstreams.remoteName(ofTarget: location.fs) else {
+        guard case .member(let location) = MemberRouter(remoteName: cloud, entries: entries).routing(path).route,
+              let remote = CombineUpstreams.remoteName(ofTarget: location.fs),
+              let target = try? RcloneConnectionString(parsing: location.fs) else {
             return nil
         }
-        return Landing(remote: remote, path: location.remote, hasSubpath: !location.fs.hasSuffix(":"))
+        return Landing(remote: remote, path: location.remote, hasSubpath: !target.path.isEmpty)
     }
 
     /// The member of an unrouted combine that `path` is in, and the path inside it.
@@ -231,6 +341,8 @@ final class CloudCapabilities: @unchecked Sendable {
 
     /// Replaces everything: clouds that no longer exist drop out. Compares with
     /// the file, not `entries()`, so the one location's entry never causes a write.
+    /// A missing file is always written, even as `{}`: an empty config is then
+    /// a complete snapshot (`CapabilitiesMarker`).
     func replace(with entries: [String: Entry]) throws {
         guard entries != storedEntries() else { return }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -239,5 +351,42 @@ final class CloudCapabilities: @unchecked Sendable {
         cache = nil
         merged = nil
         lock.unlock()
+    }
+}
+
+/// Whether the stored capabilities can describe a domain's remotes: backend
+/// types and alias targets, which Finder needs before it builds an fs string
+/// that depends on them.
+enum CapabilitiesMarker {
+    /// True when the domain's own entry carries the schema marker. One entry
+    /// is enough: the app builds every entry from one `config/dump` and writes
+    /// them together, so a marked entry means the whole file is a complete
+    /// snapshot. A member or alias target missing from it was deleted (known
+    /// absent), not "not ready".
+    static func isReady(entries: [String: CloudCapabilities.Entry], remoteName: String) -> Bool {
+        entries[remoteName]?.isMarked ?? false
+    }
+
+    /// The log line for a domain whose capabilities aren't ready.
+    static func notReadyMessage(remoteName: String) -> String {
+        "capabilities not ready for \(remoteName): waking or opening Nimbus; "
+            + "if Nimbus is already running it may be an older build, quit and reopen it"
+    }
+
+    /// Runs `body`; when it throws (the capabilities aren't ready), logs
+    /// `notReadyMessage` once, calls `wake`, and rethrows.
+    static func wakingWhenNotReady<T>(
+        remoteName: String,
+        wake: () -> Void,
+        log: (String) -> Void,
+        _ body: () throws -> T
+    ) rethrows -> T {
+        do {
+            return try body()
+        } catch {
+            log(notReadyMessage(remoteName: remoteName))
+            wake()
+            throw error
+        }
     }
 }

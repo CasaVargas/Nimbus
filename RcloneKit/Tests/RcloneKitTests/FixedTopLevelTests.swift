@@ -126,4 +126,16 @@ struct FixedTopLevelTests {
             _ = try await client.hasFixedTopLevel(fs: "clouds:")
         }
     }
+
+    /// A hop whose target has connection-string params stops every config
+    /// walk with nil, as on main (`config/get` of `comb,x=y` found nothing).
+    @Test func aliasToCombineWithParamsStops() async throws {
+        let client = client(configs: [
+            "myalias": #"{"type": "alias", "remote": "comb,x=y:"}"#,
+            "comb": #"{"type": "combine", "upstreams": "a=gdrive:"}"#,
+        ])
+        #expect(try await !client.hasFixedTopLevel(fs: "myalias:"))
+        #expect(try await client.combineUpstreams(fs: "myalias:") == nil)
+        #expect(try await client.dataLocation(ofFs: "myalias:") == nil)
+    }
 }

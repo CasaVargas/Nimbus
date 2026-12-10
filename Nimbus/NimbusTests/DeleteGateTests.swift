@@ -11,9 +11,9 @@ private final class StubDomainRclone: DomainRclone, @unchecked Sendable {
     func stubItem(_ remote: String, _ item: FileItem?) { state.withLock { $0.items[remote] = item } }
     func stubList(_ remote: String, _ items: [FileItem]) { state.withLock { $0.lists[remote] = items } }
 
-    func listFiles(fs: String, remote: String, timeout: TimeInterval?) async throws -> [FileItem] { state.withLock { $0.lists[remote] ?? [] } }
-    func item(fs: String, remote: String) async throws -> FileItem? { state.withLock { $0.items[remote] } }
-    func search(fs: String, query: String) async throws -> [FileItem] { [] }
+    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { state.withLock { $0.lists[remote] ?? [] } }
+    func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem? { state.withLock { $0.items[remote] } }
+    func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] { [] }
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]? { nil }
     func publicLinkLocation(fs: String, remote: String) async throws -> (fs: String, remote: String) { (fs, remote) }
 }

@@ -382,7 +382,7 @@ struct ShareLinkRow: View {
     }
 
     private func shareLinkLocation() async throws -> (fs: String, remote: String) {
-        try await DomainFS.current(client: daemon.client, remoteName: remote).shareLinkLocation(file.path)
+        try await DomainFS.plain(client: daemon.client, remoteName: remote).shareLinkLocation(file.path)
     }
 
     private func copy() {

@@ -18,6 +18,12 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
     /// Quick Look, Share and thumbnails download from it.
     public let qualifiedRemotePath: String
 
+    /// Hashes rclone returned, by type (`"md5"`). Nil when the listing didn't
+    /// ask for them (`hashTypes`) **or** when the object has none (rclone
+    /// omits an empty map, e.g. for a Google Doc): only a caller that knows
+    /// it asked can read nil as "no hash".
+    public let hashes: [String: String]?
+
     /// Stable SwiftUI identity. Prefers the provider-assigned `fileID` (Google
     /// Drive supplies one per file, unique even across duplicate names) and falls
     /// back to `qualifiedRemotePath` which incorporates the remote name and full
@@ -39,7 +45,8 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         modTime: Date?,
         isDir: Bool,
         fileID: String?,
-        qualifiedRemotePath: String
+        qualifiedRemotePath: String,
+        hashes: [String: String]? = nil
     ) {
         self.path = path
         self.name = name
@@ -49,6 +56,23 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         self.isDir = isDir
         self.fileID = fileID
         self.qualifiedRemotePath = qualifiedRemotePath
+        self.hashes = hashes
+    }
+
+    /// The same entry under another path (a combine's namespace, a listed
+    /// folder), every other field kept.
+    public func relocated(path: String, qualifiedRemotePath: String) -> FileItem {
+        FileItem(
+            path: path,
+            name: name,
+            size: size,
+            mimeType: mimeType,
+            modTime: modTime,
+            isDir: isDir,
+            fileID: fileID,
+            qualifiedRemotePath: qualifiedRemotePath,
+            hashes: hashes
+        )
     }
 
     enum CodingKeys: String, CodingKey {
@@ -59,6 +83,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         case modTime = "ModTime"
         case isDir = "IsDir"
         case fileID = "ID"
+        case hashes = "Hashes"
     }
 
     public init(from decoder: Decoder) throws {
@@ -69,6 +94,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         mimeType = try container.decode(String.self, forKey: .mimeType)
         isDir = try container.decode(Bool.self, forKey: .isDir)
         fileID = try container.decodeIfPresent(String.self, forKey: .fileID)
+        hashes = try container.decodeIfPresent([String: String].self, forKey: .hashes)
 
         let modTimeString = try container.decodeIfPresent(String.self, forKey: .modTime)
         if let modTimeString {
@@ -91,6 +117,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         try container.encode(mimeType, forKey: .mimeType)
         try container.encode(isDir, forKey: .isDir)
         try container.encodeIfPresent(fileID, forKey: .fileID)
+        try container.encodeIfPresent(hashes, forKey: .hashes)
         if let modTime {
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

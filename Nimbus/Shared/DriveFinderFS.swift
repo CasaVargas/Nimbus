@@ -1,0 +1,79 @@
+import Foundation
+import RcloneKit
+
+/// The Google Drive fs string Finder uses: Google Docs, Sheets and Slides as
+/// files with fixed names, the types with no file export as `.webloc` links,
+/// and nothing converted on upload. Built at the single exit of
+/// `MemberRouter`'s resolution, on the leaf Drive target (never an alias
+/// name: rclone's alias backend ignores parameters given to it).
+///
+/// Item identifiers never carry these parameters.
+enum DriveFinderFS {
+    struct Options: Equatable, Sendable {
+        /// Set `export_formats`, `formats` and `import_formats`.
+        var overrides: Bool
+        /// Set `use_trash`: deletes go to Drive's trash.
+        var forcesTrash: Bool
+
+        var isEmpty: Bool { !overrides && !forcesTrash }
+    }
+
+    /// The keys `overrides` sets. `use_trash` isn't one of them: it never
+    /// reaches the HTTP path that strips these.
+    static let injectedKeys: Set<String> = ["export_formats", "formats", "import_formats"]
+
+    /// Export formats Drive offers as a link instead of a file.
+    private static let linkFormats: Set<String> = ["webloc", "url", "desktop", "link.html"]
+    /// rclone's own defaults (`defaultExportExtensions`), written out so a
+    /// link format added after them is only used for types none of them fits.
+    private static let defaultFormats = ["docx", "xlsx", "pptx", "svg"]
+
+    /// `leaf` with `options` applied: its own parameters and path kept, the
+    /// injected ones set over them.
+    static func fs(
+        for leaf: RcloneConnectionString,
+        entry: CloudCapabilities.Entry?,
+        options: Options
+    ) -> String {
+        var added: [String: String] = [:]
+        if options.overrides {
+            added["export_formats"] = exportFormats(for: leaf, entry: entry)
+            // rclone refuses both `formats` and `export_formats`.
+            added["formats"] = ""
+            added["import_formats"] = ""
+        }
+        if options.forcesTrash {
+            added["use_trash"] = "true"
+        }
+        return leaf.merging(added).formatted
+    }
+
+    /// The user's export formats (the target's `export_formats` or `formats`
+    /// parameter, else the remote's `export_formats`, else its `formats`),
+    /// kept as they are when they already include a link format; otherwise
+    /// followed by rclone's defaults and `webloc`, without duplicates.
+    static func exportFormats(for leaf: RcloneConnectionString, entry: CloudCapabilities.Entry?) -> String {
+        let candidates = [leaf.params["export_formats"], leaf.params["formats"], entry?.exportFormats, entry?.legacyFormats]
+        let configured = candidates.compactMap { $0 }.first { !$0.isEmpty } ?? ""
+        let formats = configured.split(separator: ",").compactMap { item -> String? in
+            var format = item.trimmingCharacters(in: .whitespacesAndNewlines)
+            if format.hasPrefix(".") { format.removeFirst() }
+            return format.isEmpty ? nil : format
+        }
+        if formats.contains(where: { linkFormats.contains($0.lowercased()) }) {
+            return configured
+        }
+        var seen: Set<String> = []
+        return (formats + defaultFormats + ["webloc"])
+            .filter { seen.insert($0.lowercased()).inserted }
+            .joined(separator: ",")
+    }
+
+    /// `fs` without the injected keys; unchanged when it has none of them
+    /// or isn't an fs rclone would parse.
+    static func stripInjectedKeys(_ fs: String) -> String {
+        guard let parsed = try? RcloneConnectionString(parsing: fs) else { return fs }
+        let stripped = parsed.removing(keys: injectedKeys)
+        return stripped == parsed ? fs : stripped.formatted
+    }
+}

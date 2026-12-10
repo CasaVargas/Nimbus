@@ -116,36 +116,18 @@ final class CloudMonitor {
 
     /// `operations/fsinfo` is answered locally by rclone, so this is cheap.
     /// A cloud whose features can't be read is recorded as not sharing.
+    /// Everything else comes from the remotes' saved configs
+    /// (`CloudCapabilities.entries(from:)`).
     private static func recordCapabilities(of remotes: [Remote], client: RcloneClient) async {
         guard let store = CloudCapabilities.shared else { return }
-        var entries: [String: CloudCapabilities.Entry] = [:]
+        var shareLinks: [String: Bool] = [:]
+        var fixedTopLevel: [String: Bool] = [:]
         for remote in remotes {
             let fs = "\(remote.name):"
-            let features = try? await client.features(fs: fs)
-            let fixedTopLevel = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
-            var memberRemotes: [String: String]? = nil
-            var memberTargets: [String: String]? = nil
-            if fixedTopLevel, let upstreams = try? await client.combineUpstreams(fs: fs) {
-                var mapped: [String: String] = [:]
-                for upstream in upstreams {
-                    if mapped[upstream.folder] == nil,
-                       let name = CombineUpstreams.remoteName(ofTarget: upstream.target) {
-                        mapped[upstream.folder] = name
-                    }
-                }
-                if !mapped.isEmpty {
-                    memberRemotes = mapped
-                }
-                memberTargets = CloudCapabilities.Entry.memberTargets(from: upstreams)
-            }
-            entries[remote.name] = .init(
-                shareLinks: features?.publicLink ?? false,
-                fixedTopLevel: fixedTopLevel,
-                memberRemotes: memberRemotes,
-                memberTargets: memberTargets
-            )
+            shareLinks[remote.name] = (try? await client.features(fs: fs))?.publicLink ?? false
+            fixedTopLevel[remote.name] = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
         }
-        try? store.replace(with: entries)
+        try? store.replace(with: CloudCapabilities.entries(from: remotes, shareLinks: shareLinks, fixedTopLevel: fixedTopLevel))
     }
 
     /// Moves clouds where the person dropped them in the sidebar and keeps
