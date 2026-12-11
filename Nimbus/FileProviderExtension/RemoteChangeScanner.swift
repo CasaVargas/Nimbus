@@ -20,10 +20,11 @@ enum RemoteChangeScanner {
     private static let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "remote-scan")
 
     /// Lists, diffs and re-snapshots each known container. `list` takes an
-    /// rclone path (`""` for the root) and returns its entries.
+    /// rclone path (`""` for the root) and returns its entries together with
+    /// the container's resolved leaf.
     static func scan(
         remoteName: String,
-        list: @escaping @Sendable (String) async throws -> [FileItem]
+        list: @escaping @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
     ) async -> Outcome {
         let root = NSFileProviderItemIdentifier.rootContainer.rawValue
         let visits = await RemoteChangeWalk.run(
@@ -41,7 +42,7 @@ enum RemoteChangeScanner {
     static func scan(
         containers: [String],
         remoteName: String,
-        list: @escaping @Sendable (String) async throws -> [FileItem]
+        list: @escaping @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
     ) async -> Outcome {
         let known = containers.filter {
             SyncSnapshotStore.hasSnapshot(remoteName: remoteName, containerIdentifier: NSFileProviderItemIdentifier($0))
@@ -64,18 +65,24 @@ enum RemoteChangeScanner {
     private static func visit(
         _ raw: String,
         remoteName: String,
-        list: @Sendable (String) async throws -> [FileItem]
+        list: @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
     ) async -> RemoteChangeVisit<UncheckedItems>? {
         let container = NSFileProviderItemIdentifier(raw)
         let path = SyncSnapshotStore.remotePath(of: container, remoteName: remoteName)
         let files: [FileItem]
+        let leaf: MemberLeaf
         do {
-            files = try await list(path)
+            (files, leaf) = try await list(path)
         } catch {
             logger.info("remote scan: skipped a folder whose listing failed: \(String(describing: error), privacy: .public)")
             return nil
         }
-        let records = SyncSnapshotStore.buildRecords(from: files, parentIdentifier: container, remoteName: remoteName)
+        let records = SyncSnapshotStore.buildRecords(
+            from: files,
+            parentIdentifier: container,
+            remoteName: remoteName,
+            leaf: leaf
+        )
         let (diff, _) = SyncSnapshotStore.diffAndPersist(
             remoteName: remoteName, containerIdentifier: container, current: records
         )

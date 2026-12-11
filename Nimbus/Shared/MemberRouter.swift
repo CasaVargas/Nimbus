@@ -81,6 +81,9 @@ struct MemberLeaf: Equatable, Sendable {
         self.hashTypes = hashTypes ?? (backendType == "drive" ? Self.md5 : [])
     }
 
+    /// Whether listings/stats/searches on this leaf ask rclone for MD5 hashes.
+    var requestsMD5: Bool { hashTypes.contains("md5") }
+
     static let md5 = ["md5"]
     static let unresolved = MemberLeaf(backendType: nil, identity: nil)
     static let combine = MemberLeaf(backendType: "combine", identity: nil)

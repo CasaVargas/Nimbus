@@ -42,10 +42,10 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     /// automatically, yielding mode `0500`). Note that `rm -rf <folder>` still
     /// walks into a writable top-level folder and deletes its contents before
     /// failing on `rmdir`; the extension guard remains the backstop.
-    var fileSystemFlags: NSFileProviderFileSystemFlags {
-        isReadOnlyRoot ? [.userReadable] : [.userReadable, .userWritable]
-    }
-    private let isReadOnlyRoot: Bool
+    let fileSystemFlags: NSFileProviderFileSystemFlags
+
+    /// Service-document classification, metadata suffix, and open kind.
+    let serviceDocumentState: ServiceDocumentItemState
 
     /// Pinned with Keep Downloaded (directly, not via a folder).
     let isPinned: Bool
@@ -85,7 +85,15 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
 
     /// Read by the Finder actions' activation rules (extension Info.plist).
     var userInfo: [AnyHashable: Any]? {
-        ["pinned": isPinned, "keptByFolder": isKeptByFolder, "canShare": canShare]
+        var info: [AnyHashable: Any] = [
+            "pinned": isPinned,
+            "keptByFolder": isKeptByFolder,
+            "canShare": canShare,
+        ]
+        if let serviceKind = serviceDocumentState.userInfoServiceKind {
+            info[ServiceOpenKind.userInfoKey] = serviceKind
+        }
+        return info
     }
 
     /// Full path of `file` from the remote root (no remote-name prefix).
@@ -100,33 +108,57 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
     ///   - parentIdentifier: Identifier of the container that was listed —
     ///     `.rootContainer` for the remote root.
     ///   - remoteName: The rclone remote name (domain identifier).
+    ///   - backendType: Resolved leaf backend type (`"drive"`, `"dropbox"`, ...,
+    ///     or `nil` when unresolved). Required so callers cannot silently drop
+    ///     classification to unresolved.
+    ///   - md5Requested: Whether the rclone call that produced `file` requested
+    ///     MD5 hashes.
     ///   - downloadedSize: Size in bytes of local contents handed over or kept
     ///     after an upload; when set, overrides the listed size as `documentSize`.
     convenience init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
-                     downloadedSize: Int64? = nil) {
+                     backendType: String?, md5Requested: Bool, downloadedSize: Int64? = nil) {
         self.init(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName,
+                  backendType: backendType, md5Requested: md5Requested,
                   versionSeconds: file.modTime?.timeIntervalSince1970, downloadedSize: downloadedSize)
+    }
+
+    /// `init(from:...)` for a file listed under `leaf`, taking the backend
+    /// type and MD5 request from the leaf that routed the call.
+    convenience init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
+                     leaf: MemberLeaf, downloadedSize: Int64? = nil) {
+        self.init(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName,
+                  backendType: leaf.backendType, md5Requested: leaf.requestsMD5, downloadedSize: downloadedSize)
     }
 
     /// An entry from a persisted snapshot (the working set's item listing).
     /// The version comes from the stored seconds, byte for byte the version
     /// the folder's own listing reported, so the system sees no change.
     convenience init(record: SyncedItemRecord, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
-                     hasFixedTopLevel: Bool? = nil) {
+                     backendType: String?, hasFixedTopLevel: Bool? = nil) {
         let prefix = "\(remoteName):"
         let path = record.identifier.hasPrefix(prefix) ? String(record.identifier.dropFirst(prefix.count)) : record.identifier
         let file = FileItem(
-            path: path, name: record.name, size: record.size, mimeType: "",
+            path: path, name: record.name, size: record.size, mimeType: record.mimeType ?? "",
             modTime: record.modTime.map { Date(timeIntervalSince1970: $0) }, isDir: record.isDir,
-            fileID: nil, qualifiedRemotePath: record.identifier
+            fileID: record.fileID, qualifiedRemotePath: record.identifier, hashes: nil
         )
+        let serviceState = ServiceDocumentItemState(record: record, backendType: backendType)
         self.init(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName,
-                  versionSeconds: record.modTime, hasFixedTopLevel: hasFixedTopLevel)
+                  serviceState: serviceState, versionSeconds: record.modTime, hasFixedTopLevel: hasFixedTopLevel)
+    }
+
+    private convenience init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
+                             backendType: String?, md5Requested: Bool, versionSeconds: TimeInterval?,
+                             hasFixedTopLevel: Bool? = nil, downloadedSize: Int64? = nil) {
+        let serviceState = ServiceDocumentItemState(file: file, backendType: backendType, md5Requested: md5Requested)
+        self.init(from: file, parentIdentifier: parentIdentifier, remoteName: remoteName,
+                  serviceState: serviceState, versionSeconds: versionSeconds,
+                  hasFixedTopLevel: hasFixedTopLevel, downloadedSize: downloadedSize)
     }
 
     private init(from file: FileItem, parentIdentifier: NSFileProviderItemIdentifier, remoteName: String,
-                 versionSeconds: TimeInterval?, hasFixedTopLevel: Bool? = nil,
-                 downloadedSize: Int64? = nil) {
+                 serviceState: ServiceDocumentItemState, versionSeconds: TimeInterval?,
+                 hasFixedTopLevel: Bool? = nil, downloadedSize: Int64? = nil) {
         let fullPath = file.path
         self.fullPath = fullPath
         let identifier = NSFileProviderItemIdentifier("\(remoteName):\(fullPath)")
@@ -145,7 +177,8 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         let uploadFailed = UploadFailureStore.shared?.hasFailed(identifier.rawValue, domain: remoteName) ?? false
         self.uploadFailed = uploadFailed
         self.isRoot = false
-        self.isReadOnlyRoot = false
+        self.serviceDocumentState = serviceState
+        self.fileSystemFlags = serviceState.fileSystemFlags
         self.filename = file.name
 
         let fixedTopLevel = hasFixedTopLevel ?? CloudCapabilities.hasFixedTopLevel(cloud: remoteName, entries: entries)
@@ -193,13 +226,14 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
                 ? DownloadedSizeStore.shared?.size(of: identifier.rawValue, contentVersion: contentVersion, domain: remoteName)
                 : nil)
             self.documentSize = NSNumber(value: ItemSize.documentSize(listed: file.size, downloaded: downloaded))
-            self.capabilities = [.allowsReading, .allowsWriting, .allowsRenaming, .allowsDeleting]
+            self.capabilities = serviceState.fileCapabilities
         }
 
-        // The pin, badge, fixed-top-level, and combine share state are metadata:
-        // folding them into the metadata version tells the system the item changed
-        // (re-read capabilities, content policy, userInfo, and decorations) while
-        // the unchanged content version means nothing re-downloads.
+        // The pin, badge, fixed-top-level, combine share, and service-document
+        // state are metadata: folding them into the metadata version tells the
+        // system the item changed (re-read capabilities, flags, content policy,
+        // userInfo, and decorations) while the unchanged content version means
+        // nothing re-downloads.
         var metadataVersion = ItemVersionBytes.seconds(effectiveVersionSeconds)
         metadataVersion.append(contentsOf: ItemBadges.metadataSuffix(
             keepState: Self.keepState(pinned: pinned, keptByFolder: keptByFolder), uploadFailed: uploadFailed))
@@ -207,6 +241,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
             isDir: file.isDir, isTopLevel: isTopLevel, hasFixedTopLevel: fixedTopLevel))
         metadataVersion.append(contentsOf: FixedTopLevelPolicy.shareMetadataSuffix(
             canShare: canShare, routesThroughMembers: routesThroughMembers))
+        metadataVersion.append(contentsOf: serviceState.metadataSuffix)
         self.itemVersion = NSFileProviderItemVersion(contentVersion: contentVersion, metadataVersion: metadataVersion)
     }
 
@@ -226,7 +261,8 @@ final class FileProviderItem: NSObject, NSFileProviderItem, NSFileProviderItemDe
         self.contentModificationDate = nil
         self.creationDate = nil
         let fixedTopLevel = hasFixedTopLevel ?? CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)
-        self.isReadOnlyRoot = fixedTopLevel
+        self.serviceDocumentState = .ordinary
+        self.fileSystemFlags = fixedTopLevel ? [.userReadable] : [.userReadable, .userWritable]
         self.capabilities = fixedTopLevel
             ? [.allowsReading, .allowsContentEnumerating]
             : [.allowsReading, .allowsContentEnumerating, .allowsAddingSubItems]

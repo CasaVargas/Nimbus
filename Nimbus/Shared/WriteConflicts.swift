@@ -1,4 +1,5 @@
 import Foundation
+import RcloneKit
 
 /// The bytes of a File Provider item's version, shared by `FileProviderItem`
 /// and the extension's edit-conflict check so both compute the same value.
@@ -19,6 +20,13 @@ enum ItemVersionBytes {
             data.append(contentsOf: ItemSize.contentVersionSuffix(listed: size))
         }
         return data
+    }
+}
+
+extension FileItem {
+    /// The content version of this item as listed on the server.
+    var contentVersion: Data {
+        ItemVersionBytes.content(seconds: modTime?.timeIntervalSince1970, size: size, isDir: isDir)
     }
 }
 
@@ -90,15 +98,24 @@ enum CollisionName {
     ///
     /// When `filename` already ends in a counter (`report 2.pdf`), start at
     /// `firstNumber(for:isFolder:)` (`3`) so the first candidate is `report 3.pdf`.
-    static func candidate(for filename: String, number: Int, isFolder: Bool) -> String {
-        let (base, ext) = splitFilename(filename, isFolder: isFolder)
+    static func candidate(
+        for filename: String,
+        number: Int,
+        isFolder: Bool,
+        protectedSuffix: String? = nil
+    ) -> String {
+        let (base, ext) = splitFilename(filename, isFolder: isFolder, protectedSuffix: protectedSuffix)
         let (stem, _) = splitCounter(base)
         return joinFilename(base: stem, suffix: " \(number)", ext: ext)
     }
 
     /// The number to start from: 2, or one above a trailing `" <n>"` already in the base.
-    static func firstNumber(for filename: String, isFolder: Bool) -> Int {
-        let (base, _) = splitFilename(filename, isFolder: isFolder)
+    static func firstNumber(
+        for filename: String,
+        isFolder: Bool,
+        protectedSuffix: String? = nil
+    ) -> Int {
+        let (base, _) = splitFilename(filename, isFolder: isFolder, protectedSuffix: protectedSuffix)
         if let existing = splitCounter(base).number {
             return max(2, existing + 1)
         }
@@ -126,8 +143,22 @@ private let maxFilenameUTF8Bytes = 255
 
 /// Splits `filename` into `(base, ext)` where `ext` includes the leading `.`,
 /// or `(filename, "")` for folders, dotfiles, and names without a space-free
-/// extension.
-private func splitFilename(_ filename: String, isFolder: Bool = false) -> (base: Substring, ext: Substring) {
+/// extension. When a non-empty `protectedSuffix` matches the end of a non-folder
+/// filename with a non-empty stem (e.g. `".link.html"` on `"B.link.html"` or
+/// `".docx"` on `".notes.docx"`), splits directly before that suffix so the
+/// export extension stays intact.
+private func splitFilename(
+    _ filename: String,
+    isFolder: Bool = false,
+    protectedSuffix: String? = nil
+) -> (base: Substring, ext: Substring) {
+    if !isFolder,
+       let protectedSuffix, !protectedSuffix.isEmpty,
+       filename.hasSuffix(protectedSuffix),
+       filename.count > protectedSuffix.count {
+        let splitIndex = filename.index(filename.endIndex, offsetBy: -protectedSuffix.count)
+        return (filename[..<splitIndex], filename[splitIndex...])
+    }
     if !isFolder,
        !filename.hasPrefix("."),
        let dot = filename.lastIndex(of: "."),

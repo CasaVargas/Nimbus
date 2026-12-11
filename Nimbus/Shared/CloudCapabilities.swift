@@ -369,9 +369,16 @@ enum CapabilitiesMarker {
 
     /// The log line for a domain whose capabilities aren't ready.
     static func notReadyMessage(remoteName: String) -> String {
-        "capabilities not ready for \(remoteName): waking or opening Nimbus; "
-            + "if Nimbus is already running it may be an older build, quit and reopen it"
+        "capabilities not ready for \(remoteName): waking or opening Nimbus; " + olderBuildHint
     }
+
+    /// The log line for the working set, which doesn't wake the app: it
+    /// waits until the app records the capabilities.
+    static func waitingMessage(remoteName: String) -> String {
+        "capabilities not ready for \(remoteName): waiting for Nimbus to record them; " + olderBuildHint
+    }
+
+    private static let olderBuildHint = "if Nimbus is already running it may be an older build, quit and reopen it"
 
     /// Runs `body`; when it throws (the capabilities aren't ready), logs
     /// `notReadyMessage` once, calls `wake`, and rethrows.
