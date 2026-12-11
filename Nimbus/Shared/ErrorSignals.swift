@@ -1,6 +1,19 @@
 import Foundation
 import RcloneKit
 
+/// An error that carries the text rclone (or the mount tool) printed, as it
+/// came. `RcloneError` conforms here; the app's own error types conform where
+/// they are declared.
+protocol RcloneTextCarrying: Error {
+    var rcloneText: String? { get }
+}
+
+extension RcloneError: RcloneTextCarrying {
+    var rcloneText: String? {
+        if case .requestFailed(_, let message) = self { message } else { nil }
+    }
+}
+
 /// What an error means, read from its type, its codes and rclone's own text.
 /// Never from `localizedDescription`: that is Nimbus's wording, and it changes
 /// with the app's language.
@@ -9,6 +22,15 @@ enum ErrorSignals {
     static let signInWords = ["auth", "unauthorized", "token", "sign in", "401", "403", "oauth"]
     /// Words in rclone's own (English) output that mean "can't reach the cloud".
     static let networkWords = ["network", "connection", "offline", "reach", "unreachable"]
+    /// Words in rclone's own (English) output that mean a call failed for a
+    /// reason that passes: a rate limit, a server error, a timeout. Wider than
+    /// `networkWords`, and without any sign-in word: Drive's permission text
+    /// carries `403`.
+    static let transientWords = [
+        "ratelimitexceeded", "rate limit exceeded", "googleapi: error 5", "got http response code 5",
+        "googleapi: error 429", "too_many_requests", "too_many_write_operations",
+        "timeout", "deadline exceeded", "no such host",
+    ]
 
     /// Codes whose macOS English text held a sign-in word, so they have always
     /// been sign-in failures. Derived from Foundation's own text for every
@@ -26,20 +48,10 @@ enum ErrorSignals {
         .ECONNREFUSED, .ENETUNREACH, .ENETDOWN, .ENETRESET, .ECONNABORTED, .ECONNRESET,
     ]
 
-    /// The text rclone or the mount tool reported: the payload of
-    /// `RcloneError.requestFailed`, `MountError.mountFailed` and
-    /// `ConfigEncryptionError.rclone`. Nil otherwise.
+    /// The text rclone or the mount tool reported: what any
+    /// `RcloneTextCarrying` error carries. Nil otherwise.
     static func rcloneText(_ error: Error) -> String? {
-        if let rclone = error as? RcloneError, case .requestFailed(_, let message) = rclone {
-            return message
-        }
-        if let mount = error as? MountError, case .mountFailed(let message) = mount {
-            return message
-        }
-        if let encryption = error as? ConfigEncryptionError, case .rclone(let detail) = encryption {
-            return detail
-        }
-        return nil
+        (error as? RcloneTextCarrying)?.rcloneText
     }
 
     static func isDirectoryNotFound(_ error: Error) -> Bool {
@@ -76,6 +88,20 @@ enum ErrorSignals {
         if let url = error as? URLError, networkURLCodes.contains(url.code) { return true }
         if hasPOSIXCode(error, networkPOSIXCodes) { return true }
         return contains(networkWords, in: rcloneText(error))
+    }
+
+    /// A failure that passes: no network, or rclone's text for a rate limit, a
+    /// server error or a timeout (Go's runtime, Google's and Dropbox's own
+    /// words).
+    static func isTransient(_ error: Error) -> Bool {
+        isNetwork(error) || contains(transientWords, in: rcloneText(error))
+    }
+
+    /// Drive's own "404 not found" for an object, which rclone's rc sends as a
+    /// 500 because it isn't `fs.ErrorObjectNotFound` (`googleapi: Error 404:
+    /// File not found: <id>., notFound`).
+    static func isRemoteNotFound(_ error: Error) -> Bool {
+        contains(["googleapi: error 404"], in: rcloneText(error))
     }
 
     /// True when `error` is a POSIX error with one of `codes`, however it was

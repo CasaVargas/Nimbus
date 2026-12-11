@@ -6,6 +6,8 @@ extension RcloneClient {
     }
 
     /// - Parameters:
+    ///   - recurse: List the whole tree under `remote`, not only its children.
+    ///   - filesOnly: Leave folders out of the result.
     ///   - hashTypes: Hashes to return in `FileItem.hashes` (`["md5"]`). Only
     ///     ask where the service stores them: elsewhere rclone reads each file
     ///     to compute them.
@@ -16,13 +18,28 @@ extension RcloneClient {
     public func listFiles(
         fs: String,
         remote: String,
+        recurse: Bool = false,
+        filesOnly: Bool = false,
         hashTypes: [String] = [],
         timeout: TimeInterval? = nil
     ) async throws -> [FileItem] {
-        var params: [String: any Sendable] = ["fs": fs, "remote": remote]
-        if !hashTypes.isEmpty { params["opt"] = ["hashTypes": hashTypes] as [String: any Sendable] }
+        let params = Self.listParameters(
+            fs: fs, remote: remote, recurse: recurse, filesOnly: filesOnly, hashTypes: hashTypes)
         let response: ListResponse = try await call("operations/list", params: params, timeout: timeout)
         return response.list
+    }
+
+    /// The `operations/list` body for `listFiles`.
+    static func listParameters(
+        fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String]
+    ) -> [String: any Sendable] {
+        var params: [String: any Sendable] = ["fs": fs, "remote": remote]
+        var opt: [String: any Sendable] = [:]
+        if recurse { opt["recurse"] = true }
+        if filesOnly { opt["filesOnly"] = true }
+        if !hashTypes.isEmpty { opt["hashTypes"] = hashTypes }
+        if !opt.isEmpty { params["opt"] = opt }
+        return params
     }
 
     public func stat(fs: String, remote: String) async throws -> FileItem {

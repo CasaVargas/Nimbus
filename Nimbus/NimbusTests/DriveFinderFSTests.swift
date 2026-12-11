@@ -15,6 +15,14 @@ struct DriveFinderFSTests {
         DriveFinderFS.fs(for: try RcloneConnectionString(parsing: target), entry: entry, options: options)
     }
 
+    private static func exportFormats(
+        _ target: String = "g:",
+        entry: CloudCapabilities.Entry? = nil
+    ) throws -> String? {
+        let fs = try Self.fs(target, entry: entry)
+        return try RcloneConnectionString(parsing: fs).params["export_formats"]
+    }
+
     private static func drive(exportFormats: String? = nil, formats: String? = nil) -> CloudCapabilities.Entry {
         .init(shareLinks: true, backendType: "drive", exportFormats: exportFormats, legacyFormats: formats, schemaVersion: 1)
     }
@@ -33,30 +41,25 @@ struct DriveFinderFSTests {
     }
 
     @Test func whitespaceAndDotsAreNormalized() throws {
-        #expect(DriveFinderFS.exportFormats(for: RcloneConnectionString(name: "g", path: ""),
-                                            entry: Self.drive(exportFormats: " .odt , .pdf "))
+        #expect(try Self.exportFormats(entry: Self.drive(exportFormats: " .odt , .pdf "))
                 == "odt,pdf,docx,xlsx,pptx,svg,webloc")
     }
 
     @Test func aLinkFormatAlreadyThereKeepsTheList() throws {
         for list in ["odt, webloc", ".webloc", "WEBLOC", "link.html", "docx,url", "desktop"] {
-            #expect(DriveFinderFS.exportFormats(for: RcloneConnectionString(name: "g", path: ""),
-                                                entry: Self.drive(exportFormats: list)) == list)
+            #expect(try Self.exportFormats(entry: Self.drive(exportFormats: list)) == list)
         }
     }
 
     @Test func legacyFormatsFallback() throws {
-        #expect(DriveFinderFS.exportFormats(for: RcloneConnectionString(name: "g", path: ""),
-                                            entry: Self.drive(formats: "ods"))
+        #expect(try Self.exportFormats(entry: Self.drive(formats: "ods"))
                 == "ods,docx,xlsx,pptx,svg,webloc")
     }
 
     @Test func targetParamsWinOverConfig() throws {
-        #expect(DriveFinderFS.exportFormats(for: try RcloneConnectionString(parsing: "g,export_formats=rtf:"),
-                                            entry: Self.drive(exportFormats: "odt"))
+        #expect(try Self.exportFormats("g,export_formats=rtf:", entry: Self.drive(exportFormats: "odt"))
                 == "rtf,docx,xlsx,pptx,svg,webloc")
-        #expect(DriveFinderFS.exportFormats(for: try RcloneConnectionString(parsing: "g,formats=ods:"),
-                                            entry: Self.drive(exportFormats: "odt"))
+        #expect(try Self.exportFormats("g,formats=ods:", entry: Self.drive(exportFormats: "odt"))
                 == "ods,docx,xlsx,pptx,svg,webloc")
     }
 

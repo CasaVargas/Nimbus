@@ -36,6 +36,14 @@ enum ServiceDocumentPolicy {
         }
     }
 
+    /// Whether `backendType` is a backend a service document can be deleted on:
+    /// resolved, with no override missing. An unresolved backend (`nil`, an
+    /// unrouted combine) had no Finder overrides applied, so nothing may be
+    /// deleted there.
+    static func canDeleteServiceDocuments(backendType: String?) -> Bool {
+        backendType != nil && backendType != "combine"
+    }
+
     /// The single rule deciding whether an item is a service document.
     ///
     /// - Folders are never service documents.
@@ -241,5 +249,26 @@ struct ServiceDocumentItemState: Equatable, Sendable {
         let mime = file.mimeType.isEmpty ? nil : file.mimeType
         let id = (file.fileID?.isEmpty == false) ? file.fileID : nil
         return (mime, id)
+    }
+}
+
+extension MemberLeaf {
+    /// Whether `file`, listed or stat'd on this leaf, is a service document.
+    func isServiceDocument(_ file: FileItem) -> Bool {
+        ServiceDocumentPolicy.isServiceDocument(
+            isDir: file.isDir,
+            size: file.size,
+            mimeType: file.mimeType,
+            hashes: file.hashes,
+            md5Requested: requestsMD5,
+            backendType: backendType
+        )
+    }
+
+    /// Whether `file` is a service document exported as a link
+    /// (`application/x-link-*` with no MD5), which downloads need told apart
+    /// from the document's content export.
+    func isLinkExport(_ file: FileItem) -> Bool {
+        isServiceDocument(file) && ServiceDocumentPolicy.isLinkMimeType(file.mimeType)
     }
 }

@@ -11,7 +11,7 @@ private final class StubDomainRclone: DomainRclone, @unchecked Sendable {
     func stubItem(_ remote: String, _ item: FileItem?) { state.withLock { $0.items[remote] = item } }
     func stubList(_ remote: String, _ items: [FileItem]) { state.withLock { $0.lists[remote] = items } }
 
-    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { state.withLock { $0.lists[remote] ?? [] } }
+    func listFiles(fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { state.withLock { $0.lists[remote] ?? [] } }
     func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem? { state.withLock { $0.items[remote] } }
     func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] { [] }
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]? { nil }
@@ -56,13 +56,16 @@ struct DeleteGateTests {
     private static func run(
         _ stub: StubDomainRclone, path: String, base: Data, snapshot: [SyncedItemRecord]? = nil
     ) async throws -> Outcome {
-        let fs = DomainFS(client: stub, remoteName: remote, entries: [:])
+        // An ordinary backend: no service document, no folder scan.
+        let entries = [remote: CloudCapabilities.Entry(shareLinks: false, backendType: "s3", schemaVersion: 1)]
+        let fs = DomainFS(client: stub, remoteName: remote, entries: entries)
         var outcome = Outcome()
         let calls = outcome.calls
         do {
             try await DeleteGate.run(
                 domainFS: fs, path: path, baseContentVersion: base,
                 snapshot: { snapshot },
+                serviceDocuments: ServiceDocumentDeletion(scanOnce: FolderScanOnce()),
                 deleteFile: { calls.file($0.remote) },
                 purge: { calls.purge($0.remote) }
             )

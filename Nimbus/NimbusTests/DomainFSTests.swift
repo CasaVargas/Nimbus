@@ -48,7 +48,7 @@ private final class FakeDomainRclone: DomainRclone, @unchecked Sendable {
         state.withLock { $0.combineUpstreamsResults[fs] = result }
     }
 
-    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] {
+    func listFiles(fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] {
         let result = state.withLock { state -> Result<[FileItem], any Error> in
             state.calls.append(.listFiles(fs: fs, remote: remote, timeout: timeout))
             state.hashTypes[fs] = hashTypes

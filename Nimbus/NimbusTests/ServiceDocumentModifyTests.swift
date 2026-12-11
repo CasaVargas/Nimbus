@@ -38,7 +38,7 @@ private final class RecordingDomainRclone: DomainRclone, @unchecked Sendable {
 
     var calls: [Call] { state.withLock { $0.calls } }
 
-    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] {
+    func listFiles(fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] {
         state.withLock {
             $0.calls.append(Call(kind: "list", fs: fs, remote: remote, hashTypes: hashTypes))
             return $0.lists[remote] ?? []
@@ -104,7 +104,7 @@ private enum ModifyFixtures {
     struct FlowResult {
         enum Outcome: Equatable {
             case handBack(path: String, shouldFetch: Bool, clearUploadFailure: Bool)
-            case refuseWithContents
+            case writeContents(ServiceDocumentReplace.Request)
             case excludedFromSync
             /// `modifyItem` goes on to write: `move` is what the rename/move
             /// does, `uploadsContents` whether contents are still to upload.
@@ -113,6 +113,19 @@ private enum ModifyFixtures {
 
         let outcome: Outcome
         let hashCountByIdentifier: [String: Int]
+    }
+
+    /// The write `ServiceDocumentModifyStep` asks for a service document.
+    static func writeRequest(
+        replaces: Bool,
+        source: ServiceDocumentTargetSource = .sourceAtCurrentPath,
+        current: String,
+        requested: String? = nil,
+        renameKind: ServiceDocumentRenameKind = .none
+    ) -> ServiceDocumentReplace.Request {
+        ServiceDocumentReplace.Request(
+            replacesDocument: replaces, targetSource: source, currentPath: current,
+            requestedPath: requested ?? current, renameKind: renameKind)
     }
 
     static func runModifyFlow(
@@ -165,8 +178,8 @@ private enum ModifyFixtures {
                 lookup = stepLookup
             case .handBack(_, let path, _, let shouldFetch, let clearUploadFailure):
                 return result(.handBack(path: path, shouldFetch: shouldFetch, clearUploadFailure: clearUploadFailure))
-            case .refuseWithContents:
-                return result(.refuseWithContents)
+            case .writeContents(let request, _):
+                return result(.writeContents(request))
             }
         }
 
@@ -209,6 +222,7 @@ struct ServiceDocumentPlanTests {
         let renameKind: ServiceDocumentRenameKind
         let hasNonEchoContents: Bool
         let serverChangedSinceBase: Bool
+        var canDeleteDocument = true
         let expected: ServiceDocumentPlan
     }
 
@@ -222,30 +236,54 @@ struct ServiceDocumentPlanTests {
                 isServiceDoc: true, targetSource: .missing, renameKind: .badSuffix,
                 hasNonEchoContents: false, serverChangedSinceBase: false,
                 expected: .proceed),
-            Row(label: "unrelated service doc at requestedPath + contents proceeds",
+            Row(label: "unrelated service doc at requestedPath + contents keeps both",
                 isServiceDoc: true, targetSource: .unrelatedAtRequestedPath, renameKind: .sameSuffix,
                 hasNonEchoContents: true, serverChangedSinceBase: true,
+                expected: .keepBoth),
+            Row(label: "unrelated service doc at a junk name + contents proceeds (stays on this Mac)",
+                isServiceDoc: true, targetSource: .unrelatedAtRequestedPath, renameKind: .junk,
+                hasNonEchoContents: true, serverChangedSinceBase: true,
+                expected: .proceed),
+            Row(label: "unrelated service doc at requestedPath without contents proceeds",
+                isServiceDoc: true, targetSource: .unrelatedAtRequestedPath, renameKind: .sameSuffix,
+                hasNonEchoContents: false, serverChangedSinceBase: true,
                 expected: .proceed),
             Row(label: "allowed same-suffix rename without contents proceeds",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .sameSuffix,
                 hasNonEchoContents: false, serverChangedSinceBase: false,
                 expected: .proceed),
-            Row(label: "allowed rename + non-echo contents refuses with contents",
+            Row(label: "allowed rename + non-echo contents on an unchanged document replaces",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .sameSuffix,
                 hasNonEchoContents: true, serverChangedSinceBase: false,
-                expected: .refuseWithContents),
+                expected: .replace),
             Row(label: "post-move retry own doc + allowed rename + echo (no non-echo contents) proceeds",
                 isServiceDoc: true, targetSource: .movedOwnDocumentAtRequestedPath, renameKind: .sameSuffix,
                 hasNonEchoContents: false, serverChangedSinceBase: false,
                 expected: .proceed),
-            Row(label: "post-move retry own doc + non-echo contents refuses with contents",
+            Row(label: "post-move retry own doc + non-echo contents replaces",
                 isServiceDoc: true, targetSource: .movedOwnDocumentAtRequestedPath, renameKind: .sameSuffix,
                 hasNonEchoContents: true, serverChangedSinceBase: false,
-                expected: .refuseWithContents),
-            Row(label: "in-place non-echo contents refuses with contents",
+                expected: .replace),
+            Row(label: "in-place non-echo contents on an unchanged document replaces",
+                isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .none,
+                hasNonEchoContents: true, serverChangedSinceBase: false,
+                expected: .replace),
+            Row(label: "in-place non-echo contents on a changed document keeps both",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .none,
                 hasNonEchoContents: true, serverChangedSinceBase: true,
-                expected: .refuseWithContents),
+                expected: .keepBoth),
+            Row(label: "post-move retry own doc changed since base + contents keeps both",
+                isServiceDoc: true, targetSource: .movedOwnDocumentAtRequestedPath, renameKind: .sameSuffix,
+                hasNonEchoContents: true, serverChangedSinceBase: true,
+                expected: .keepBoth),
+            Row(label: "unresolved backend + contents keeps both, never a delete",
+                isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .none,
+                hasNonEchoContents: true, serverChangedSinceBase: false, canDeleteDocument: false,
+                expected: .keepBoth),
+            Row(label: "unresolved backend without contents still hands back",
+                isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .none,
+                hasNonEchoContents: false, serverChangedSinceBase: false, canDeleteDocument: false,
+                expected: .handBack(shouldFetch: false)),
             Row(label: "Unlock (flags-only) or echo-only hands back",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .none,
                 hasNonEchoContents: false, serverChangedSinceBase: false,
@@ -262,14 +300,14 @@ struct ServiceDocumentPlanTests {
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .crossMember,
                 hasNonEchoContents: false, serverChangedSinceBase: true,
                 expected: .handBack(shouldFetch: true)),
-            Row(label: "refused rename + non-echo contents refuses with contents",
+            Row(label: "refused rename + non-echo contents replaces",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .badSuffix,
                 hasNonEchoContents: true, serverChangedSinceBase: false,
-                expected: .refuseWithContents),
-            Row(label: "cross-member move + non-echo contents refuses with contents",
+                expected: .replace),
+            Row(label: "cross-member move + non-echo contents replaces",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .crossMember,
                 hasNonEchoContents: true, serverChangedSinceBase: false,
-                expected: .refuseWithContents),
+                expected: .replace),
             Row(label: "junk rename hands back",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .junk,
                 hasNonEchoContents: false, serverChangedSinceBase: false,
@@ -278,10 +316,10 @@ struct ServiceDocumentPlanTests {
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .junk,
                 hasNonEchoContents: false, serverChangedSinceBase: true,
                 expected: .handBack(shouldFetch: true)),
-            Row(label: "junk + non-echo contents refuses with contents",
+            Row(label: "junk + non-echo contents replaces",
                 isServiceDoc: true, targetSource: .sourceAtCurrentPath, renameKind: .junk,
                 hasNonEchoContents: true, serverChangedSinceBase: false,
-                expected: .refuseWithContents),
+                expected: .replace),
         ]
 
         for row in rows {
@@ -290,35 +328,45 @@ struct ServiceDocumentPlanTests {
                 targetSource: row.targetSource,
                 renameKind: row.renameKind,
                 hasNonEchoContents: row.hasNonEchoContents,
-                serverChangedSinceBase: row.serverChangedSinceBase
+                serverChangedSinceBase: row.serverChangedSinceBase,
+                canDeleteDocument: row.canDeleteDocument
             )
             #expect(actual == row.expected, "\(row.label)")
         }
     }
 
-    @Test func plannerHandsBackOnlyFromSourceAndRefusesOwnContents() {
+    @Test func plannerHandsBackOnlyFromSourceAndNeverReplacesWithoutProof() {
         let sources: [ServiceDocumentTargetSource] = [
             .sourceAtCurrentPath, .movedOwnDocumentAtRequestedPath, .unrelatedAtRequestedPath, .missing,
         ]
         let renames: [ServiceDocumentRenameKind] = [.none, .sameSuffix, .badSuffix, .crossMember, .junk]
-        for isDoc in [false, true] {
+        let flags = [false, true]
+        for isDoc in flags {
             for source in sources {
                 for rename in renames {
-                    for contents in [false, true] {
-                        for changed in [false, true] {
-                            let plan = ServiceDocumentPlan.decide(
-                                isServiceDocument: isDoc,
-                                targetSource: source,
-                                renameKind: rename,
-                                hasNonEchoContents: contents,
-                                serverChangedSinceBase: changed
-                            )
-                            if source != .sourceAtCurrentPath, case .handBack = plan {
-                                Issue.record("planner must never return .handBack unless targetSource is .sourceAtCurrentPath")
-                            }
-                            let isOwnDocument = source == .sourceAtCurrentPath || source == .movedOwnDocumentAtRequestedPath
-                            if isDoc, isOwnDocument, contents {
-                                #expect(plan == .refuseWithContents, "non-echo contents over our own service document must never upload")
+                    for contents in flags {
+                        for changed in flags {
+                            for canDelete in flags {
+                                let plan = ServiceDocumentPlan.decide(
+                                    isServiceDocument: isDoc,
+                                    targetSource: source,
+                                    renameKind: rename,
+                                    hasNonEchoContents: contents,
+                                    serverChangedSinceBase: changed,
+                                    canDeleteDocument: canDelete
+                                )
+                                if source != .sourceAtCurrentPath, case .handBack = plan {
+                                    Issue.record("planner must never return .handBack unless targetSource is .sourceAtCurrentPath")
+                                }
+                                let staysOnThisMac = source == .unrelatedAtRequestedPath && rename == .junk
+                                if isDoc, contents, source != .missing, !staysOnThisMac {
+                                    #expect(plan == .replace || plan == .keepBoth,
+                                            "contents never go over a document without a Replace or keeping both")
+                                }
+                                if plan == .replace {
+                                    #expect(isDoc && contents && !changed && canDelete && source != .unrelatedAtRequestedPath,
+                                            "a Replace needs our own, unchanged document on a resolved backend")
+                                }
                             }
                         }
                     }
@@ -607,16 +655,28 @@ struct ServiceDocumentModifyFlowTests {
         }
         #expect(ownLookup.canAdoptExistingAtRequested)
 
-        // 2. The same retry with non-echo contents never uploads over our own document.
-        guard case .refuseWithContents = try await runStep(atRequested: ownDoc, contents: editedURL, base: baseVersion) else {
-            Issue.record("Expected .refuseWithContents for non-echo contents on an already-moved service document")
+        // 2. The same retry with non-echo contents replaces our own document where the earlier attempt moved it.
+        guard case .writeContents(let replace, _) = try await runStep(atRequested: ownDoc, contents: editedURL, base: baseVersion) else {
+            Issue.record("Expected .writeContents for non-echo contents on an already-moved service document")
             return
         }
+        #expect(replace == ModifyFixtures.writeRequest(
+            replaces: true, source: .movedOwnDocumentAtRequestedPath,
+            current: "Doc.docx", requested: "New.docx", renameKind: .sameSuffix))
+        #expect(replace.docPath == "New.docx" && replace.uploadPath == "New.docx")
 
-        // 3. Unrelated service document at requestedPath (version != base) + contents -> .proceed without adoption.
+        // 3. An unrelated service document at requestedPath (version != base) + contents keeps both: never an upload onto it.
         let unrelatedDoc = ModifyFixtures.file(path: "New.docx", size: -1, modTime: ModifyFixtures.t2)
-        guard case .proceed(let unrelatedLookup) = try await runStep(atRequested: unrelatedDoc, contents: editedURL, base: baseVersion) else {
-            Issue.record("Expected .proceed for unrelated service document at requestedPath")
+        guard case .writeContents(let keepBoth, _) = try await runStep(atRequested: unrelatedDoc, contents: editedURL, base: baseVersion) else {
+            Issue.record("Expected .writeContents(.keepBoth) for an unrelated service document at requestedPath")
+            return
+        }
+        #expect(keepBoth.action == .keepAsNewItem, "the file under the free name is the item, not the other document")
+        #expect(keepBoth.docPath == "New.docx")
+
+        // 4. Without contents it proceeds, without adopting the unrelated document.
+        guard case .proceed(let unrelatedLookup) = try await runStep(atRequested: unrelatedDoc, contents: nil, base: baseVersion) else {
+            Issue.record("Expected .proceed for an unrelated service document at requestedPath without contents")
             return
         }
         #expect(!unrelatedLookup.canAdoptExistingAtRequested)
@@ -646,6 +706,7 @@ struct ServiceDocumentModifyFlowTests {
             /// Stubs the source as gone and `stubRequestedFile` at the requested path.
             let stub: (RecordingDomainRclone) -> Void
             let isJunk: Bool
+            let renameKind: ServiceDocumentRenameKind
         }
 
         let crossDoc = ModifyFixtures.file(path: "Doc.docx", size: -1, modTime: ModifyFixtures.t1)
@@ -664,7 +725,7 @@ struct ServiceDocumentModifyFlowTests {
                     fake.stubItem(fs: "gdrive1:", remote: "Doc.docx", nil)
                     fake.stubItem(fs: "gdrive2:", remote: "Doc.docx", crossDoc)
                 },
-                isJunk: false
+                isJunk: false, renameKind: .crossMember
             ),
             RefusedCase(
                 label: "bad suffix rename",
@@ -675,7 +736,7 @@ struct ServiceDocumentModifyFlowTests {
                     fake.stubItem("Doc.docx", nil)
                     fake.stubItem("New.txt", txtDoc)
                 },
-                isJunk: false
+                isJunk: false, renameKind: .badSuffix
             ),
             RefusedCase(
                 label: "junk rename",
@@ -686,7 +747,7 @@ struct ServiceDocumentModifyFlowTests {
                     fake.stubItem("Doc.docx", nil)
                     fake.stubItem(".DS_Store", junkDoc)
                 },
-                isJunk: true
+                isJunk: true, renameKind: .junk
             ),
         ]
 
@@ -733,8 +794,8 @@ struct ServiceDocumentModifyFlowTests {
                 : .prepared(move: .sourceMissing, uploadsContents: false, matchedDownloadedCopy: false)),
                 "\(c.label) without contents")
 
-            // 3. With non-echo contents: recreated instead of adopting the existing
-            //    document, and no second echo hash on requestedPath.
+            // 3. With non-echo contents: kept beside the unrelated document instead of
+            //    adopting it (a junk name stays on this Mac), and no second echo hash on requestedPath.
             let fakeWithContents = RecordingDomainRclone()
             c.stub(fakeWithContents)
             let resWithContents = try await ModifyFixtures.runModifyFlow(
@@ -746,10 +807,10 @@ struct ServiceDocumentModifyFlowTests {
                     "\(c.label): must not run second echo check on requestedPath")
             #expect(resWithContents.outcome == (c.isJunk
                 ? .excludedFromSync
-                : .prepared(
-                    move: .recreate(contents: editedURL, requestedMayBeOurs: true),
-                    uploadsContents: true, matchedDownloadedCopy: false
-                )),
+                : .writeContents(ModifyFixtures.writeRequest(
+                    replaces: false, source: .unrelatedAtRequestedPath,
+                    current: c.currentPath, requested: requestedPath, renameKind: c.renameKind
+                ))),
                 "\(c.label) with contents")
         }
     }
@@ -882,7 +943,7 @@ struct ServiceDocumentModifyFlowTests {
         try store.record("gdrive:Doc.docx", contentVersion: base, contentsAt: echoURL, domain: "gdrive")
 
         // Non-echo contents + .filename no-op -> in-place contents, not a rename:
-        // refused like any save over the document.
+        // a Replace like any save over the document.
         let fakeEdit = RecordingDomainRclone()
         fakeEdit.stubItem("Doc.docx", doc)
         let editRes = try await ModifyFixtures.runModifyFlow(
@@ -891,7 +952,7 @@ struct ServiceDocumentModifyFlowTests {
             changedFields: [.filename, .contents], contentsURL: editURL,
             baseContentVersion: base, store: store
         )
-        #expect(editRes.outcome == .refuseWithContents)
+        #expect(editRes.outcome == .writeContents(ModifyFixtures.writeRequest(replaces: true, current: "Doc.docx")))
 
         // Echoed contents + .filename no-op -> hands back without uploading or moving.
         let fakeEcho = RecordingDomainRclone()
@@ -922,7 +983,7 @@ struct ServiceDocumentModifyFlowTests {
         )
         #expect(docRes.outcome == .handBack(path: "Doc.docx", shouldFetch: false, clearUploadFailure: false))
 
-        // 2. Drive service doc renamed to .DS_Store + non-echo contents -> refuseWithContents.
+        // 2. Drive service doc renamed to .DS_Store + non-echo contents -> replaced in place.
         let fakeDocContents = RecordingDomainRclone()
         fakeDocContents.stubItem("Doc.docx", doc)
         let docContentsRes = try await ModifyFixtures.runModifyFlow(
@@ -931,7 +992,8 @@ struct ServiceDocumentModifyFlowTests {
             changedFields: [.filename, .contents], contentsURL: fileURL,
             baseContentVersion: doc.contentVersion
         )
-        #expect(docContentsRes.outcome == .refuseWithContents)
+        #expect(docContentsRes.outcome == .writeContents(ModifyFixtures.writeRequest(
+            replaces: true, current: "Doc.docx", requested: ".DS_Store", renameKind: .junk)))
 
         // 2b. Drive service doc renamed to .DS_Store + echoed contents -> handBack, clears upload failure,
         //     and sets shouldFetch when server version advanced.
@@ -1123,9 +1185,7 @@ struct ServiceDocumentModifyFlowTests {
         )
         #expect(res4.outcome == .handBack(path: "Spec.docx", shouldFetch: true, clearUploadFailure: true))
 
-        // 5. Saving over the document never uploads: refused before any write,
-        //    after the step's single read of the document (plain fs, no overrides).
-        #expect(!DomainFS.finderAppliesOverrides)
+        // 5. Saving over the unchanged document is a Replace, decided after the step's single read of it.
         let fake5 = RecordingDomainRclone()
         fake5.stubItem("Spec.docx", doc)
         let res5 = try await ModifyFixtures.runModifyFlow(
@@ -1133,10 +1193,10 @@ struct ServiceDocumentModifyFlowTests {
             currentPath: "Spec.docx", newParentPath: "", newFilename: "Spec.docx",
             changedFields: [.contents], contentsURL: editURL, baseContentVersion: base, store: store
         )
-        #expect(res5.outcome == .refuseWithContents)
+        #expect(res5.outcome == .writeContents(ModifyFixtures.writeRequest(replaces: true, current: "Spec.docx")))
         #expect(fake5.calls == [.init(kind: "item", fs: "gdrive:", remote: "Spec.docx", hashTypes: ["md5"])])
 
-        // 6. An allowed rename coalesced with a save is refused the same way.
+        // 6. An allowed rename coalesced with a save replaces the document and uploads under the new name.
         let fake6 = RecordingDomainRclone()
         fake6.stubItem("Spec.docx", doc)
         let res6 = try await ModifyFixtures.runModifyFlow(
@@ -1144,11 +1204,12 @@ struct ServiceDocumentModifyFlowTests {
             currentPath: "Spec.docx", newParentPath: "", newFilename: "Renamed.docx",
             changedFields: [.filename, .contents], contentsURL: editURL, baseContentVersion: base, store: store
         )
-        #expect(res6.outcome == .refuseWithContents)
+        #expect(res6.outcome == .writeContents(ModifyFixtures.writeRequest(
+            replaces: true, current: "Spec.docx", requested: "Renamed.docx", renameKind: .sameSuffix)))
         #expect(fake6.calls.count == 1)
     }
 
-    @Test func caseAuditRows() async throws {
+    @Test func caseAuditRowsForReadOnlyDocuments() async throws {
         let dir = try Self.makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let echoURL = dir.appendingPathComponent("echo.docx")
@@ -1220,6 +1281,96 @@ struct ServiceDocumentModifyFlowTests {
                 baseContentVersion: base,
                 store: store
             )
+            #expect(result.outcome == row.expected, "\(row.row)")
+        }
+    }
+
+    // MARK: A move onto a document from a backend that holds none
+
+    @Test func aMoveFromS3OntoAGoogleDocumentNeverUploadsOverIt() async throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let contents = dir.appendingPathComponent("a.docx")
+        try Data("mine".utf8).write(to: contents)
+        let fake = RecordingDomainRclone()
+        fake.stubItem("a.docx", nil)
+        let document = ModifyFixtures.file(path: "Doc.docx", size: -1, modTime: ModifyFixtures.t2)
+        fake.stubItem("Doc.docx", document)
+        let entries: [String: CloudCapabilities.Entry] = [
+            "comb": ModifyFixtures.combine(["s": "s3:b", "g": "gdrive:"]),
+            "s3": ModifyFixtures.typed("s3"),
+            "gdrive": ModifyFixtures.typed("drive"),
+        ]
+        let domainFS = DomainFS(client: fake, remoteName: "comb", entries: entries)
+        let result = try await ModifyFixtures.runModifyFlow(
+            domainFS: domainFS, currentPath: "s/a.docx", newParentPath: "g", newFilename: "Doc.docx",
+            changedFields: [.parentItemIdentifier, .filename, .contents], contentsURL: contents,
+            baseContentVersion: Data([1]))
+        #expect(result.outcome == .writeContents(ModifyFixtures.writeRequest(
+            replaces: false, source: .unrelatedAtRequestedPath,
+            current: "s/a.docx", requested: "g/Doc.docx", renameKind: .crossMember)))
+    }
+
+    @Test func aMoveBetweenTwoS3MembersCostsNoExtraCall() async throws {
+        let fake = RecordingDomainRclone()
+        let entries: [String: CloudCapabilities.Entry] = [
+            "comb": ModifyFixtures.combine(["s": "s3:b", "t": "s3:c"]),
+            "s3": ModifyFixtures.typed("s3"),
+        ]
+        let domainFS = DomainFS(client: fake, remoteName: "comb", entries: entries)
+        var echo = DownloadedCopyRecognizer(contentsToUpload: nil)
+        let action = try await ServiceDocumentModifyStep.run(
+            domainFS: domainFS, currentPath: "s/a.txt", requestedPath: "t/a.txt", newFilename: "a.txt",
+            isDirectory: false, changedFields: [.parentItemIdentifier], isRenameOrMove: true,
+            baseContentVersion: Data([1]), echoRecognizer: &echo,
+            read: { try await domainFS.item($0) }, matchesDownloadedCopy: { _, _ in false })
+        guard case .proceed = action else {
+            Issue.record("Expected .proceed")
+            return
+        }
+        #expect(fake.calls.isEmpty)
+    }
+
+    // MARK: Case audit: replacing a document
+
+    /// Rows 3, 4, 5, 6, 12, 15 and 16 of the audit, as far as `modifyItem`'s
+    /// decisions go; the delete rows (5, 12) and the create rows (4, 15) run
+    /// in `DeleteGateServiceDocumentTests` and `WriteConflictsTests`.
+    @Test func caseAuditRowsForReplace() async throws {
+        let dir = try Self.makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let editURL = dir.appendingPathComponent("edit.docx")
+        try Data("edit".utf8).write(to: editURL)
+        let doc = ModifyFixtures.file(path: "Doc.docx", size: -1)
+        let base = doc.contentVersion
+
+        struct AuditCase {
+            let row: String
+            let server: FileItem
+            let newFilename: String
+            let fields: NSFileProviderItemFields
+            let baseVersion: Data
+            let expected: ModifyFixtures.FlowResult.Outcome
+        }
+        let rows = [
+            AuditCase(row: "Row 3 (an app saves over it)", server: doc, newFilename: "Doc.docx",
+                      fields: [.contents], baseVersion: base,
+                      expected: .writeContents(ModifyFixtures.writeRequest(replaces: true, current: "Doc.docx"))),
+            AuditCase(row: "Row 3 (the same, renamed on the way)", server: doc, newFilename: "New.docx",
+                      fields: [.contents, .filename], baseVersion: base,
+                      expected: .writeContents(ModifyFixtures.writeRequest(
+                          replaces: true, current: "Doc.docx", requested: "New.docx", renameKind: .sameSuffix))),
+            AuditCase(row: "Row 16 (the document changed since the base: kept beside it)", server: doc,
+                      newFilename: "Doc.docx", fields: [.contents], baseVersion: Data([7]),
+                      expected: .writeContents(ModifyFixtures.writeRequest(replaces: false, current: "Doc.docx"))),
+        ]
+        for row in rows {
+            let fake = RecordingDomainRclone()
+            fake.stubItem("Doc.docx", row.server)
+            let result = try await ModifyFixtures.runModifyFlow(
+                domainFS: DomainFS(client: fake, remoteName: "gdrive", entries: Self.entries),
+                currentPath: "Doc.docx", newParentPath: "", newFilename: row.newFilename,
+                changedFields: row.fields, contentsURL: editURL, baseContentVersion: row.baseVersion)
             #expect(result.outcome == row.expected, "\(row.row)")
         }
     }

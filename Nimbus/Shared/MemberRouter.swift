@@ -139,6 +139,15 @@ struct MemberRouter: Sendable {
     /// the leaf it lands on. `forcesTrash` for a delete that should land in
     /// the service's trash.
     func routing(_ path: String, forcesTrash: Bool = false) -> (route: MemberRoute, leaf: MemberLeaf) {
+        let (route, leaf, _) = routingWithLinkFormat(path, forcesTrash: forcesTrash)
+        return (route, leaf)
+    }
+
+    /// `routing`, and whether `DriveFinderFS` appended a link export format
+    /// to the Drive leaf's own list (the user's fs wouldn't list such exports).
+    func routingWithLinkFormat(
+        _ path: String, forcesTrash: Bool = false
+    ) -> (route: MemberRoute, leaf: MemberLeaf, appendedLinkFormat: Bool) {
         let resolution = resolveDomainPath(path, stopAtTopLevel: true, forcesTrash: forcesTrash)
         let route: MemberRoute
         switch resolution.outcome {
@@ -151,7 +160,7 @@ struct MemberRouter: Sendable {
         case .unknownFolder:
             route = .unknownFolder
         }
-        return (route, resolution.leaf)
+        return (route, resolution.leaf, resolution.appendedLinkFormat)
     }
 
     /// Whether `path` is a folder of a combine's own top level: the routed root's, or a
@@ -204,6 +213,8 @@ struct MemberRouter: Sendable {
 
         let outcome: Outcome
         let leaf: MemberLeaf
+        /// `DriveFinderFS` added a link export format to the leaf's own list.
+        var appendedLinkFormat = false
     }
 
     /// One hop of the walk from a configured remote.
@@ -296,8 +307,13 @@ struct MemberRouter: Sendable {
 
         let leaf = stopLeaf ?? leaf(of: parsed)
         if let parsed, let options = driveOptions(for: leaf, forcesTrash: forcesTrash) {
-            let fs = DriveFinderFS.fs(for: parsed, entry: parsed.remoteName.flatMap { entries[$0] }, options: options)
-            return Resolution(outcome: .location(MemberLocation(fs: fs, remote: rest, prefix: prefix)), leaf: leaf)
+            let entry = parsed.remoteName.flatMap { entries[$0] }
+            let (fs, appendedLinkFormat) = DriveFinderFS.applying(options, to: parsed, entry: entry)
+            return Resolution(
+                outcome: .location(MemberLocation(fs: fs, remote: rest, prefix: prefix)),
+                leaf: leaf,
+                appendedLinkFormat: appendedLinkFormat
+            )
         }
         return Resolution(outcome: .location(aliasStart ?? MemberLocation(fs: target, remote: rest, prefix: prefix)), leaf: leaf)
     }

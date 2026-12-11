@@ -252,9 +252,38 @@ struct MemberLeafTests {
     }
 }
 
+@Suite("MemberLeaf link exports")
+struct MemberLeafLinkExportTests {
+    private static func file(mime: String, size: Int64, md5: String? = nil) -> FileItem {
+        FileItem(path: "x", name: "x", size: size, mimeType: mime, modTime: nil, isDir: false,
+                 fileID: nil, qualifiedRemotePath: "x", hashes: md5.map { ["md5": $0] })
+    }
+
+    private let drive = MemberLeaf(backendType: "drive", identity: "gdrive")
+
+    @Test func aFormIsALinkExport() {
+        #expect(drive.isLinkExport(Self.file(mime: "application/x-link-webloc", size: 120)))
+    }
+
+    @Test func aPlainUploadedWeblocWithAnMD5IsNot() {
+        #expect(!drive.isLinkExport(Self.file(mime: "application/x-link-webloc", size: 120, md5: "abc")))
+    }
+
+    @Test func aContentExportIsADocumentButNotALink() {
+        let document = Self.file(mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: -1)
+        #expect(drive.isServiceDocument(document))
+        #expect(!drive.isLinkExport(document))
+    }
+
+    @Test func aLinkMimeTypeOnAnotherBackendIsNot() {
+        let s3 = MemberLeaf(backendType: "s3", identity: "s3")
+        #expect(!s3.isLinkExport(Self.file(mime: "application/x-link-webloc", size: 120)))
+    }
+}
+
 /// A client that answers nothing, for tests that never reach rclone.
 struct NoopDomainRclone: DomainRclone {
-    func listFiles(fs: String, remote: String, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { [] }
+    func listFiles(fs: String, remote: String, recurse: Bool, filesOnly: Bool, hashTypes: [String], timeout: TimeInterval?) async throws -> [FileItem] { [] }
     func item(fs: String, remote: String, hashTypes: [String]) async throws -> FileItem? { nil }
     func search(fs: String, query: String, hashTypes: [String]) async throws -> [FileItem] { [] }
     func combineUpstreams(fs: String) async throws -> [CombineUpstream]? { nil }

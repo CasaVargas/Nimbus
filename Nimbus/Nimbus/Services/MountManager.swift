@@ -672,7 +672,7 @@ final class MountManager {
     }
 }
 
-enum MountError: Error, LocalizedError {
+enum MountError: Error, LocalizedError, RcloneTextCarrying {
     /// Why a mount point is refused.
     enum MountPointProblem: Equatable, Sendable {
         case notAbsolute, containsDotDot, outsideHome
@@ -689,6 +689,10 @@ enum MountError: Error, LocalizedError {
     case mountFailedUnknown
     /// The drive a volume's cache is on isn't connected (#206).
     case driveNotConnected(String)
+
+    var rcloneText: String? {
+        if case .mountFailed(let message) = self { message } else { nil }
+    }
 
     var errorDescription: String? {
         switch self {

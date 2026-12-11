@@ -126,7 +126,7 @@ struct KeychainConfigPassword: Sendable, Equatable {
     }
 }
 
-enum ConfigEncryptionError: LocalizedError, Equatable {
+enum ConfigEncryptionError: LocalizedError, Equatable, RcloneTextCarrying {
     /// What `security` said: system text, shown after "Keychain:".
     case keychain(String)
     /// Nimbus's own words, never rclone's: they stay out of `rclone`, whose
@@ -138,6 +138,10 @@ enum ConfigEncryptionError: LocalizedError, Equatable {
     /// What rclone said, as it said it.
     case rclone(String)
     case notApplied
+
+    var rcloneText: String? {
+        if case .rclone(let detail) = self { detail } else { nil }
+    }
 
     var errorDescription: String? {
         switch self {

@@ -174,8 +174,12 @@ struct CapabilitiesSnapshotTests {
         #expect(throws: Never.self) {
             try DomainFS.resolvedFinder(client: NoopDomainRclone(), remoteName: "gdrive", capabilities: store, applyingOverrides: false)
         }
-        #expect(throws: Never.self) {
+        // Finder applies the overrides by default, so unreadable capabilities mean not ready.
+        #expect(throws: NSFileProviderError(.serverUnreachable)) {
             try DomainFS.resolvedFinder(client: NoopDomainRclone(), remoteName: "gdrive", capabilities: nil)
+        }
+        #expect(throws: Never.self) {
+            try DomainFS.resolvedFinder(client: NoopDomainRclone(), remoteName: "gdrive", capabilities: nil, applyingOverrides: false)
         }
         try store.replace(with: Self.marked)
         #expect(throws: Never.self) {

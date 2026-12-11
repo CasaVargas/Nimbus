@@ -131,9 +131,13 @@ private struct ThumbnailContext: Sendable {
 
         // Staged by the daemon (`copyFile`), like any download: the HTTP
         // download refuses fs strings with connection-string parameters.
+        // Never a link export: `ThumbnailPolicy.kind` returns a kind only for
+        // image and PDF content types, and a link export's comes from its
+        // `.webloc`, `.url`, `.desktop` or `.html` extension (`Item.swift`).
         try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "thumbnail.download") {
             try await ContentTransfer.download(
-                rclone: rclone, domainFS: domainFS, remotePath: remotePath, to: localURL, logger: logger)
+                rclone: rclone, domainFS: domainFS, remotePath: remotePath, isLinkExport: false,
+                to: localURL, logger: logger)
         }
         try Task.checkCancellation()
         return ThumbnailRenderer.png(from: localURL, kind: kind, maxPixel: maxPixel)
