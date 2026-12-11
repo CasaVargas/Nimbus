@@ -164,6 +164,18 @@ targets:
             - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.copyShareLink
               NSExtensionFileProviderActionName: Copy Share Link
               NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.canShare == YES).@count == 1"
+            - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.open.googleDocs
+              NSExtensionFileProviderActionName: Open in Google Docs
+              NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDocs').@count == 1"
+            - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.open.googleSheets
+              NSExtensionFileProviderActionName: Open in Google Sheets
+              NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleSheets').@count == 1"
+            - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.open.googleSlides
+              NSExtensionFileProviderActionName: Open in Google Slides
+              NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleSlides').@count == 1"
+            - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.open.googleDrive
+              NSExtensionFileProviderActionName: Open in Google Drive
+              NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDrive').@count == 1"
           # Nimbus's own Finder badges (#71). Finder shows only the first
           # Badge an item returns; ItemBadges orders them. System badge
           # images, so no assets ship.

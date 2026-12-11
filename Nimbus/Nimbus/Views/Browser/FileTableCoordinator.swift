@@ -23,6 +23,8 @@ final class FileTableCoordinator: NSObject {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder.
     var isInFinder = false
+    /// The kind of Google document a file is, if it is one (its Open in menu item).
+    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
     var onQuickLook: ([FileItem]) -> Void
     var onSortHeaderClick: (SortField) -> Void
     /// Edit > Copy and Paste while the list is first responder.
@@ -51,7 +53,8 @@ final class FileTableCoordinator: NSObject {
     /// during an active transfer over a large directory); gating here avoids
     /// a redundant row index rebuild and full NSTableView.reloadData() per
     /// tick. The whole items are compared, not just their ids: on Drive a
-    /// renamed file keeps its id, and a reload can bring only new metadata.
+    /// renamed file keeps its id, and a reload can bring only new metadata
+    /// (an MD5 that changes the context menu).
     func applyFilesIfChanged(_ newFiles: [FileItem]) -> Bool {
         if hasAppliedFiles && newFiles == files { return false }
         files = newFiles
@@ -288,6 +291,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
+        if let kind = serviceOpenKind(f) { add(kind.label, .openInService) }
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
         add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
         // Download Now / Remove Local Copy stay out of this menu (and out of

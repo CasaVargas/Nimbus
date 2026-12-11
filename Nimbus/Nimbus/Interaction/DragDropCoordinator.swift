@@ -132,6 +132,13 @@ final class DragDropCoordinator {
     func apply(_ intent: DropIntent, conflictPolicy: ConflictPolicy) async throws {
         switch intent {
         case .withinRemote(let items, let destPath, let sourceRemote):
+            // Nothing applies a within-remote drop yet. Before one does, run
+            // `BrowserViewModel.checkServiceDocumentMove` for every item
+            // ahead of the first move: an online document moved across members
+            // of a combine is copied and deleted (`BrowserServiceDocumentGuard`).
+            // Transfers' Retry re-runs a recorded `.moveFile` without going
+            // through `apply`, so a guard added only here would be skipped on
+            // a retry: guard that path too.
             for item in items {
                 let dstPath = "\(destPath)/\(item.name)"
                 let move = MoveFileRequest(

@@ -112,6 +112,7 @@ struct BrowserView: View {
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 promiseWriter: promiseWriter,
                                 isInFinder: isInFinder,
+                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind },
                                 editCommands: editCommands(viewModel: viewModel)
                             )
                         case .grid:
@@ -122,7 +123,8 @@ struct BrowserView: View {
                                 onOpen: { file in handleOpen(file, viewModel: viewModel) },
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 allowsModifying: !viewModel.protectsTopLevel,
-                                isInFinder: isInFinder
+                                isInFinder: isInFinder,
+                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind }
                             )
                         case .gallery:
                             FileGallery(
@@ -134,7 +136,8 @@ struct BrowserView: View {
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 onQuickLook: { items in previewFiles(items) },
                                 allowsModifying: !viewModel.protectsTopLevel,
-                                isInFinder: isInFinder
+                                isInFinder: isInFinder,
+                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind }
                             )
                         }
                     }
@@ -457,6 +460,8 @@ struct BrowserView: View {
                 )
                 return true
             case .withinRemote, .toFinder:
+                // Not wired yet: see the note in `DragDropCoordinator.apply`
+                // before wiring a within-remote move.
                 // Same-remote drops are handled inline by SwiftUI (move/copy via DnD chrome);
                 // Phase 1 doesn't implement in-browser within-remote drag operations beyond
                 // what the table/grid handle natively.
@@ -525,6 +530,8 @@ struct BrowserView: View {
         switch action {
         case .open:
             handleOpen(file, viewModel: viewModel)
+        case .openInService:
+            if let target = viewModel.serviceOpenTarget(for: file) { NSWorkspace.shared.open(target.url) }
         case .rename:
             viewModel.beginRename(file)
         case .delete:
@@ -577,7 +584,8 @@ struct BrowserView: View {
             isBlocked: viewModel.renamingFile != nil || viewModel.showNewFolderDialog
                 || viewModel.pendingDelete != nil || viewModel.error != nil
                 || actionError != nil || pendingDownload != nil
-                || pendingCopy != nil || pendingPaste != nil || pendingSend != nil
+                || pendingCopy != nil || pendingPaste != nil || pendingSend != nil,
+            serviceOpenKind: selected.count == 1 ? viewModel.serviceOpenTarget(for: selected[0])?.kind : nil
         )
     }
 
