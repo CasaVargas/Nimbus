@@ -21,6 +21,8 @@ struct VolumeView: View {
     @Environment(FileProviderBridge.self) private var fileProviderBridge
     @Environment(MountConfigStore.self) private var mountConfigs
     @Environment(AppSettings.self) private var settings
+    /// Optional: the view is also hosted where no monitor is installed.
+    @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
 
     @State private var tab: VolumeTab = Self.initialTab
     @State private var showEditRaw = false
@@ -98,7 +100,9 @@ struct VolumeView: View {
         }
         .task(id: remote.name) {
             if browserModel == nil {
-                let model = BrowserViewModel(client: daemon.client)
+                let model = BrowserViewModel(
+                    client: daemon.client,
+                    capabilityEntries: BrowserViewModel.capabilityEntries(from: allRemotes))
                 model.remote = remote.name
                 model.path = browseTarget?.remote == remote.name ? (browseTarget?.path ?? "") : ""
                 model.pendingSelection = browseTarget?.remote == remote.name ? browseTarget?.select : nil
@@ -115,6 +119,13 @@ struct VolumeView: View {
                 guard !Task.isCancelled else { return }
                 await statusService.refreshQuota(remote.name)
             }
+        }
+        // The browser routes with the saved configs and the capabilities the
+        // monitor records after each load, so it follows that record. Attached
+        // once to the view, not to a row.
+        .onChange(of: monitor?.capabilitiesRevision) {
+            let entries = BrowserViewModel.capabilityEntries(from: allRemotes)
+            Task { await browserModel?.updateCapabilityEntries(entries) }
         }
         .onChange(of: remote.config["upstreams"]) { _, newUpstreams in
             guard remote.type == "combine", let browserModel else { return }

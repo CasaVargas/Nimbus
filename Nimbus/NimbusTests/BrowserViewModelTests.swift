@@ -14,12 +14,32 @@ private final class BrowserMockURLProtocol: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var responder: (@Sendable (String, Data) -> (Int, String))?
     nonisolated(unsafe) private static var recorded: [RecordedRequest] = []
+    nonisolated(unsafe) private static var holding: (@Sendable (String, Data) -> Bool)?
+    nonisolated(unsafe) private static var held: [@Sendable () -> Void] = []
 
     static func configure(_ handler: @escaping @Sendable (String, Data) -> (Int, String)) {
         lock.withLock {
             responder = handler
             recorded = []
+            holding = nil
+            held = []
         }
+    }
+
+    /// The answer to the next request matching `predicate` waits until
+    /// `releaseHeld()`, so a test can run two listings at once. Only one is
+    /// held: a second request that shouldn't have been made is answered and
+    /// fails the test instead of hanging it.
+    static func hold(where predicate: @escaping @Sendable (String, Data) -> Bool) {
+        lock.withLock { holding = predicate }
+    }
+
+    static func releaseHeld() {
+        let waiting = lock.withLock {
+            defer { held = [] }
+            return held
+        }
+        waiting.forEach { $0() }
     }
 
     static var requests: [RecordedRequest] {
@@ -47,10 +67,19 @@ private final class BrowserMockURLProtocol: URLProtocol, @unchecked Sendable {
             Self.recorded.append(RecordedRequest(endpoint: endpoint, body: body))
             return Self.responder?(endpoint, body) ?? (200, "{}")
         }
-        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(payload.utf8))
-        client?.urlProtocolDidFinishLoading(self)
+        let answer: @Sendable () -> Void = { [self] in
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(payload.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        let waits = Self.lock.withLock {
+            guard Self.holding?(endpoint, body) == true else { return false }
+            Self.holding = nil
+            Self.held.append(answer)
+            return true
+        }
+        if !waits { answer() }
     }
 
     override func stopLoading() {}
@@ -61,13 +90,14 @@ private final class BrowserMockURLProtocol: URLProtocol, @unchecked Sendable {
 struct BrowserViewModelTests {
     private func makeViewModel(
         remote: String = "clouds",
+        entries: [String: CloudCapabilities.Entry] = [:],
         responder: @escaping @Sendable (String, Data) -> (Int, String)
     ) -> BrowserViewModel {
         BrowserMockURLProtocol.configure(responder)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [BrowserMockURLProtocol.self]
         let client = RcloneClient(port: 5572, session: URLSession(configuration: config))
-        let vm = BrowserViewModel(client: client)
+        let vm = BrowserViewModel(client: client, capabilityEntries: entries)
         vm.remote = remote
         return vm
     }
@@ -199,6 +229,8 @@ struct BrowserViewModelTests {
             default: (200, "{}")
             }
         }
+        // S3 holds no Google documents, so the rename needs no lookup either.
+        await vm.updateCapabilityEntries(["clouds": .init(shareLinks: false, backendType: "s3", schemaVersion: 1)])
 
         try await vm.renameItem(oldPath: "docs/report.pdf", newName: "Report.pdf")
         #expect(!BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/stat" })
@@ -319,5 +351,322 @@ struct BrowserViewModelTests {
         await vm.navigateTo(path: "Backup/2026")
         #expect(vm.files.map(\.qualifiedRemotePath) == ["s3:Backup/2026/IMG.heic"])
         #expect(vm.files.map(\.id) == ["s3:Backup/2026/IMG.heic"])
+    }
+}
+
+/// Online documents in the browser: the Open in (service) menu item and the
+/// rename guard, on the view model's own capabilities. The same suite as
+/// above: both use one mock transport, so they run one at a time.
+extension BrowserViewModelTests {
+    private nonisolated static let docxMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    private func makeDocumentViewModel(
+        remote: String,
+        entries: [String: CloudCapabilities.Entry] = MemberLeafTests.entries,
+        responder: @escaping @Sendable (String, Data) -> (Int, String) = { _, _ in (200, "{}") }
+    ) -> BrowserViewModel {
+        makeViewModel(remote: remote, entries: entries, responder: responder)
+    }
+
+    private static func file(
+        _ path: String, size: Int64 = -1, mimeType: String = docxMime, fileID: String? = "1AbC", hashes: [String: String]? = nil
+    ) -> FileItem {
+        FileItem(path: path, name: (path as NSString).lastPathComponent, size: size, mimeType: mimeType, modTime: nil,
+                 isDir: false, fileID: fileID, qualifiedRemotePath: "r:\(path)", hashes: hashes)
+    }
+
+    // MARK: Open in
+
+    @Test(arguments: [("gdrive", "Doc.docx"), ("myalias", "Doc.docx"), ("comb", "g/Doc.docx"), ("combAlias", "Doc.docx"),
+                      ("#clouds", "comb/g/Doc.docx")])
+    func aDocumentOnDriveOffersItsKind(remote: String, path: String) {
+        let vm = makeDocumentViewModel(remote: remote)
+        #expect(vm.serviceOpenTarget(for: Self.file(path))?.kind == .googleDocs)
+        #expect(vm.serviceOpenTarget(for: Self.file(path, mimeType: "text/plain"))?.kind == .googleDrive)
+    }
+
+    @Test func nothingIsOfferedWhereTheBackendIsNotDriveOrUnresolved() {
+        #expect(makeDocumentViewModel(remote: "comb").serviceOpenTarget(for: Self.file("l/Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "comb").serviceOpenTarget(for: Self.file("s/Doc.docx")) == nil)
+        // A combine created moments ago: no persisted members yet.
+        #expect(makeDocumentViewModel(remote: "unrouted").serviceOpenTarget(for: Self.file("g/Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "s3").serviceOpenTarget(for: Self.file("Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "gdrive", entries: [:]).serviceOpenTarget(for: Self.file("Doc.docx")) == nil)
+    }
+
+    @Test func aPlainWeblocAFolderAndAMissingIDAreNotOffered() async {
+        // A drive listing asks for MD5, which is what tells the two kinds of link apart.
+        let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, _ in
+            endpoint == "operations/list" ? (200, #"{"list":[]}"#) : (200, "{}")
+        }
+        await vm.loadFiles()
+        let webloc = Self.file("Link.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: ["md5": "d41d8cd98f00b204"])
+        #expect(vm.serviceOpenTarget(for: webloc) == nil)
+        let googleLink = Self.file("Form.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: nil)
+        #expect(vm.serviceOpenTarget(for: googleLink)?.kind == .googleDrive)
+        #expect(vm.serviceOpenTarget(for: Self.file("Doc.docx", fileID: nil)) == nil)
+        #expect(vm.serviceOpenTarget(for: Self.file("Doc.docx", fileID: "bad id")) == nil)
+        #expect(vm.serviceOpenTarget(for: Self.file("Photo.jpg", size: 100, mimeType: "image/jpeg")) == nil)
+        let folder = FileItem(path: "Docs", name: "Docs", size: -1, mimeType: Self.docxMime, modTime: nil, isDir: true,
+                              fileID: "1AbC", qualifiedRemotePath: "r:Docs", hashes: nil)
+        #expect(vm.serviceOpenTarget(for: folder) == nil)
+    }
+
+    @Test func editedCapabilitiesTakeEffectAtOnce() async {
+        let vm = makeDocumentViewModel(remote: "unrouted")
+        let doc = Self.file("g/Doc.docx")
+        #expect(vm.serviceOpenTarget(for: doc) == nil)
+        await vm.updateCapabilityEntries(vm.capabilityEntries.merging(["unrouted": .init(
+            shareLinks: false, fixedTopLevel: true, memberTargets: ["g": "gdrive:"], backendType: "combine", schemaVersion: 1)]) { $1 })
+        #expect(vm.serviceOpenTarget(for: doc)?.kind == .googleDocs)
+    }
+
+    @Test func entriesBuiltFromRemotesFollowTheSavedTopLevel() {
+        let remotes = [
+            Remote(name: "gdrive", type: "drive", config: [:]),
+            Remote(name: "comb", type: "combine", config: ["upstreams": "g=gdrive:"]),
+        ]
+        let entries = CloudCapabilities.entries(from: remotes, fixedTopLevel: ["comb": true])
+        let vm = makeDocumentViewModel(remote: "comb", entries: entries)
+        #expect(vm.serviceOpenTarget(for: Self.file("g/Doc.docx"))?.kind == .googleDocs)
+        let unrouted = makeDocumentViewModel(remote: "comb", entries: CloudCapabilities.entries(from: remotes))
+        #expect(unrouted.serviceOpenTarget(for: Self.file("g/Doc.docx")) == nil)
+    }
+
+    // MARK: Listing
+
+    @Test func listingAMemberOfACombineAsksForMD5ButTheRootDoesNot() async {
+        let vm = makeDocumentViewModel(remote: "comb") { endpoint, _ in
+            endpoint == "operations/list" ? (200, #"{"list":[]}"#) : (200, "{}")
+        }
+        func listBodies() -> [String] {
+            BrowserMockURLProtocol.requests.filter { $0.endpoint == "operations/list" }.map { String(decoding: $0.body, as: UTF8.self) }
+        }
+        await vm.loadFiles()
+        #expect(listBodies().last?.contains("md5") == false)
+        await vm.navigateTo(path: "g")
+        #expect(listBodies().last?.contains("md5") == true)
+        await vm.navigateTo(path: "s")
+        #expect(listBodies().last?.contains("md5") == false)
+    }
+
+    /// A browser on the unrouted combine, showing "g" with a Google link export (no hashes),
+    /// before the capabilities say "g" is a drive. A listing that asks for MD5 fails.
+    private func unroutedListing(failingMD5Listing: Bool) async -> BrowserViewModel {
+        let vm = makeDocumentViewModel(remote: "unrouted", entries: [:]) { endpoint, body in
+            guard endpoint == "operations/list" else { return (200, "{}") }
+            if failingMD5Listing, String(decoding: body, as: UTF8.self).contains("md5") { return (500, #"{"error":"x"}"#) }
+            return (200, Self.listing([("g/Form.webloc", 120, "application/x-link-webloc")]))
+        }
+        await vm.navigateTo(path: "g")
+        return vm
+    }
+
+    private static let routedEntries: [String: CloudCapabilities.Entry] = [
+        "unrouted": .init(shareLinks: false, fixedTopLevel: true, memberTargets: ["g": "gdrive:"], backendType: "combine", schemaVersion: 1),
+        "gdrive": .init(shareLinks: false, backendType: "drive", schemaVersion: 1),
+    ]
+
+    private func listCount() -> Int {
+        BrowserMockURLProtocol.requests.filter { $0.endpoint == "operations/list" }.count
+    }
+
+    @Test func routingTheCurrentFolderToADriveReloadsItOnceWithMD5() async {
+        let vm = await unroutedListing(failingMD5Listing: false)
+        #expect(listCount() == 1)
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        #expect(listCount() == 2)
+        let last = BrowserMockURLProtocol.requests.last { $0.endpoint == "operations/list" }
+        #expect(last.map { String(decoding: $0.body, as: UTF8.self).contains("md5") } == true)
+        // The listing now asked for MD5: the same capabilities again reload nothing.
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        #expect(listCount() == 2)
+        // A link export has no MD5 and is offered, now that the listing can tell.
+        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.kind == .googleDrive)
+    }
+
+    @Test func aListingWithoutMD5NeverOffersALinkExportEvenOnceTheEntriesWouldAskForIt() async {
+        // The reload that would fetch the MD5 fails: the old listing stays, and
+        // with it the fact that it asked for nothing, so a possible plain
+        // .webloc (no hashes shown) is not taken for a Google document.
+        let vm = await unroutedListing(failingMD5Listing: true)
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        #expect(listCount() == 2)
+        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc")) == nil)
+    }
+
+    @Test func aRenameInAListingWithoutMD5StatsTheFileWithMD5First() async throws {
+        // The listing could not tell a link export from a plain .webloc; the
+        // guard asks rclone again, with MD5, before allowing the rename.
+        let vm = makeDocumentViewModel(remote: "unrouted", entries: [:]) { endpoint, body in
+            let asksMD5 = String(decoding: body, as: UTF8.self).contains("md5")
+            switch endpoint {
+            case "operations/list" where asksMD5: return (500, #"{"error":"x"}"#)
+            case "operations/list": return (200, Self.listing([("g/Form.webloc", 120, "application/x-link-webloc")]))
+            case "operations/stat" where asksMD5:
+                return (200, #"{"item":{"Path":"g/Form.webloc","Name":"Form.webloc","Size":120,"MimeType":"application/x-link-webloc","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC"}}"#)
+            default: return (200, #"{"item":null}"#)
+            }
+        }
+        await vm.navigateTo(path: "g")
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        await #expect(throws: BrowserActionError.serviceDocumentRename("Form.webloc")) {
+            try await vm.renameItem(oldPath: "g/Form.webloc", newName: "Form.txt")
+        }
+        #expect(statBodies().contains { $0.contains("Form.webloc") && $0.contains("md5") })
+        #expect(!renamed())
+    }
+
+    /// Waits until the mock has received `count` listings.
+    private func waitForListings(_ count: Int) async throws {
+        for _ in 0..<400 where listCount() < count {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(listCount() == count)
+    }
+
+    private nonisolated static func asksMD5(_ body: Data) -> Bool {
+        String(decoding: body, as: UTF8.self).contains("md5")
+    }
+
+    @Test func aListingOvertakenByOneWithMD5IsDropped() async throws {
+        // The first listing (no MD5: "g" isn't routed yet) is still running when
+        // the capabilities route "g" to a drive; the listing asked again with MD5
+        // wins, whichever answers last.
+        let vm = makeDocumentViewModel(remote: "unrouted", entries: [:]) { endpoint, body in
+            guard endpoint == "operations/list" else { return (200, "{}") }
+            return Self.asksMD5(body)
+                ? (200, Self.listing([("g/Form.webloc", 120, "application/x-link-webloc")]))
+                : (200, Self.listing([("g/Old.webloc", 120, "application/x-link-webloc")]))
+        }
+        BrowserMockURLProtocol.hold { endpoint, body in endpoint == "operations/list" && !Self.asksMD5(body) }
+        let first = Task { await vm.navigateTo(path: "g") }
+        try await waitForListings(1)
+
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        #expect(listCount() == 2)
+        BrowserMockURLProtocol.releaseHeld()
+        await first.value
+
+        #expect(vm.files.map(\.name) == ["Form.webloc"])
+        #expect(!vm.isLoading)
+        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.kind == .googleDrive)
+    }
+
+    @Test func entriesArrivingDuringAListingThatAskedForMD5DoNotListAgain() async throws {
+        let vm = makeDocumentViewModel(remote: "unrouted", entries: Self.routedEntries) { endpoint, _ in
+            endpoint == "operations/list"
+                ? (200, Self.listing([("g/Form.webloc", 120, "application/x-link-webloc")]))
+                : (200, "{}")
+        }
+        BrowserMockURLProtocol.hold { endpoint, _ in endpoint == "operations/list" }
+        let first = Task { await vm.navigateTo(path: "g") }
+        try await waitForListings(1)
+        #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/list" && Self.asksMD5($0.body) })
+
+        await vm.updateCapabilityEntries(Self.routedEntries)
+        BrowserMockURLProtocol.releaseHeld()
+        await first.value
+        #expect(listCount() == 1)
+        #expect(vm.files.map(\.name) == ["Form.webloc"])
+    }
+
+    @Test func entriesThatChangeNothingForTheFolderDoNotReloadIt() async {
+        let vm = await unroutedListing(failingMD5Listing: false)
+        await vm.updateCapabilityEntries([:])
+        #expect(listCount() == 1)
+    }
+
+    // MARK: Rename
+
+    private nonisolated static func listing(_ documents: [(path: String, size: Int64, mime: String)]) -> String {
+        let entries = documents.map { doc in
+            #"{"Path":"\#(doc.path)","Name":"\#((doc.path as NSString).lastPathComponent)","Size":\#(doc.size),"MimeType":"\#(doc.mime)","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC"}"#
+        }
+        return #"{"list":[\#(entries.joined(separator: ","))]}"#
+    }
+
+    private func statBodies() -> [String] {
+        BrowserMockURLProtocol.requests.filter { $0.endpoint == "operations/stat" }.map { String(decoding: $0.body, as: UTF8.self) }
+    }
+
+    private func renamed() -> Bool {
+        BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" }
+    }
+
+    /// A browser on `remote` that lists `documents` and answers a stat of any "taken." name with a file.
+    private func listedViewModel(remote: String, _ documents: [(path: String, size: Int64, mime: String)]) async -> BrowserViewModel {
+        let vm = makeDocumentViewModel(remote: remote) { endpoint, body in
+            switch endpoint {
+            case "operations/list": (200, Self.listing(documents))
+            case "config/get": (200, remote == "comb" ? #"{"type":"combine"}"# : #"{"type":"drive"}"#)
+            case "operations/stat":
+                String(decoding: body, as: UTF8.self).contains("taken.")
+                    ? (200, #"{"item":{"Path":"taken","Name":"taken","Size":5,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
+                    : (200, #"{"item":null}"#)
+            default: (200, "{}")
+            }
+        }
+        await vm.loadFiles()
+        return vm
+    }
+
+    @Test func renamingADocumentToAnotherExtensionIsRefusedWithoutAnyMove() async throws {
+        let vm = await listedViewModel(remote: "gdrive", [("Doc.docx", -1, Self.docxMime)])
+        await #expect(throws: BrowserActionError.serviceDocumentRename("Doc.docx")) {
+            try await vm.renameItem(oldPath: "Doc.docx", newName: "Doc.pdf")
+        }
+        #expect(!renamed())
+
+        try await vm.renameItem(oldPath: "Doc.docx", newName: "Report.docx")
+        #expect(renamed())
+        // The listing already held the document: the guard asked rclone nothing.
+        #expect(!statBodies().contains { $0.contains("Doc.docx") })
+    }
+
+    @Test func aPlainWeblocWithAnMD5RenamesToAnyExtension() async throws {
+        let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, _ in
+            endpoint == "operations/list"
+                ? (200, #"{"list":[{"Path":"Link.webloc","Name":"Link.webloc","Size":120,"MimeType":"application/x-link-webloc","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC","Hashes":{"md5":"d41d8cd98f00b204"}}]}"#)
+                : (200, #"{"item":null}"#)
+        }
+        await vm.loadFiles()
+        try await vm.renameItem(oldPath: "Link.webloc", newName: "Link.txt")
+        #expect(renamed())
+    }
+
+    @Test func renameChecksRunInOrderFixedTopLevelThenGuardThenNameTaken() async throws {
+        // 1. A document at a fixed top level: the top-level refusal comes first.
+        let combine = await listedViewModel(remote: "comb", [("g.docx", -1, Self.docxMime)])
+        await #expect(throws: BrowserActionError.fixedTopLevelRename) {
+            try await combine.renameItem(oldPath: "g.docx", newName: "g.pdf")
+        }
+
+        // 2. A refused extension change onto a taken name: the guard comes
+        // before the name check, which never asks rclone about the new name.
+        let vm = await listedViewModel(remote: "gdrive", [("Doc.docx", -1, Self.docxMime)])
+        await #expect(throws: BrowserActionError.serviceDocumentRename("Doc.docx")) {
+            try await vm.renameItem(oldPath: "Doc.docx", newName: "taken.pdf")
+        }
+        #expect(!statBodies().contains { $0.contains("taken.pdf") })
+
+        // 3. A kept extension onto a taken name is still the name-taken refusal.
+        await #expect(throws: BrowserActionError.nameTaken("taken.docx")) {
+            try await vm.renameItem(oldPath: "Doc.docx", newName: "taken.docx")
+        }
+        #expect(!renamed())
+    }
+
+    @Test func aDocumentOutsideTheListingIsStatedWithMD5() async {
+        let vm = makeDocumentViewModel(remote: "comb") { endpoint, _ in
+            endpoint == "operations/stat"
+                ? (200, #"{"item":{"Path":"g/Doc.docx","Name":"Doc.docx","Size":-1,"MimeType":"\#(Self.docxMime)","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC"}}"#)
+                : (200, "{}")
+        }
+        await #expect(throws: BrowserActionError.serviceDocumentMove("Doc.docx")) {
+            try await vm.checkServiceDocumentMove(sourcePath: "g/Doc.docx", destinationPath: "sw/Doc.docx")
+        }
+        let stat = BrowserMockURLProtocol.requests.first { $0.endpoint == "operations/stat" }
+        #expect(stat.map { String(decoding: $0.body, as: UTF8.self).contains("md5") } == true)
     }
 }

@@ -1549,47 +1549,54 @@ extension FileProviderExtension: NSFileProviderCustomAction {
         onItemsWithIdentifiers itemIdentifiers: [NSFileProviderItemIdentifier],
         completionHandler: @escaping ((any Error)?) -> Void
     ) -> Progress {
-        let progress = Progress(totalUnitCount: 1)
+        let rclone = self.rclone
+        let remoteName = self.domain.remoteName
+        let logger = self.logger
         if ShareLinkAction.handles(actionIdentifier) {
             refreshPort()
-            let rclone = self.rclone
-            let remoteName = domain.remoteName
-            let logger = self.logger
-            let handler = SendableBox(value: completionHandler)
-            let task = Task { @Sendable in
-                do {
-                    try await ShareLinkAction.perform(items: itemIdentifiers, remoteName: remoteName,
-                                                      rclone: rclone, logger: logger)
-                    progress.completedUnitCount = 1
-                    handler.value(nil)
-                } catch is CancellationError {
-                    handler.value(CocoaError(.userCancelled))
-                } catch {
-                    logger.error("Copy Share Link failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
-                    handler.value(error)
-                }
+            return runAction(actionIdentifier, completionHandler) {
+                try await ShareLinkAction.perform(items: itemIdentifiers, remoteName: remoteName,
+                                                  rclone: rclone, logger: logger)
             }
-            progress.cancellationHandler = { task.cancel() }
-            return progress
+        }
+        if OpenServiceDocumentAction.handles(actionIdentifier) {
+            refreshPort()
+            return runAction(actionIdentifier, completionHandler) {
+                try await OpenServiceDocumentAction.perform(items: itemIdentifiers, remoteName: remoteName,
+                                                            rclone: rclone, logger: logger)
+            }
         }
         guard KeepDownloadedAction.handles(actionIdentifier) else {
             completionHandler(CocoaError(.featureUnsupported))
-            return progress
+            return Progress(totalUnitCount: 1)
         }
         // NSFileProviderDomain isn't Sendable; it is only read here.
-        let domain = SendableBox(value: self.domain)
+        let sendableDomain = SendableBox(value: self.domain)
+        return runAction(actionIdentifier, completionHandler) {
+            try await KeepDownloadedAction.perform(actionIdentifier, items: itemIdentifiers,
+                                                   domain: sendableDomain.value, logger: logger)
+        }
+    }
+
+    /// Runs one Finder action's work in a task that cancels with the returned
+    /// progress and reports its outcome to `completionHandler`.
+    private func runAction(
+        _ action: NSFileProviderExtensionActionIdentifier,
+        _ completionHandler: @escaping ((any Error)?) -> Void,
+        work: @escaping @Sendable () async throws -> Void
+    ) -> Progress {
+        let progress = Progress(totalUnitCount: 1)
         let logger = self.logger
         let handler = SendableBox(value: completionHandler)
         let task = Task { @Sendable in
             do {
-                try await KeepDownloadedAction.perform(actionIdentifier, items: itemIdentifiers,
-                                                       domain: domain.value, logger: logger)
+                try await work()
                 progress.completedUnitCount = 1
                 handler.value(nil)
             } catch is CancellationError {
                 handler.value(CocoaError(.userCancelled))
             } catch {
-                logger.error("Keep Downloaded action failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+                logger.error("\(action.rawValue, privacy: .public) failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
                 handler.value(error)
             }
         }

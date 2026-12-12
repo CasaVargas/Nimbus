@@ -91,6 +91,22 @@
         }
       }
     },
+    "Open in Google Docs" : {
+      "comment" : "Finder and browser menu item that opens a Google Docs document in the web browser. A verb.",
+      "extractionState" : "manual"
+    },
+    "Open in Google Drive" : {
+      "comment" : "Finder and browser menu item that opens a Google Drive file in the web browser, when no single Google app owns its type (a form, say). A verb.",
+      "extractionState" : "manual"
+    },
+    "Open in Google Sheets" : {
+      "comment" : "Finder and browser menu item that opens a Google Sheets spreadsheet in the web browser. A verb.",
+      "extractionState" : "manual"
+    },
+    "Open in Google Slides" : {
+      "comment" : "Finder and browser menu item that opens a Google Slides presentation in the web browser. A verb.",
+      "extractionState" : "manual"
+    },
     "The service didn't return a link." : {
       "localizations" : {
         "de" : {

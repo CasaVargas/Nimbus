@@ -254,15 +254,23 @@ struct ServiceDocumentItemState: Equatable, Sendable {
 
 extension MemberLeaf {
     /// Whether `file`, listed or stat'd on this leaf, is a service document.
-    func isServiceDocument(_ file: FileItem) -> Bool {
+    /// `md5Requested` is whether the call that returned `file` asked for
+    /// hashes, when that isn't this leaf's current answer (a listing loaded
+    /// before the capabilities changed).
+    func isServiceDocument(_ file: FileItem, md5Requested: Bool) -> Bool {
         ServiceDocumentPolicy.isServiceDocument(
             isDir: file.isDir,
             size: file.size,
             mimeType: file.mimeType,
             hashes: file.hashes,
-            md5Requested: requestsMD5,
+            md5Requested: md5Requested,
             backendType: backendType
         )
+    }
+
+    /// Whether `file` is a service document, by what this leaf's listings ask for now.
+    func isServiceDocument(_ file: FileItem) -> Bool {
+        isServiceDocument(file, md5Requested: requestsMD5)
     }
 
     /// Whether `file` is a service document exported as a link

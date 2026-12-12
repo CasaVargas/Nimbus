@@ -17,10 +17,15 @@ struct BrowserFileMenuState {
     var isShowingInfo = false
     /// An alert, sheet or error is up: no file command applies behind it.
     var isBlocked = false
+    /// The kind of Google document the selected item is, if it is one.
+    var serviceOpenKind: ServiceOpenKind?
 
     private var hasOneSelected: Bool { !isBlocked && selectionCount == 1 }
 
     var canOpen: Bool { hasOneSelected }
+    /// The Open in Google … item File offers: only for a single selection.
+    var openInServiceKind: ServiceOpenKind? { selectionCount == 1 ? serviceOpenKind : nil }
+    var canOpenInService: Bool { !isBlocked && openInServiceKind != nil }
     /// Get Info shows the inspector for a selection, and hides it again.
     var canGetInfo: Bool { !isBlocked && hasInfo && (isShowingInfo || selectionCount > 0) }
     var canRename: Bool { hasOneSelected && allowsModifying }
@@ -63,7 +68,8 @@ enum ModalPresentation {
 /// Actions the frontmost browser exposes to the menu bar. Published by
 /// `BrowserView` via `.focusedSceneValue`; consumed by `AppCommands` so the
 /// File/Edit/Go/View menus operate on whichever browser has focus. The file
-/// commands (Open, Rename, Delete, Show in Finder, Copy Path) are enabled by
+/// commands (Open, Open in Google …, Rename, Delete, Show in Finder, Copy
+/// Path) are enabled by
 /// `file` and run through `perform`, the same path as the context menu.
 struct BrowserMenuActions {
     var canGoBack: Bool
@@ -145,6 +151,10 @@ struct AppCommands: Commands {
             Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { fileCommand { $0.perform(.open) } }
                 .keyboardShortcut("o")
                 .disabled(!file.canOpen)
+            if let kind = file.openInServiceKind {
+                Button(kind.label) { fileCommand { $0.perform(.openInService) } }
+                    .disabled(!file.canOpenInService)
+            }
             Divider()
             Button(file.isShowingInfo
                    ? String(localized: "Hide Info", comment: "File menu item that hides the inspector, which shows the details of the selected files. Replaces Get Info while the inspector is showing. A verb.")

@@ -59,6 +59,38 @@
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Copy Share Link</string>
 			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDocs').@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>app.casavargas.nimbus.open.googleDocs</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Google Docs</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleSheets').@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>app.casavargas.nimbus.open.googleSheets</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Google Sheets</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleSlides').@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>app.casavargas.nimbus.open.googleSlides</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Google Slides</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDrive').@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>app.casavargas.nimbus.open.googleDrive</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Google Drive</string>
+			</dict>
 		</array>
 		<key>NSExtensionFileProviderAllowsExternalVolumes</key>
 		<true/>

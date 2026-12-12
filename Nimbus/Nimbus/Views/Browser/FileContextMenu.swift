@@ -3,6 +3,8 @@ import RcloneKit
 
 enum FileAction {
     case open
+    /// Open in the web browser, for a Google document (`ServiceOpenKind`).
+    case openInService
     case rename
     case delete
     case bookmark
@@ -26,9 +28,15 @@ struct FileContextMenu: View {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder.
     var isInFinder = false
+    /// The kind of Google document `file` is, if it is one: offers its Open
+    /// in Google ... item. Asked when the menu is built.
+    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
+        if let kind = serviceOpenKind(file) {
+            Button(kind.label) { onAction(.openInService) }
+        }
         if file.isDir {
             Button {
                 onAction(.bookmark)

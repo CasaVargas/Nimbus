@@ -21,6 +21,10 @@ final class CloudMonitor {
     /// waits for it, so a not-yet-loaded empty list never deselects a cloud.
     private(set) var hasLoaded = false
     private(set) var lastRefresh: Date?
+    /// Goes up each time a list load has been recorded (`afterLoad`: the
+    /// capabilities the app and Finder route with), so a view that depends
+    /// on them can refresh.
+    private(set) var capabilitiesRevision = 0
     /// True from when a `remove` is queued until the last queued one finishes.
     var isRemoving: Bool { activeRemovals > 0 }
 
@@ -197,6 +201,7 @@ final class CloudMonitor {
             guard generation == self.listGeneration else { return }
             ran = true
             await self.afterLoad(list)
+            self.capabilitiesRevision += 1
         }
         afterLoadTask = task
         await task.value
