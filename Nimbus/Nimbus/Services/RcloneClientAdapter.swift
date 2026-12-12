@@ -12,26 +12,23 @@ final class RcloneClientAdapter: RcloneClientProtocol, @unchecked Sendable {
         self.client = client
     }
 
-    func downloadToTemp(remote: String, path: String) async throws -> URL {
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimbus-quicklook-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+    func download(remote: String, path: String, into directory: URL) async throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         let filename = (path as NSString).lastPathComponent
-        let dstURL = tempDir.appendingPathComponent(filename)
 
         // rclone operations/copyfile params:
-        //   srcFs      = "remote:"           filesystem prefix (trailing colon required)
-        //   srcRemote  = path                rclone-relative path from the remote root
-        //   dstFs      = tempDir.path + "/"  local filesystem (trailing slash for rclone)
-        //   dstRemote  = filename            leaf name only
-        try await client.copyFile(
+        //   srcFs      = "remote:"            filesystem prefix (trailing colon required)
+        //   srcRemote  = path                 rclone-relative path from the remote root
+        //   dstFs      = directory.path + "/" local filesystem (trailing slash for rclone)
+        //   dstRemote  = filename             leaf name only
+        try await client.copyFileAndWait(
             srcFs: "\(remote):",
             srcRemote: path,
-            dstFs: tempDir.path + "/",
+            dstFs: directory.path + "/",
             dstRemote: filename
         )
-        return dstURL
+        return directory.appendingPathComponent(filename)
     }
 }
 

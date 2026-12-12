@@ -433,6 +433,96 @@ extension BrowserViewModelTests {
         #expect(unrouted.serviceOpenTarget(for: Self.file("g/Doc.docx")) == nil)
     }
 
+    // MARK: Open plan
+
+    /// The routes of an open plan; fails the test if the plan isn't one.
+    private func routes(_ plan: BrowserOpenPlan, sourceLocation: SourceLocation = #_sourceLocation) -> [(file: FileItem, route: BrowserOpenRoute)] {
+        guard case .open(let routes) = plan else {
+            Issue.record("expected files to open, got \(plan)", sourceLocation: sourceLocation)
+            return []
+        }
+        return routes
+    }
+
+    @Test func aGoogleDocumentOpensOnTheWebWhateverFinderShows() throws {
+        let vm = makeDocumentViewModel(remote: "gdrive")
+        let target = try #require(ServiceOpenTarget(kind: .googleDocs, fileID: "1AbC"))
+        let doc = Self.file("Doc.docx")
+        #expect(routes(vm.openPlan(for: [doc], isInFinder: true)).map(\.route) == [.web(target.url)])
+        #expect(routes(vm.openPlan(for: [doc], isInFinder: false)).map(\.route) == [.web(target.url)])
+    }
+
+    @Test func aDocumentWithoutAUsableIDIsCopied() {
+        let vm = makeDocumentViewModel(remote: "gdrive")
+        let plan = vm.openPlan(for: [Self.file("Doc.docx", fileID: nil)], isInFinder: true)
+        #expect(routes(plan).map(\.route) == [.copy])
+    }
+
+    @Test func anUnresolvedBackendIsCopiedNotOpenedFromFinder() {
+        let vm = makeDocumentViewModel(remote: "unrouted")
+        #expect(routes(vm.openPlan(for: [Self.file("g/Doc.docx")], isInFinder: true)).map(\.route) == [.copy])
+    }
+
+    @Test func aPlainFileInASubfolderOpensFromFinder() {
+        let vm = makeDocumentViewModel(remote: "s3")
+        let file = Self.file("a/b/c.txt", size: 10, mimeType: "text/plain", fileID: nil)
+        let opened = routes(vm.openPlan(for: [file], isInFinder: true))
+        #expect(opened.map(\.route) == [.finder])
+        #expect(opened.map(\.file.path) == ["a/b/c.txt"])
+    }
+
+    @Test func aDropboxPaperDocumentIsCopiedEvenInFinder() {
+        let entries = ["dropbox": CloudCapabilities.Entry(
+            shareLinks: false, fixedTopLevel: false, backendType: "dropbox", schemaVersion: 1)]
+        let vm = makeDocumentViewModel(remote: "dropbox", entries: entries)
+        let paper = Self.file("Notes.paper", mimeType: "application/octet-stream")
+        #expect(routes(vm.openPlan(for: [paper], isInFinder: true)).map(\.route) == [.copy])
+    }
+
+    @Test func aGoogleLinkExportOpensOnTheWebOnlyWithAFileID() async throws {
+        // A drive listing asks for MD5, which tells a Google link export (no hash) from an uploaded link file.
+        let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, _ in
+            endpoint == "operations/list" ? (200, #"{"list":[]}"#) : (200, "{}")
+        }
+        await vm.loadFiles()
+        let link = Self.file("Form.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: nil)
+        let target = try #require(ServiceOpenTarget(kind: .googleDrive, fileID: "1AbC"))
+        #expect(routes(vm.openPlan(for: [link], isInFinder: true)).map(\.route) == [.web(target.url)])
+        let unresolvable = Self.file("Form.webloc", size: 120, mimeType: "application/x-link-webloc", fileID: nil, hashes: nil)
+        #expect(routes(vm.openPlan(for: [unresolvable], isInFinder: true)).map(\.route) == [.copy])
+        let uploaded = Self.file("Link.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: ["md5": "d41d8cd98f00b204"])
+        #expect(routes(vm.openPlan(for: [uploaded], isInFinder: true)).map(\.route) == [.finder])
+    }
+
+    @Test func aPlainFileOutsideFinderIsCopied() {
+        let vm = makeDocumentViewModel(remote: "s3")
+        let file = Self.file("c.txt", size: 10, mimeType: "text/plain", fileID: nil)
+        #expect(routes(vm.openPlan(for: [file], isInFinder: false)).map(\.route) == [.copy])
+    }
+
+    @Test func anEmptySelectionDoesNothing() {
+        let vm = makeDocumentViewModel(remote: "s3")
+        #expect(routes(vm.openPlan(for: [], isInFinder: true)).isEmpty)
+    }
+
+    @Test func aLoneFolderIsNavigatedAndFoldersInASelectionAreSkipped() {
+        let vm = makeDocumentViewModel(remote: "s3")
+        let file = Self.file("c.txt", size: 10, mimeType: "text/plain", fileID: nil)
+        let folder = makeTestFileItem("a/b", isDir: true)
+        guard case .navigate(let path) = vm.openPlan(for: [folder], isInFinder: true) else {
+            Issue.record("a lone folder should be navigated")
+            return
+        }
+        #expect(path == "a/b")
+        #expect(routes(vm.openPlan(for: [folder, file], isInFinder: true)).map(\.file.path) == ["c.txt"])
+    }
+
+    @Test func onlyFoldersInASelectionDoNothing() {
+        let vm = makeDocumentViewModel(remote: "s3")
+        let folders = ["a", "b"].map { makeTestFileItem($0, isDir: true) }
+        #expect(routes(vm.openPlan(for: folders, isInFinder: true)).isEmpty)
+    }
+
     // MARK: Listing
 
     @Test func listingAMemberOfACombineAsksForMD5ButTheRootDoesNot() async {

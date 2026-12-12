@@ -83,15 +83,24 @@ struct BrowserMenuStateTests {
         #expect(!two.canOpenInService)
     }
 
-    @Test func twoItemsOnlyAllowPreviewAndInfo() {
+    @Test func twoFilesAllowOpenPreviewAndInfoOnly() {
         let state = Self.state(selecting: [Self.item("a.txt"), Self.item("b.txt")])
         #expect(state.canGetInfo)
         #expect(state.canQuickLook)
-        #expect(!state.canOpen)
+        #expect(state.canOpen)
         #expect(!state.canRename)
         #expect(!state.canShowInFinder)
         #expect(!state.canDelete)
         #expect(!state.canCopyPath)
+    }
+
+    @Test func openNeedsALoneItemOrAFileAmongSeveral() {
+        #expect(Self.state(selecting: [Self.item("d", isDir: true)]).canOpen)
+        #expect(Self.state(selecting: [Self.item("a.txt")]).canOpen)
+        #expect(Self.state(selecting: [Self.item("d", isDir: true), Self.item("a.txt")]).canOpen)
+        #expect(!Self.state(selecting: [Self.item("d", isDir: true), Self.item("e", isDir: true)]).canOpen)
+        #expect(!Self.state().canOpen)
+        #expect(!Self.state(selecting: [Self.item("a.txt"), Self.item("b.txt")], isBlocked: true).canOpen)
     }
 
     @Test func quickLookNeedsAtLeastOneFile() {

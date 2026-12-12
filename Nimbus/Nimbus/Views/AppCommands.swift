@@ -22,7 +22,8 @@ struct BrowserFileMenuState {
 
     private var hasOneSelected: Bool { !isBlocked && selectionCount == 1 }
 
-    var canOpen: Bool { hasOneSelected }
+    /// A lone item, or a selection with a file in it: folders only open one at a time.
+    var canOpen: Bool { !isBlocked && (selectionCount == 1 || selectedFileCount > 0) }
     /// The Open in Google … item File offers: only for a single selection.
     var openInServiceKind: ServiceOpenKind? { selectionCount == 1 ? serviceOpenKind : nil }
     var canOpenInService: Bool { !isBlocked && openInServiceKind != nil }
@@ -90,6 +91,8 @@ struct BrowserMenuActions {
     var canDownload = false
     var download: () -> Void = {}
     var file = BrowserFileMenuState()
+    /// File > Open: opens the selection (a lone folder is entered; folders among files are skipped).
+    var open: () -> Void = {}
     /// Runs a context-menu action on the one selected item; does nothing
     /// unless exactly one is selected.
     var perform: (FileAction) -> Void = { _ in }
@@ -148,7 +151,7 @@ struct AppCommands: Commands {
                 .disabled(browser == nil || browser?.canUpload == false)
             Button(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")) { browser?.download() }
                 .disabled(browser?.canDownload != true)
-            Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { fileCommand { $0.perform(.open) } }
+            Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { fileCommand { $0.open() } }
                 .keyboardShortcut("o")
                 .disabled(!file.canOpen)
             if let kind = file.openInServiceKind {

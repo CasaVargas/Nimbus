@@ -145,7 +145,7 @@ struct BrowserThumbnailLoaderTests {
     }
 }
 
-/// Writes `payload` to a temp file the way `downloadToTemp` does; throws
+/// Writes `payload` to the folder it is given the way a download does; throws
 /// when there's none.
 private final class FakeDownloadClient: RcloneClientProtocol, @unchecked Sendable {
     private let payload: Data?
@@ -160,11 +160,9 @@ private final class FakeDownloadClient: RcloneClientProtocol, @unchecked Sendabl
     var downloads: Int { lock.withLock { _downloads } }
     var lastURL: URL? { lock.withLock { _lastURL } }
 
-    func downloadToTemp(remote _: String, path: String) async throws -> URL {
+    func download(remote _: String, path: String, into directory: URL) async throws -> URL {
         lock.withLock { _downloads += 1 }
         guard let payload else { throw CocoaError(.fileReadUnknown) }
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimbus-thumb-download-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent((path as NSString).lastPathComponent)
         try payload.write(to: url)

@@ -139,6 +139,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ShareInbox.sweep(in: container)
             TransferStaging.sweep(in: container)
         }
+        // Read-only copies made for opening files, once they're a day old.
+        Task.detached(priority: .utility) { OpenCopyStore.standard.sweep() }
         if startsHidden || isBackgroundLaunch {
             // Hide all windows and become an accessory app (no Dock icon).
             for window in NSApp.windows {

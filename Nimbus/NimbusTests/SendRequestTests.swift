@@ -402,10 +402,8 @@ private final class RecordingDownloadClient: RcloneClientProtocol, @unchecked Se
     var paths: [String] { lock.withLock { _paths } }
     var urls: [URL] { lock.withLock { _urls } }
 
-    func downloadToTemp(remote _: String, path: String) async throws -> URL {
+    func download(remote _: String, path: String, into directory: URL) async throws -> URL {
         if let failAfter, lock.withLock({ _paths.count }) >= failAfter { throw CocoaError(.fileReadUnknown) }
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimbus-share-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent((path as NSString).lastPathComponent)
         try Data("x".utf8).write(to: url)

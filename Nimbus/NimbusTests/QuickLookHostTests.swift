@@ -141,11 +141,9 @@ private final class RecordingFileProviderBridge: FileProviderBridgeProtocol {
 }
 
 private final class StubRcloneClient: RcloneClientProtocol, @unchecked Sendable {
-    func downloadToTemp(remote _: String, path: String) async throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("nimbus-test-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent((path as NSString).lastPathComponent)
+    func download(remote _: String, path: String, into directory: URL) async throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent((path as NSString).lastPathComponent)
         try Data("stub-content".utf8).write(to: url)
         return url
     }

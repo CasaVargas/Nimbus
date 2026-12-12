@@ -746,10 +746,12 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// Best-effort resolution of the Finder-visible URL for a (remote, path)
     /// pair. Returns nil if the domain cannot be resolved by
     /// `NSFileProviderManager` (e.g. the extension hasn't finished registering
-    /// yet). Callers should fall back to a temp-download path.
+    /// yet), or is disconnected or turned off, so nothing under it can be
+    /// opened. Callers should fall back to a temp-download path.
     func urlForItem(remote: String, path: String) async -> URL? {
         let item = FinderLocation.resolve(remote: remote, path: path)
         guard let domain = await FinderDomains.domain(for: item.domain),
+              !domain.isDisconnected, domain.userEnabled,
               let manager = NSFileProviderManager(for: domain) else { return nil }
         guard let rootURL = try? await manager.getUserVisibleURL(for: .rootContainer) else {
             return nil
