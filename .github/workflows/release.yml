@@ -22,6 +22,12 @@ name: Release
 # SPARKLE_PRIVATE_KEY (the EdDSA key from Sparkle's `generate_keys -x`) signs
 # the DMG for the updater; its public half is SUPublicEDKey in
 # Nimbus/Config/Nimbus-Info.plist.
+#
+# RELEASE_TOKEN (optional) drafts the release instead of the Actions token: a
+# fine-grained PAT on this repo with Contents and Workflows read/write. For
+# v1.9.2 GitHub answered POST /releases from the Actions token with 403
+# "Resource not accessible by integration" although the job had contents:
+# write and nothing in the repo had changed since 1.9.1 drafted fine.
 
 on:
   push:
@@ -174,9 +180,19 @@ jobs:
           done
           [ "$shipped" = "$VERSION" ] && [ "$appex" = "$VERSION" ] && [ "$share" = "$VERSION" ]
 
+      # Before the draft step: if drafting fails, the signed, notarized DMG
+      # is still here to attach by hand instead of rebuilding.
+      - name: Upload the DMG as a run artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Nimbus-${{ env.VERSION }}
+          path: dist/
+
       - name: Draft the release
         env:
-          GH_TOKEN: ${{ github.token }}
+          # RELEASE_TOKEN when set (see the header): GitHub has refused
+          # POST /releases to the Actions token despite contents: write (1.9.2).
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           set -euo pipefail
           sum="$(cut -d' ' -f1 "dist/Nimbus-$VERSION.dmg.sha256")"
@@ -196,12 +212,6 @@ jobs:
               "dist/Nimbus-$VERSION.dmg" "dist/Nimbus-$VERSION.dmg.sha256" dist/appcast.xml
           fi
           echo "Checksum: $sum"
-
-      - name: Upload the DMG as a run artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: Nimbus-${{ env.VERSION }}
-          path: dist/
 
       - name: Delete the release keychain
         if: always()
