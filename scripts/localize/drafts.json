@@ -40,6 +40,30 @@
         "value": "f2fbb51416640752"
       }
     },
+    "Open in Google Docs": {
+      "es": {
+        "en": "1da22072e41459a4",
+        "value": "e3769df645c4a535"
+      }
+    },
+    "Open in Google Drive": {
+      "es": {
+        "en": "ca965cf08f5d48c3",
+        "value": "8f1ed53599f2a209"
+      }
+    },
+    "Open in Google Sheets": {
+      "es": {
+        "en": "1d894b42b35f20b1",
+        "value": "d7bbf7c1f26e6520"
+      }
+    },
+    "Open in Google Slides": {
+      "es": {
+        "en": "13e3ca0cee240f7b",
+        "value": "fbf1c0ac21b26874"
+      }
+    },
     "The service didn't return a link.": {
       "es": {
         "en": "de3f37ddec64d703",
@@ -915,6 +939,12 @@
         "value": "4a3f263cb087cc0c"
       }
     },
+    "%lld items already exist in “%@”.": {
+      "es": {
+        "en": "72a47c8d573e14b7",
+        "seen": "a3bbda450dba2db7"
+      }
+    },
     "%lld items checked": {
       "es": {
         "en": "97891c8fd1c6d4cc",
@@ -1068,6 +1098,12 @@
         "value": "38df4977f16f6cba"
       }
     },
+    "%lld transfers are running. If you quit, they stop.": {
+      "es": {
+        "en": "18774c22c3696ee3",
+        "seen": "4bf1ecd44af6fd4f"
+      }
+    },
     "%lld%% done": {
       "es": {
         "en": "96d9252ce4c7747a",
@@ -1197,6 +1233,18 @@
         "value": "a4af8891916096bf"
       }
     },
+    "A backup and %lld transfers are running. If you quit, they stop.": {
+      "es": {
+        "en": "2ab0e40b5eaecf24",
+        "seen": "0a1437d9c29cc92c"
+      }
+    },
+    "A backup and %lld transfers are running. If you quit, they stop. The backup runs again the next time Nimbus opens.": {
+      "es": {
+        "en": "31dfd13dd1942c1d",
+        "seen": "264bbc2a9937c095"
+      }
+    },
     "A backup is running. If you quit, it stops and runs again the next time Nimbus opens.": {
       "es": {
         "en": "bb4fd223d80b3ca0",
@@ -1248,6 +1296,12 @@
       "es": {
         "en": "25cbb2e8cb62c2ec",
         "value": "76cc66f8b757f6ac"
+      }
+    },
+    "A folder can't be copied into itself.": {
+      "es": {
+        "en": "6d196b8a78003922",
+        "seen": "ce312257dbef3d8f"
       }
     },
     "A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.": {
@@ -2167,6 +2221,18 @@
         "value": "fb1676c260b287ff"
       }
     },
+    "Choose a folder on this Mac for %lld items.": {
+      "es": {
+        "en": "694834c4d91f9780",
+        "seen": "f2e378c897052d23"
+      }
+    },
+    "Choose a folder on this Mac for “%@”.": {
+      "es": {
+        "en": "6ca64cfb55dd0004",
+        "seen": "224ec598c15582b8"
+      }
+    },
     "Choose a place": {
       "es": {
         "en": "43574d72c5a1c48e",
@@ -2651,6 +2717,12 @@
         "value": "8d3e3414d630f745"
       }
     },
+    "Copy items": {
+      "es": {
+        "en": "37941f88a5a51e72",
+        "seen": "8d3e3414d630f745"
+      }
+    },
     "Copy mode": {
       "es": {
         "back": {
@@ -2763,10 +2835,28 @@
         "value": "93028872d562a883"
       }
     },
+    "Couldn't Download": {
+      "es": {
+        "en": "72742112f80d9972",
+        "seen": "a59968796b423999"
+      }
+    },
+    "Couldn't Duplicate": {
+      "es": {
+        "en": "1feb02819e1a8fbc",
+        "seen": "7ae51a729ca44573"
+      }
+    },
     "Couldn't Load Folder": {
       "es": {
         "en": "8eae22375155164c",
         "value": "b07597bf4c9865c5"
+      }
+    },
+    "Couldn't Paste": {
+      "es": {
+        "en": "40645136dea8aae6",
+        "seen": "ba555e737331cde7"
       }
     },
     "Couldn't Read": {
@@ -2796,6 +2886,12 @@
       "es": {
         "en": "9040dce7ee434828",
         "value": "6a591aa94728fcc8"
+      }
+    },
+    "Couldn't Retry the Transfer": {
+      "es": {
+        "en": "340888b06849cace",
+        "seen": "0aaa5773ae179c93"
       }
     },
     "Couldn't Save Changes": {
@@ -3254,6 +3350,12 @@
         "value": "5619b2f3f7696757"
       }
     },
+    "Download to Mac": {
+      "es": {
+        "en": "ff73b7572de8fc8e",
+        "seen": "2e538a706ac006a3"
+      }
+    },
     "Downloaded": {
       "es": {
         "en": "9f7fa9c48a41fb1b",
@@ -3359,6 +3461,24 @@
       "es": {
         "en": "0619f275eae819a9",
         "value": "2250eeb371aa70f0"
+      }
+    },
+    "Duplicate file name": {
+      "es": {
+        "en": "5b7fa4ba0045dd00",
+        "seen": "a674b71f7e085799"
+      }
+    },
+    "Duplicate file name with number": {
+      "es": {
+        "en": "54393398f6b8df55",
+        "seen": "3eeae3c3244cb595"
+      }
+    },
+    "Duplicate items": {
+      "es": {
+        "en": "1cf9e7530b11b015",
+        "seen": "567ab24ed6d8ac8b"
       }
     },
     "Each cloud is a folder in one location, %@, instead of a location of its own.": {
@@ -3970,6 +4090,12 @@
         "value": "edc6390d77ef6c61"
       }
     },
+    "Get Info": {
+      "es": {
+        "en": "73221c902adc546e",
+        "value": "72fd1d3b7d95cd69"
+      }
+    },
     "Getting ready to share…": {
       "es": {
         "en": "fa01e9a0a23948aa",
@@ -4022,6 +4148,12 @@
       "es": {
         "en": "795b463bcd15b7df",
         "value": "3467b933a92a269b"
+      }
+    },
+    "Hide Info": {
+      "es": {
+        "en": "0fed1fde6384484a",
+        "value": "4805c9d52923735f"
       }
     },
     "Hide value": {
@@ -5637,6 +5769,30 @@
         "value": "c5b9fd9437dd7c3b"
       }
     },
+    "Open in Google Docs": {
+      "es": {
+        "en": "1da22072e41459a4",
+        "value": "e3769df645c4a535"
+      }
+    },
+    "Open in Google Drive": {
+      "es": {
+        "en": "ca965cf08f5d48c3",
+        "value": "8f1ed53599f2a209"
+      }
+    },
+    "Open in Google Sheets": {
+      "es": {
+        "en": "1d894b42b35f20b1",
+        "value": "d7bbf7c1f26e6520"
+      }
+    },
+    "Open in Google Slides": {
+      "es": {
+        "en": "13e3ca0cee240f7b",
+        "value": "fbf1c0ac21b26874"
+      }
+    },
     "Open it to see what went wrong.": {
       "es": {
         "en": "a695c8bca2a18bf5",
@@ -6881,6 +7037,12 @@
         "value": "52b748d0eec21717"
       }
     },
+    "Show Destination": {
+      "es": {
+        "en": "2ea73ebde4d7a251",
+        "seen": "e194a5bcd370204c"
+      }
+    },
     "Show Details": {
       "es": {
         "en": "b9239a0fc2e4ff59",
@@ -6927,6 +7089,12 @@
       "es": {
         "en": "7ad91882e9f3c3ff",
         "value": "72ee1447e283a55a"
+      }
+    },
+    "Show as list, grid or gallery (⌘1, ⌘2, ⌘3)": {
+      "es": {
+        "en": "23a703a5222e78d8",
+        "value": "82e011381bacfe13"
       }
     },
     "Show file in Finder": {
@@ -7761,6 +7929,17 @@
         "value": "7772ab14ef21100c"
       }
     },
+    "The file already at the destination is kept under a new name with _conflict before its extension, and the new one is copied in.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The file that is already at the destination is kept with a new name that has _conflict before its extension, and the new one is copied."
+          }
+        },
+        "en": "d275a127c8a7ba9e",
+        "value": "20455ff86be75cca"
+      }
+    },
     "The file is deleted in the cloud. It doesn't go to the Trash on this Mac.": {
       "es": {
         "en": "8a4c1bf8889f587b",
@@ -8427,6 +8606,12 @@
       "es": {
         "en": "ed30a8ffcca51310",
         "value": "ce81f0985da8a84f"
+      }
+    },
+    "Upload…": {
+      "es": {
+        "en": "1a2d7716028d074b",
+        "seen": "98ba2326aa151536"
       }
     },
     "Use TLS": {
@@ -9108,6 +9293,12 @@
         "value": "2cc956a069a8d42f"
       }
     },
+    "“%@” already exists in “%@”.": {
+      "es": {
+        "en": "41910c0eaf122d14",
+        "seen": "934400dbe9fcd0b7"
+      }
+    },
     "“%@” is a file, not a folder. Choose a folder instead.": {
       "es": {
         "en": "7717d111fd875702",
@@ -9123,6 +9314,28 @@
         },
         "en": "c705731e836c4213",
         "value": "58d90c6e715a6d25"
+      }
+    },
+    "“%@” is an online document. Moving it to another cloud inside this combined cloud would delete the document and leave only an exported copy. Copy it instead.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "“%@” is an online document. Moving it to another cloud within this combined cloud would delete the document and leave only an exported copy. Copy it instead."
+          }
+        },
+        "en": "e9e6c6b05df4f19d",
+        "value": "47e55ae8c75174be"
+      }
+    },
+    "“%@” is an online document. Renaming it so that its file extension changes would delete the document and leave only an exported copy. Keep the extension in the new name.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "“%@” is an online document. Renaming it in a way that changes its extension would delete the document and leave only an exported copy. Keep the extension in the new name."
+          }
+        },
+        "en": "9d2656e30ba51874",
+        "value": "db1db348268613f9"
       }
     },
     "“%@” is no longer configured. Remove it or pick another cloud.": {
