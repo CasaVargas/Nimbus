@@ -1,18 +1,23 @@
 name: Download badge
 
-# Keeps the README's download counter current. It writes a shields.io endpoint
-# file (downloads.json) to the `badges` branch, which holds nothing else. See
-# scripts/download-badge.sh for why the stock shields badge is not used.
+# Keeps the download counters current. It writes two files to the `badges`
+# branch, which holds nothing else:
+#   downloads.json  shields.io endpoint for the README badge. See
+#                   scripts/download-badge.sh for why the stock badge is not used.
+#   stats.json      downloads and stars for the website's counter (site/index.html
+#                   reads it from raw.githubusercontent.com). See scripts/site-stats.sh.
 
 on:
   schedule:
-    - cron: '17 6 * * *'
+    # Every 6 hours, the same as the page's own cache.
+    - cron: '17 */6 * * *'
   release:
     types: [published]
   push:
     branches: [main]
     paths:
       - scripts/download-badge.sh
+      - scripts/site-stats.sh
       - .github/workflows/download-badge.yml
   workflow_dispatch:
 
@@ -31,32 +36,37 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Count DMG downloads
+      - name: Count DMG downloads and stars
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash scripts/download-badge.sh > "$RUNNER_TEMP/downloads.json"
-          cat "$RUNNER_TEMP/downloads.json"
+          out="$RUNNER_TEMP/out"
+          mkdir "$out"
+          bash scripts/download-badge.sh > "$out/downloads.json"
+          bash scripts/site-stats.sh > "$out/stats.json"
+          cat "$out/downloads.json" "$out/stats.json"
 
       - name: Publish to the badges branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          out="$RUNNER_TEMP/out"
           if git fetch -q origin badges 2>/dev/null \
-            && [ "$(git show FETCH_HEAD:downloads.json 2>/dev/null)" = "$(cat "$RUNNER_TEMP/downloads.json")" ]; then
-            echo "Count unchanged; nothing to publish."
+            && [ "$(git show FETCH_HEAD:downloads.json 2>/dev/null)" = "$(cat "$out/downloads.json")" ] \
+            && [ "$(git show FETCH_HEAD:stats.json 2>/dev/null)" = "$(cat "$out/stats.json")" ]; then
+            echo "Counts unchanged; nothing to publish."
             exit 0
           fi
           # The branch is one generated file, so it is rebuilt as a single
           # commit each time instead of growing a commit per day.
           work="$RUNNER_TEMP/badges"
           mkdir "$work"
-          cp "$RUNNER_TEMP/downloads.json" "$work/"
+          cp "$out/downloads.json" "$out/stats.json" "$work/"
           cd "$work"
           git init -q -b badges
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads.json
+          git add downloads.json stats.json
           git commit -q -m "chore(badge): update download count"
           git push -q --force \
             "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
