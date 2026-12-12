@@ -57,8 +57,8 @@ jobs:
             echo "Counts unchanged; nothing to publish."
             exit 0
           fi
-          # The branch is one generated file, so it is rebuilt as a single
-          # commit each time instead of growing a commit per day.
+          # The branch is only generated files, so it is rebuilt as a single
+          # commit each time instead of growing a commit per run.
           work="$RUNNER_TEMP/badges"
           mkdir "$work"
           cp "$out/downloads.json" "$out/stats.json" "$work/"
