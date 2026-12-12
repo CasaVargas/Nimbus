@@ -753,14 +753,20 @@
 </footer>
 
 <script>
-/* Download count from GitHub, shown only once it says something: at least
+/* Download count, shown only once it says something: at least
    data-min-downloads DMG downloads across all releases. Below that, or with
-   scripts off, the line stays hidden. One request per visitor per 6 hours. */
+   scripts off, the line stays hidden. The numbers come from stats.json, which
+   the download-badge workflow writes to the repo's `badges` branch every 6
+   hours (scripts/site-stats.sh), so visitors don't spend GitHub's API limit.
+   If that file can't be read, the page asks the API itself, as it used to.
+   One lookup per visitor per 6 hours. */
 (function () {
   var el = document.getElementById('stats');
   if (!el || !window.fetch) return;
   var min = Number(el.getAttribute('data-min-downloads')) || 1000;
   var KEY = 'nimbus-stats-v1', TTL = 6 * 60 * 60 * 1000;
+  var STATS = 'https://raw.githubusercontent.com/CasaVargas/Nimbus/badges/stats.json';
+  var api = 'https://api.github.com/repos/CasaVargas/Nimbus';
   function show(s) {
     if (!s || s.downloads < min) return;
     var n = function (v) { return v.toLocaleString('en-US'); };
@@ -769,20 +775,31 @@
     el.textContent = text;
     el.hidden = false;
   }
+  function json(url) {
+    return fetch(url).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); });
+  }
+  function count(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
+  function fromFile() {
+    return json(STATS).then(function (s) {
+      if (!s || !count(s.downloads) || !count(s.stars)) return Promise.reject('bad stats.json');
+      return { downloads: s.downloads, stars: s.stars };
+    });
+  }
+  function fromApi() {
+    return Promise.all([json(api + '/releases?per_page=100'), json(api)]).then(function (res) {
+      var downloads = 0;
+      res[0].forEach(function (rel) {
+        (rel.assets || []).forEach(function (a) { if (/\.dmg$/.test(a.name)) downloads += a.download_count || 0; });
+      });
+      return { downloads: downloads, stars: res[1].stargazers_count || 0 };
+    });
+  }
   try {
     var cached = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (cached && Date.now() - cached.at < TTL) { show(cached); return; }
   } catch (e) {}
-  var api = 'https://api.github.com/repos/CasaVargas/Nimbus';
-  Promise.all([
-    fetch(api + '/releases?per_page=100').then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }),
-    fetch(api).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-  ]).then(function (res) {
-    var downloads = 0;
-    res[0].forEach(function (rel) {
-      (rel.assets || []).forEach(function (a) { if (/\.dmg$/.test(a.name)) downloads += a.download_count || 0; });
-    });
-    var stats = { downloads: downloads, stars: res[1].stargazers_count || 0, at: Date.now() };
+  fromFile().catch(fromApi).then(function (stats) {
+    stats.at = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch (e) {}
     show(stats);
   }).catch(function () {});

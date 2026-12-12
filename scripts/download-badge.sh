@@ -5,7 +5,8 @@
 # The stock shields "downloads/total" badge is no use here: it sums every
 # release asset, and Sparkle fetches appcast.xml from the latest release on
 # each update check, so update checks would be counted as downloads. This
-# counts the DMGs only, the same rule the website uses (site/index.html).
+# counts the DMGs only, the same rule as scripts/site-stats.sh, which feeds the
+# website.
 #
 # Usage: scripts/download-badge.sh [owner/repo]   (needs gh and jq)
 set -euo pipefail

@@ -2,8 +2,12 @@
 
 A single static page: `index.html`, `styles.css` and the images in `assets/`. No
 build step, no dependencies, no cookies, and one small inline script: the
-download counter under the hero (`#stats`). It asks GitHub's public API for the
-DMG download total and the star count, and shows the line only at
+download counter under the hero (`#stats`). It reads the DMG download total and
+the star count from `stats.json` on the repo's `badges` branch (via
+raw.githubusercontent.com), which `.github/workflows/download-badge.yml` rebuilds
+every 6 hours with `scripts/site-stats.sh`, so visitors never call GitHub's API
+and its 60-an-hour unauthenticated limit can't hide the line. If that file can't
+be read, the page falls back to asking the API itself. It shows the line only at
 `data-min-downloads` (1,000) or more; stars are added at 100 or more. Without
 scripts, or below the threshold, the line stays hidden and the page is unchanged.
 
