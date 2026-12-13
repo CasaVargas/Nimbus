@@ -13,6 +13,13 @@ extension RcloneClient: SearchClient {
     }
 }
 
+extension FileItem {
+    /// Names one shown search result. Neither half is unique alone: a path can
+    /// name a document and an upload alike, and a file ID repeats when one
+    /// file is reached through two folders.
+    var searchRowID: String { "\(qualifiedRemotePath)\n\(id)" }
+}
+
 /// One cloud's share of a search.
 struct CloudSearchResult: Identifiable, Equatable {
     enum Phase: Equatable {
@@ -30,6 +37,8 @@ struct CloudSearchResult: Identifiable, Equatable {
     var items: [FileItem] = []
     /// Matches before the cap.
     var total = 0
+    /// How the shown items that are Google documents are shown, by `FileItem.searchRowID`.
+    var googleDocuments: [String: GoogleDocumentDisplay] = [:]
 
     var id: String { remote }
     var isTruncated: Bool { total > items.count }
@@ -126,6 +135,8 @@ final class SearchViewModel {
 
         let client = client
         let timeout = timeout
+        // The browser's own picture of the clouds, so both show a document alike.
+        let entries = BrowserViewModel.capabilityEntries(from: remotes)
         await withTaskGroup(of: (String, Outcome?).self) { group in
             for remote in targets.map(\.name) {
                 group.addTask {
@@ -134,7 +145,7 @@ final class SearchViewModel {
             }
             for await (remote, outcome) in group {
                 guard let outcome, current == generation, !Task.isCancelled else { continue }
-                apply(outcome, to: remote)
+                apply(outcome, to: remote, entries: entries)
             }
         }
     }
@@ -179,14 +190,29 @@ final class SearchViewModel {
         }
     }
 
-    private func apply(_ outcome: Outcome, to remote: String) {
+    private func apply(_ outcome: Outcome, to remote: String, entries: [String: CloudCapabilities.Entry]) {
         guard let index = clouds.firstIndex(where: { $0.remote == remote }) else { return }
         switch outcome {
         case .found(let items):
-            let sorted = items
-                .map { $0.relocated(path: $0.path, qualifiedRemotePath: "\(remote):\($0.path)") }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            clouds[index].items = Array(sorted.prefix(Self.resultCap))
+            // A search doesn't ask for MD5, so documents (size -1) are found
+            // and link exports stay plain files.
+            let router = MemberRouter(remoteName: remote, entries: entries)
+            let hits = items.map { item in
+                let file = item.relocated(path: item.path, qualifiedRemotePath: "\(remote):\(item.path)")
+                return (file: file, document: GoogleDocumentDisplay.resolve(file, router: router, md5Requested: false))
+            }
+            // In the order the names are shown: a document by its bare name.
+            let sorted = hits.sorted { a, b in
+                let order = a.file.displayName(a.document).localizedStandardCompare(b.file.displayName(b.document))
+                if order != .orderedSame { return order == .orderedAscending }
+                if a.file.name != b.file.name { return a.file.name < b.file.name }
+                return a.file.path < b.file.path
+            }
+            let shown = sorted.prefix(Self.resultCap)
+            clouds[index].items = shown.map(\.file)
+            clouds[index].googleDocuments = Dictionary(
+                shown.compactMap { hit in hit.document.map { (hit.file.searchRowID, $0) } },
+                uniquingKeysWith: { first, _ in first })
             clouds[index].total = sorted.count
             clouds[index].phase = .done
         case .failed(let message):

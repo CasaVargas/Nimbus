@@ -63,9 +63,10 @@ struct DeleteConfirmation: Equatable, Sendable {
     let name: String
     let isDir: Bool
 
-    init(file: FileItem) {
+    /// `displayName` is how the browser shows `file` (`BrowserViewModel.displayName(for:)`).
+    init(file: FileItem, displayName: String) {
         path = file.path
-        name = file.name.isEmpty ? file.path : file.name
+        name = displayName.isEmpty ? file.path : displayName
         isDir = file.isDir
     }
 
@@ -83,7 +84,9 @@ struct DeleteConfirmation: Equatable, Sendable {
 @Observable
 @MainActor
 final class BrowserViewModel {
-    private(set) var files: [FileItem] = []
+    private(set) var files: [FileItem] = [] {
+        didSet { forgetGoogleDocuments() }
+    }
     private(set) var isLoading = false
     /// True once a listing has kept the user waiting past `slowAfter`.
     private(set) var isSlow = false
@@ -115,6 +118,10 @@ final class BrowserViewModel {
     var newFolderName = ""
     /// Set while the browser asks for a new name; see `beginRename(_:)`.
     private(set) var renamingFile: FileItem?
+    /// How `renamingFile` was shown when the rename began: the suffix the
+    /// name gets back is the one whose bare name was offered, even if the
+    /// capabilities change while the alert is open.
+    private var renamingDocument: GoogleDocumentDisplay?
     var renameText = ""
     /// Changes each time Rename is asked for, so the alert's field is a new
     /// one that starts from `renameText`.
@@ -132,7 +139,9 @@ final class BrowserViewModel {
     /// them a plain `.webloc` can't be told from a Google link, so what
     /// counts as a service document follows what was asked then, not what the
     /// capabilities say now.
-    private var filesRequestedMD5 = false
+    private var filesRequestedMD5 = false {
+        didSet { forgetGoogleDocuments() }
+    }
     /// Counts `loadFiles` calls: a listing that returns after a newer one
     /// started (another folder, or the same one asked again with MD5) is
     /// dropped instead of replacing the newer one.
@@ -145,7 +154,17 @@ final class BrowserViewModel {
     /// reaches (a combine's members, an alias's target). The app's own
     /// picture, built from the saved configs and never persisted; the
     /// default is what the app last saved for Finder.
-    private(set) var capabilityEntries: [String: CloudCapabilities.Entry]
+    private(set) var capabilityEntries: [String: CloudCapabilities.Entry] {
+        didSet { forgetGoogleDocuments() }
+    }
+
+    /// How each listed item is shown, kept with the item it was made for. A
+    /// 10k-row listing asks once per row render, and the answer only changes
+    /// with the listing, the capabilities or the MD5 request.
+    @ObservationIgnored private var googleDocuments: [String: (file: FileItem, display: GoogleDocumentDisplay?)] = [:]
+    /// Bumped by `forgetGoogleDocuments()`. `googleDocument(for:)` reads it,
+    /// so a view that only got memoized answers still updates.
+    private var googleDocumentsVersion = 0
 
     init(client: RcloneClient, capabilityEntries: [String: CloudCapabilities.Entry] = CloudCapabilities.shared?.entries() ?? [:]) {
         self.client = client
@@ -180,11 +199,40 @@ final class BrowserViewModel {
         MemberRouter(remoteName: remote, entries: capabilityEntries)
     }
 
-    /// What the Open in (service) menu item opens for `file` in the current
-    /// listing, nil unless it is an online document on a Drive the browser can resolve
-    /// (the rules Finder uses: `ServiceDocumentItemState`).
-    func serviceOpenTarget(for file: FileItem) -> ServiceOpenTarget? {
-        serviceDocumentState(for: file).openTarget(fileID: file.fileID)
+    private func forgetGoogleDocuments() {
+        googleDocuments.removeAll()
+        googleDocumentsVersion += 1
+    }
+
+    /// How `file` in the current listing is shown, nil unless it is an online
+    /// document on a Drive the browser can resolve (the rules Finder uses:
+    /// `ServiceDocumentItemState`). It is also what the Open in (service)
+    /// menu item opens.
+    func googleDocument(for file: FileItem) -> GoogleDocumentDisplay? {
+        _ = googleDocumentsVersion
+        if let known = googleDocuments[file.id], known.file == file { return known.display }
+        let display = GoogleDocumentDisplay(file: file, state: serviceDocumentState(for: file))
+        googleDocuments[file.id] = (file, display)
+        return display
+    }
+
+    /// The name the browser shows for `file`: a Google document's without its
+    /// export suffix. Paths and transfers keep `file.name`.
+    func displayName(for file: FileItem) -> String {
+        file.displayName(googleDocument(for: file))
+    }
+
+    /// The file name that the Rename alert's `renameText` gives: itself,
+    /// except that a Google document gets its export suffix back. Nil while
+    /// no rename is open or the text is blank.
+    var renamedFileName: String? {
+        guard renamingFile != nil, !renameTextIsBlank else { return nil }
+        guard let document = renamingDocument else { return renameText }
+        return document.fileName(forTyped: renameText)
+    }
+
+    var renameTextIsBlank: Bool {
+        renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func serviceDocumentState(for file: FileItem) -> ServiceDocumentItemState {
@@ -202,7 +250,7 @@ final class BrowserViewModel {
             let state = serviceDocumentState(for: file)
             let route = BrowserOpenRoute.route(
                 isServiceDocument: state.isServiceDocument,
-                webURL: state.openTarget(fileID: file.fileID)?.url,
+                webURL: googleDocument(for: file)?.target.url,
                 isInFinder: isInFinder
             )
             return (file, route)
@@ -219,23 +267,24 @@ final class BrowserViewModel {
     }
 
     var sortedFiles: [FileItem] {
-        let sorted = files.sorted { a, b in
-            if a.isDir != b.isDir { return a.isDir }
+        // Names are looked up once per file, not once per comparison.
+        let entries = files.map { (file: $0, name: displayName(for: $0)) }
+        let sorted = entries.sorted { a, b in
+            if a.file.isDir != b.file.isDir { return a.file.isDir }
 
             switch sortField {
             case .name:
-                return sortAscending
-                    ? a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-                    : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedDescending
+                let order = a.name.localizedCaseInsensitiveCompare(b.name)
+                return order == (sortAscending ? .orderedAscending : .orderedDescending)
             case .size:
-                return sortAscending ? a.size < b.size : a.size > b.size
+                return sortAscending ? a.file.size < b.file.size : a.file.size > b.file.size
             case .modified:
-                let aTime = a.modTime ?? .distantPast
-                let bTime = b.modTime ?? .distantPast
+                let aTime = a.file.modTime ?? .distantPast
+                let bTime = b.file.modTime ?? .distantPast
                 return sortAscending ? aTime < bTime : aTime > bTime
             }
         }
-        return sorted
+        return sorted.map(\.file)
     }
 
     var canGoBack: Bool { historyIndex > 0 }
@@ -392,7 +441,7 @@ final class BrowserViewModel {
     }
 
     func requestDelete(_ file: FileItem) {
-        pendingDelete = DeleteConfirmation(file: file)
+        pendingDelete = DeleteConfirmation(file: file, displayName: displayName(for: file))
     }
 
     func cancelDelete() {
@@ -407,15 +456,18 @@ final class BrowserViewModel {
 
     /// Asks for a new name for `file`, starting from its current one.
     func beginRename(_ file: FileItem) {
-        renameText = file.name
+        let document = googleDocument(for: file)
+        renameText = file.displayName(document)
         renameAttempt += 1
         renamingFile = file
+        renamingDocument = document
     }
 
     /// Closes the Rename alert. `renameText` is left as it is: the next
     /// `beginRename(_:)` replaces it.
     func endRename() {
         renamingFile = nil
+        renamingDocument = nil
     }
 
     func renameItem(oldPath: String, newName: String) async throws {
@@ -440,12 +492,5 @@ final class BrowserViewModel {
             dstFs: fs, dstRemote: newPath
         )
         await loadFiles()
-    }
-}
-
-private extension ServiceDocumentItemState {
-    /// Where the document opens on the web, nil without an open kind or a valid file ID.
-    func openTarget(fileID: String?) -> ServiceOpenTarget? {
-        openKind.flatMap { ServiceOpenTarget(kind: $0, fileID: fileID) }
     }
 }

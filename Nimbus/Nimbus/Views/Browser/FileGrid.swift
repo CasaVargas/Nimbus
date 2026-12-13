@@ -24,8 +24,9 @@ struct FileGrid: View {
     let onContextAction: (FileItem, FileAction) -> Void
     var allowsModifying = true
     var isInFinder = false
-    /// The kind of Google document a file is, if it is one (its Open in menu item).
-    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
+    /// How a file is shown when it is a Google document: its bare name, kind
+    /// and icon, and the Open in menu item.
+    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
     /// Focus lets Edit > Copy and Paste reach the grid, as they reach the
     /// gallery and the list.
     @FocusState private var hasFocus: Bool
@@ -49,7 +50,7 @@ struct FileGrid: View {
                             FileContextMenu(file: file, onAction: { action in
                                 onContextAction(file, action)
                             }, allowsModifying: allowsModifying, isInFinder: isInFinder,
-                            serviceOpenKind: serviceOpenKind)
+                            googleDocument: googleDocument)
                         }
                 }
             }
@@ -65,7 +66,7 @@ struct FileGrid: View {
     @ViewBuilder
     private func tile(for file: FileItem) -> some View {
         let isSelected = selection.ids.contains(file.id)
-        FileGridTile(file: file, isSelected: isSelected)
+        FileGridTile(file: file, isSelected: isSelected, googleDocument: googleDocument(file))
         .contentShape(Rectangle())
         .gesture(TapGesture(count: 2).onEnded { onOpen(file) })
         .simultaneousGesture(TapGesture().onEnded {
@@ -90,7 +91,7 @@ struct FileGrid: View {
 
     @ViewBuilder
     private func tilePreview(for file: FileItem) -> some View {
-        Image(nsImage: FileIcon.image(for: file))
+        Image(nsImage: FileIcon.image(for: file, googleDocument: googleDocument(file)))
             .resizable()
             .interpolation(.high)
             .frame(width: Layout.iconSize, height: Layout.iconSize)
@@ -115,18 +116,19 @@ struct FileGrid: View {
 struct FileGridTile: View {
     let file: FileItem
     let isSelected: Bool
+    var googleDocument: GoogleDocumentDisplay?
     @State private var isHovered = false
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(nsImage: FileIcon.image(for: file))
+            Image(nsImage: FileIcon.image(for: file, googleDocument: googleDocument))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: FileGrid.Layout.iconSize, height: FileGrid.Layout.iconSize)
                 .accessibilityHidden(true)
                 .frame(height: 54)
 
-            Text(file.name)
+            Text(file.displayName(googleDocument))
                 .font(DesignSystem.Typography.caption)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)

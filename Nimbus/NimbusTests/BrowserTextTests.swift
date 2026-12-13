@@ -106,10 +106,10 @@ struct BrowserTextTests {
     }
 
     @Test func deleteConfirmationSentences() {
-        let file = DeleteConfirmation(file: item("a.txt"))
+        let file = DeleteConfirmation(file: item("a.txt"), displayName: "a.txt")
         #expect(file.title == "Delete “a.txt”?")
         #expect(file.message == "The file is deleted in the cloud. It doesn't go to the Trash on this Mac.")
-        let folder = DeleteConfirmation(file: item("Docs", isDir: true))
+        let folder = DeleteConfirmation(file: item("Docs", isDir: true), displayName: "Docs")
         #expect(folder.title == "Delete “Docs”?")
         #expect(folder.message == "The folder and everything in it are deleted in the cloud. They don't go to the Trash on this Mac.")
     }
@@ -120,8 +120,14 @@ struct BrowserTextTests {
     }
 
     @Test func inspectorKind() {
-        #expect(FileInspector.kind(of: item("Docs", isDir: true)) == "Folder")
-        #expect(FileInspector.kind(of: item("README")) == "Document")
+        #expect(FileInspector.kind(of: item("Docs", isDir: true), googleDocument: nil) == "Folder")
+        #expect(FileInspector.kind(of: item("README"), googleDocument: nil) == "Document")
+        #expect(FileInspector.kind(of: item("a.pdf"), googleDocument: nil) == "PDF document")
+        let sheet = FileItem(path: "Budget.xlsx", name: "Budget.xlsx", size: -1,
+                             mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             modTime: nil, isDir: false, fileID: "1AbC", qualifiedRemotePath: "r:Budget.xlsx")
+        let state = ServiceDocumentItemState(file: sheet, backendType: "drive", md5Requested: true)
+        #expect(FileInspector.kind(of: sheet, googleDocument: GoogleDocumentDisplay(file: sheet, state: state)) == "Google Sheets")
     }
 
     @Test func galleryDetail() {

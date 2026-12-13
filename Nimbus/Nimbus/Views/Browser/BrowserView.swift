@@ -113,7 +113,7 @@ struct BrowserView: View {
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 promiseWriter: promiseWriter,
                                 isInFinder: isInFinder,
-                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind },
+                                googleDocument: { viewModel.googleDocument(for: $0) },
                                 editCommands: editCommands(viewModel: viewModel)
                             )
                         case .grid:
@@ -125,7 +125,7 @@ struct BrowserView: View {
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 isInFinder: isInFinder,
-                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind }
+                                googleDocument: { viewModel.googleDocument(for: $0) }
                             )
                         case .gallery:
                             FileGallery(
@@ -138,7 +138,7 @@ struct BrowserView: View {
                                 onQuickLook: { items in previewFiles(items) },
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 isInFinder: isInFinder,
-                                serviceOpenKind: { viewModel.serviceOpenTarget(for: $0)?.kind }
+                                googleDocument: { viewModel.googleDocument(for: $0) }
                             )
                         }
                     }
@@ -308,17 +308,20 @@ struct BrowserView: View {
             .id(viewModel?.renameAttempt)
             Button("Rename") {
                 if let viewModel, let file = viewModel.renamingFile {
-                    let newName = viewModel.renameText
+                    let newName = viewModel.renamedFileName
                     viewModel.endRename()
-                    Task {
-                        do {
-                            try await viewModel.renameItem(oldPath: file.path, newName: newName)
-                        } catch {
-                            actionError = ActionError(title: String(localized: "Couldn't Rename"), message: NimbusError.classify(error).message)
+                    if let newName {
+                        Task {
+                            do {
+                                try await viewModel.renameItem(oldPath: file.path, newName: newName)
+                            } catch {
+                                actionError = ActionError(title: String(localized: "Couldn't Rename"), message: NimbusError.classify(error).message)
+                            }
                         }
                     }
                 }
             }
+            .disabled(viewModel?.renameTextIsBlank ?? true)
             Button("Cancel", role: .cancel) { viewModel?.endRename() }
         }
         .alert(
@@ -601,7 +604,7 @@ struct BrowserView: View {
         case .open:
             handleOpen(file, viewModel: viewModel)
         case .openInService:
-            if let target = viewModel.serviceOpenTarget(for: file) { NSWorkspace.shared.open(target.url) }
+            if let target = viewModel.googleDocument(for: file)?.target { NSWorkspace.shared.open(target.url) }
         case .rename:
             viewModel.beginRename(file)
         case .delete:
@@ -653,7 +656,7 @@ struct BrowserView: View {
                 || viewModel.pendingDelete != nil || viewModel.error != nil
                 || actionError != nil || pendingDownload != nil
                 || pendingCopy != nil || pendingPaste != nil || pendingSend != nil,
-            serviceOpenKind: selected.count == 1 ? viewModel.serviceOpenTarget(for: selected[0])?.kind : nil
+            serviceOpenKind: selected.count == 1 ? viewModel.googleDocument(for: selected[0])?.target.kind : nil
         )
     }
 

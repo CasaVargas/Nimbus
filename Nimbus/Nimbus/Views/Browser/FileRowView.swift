@@ -10,6 +10,8 @@ struct FileRowView: View {
     let file: FileItem
     let remote: String
     let isSelected: Bool
+    /// How the file is shown when it is a Google document.
+    var googleDocument: GoogleDocumentDisplay?
     /// Whether the containing row's selection highlight is emphasized (key
     /// window + focused table). NSTableView paints the highlight itself —
     /// this view must NOT paint its own background; it only inverts text to
@@ -27,13 +29,13 @@ struct FileRowView: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.s) {
-            Image(nsImage: FileIcon.image(for: file))
+            Image(nsImage: FileIcon.image(for: file, googleDocument: googleDocument, onSelection: invertsText))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: Self.iconSize, height: Self.iconSize)
                 .accessibilityHidden(true)
 
-            Text(file.name)
+            Text(file.displayName(googleDocument))
                 .font(DesignSystem.Typography.body)
                 .lineLimit(1)
                 .foregroundStyle(invertsText

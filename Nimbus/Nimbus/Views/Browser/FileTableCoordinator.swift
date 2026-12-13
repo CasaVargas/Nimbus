@@ -23,8 +23,9 @@ final class FileTableCoordinator: NSObject {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder.
     var isInFinder = false
-    /// The kind of Google document a file is, if it is one (its Open in menu item).
-    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
+    /// How a file is shown when it is a Google document: its bare name, kind
+    /// and icon, and the Open in menu item.
+    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
     var onQuickLook: ([FileItem]) -> Void
     var onSortHeaderClick: (SortField) -> Void
     /// Edit > Copy and Paste while the list is first responder.
@@ -46,6 +47,9 @@ final class FileTableCoordinator: NSObject {
     /// reload exactly once).
     private(set) var hasAppliedFiles = false
 
+    /// How each of `files` was shown when last applied.
+    private var shownDocuments: [GoogleDocumentDisplay?] = []
+
     /// Applies `newFiles` only when they differ from the files shown (or on
     /// the very first call). Returns `true` when the caller should follow up
     /// with `reloadPreservingSelection()`. SwiftUI re-invokes updateNSView on
@@ -56,8 +60,12 @@ final class FileTableCoordinator: NSObject {
     /// renamed file keeps its id, and a reload can bring only new metadata
     /// (an MD5 that changes the context menu).
     func applyFilesIfChanged(_ newFiles: [FileItem]) -> Bool {
-        if hasAppliedFiles && newFiles == files { return false }
+        // What a row shows can change with the files unchanged: the cloud's
+        // capabilities arrive after the listing and turn exports into documents.
+        let newDocuments = newFiles.map(googleDocument)
+        if hasAppliedFiles && newFiles == files && newDocuments == shownDocuments { return false }
         files = newFiles
+        shownDocuments = newDocuments
         hasAppliedFiles = true
         return true
     }
@@ -180,7 +188,8 @@ extension FileTableCoordinator: NSTableViewDelegate {
         cell.transferStore = transferStore
         cell.fileProviderBridge = fileProviderBridge
         cell.configure(file: file, remote: remote,
-                       isSelected: selection.ids.contains(file.id))
+                       isSelected: selection.ids.contains(file.id),
+                       googleDocument: googleDocument(file))
         return cell
     }
 
@@ -216,6 +225,22 @@ extension FileTableCoordinator: NSTableViewDelegate {
 
 // MARK: - FileTableKeyResponding
 
+extension FileTableCoordinator {
+    /// Type-to-select against the names the rows show (a Google document by
+    /// its bare name), selecting the item and scrolling to it.
+    func typeToSelect(_ char: Character, now: TimeInterval = Date().timeIntervalSinceReferenceDate) {
+        let shown = files.map { (file: $0, name: $0.displayName(googleDocument($0))) }
+        keyboard.handleTypeToSelect(char: char, against: shown.map(\.name), now: now) { name in
+            guard let file = shown.first(where: { $0.name == name })?.file else { return }
+            selection.select(file.id, in: ordering)
+            syncTableSelectionFromModel()
+            if let r = row(forID: file.id) {
+                tableView?.scrollRowToVisible(r)
+            }
+        }
+    }
+}
+
 extension FileTableCoordinator: FileTableKeyResponding {
     func handleKeyDown(_ event: NSEvent) -> Bool {
         let chars = event.charactersIgnoringModifiers ?? ""
@@ -225,15 +250,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
         // Type-to-select: first non-modified letter/digit/._-
         if modifiers.isEmpty, let c = chars.first,
            c.isLetter || c.isNumber || ".-_".contains(c) {
-            keyboard.handleTypeToSelect(char: c, against: files.map(\.name)) { name in
-                if let f = files.first(where: { $0.name == name }) {
-                    selection.select(f.id, in: ordering)
-                    syncTableSelectionFromModel()
-                    if let r = row(forID: f.id) {
-                        tableView?.scrollRowToVisible(r)
-                    }
-                }
-            }
+            typeToSelect(c)
             return true
         }
 
@@ -291,7 +308,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
-        if let kind = serviceOpenKind(f) { add(kind.label, .openInService) }
+        if let kind = googleDocument(f)?.target.kind { add(kind.label, .openInService) }
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
         add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
         // Download Now / Remove Local Copy stay out of this menu (and out of

@@ -171,4 +171,47 @@ struct SearchViewModelTests {
         #expect(model.clouds[0].total == SearchViewModel.resultCap + 25)
         #expect(model.clouds[0].isTruncated)
     }
+
+    @Test func aGoogleDocumentAndAnUploadOfOneNameAreShownEachItsOwnWay() async {
+        let docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        let document = FileItem(path: "Plan.docx", name: "Plan.docx", size: -1, mimeType: docx, modTime: nil,
+                                isDir: false, fileID: "1AbCdEfGhIjKlMnOpQrStUvWxYz", qualifiedRemotePath: "Plan.docx")
+        let upload = FileItem(path: "Plan.docx", name: "Plan.docx", size: 3492, mimeType: docx, modTime: nil,
+                              isDir: false, fileID: "1Short", qualifiedRemotePath: "Plan.docx", hashes: ["md5": "abc"])
+        let client = ScriptedSearchClient(["gdrive:": .init(result: .success([upload, document, item("notes.txt")]))])
+        let model = SearchViewModel(client: client)
+        await model.search("plan", in: [remote("gdrive")])
+
+        let cloud = model.clouds[0]
+        #expect(cloud.googleDocuments[document.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID]?.name == "Plan")
+        #expect(cloud.googleDocuments[upload.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID] == nil)
+        #expect(cloud.googleDocuments.count == 1)
+    }
+
+    @Test func oneFileReachedAtTwoPathsKeepsBothRows() async {
+        let docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        let one = FileItem(path: "A/Plan.docx", name: "Plan.docx", size: -1, mimeType: docx, modTime: nil,
+                           isDir: false, fileID: "1AbC", qualifiedRemotePath: "A/Plan.docx")
+        let two = FileItem(path: "B/Plan.docx", name: "Plan.docx", size: -1, mimeType: docx, modTime: nil,
+                           isDir: false, fileID: "1AbC", qualifiedRemotePath: "B/Plan.docx")
+        let client = ScriptedSearchClient(["gdrive:": .init(result: .success([one, two]))])
+        let model = SearchViewModel(client: client)
+        await model.search("plan", in: [remote("gdrive")])
+
+        let cloud = model.clouds[0]
+        #expect(Set(cloud.items.map(\.searchRowID)).count == 2)
+        #expect(cloud.googleDocuments.count == 2)
+    }
+
+    @Test func resultsAreOrderedByTheNamesShown() async {
+        let docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        let document = FileItem(path: "Report.docx", name: "Report.docx", size: -1, mimeType: docx, modTime: nil,
+                                isDir: false, fileID: "1AbC", qualifiedRemotePath: "Report.docx")
+        let client = ScriptedSearchClient(["gdrive:": .init(result: .success([item("Report 2.txt"), document]))])
+        let model = SearchViewModel(client: client)
+        await model.search("report", in: [remote("gdrive")])
+
+        // "Report" (the document) sorts before "Report 2.txt"; by file name it would sort after.
+        #expect(model.clouds[0].items.map(\.name) == ["Report.docx", "Report 2.txt"])
+    }
 }

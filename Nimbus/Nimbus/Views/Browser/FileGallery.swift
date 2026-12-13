@@ -24,8 +24,9 @@ struct FileGallery: View {
     let onQuickLook: ([FileItem]) -> Void
     var allowsModifying = true
     var isInFinder = false
-    /// The kind of Google document a file is, if it is one (its Open in menu item).
-    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
+    /// How a file is shown when it is a Google document: its bare name, kind
+    /// and icon, and the Open in menu item.
+    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
 
     @FocusState private var hasFocus: Bool
 
@@ -66,7 +67,7 @@ struct FileGallery: View {
         if let file = currentFile {
             VStack(spacing: DesignSystem.Spacing.m) {
                 GalleryThumbnail(
-                    file: file, remote: remote, thumbnails: thumbnails,
+                    file: file, googleDocument: googleDocument(file), remote: remote, thumbnails: thumbnails,
                     maxPixel: Layout.previewMaxPixel, iconSize: Layout.previewIconSize,
                     // The filmstrip's picture stands in while the large one loads.
                     standInMaxPixel: Layout.cellMaxPixel, fills: false
@@ -76,9 +77,9 @@ struct FileGallery: View {
                 .gesture(TapGesture(count: 2).onEnded { onOpen(file) })
                 .contextMenu {
                     FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                                    isInFinder: isInFinder, serviceOpenKind: serviceOpenKind)
+                                    isInFinder: isInFinder, googleDocument: googleDocument)
                 }
-                .accessibilityLabel(file.name)
+                .accessibilityLabel(file.displayName(googleDocument(file)))
 
                 caption(for: file)
             }
@@ -91,7 +92,7 @@ struct FileGallery: View {
 
     private func caption(for file: FileItem) -> some View {
         VStack(spacing: DesignSystem.Spacing.xs) {
-            Text(file.name)
+            Text(file.displayName(googleDocument(file)))
                 .font(DesignSystem.Typography.bodyEmphasized)
                 .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
                 .lineLimit(1)
@@ -141,7 +142,7 @@ struct FileGallery: View {
     private func cell(for file: FileItem) -> some View {
         let isSelected = file.id == currentID
         return GalleryThumbnail(
-            file: file, remote: remote, thumbnails: thumbnails,
+            file: file, googleDocument: googleDocument(file), remote: remote, thumbnails: thumbnails,
             maxPixel: Layout.cellMaxPixel, iconSize: Layout.cellSize * 0.6, standInMaxPixel: nil,
             fills: true
         )
@@ -162,10 +163,10 @@ struct FileGallery: View {
         ]))
         .contextMenu {
             FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                            isInFinder: isInFinder, serviceOpenKind: serviceOpenKind)
+                            isInFinder: isInFinder, googleDocument: googleDocument)
         }
-        .help(file.name)
-        .accessibilityLabel(file.name)
+        .help(file.displayName(googleDocument(file)))
+        .accessibilityLabel(file.displayName(googleDocument(file)))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -194,6 +195,7 @@ struct FileGallery: View {
 /// One file drawn as its picture when it has one, as its icon otherwise.
 private struct GalleryThumbnail: View {
     let file: FileItem
+    let googleDocument: GoogleDocumentDisplay?
     let remote: String
     let thumbnails: (any GalleryThumbnailProviding)?
     let maxPixel: Int
@@ -219,13 +221,13 @@ private struct GalleryThumbnail: View {
 
     var body: some View {
         Group {
-            if let image = loaded ?? immediate {
+            if googleDocument == nil, let image = loaded ?? immediate {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: fills ? .fill : .fit)
             } else {
-                Image(nsImage: FileIcon.image(for: file))
+                Image(nsImage: FileIcon.image(for: file, googleDocument: googleDocument))
                     .resizable()
                     .interpolation(.high)
                     .frame(width: iconSize, height: iconSize)
