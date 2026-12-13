@@ -114,6 +114,19 @@ final class FileTableCoordinator: NSObject {
         tableView.selectRowIndexes(indexes, byExtendingSelection: false)
     }
 
+    /// Shows a selection the model made on its own (a `nimbus://show` link,
+    /// Show Destination) and scrolls it into view. Such a change touches
+    /// neither the files nor the table, so without this the table keeps
+    /// showing the old selection. Does nothing while the two agree, which
+    /// is always the case after a click or a key.
+    func revealModelSelection() {
+        guard let tableView else { return }
+        let indexes = IndexSet(selection.ids.compactMap { row(forID: $0) })
+        guard indexes != tableView.selectedRowIndexes else { return }
+        syncTableSelectionFromModel()
+        if let first = indexes.first { tableView.scrollRowToVisible(first) }
+    }
+
     /// Reload the table and restore the model selection atomically. Brackets
     /// the whole operation in isApplyingSelection so reloadData()'s internal
     /// selection-cleared notification doesn't wipe the model. Task 6's
