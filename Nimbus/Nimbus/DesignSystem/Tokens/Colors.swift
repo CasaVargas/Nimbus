@@ -3,6 +3,15 @@ import SwiftUI
 
 extension DesignSystem {
     public enum Color {
+        /// The colors of Google's apps, for the icons of their documents.
+        /// `NSColor`, unlike its neighbors: they tint AppKit symbol images.
+        public enum google {
+            public static let docs     = NSColor(srgbRed: 0x42 / 255, green: 0x85 / 255, blue: 0xF4 / 255, alpha: 1)
+            public static let sheets   = NSColor(srgbRed: 0x0F / 255, green: 0x9D / 255, blue: 0x58 / 255, alpha: 1)
+            public static let slides   = NSColor(srgbRed: 0xF4 / 255, green: 0xB4 / 255, blue: 0x00 / 255, alpha: 1)
+            public static let drawings = NSColor(srgbRed: 0xDB / 255, green: 0x44 / 255, blue: 0x37 / 255, alpha: 1)
+        }
+
         public enum semantic {
             public static let accent          = SwiftUI.Color.accentColor
             public static let surface         = SwiftUI.Color(nsColor: .windowBackgroundColor)

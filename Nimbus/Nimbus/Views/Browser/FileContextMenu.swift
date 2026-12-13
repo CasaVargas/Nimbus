@@ -28,13 +28,13 @@ struct FileContextMenu: View {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder.
     var isInFinder = false
-    /// The kind of Google document `file` is, if it is one: offers its Open
-    /// in Google ... item. Asked when the menu is built.
-    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
+    /// How a file is shown when it is a Google document: its bare name, kind
+    /// and icon, and the Open in menu item.
+    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
-        if let kind = serviceOpenKind(file) {
+        if let kind = googleDocument(file)?.target.kind {
             Button(kind.label) { onAction(.openInService) }
         }
         if file.isDir {

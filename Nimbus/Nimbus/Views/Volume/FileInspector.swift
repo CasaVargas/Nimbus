@@ -46,8 +46,9 @@ struct FileInspector: View {
 
     @ViewBuilder
     private func single(_ file: FileItem) -> some View {
-        preview(FileIcon.image(for: file))
-        Text(verbatim: file.name)
+        let googleDocument = model.googleDocument(for: file)
+        preview(FileIcon.image(for: file, googleDocument: googleDocument))
+        Text(verbatim: file.displayName(googleDocument))
             .font(DesignSystem.Typography.headline)
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
             .lineLimit(2)
@@ -61,7 +62,7 @@ struct FileInspector: View {
             FileVersionsRow(remote: remote, file: file)
         }
         keyValues([
-            (String(localized: "Kind", comment: "Inspector row: what sort of file this is, such as PDF document"), Self.kind(of: file)),
+            (String(localized: "Kind", comment: "Inspector row: what sort of file this is, such as PDF document"), Self.kind(of: file, googleDocument: googleDocument)),
             (String(localized: "Size"), ItemSize.formatItem(size: file.size, isDir: file.isDir)),
             (String(localized: "Modified", comment: "When a file was last changed: a way to sort, and a label before the date."),
              file.modTime.map { Self.dateFormatter.string(from: $0) } ?? "--"),
@@ -91,7 +92,7 @@ struct FileInspector: View {
 
     @ViewBuilder
     private func multiple(_ items: [FileItem]) -> some View {
-        preview(FileIcon.image(for: items[0]))
+        preview(FileIcon.image(for: items[0], googleDocument: model.googleDocument(for: items[0])))
         Text(verbatim: Self.selectedText(count: items.count))
             .font(DesignSystem.Typography.headline)
             .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
@@ -184,8 +185,9 @@ struct FileInspector: View {
                comment: "Inspector title when several files are selected. The number is how many.")
     }
 
-    static func kind(of file: FileItem) -> String {
+    static func kind(of file: FileItem, googleDocument: GoogleDocumentDisplay?) -> String {
         if file.isDir { return String(localized: "Folder") }
+        if let googleDocument { return googleDocument.kind.label }
         let ext = (file.name as NSString).pathExtension
         if ext.isEmpty { return String(localized: "Document", comment: "Inspector kind of a file that has no extension") }
         return UTType(filenameExtension: ext)?.localizedDescription

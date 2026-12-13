@@ -278,7 +278,7 @@ struct BrowserViewModelTests {
         let deletes = { BrowserMockURLProtocol.requests.filter { $0.endpoint == "operations/purge" || $0.endpoint == "operations/deletefile" }.count }
 
         vm.requestDelete(note)
-        #expect(vm.pendingDelete == DeleteConfirmation(file: note))
+        #expect(vm.pendingDelete == DeleteConfirmation(file: note, displayName: "note.txt"))
         #expect(deletes() == 0)
 
         vm.cancelDelete()
@@ -381,17 +381,17 @@ extension BrowserViewModelTests {
                       ("#clouds", "comb/g/Doc.docx")])
     func aDocumentOnDriveOffersItsKind(remote: String, path: String) {
         let vm = makeDocumentViewModel(remote: remote)
-        #expect(vm.serviceOpenTarget(for: Self.file(path))?.kind == .googleDocs)
-        #expect(vm.serviceOpenTarget(for: Self.file(path, mimeType: "text/plain"))?.kind == .googleDrive)
+        #expect(vm.googleDocument(for: Self.file(path))?.target.kind == .googleDocs)
+        #expect(vm.googleDocument(for: Self.file(path, mimeType: "text/plain"))?.target.kind == .googleDrive)
     }
 
     @Test func nothingIsOfferedWhereTheBackendIsNotDriveOrUnresolved() {
-        #expect(makeDocumentViewModel(remote: "comb").serviceOpenTarget(for: Self.file("l/Doc.docx")) == nil)
-        #expect(makeDocumentViewModel(remote: "comb").serviceOpenTarget(for: Self.file("s/Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "comb").googleDocument(for: Self.file("l/Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "comb").googleDocument(for: Self.file("s/Doc.docx")) == nil)
         // A combine created moments ago: no persisted members yet.
-        #expect(makeDocumentViewModel(remote: "unrouted").serviceOpenTarget(for: Self.file("g/Doc.docx")) == nil)
-        #expect(makeDocumentViewModel(remote: "s3").serviceOpenTarget(for: Self.file("Doc.docx")) == nil)
-        #expect(makeDocumentViewModel(remote: "gdrive", entries: [:]).serviceOpenTarget(for: Self.file("Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "unrouted").googleDocument(for: Self.file("g/Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "s3").googleDocument(for: Self.file("Doc.docx")) == nil)
+        #expect(makeDocumentViewModel(remote: "gdrive", entries: [:]).googleDocument(for: Self.file("Doc.docx")) == nil)
     }
 
     @Test func aPlainWeblocAFolderAndAMissingIDAreNotOffered() async {
@@ -401,24 +401,99 @@ extension BrowserViewModelTests {
         }
         await vm.loadFiles()
         let webloc = Self.file("Link.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: ["md5": "d41d8cd98f00b204"])
-        #expect(vm.serviceOpenTarget(for: webloc) == nil)
+        #expect(vm.googleDocument(for: webloc) == nil)
         let googleLink = Self.file("Form.webloc", size: 120, mimeType: "application/x-link-webloc", hashes: nil)
-        #expect(vm.serviceOpenTarget(for: googleLink)?.kind == .googleDrive)
-        #expect(vm.serviceOpenTarget(for: Self.file("Doc.docx", fileID: nil)) == nil)
-        #expect(vm.serviceOpenTarget(for: Self.file("Doc.docx", fileID: "bad id")) == nil)
-        #expect(vm.serviceOpenTarget(for: Self.file("Photo.jpg", size: 100, mimeType: "image/jpeg")) == nil)
+        #expect(vm.googleDocument(for: googleLink)?.target.kind == .googleDrive)
+        #expect(vm.googleDocument(for: Self.file("Doc.docx", fileID: nil)) == nil)
+        #expect(vm.googleDocument(for: Self.file("Doc.docx", fileID: "bad id")) == nil)
+        #expect(vm.googleDocument(for: Self.file("Photo.jpg", size: 100, mimeType: "image/jpeg")) == nil)
         let folder = FileItem(path: "Docs", name: "Docs", size: -1, mimeType: Self.docxMime, modTime: nil, isDir: true,
                               fileID: "1AbC", qualifiedRemotePath: "r:Docs", hashes: nil)
-        #expect(vm.serviceOpenTarget(for: folder) == nil)
+        #expect(vm.googleDocument(for: folder) == nil)
     }
 
     @Test func editedCapabilitiesTakeEffectAtOnce() async {
         let vm = makeDocumentViewModel(remote: "unrouted")
         let doc = Self.file("g/Doc.docx")
-        #expect(vm.serviceOpenTarget(for: doc) == nil)
+        #expect(vm.googleDocument(for: doc) == nil)
+        #expect(vm.displayName(for: doc) == "Doc.docx")
         await vm.updateCapabilityEntries(vm.capabilityEntries.merging(["unrouted": .init(
             shareLinks: false, fixedTopLevel: true, memberTargets: ["g": "gdrive:"], backendType: "combine", schemaVersion: 1)]) { $1 })
-        #expect(vm.serviceOpenTarget(for: doc)?.kind == .googleDocs)
+        #expect(vm.googleDocument(for: doc)?.target.kind == .googleDocs)
+        #expect(vm.displayName(for: doc) == "Doc")
+    }
+
+    // MARK: Display
+
+    @Test func googleDocumentsShowTheirBareName() {
+        let vm = makeDocumentViewModel(remote: "gdrive")
+        #expect(vm.displayName(for: Self.file("Doc.docx")) == "Doc")
+        let upload = Self.file("Plan.docx", size: 3492, fileID: "1Short", hashes: ["md5": "abc"])
+        #expect(vm.displayName(for: upload) == "Plan.docx")
+    }
+
+    @Test func sortingByNameUsesTheBareName() async throws {
+        let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, _ in
+            switch endpoint {
+            case "operations/list":
+                (200, #"{"list":[{"Path":"Report.xlsx","Name":"Report.xlsx","Size":-1,"MimeType":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC"},{"Path":"Report 2.txt","Name":"Report 2.txt","Size":5,"MimeType":"text/plain","ModTime":"2026-01-01T00:00:00Z","IsDir":false}]}"#)
+            default: (200, "{}")
+            }
+        }
+        await vm.loadFiles()
+        #expect(vm.sortedFiles.map(\.name) == ["Report.xlsx", "Report 2.txt"])
+    }
+
+    @Test func renameStartsFromTheBareNameAndPutsTheSuffixBack() {
+        let vm = makeDocumentViewModel(remote: "gdrive")
+        vm.beginRename(Self.file("Doc.docx"))
+        #expect(vm.renameText == "Doc")
+        vm.renameText = "New"
+        #expect(vm.renamedFileName == "New.docx")
+        vm.renameText = " "
+        #expect(vm.renameTextIsBlank)
+        #expect(vm.renamedFileName == nil)
+        vm.beginRename(Self.file("a.txt", size: 5, mimeType: "text/plain", fileID: nil))
+        #expect(vm.renameText == "a.txt")
+        vm.renameText = "x"
+        #expect(vm.renamedFileName == "x")
+        vm.endRename()
+        #expect(vm.renamedFileName == nil)
+    }
+
+    @Test func theSuffixIsTheOneOfferedWhenTheRenameBegan() async {
+        let vm = makeDocumentViewModel(remote: "unrouted")
+        let doc = Self.file("g/Doc.docx")
+        // Shown as its export: the whole name is edited.
+        vm.beginRename(doc)
+        #expect(vm.renameText == "Doc.docx")
+        await vm.updateCapabilityEntries(vm.capabilityEntries.merging(["unrouted": .init(
+            shareLinks: false, fixedTopLevel: true, memberTargets: ["g": "gdrive:"], backendType: "combine", schemaVersion: 1)]) { $1 })
+        #expect(vm.googleDocument(for: doc) != nil)
+        #expect(vm.renamedFileName == "Doc.docx")
+    }
+
+    @Test func deleteAsksAboutTheBareName() throws {
+        let vm = makeDocumentViewModel(remote: "gdrive")
+        vm.requestDelete(Self.file("Dir/Doc.docx"))
+        let pending = try #require(vm.pendingDelete)
+        #expect(pending.title == "Delete “Doc”?")
+        #expect(pending.path == "Dir/Doc.docx")
+    }
+
+    @Test func aLinkExportIsADocumentOnlyWhileTheListingAskedForMD5() async {
+        let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, body in
+            let request = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+            let isFolderX = request?["remote"] as? String == "x"
+            return endpoint == "operations/list" ? (isFolderX ? 500 : 200, isFolderX ? #"{"error":"x"}"# : #"{"list":[]}"#) : (200, "{}")
+        }
+        let link = Self.file("Form.webloc", size: 120, mimeType: "application/x-link-webloc")
+        await vm.loadFiles()
+        #expect(vm.googleDocument(for: link)?.name == "Form")
+        // A listing that fails keeps nothing: the next one is shown without MD5.
+        await vm.navigateTo(path: "x")
+        #expect(vm.googleDocument(for: link) == nil)
+        #expect(vm.displayName(for: link) == "Form.webloc")
     }
 
     @Test func entriesBuiltFromRemotesFollowTheSavedTopLevel() {
@@ -428,9 +503,9 @@ extension BrowserViewModelTests {
         ]
         let entries = CloudCapabilities.entries(from: remotes, fixedTopLevel: ["comb": true])
         let vm = makeDocumentViewModel(remote: "comb", entries: entries)
-        #expect(vm.serviceOpenTarget(for: Self.file("g/Doc.docx"))?.kind == .googleDocs)
+        #expect(vm.googleDocument(for: Self.file("g/Doc.docx"))?.target.kind == .googleDocs)
         let unrouted = makeDocumentViewModel(remote: "comb", entries: CloudCapabilities.entries(from: remotes))
-        #expect(unrouted.serviceOpenTarget(for: Self.file("g/Doc.docx")) == nil)
+        #expect(unrouted.googleDocument(for: Self.file("g/Doc.docx")) == nil)
     }
 
     // MARK: Open plan
@@ -572,7 +647,7 @@ extension BrowserViewModelTests {
         await vm.updateCapabilityEntries(Self.routedEntries)
         #expect(listCount() == 2)
         // A link export has no MD5 and is offered, now that the listing can tell.
-        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.kind == .googleDrive)
+        #expect(vm.googleDocument(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.target.kind == .googleDrive)
     }
 
     @Test func aListingWithoutMD5NeverOffersALinkExportEvenOnceTheEntriesWouldAskForIt() async {
@@ -582,7 +657,7 @@ extension BrowserViewModelTests {
         let vm = await unroutedListing(failingMD5Listing: true)
         await vm.updateCapabilityEntries(Self.routedEntries)
         #expect(listCount() == 2)
-        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc")) == nil)
+        #expect(vm.googleDocument(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc")) == nil)
     }
 
     @Test func aRenameInAListingWithoutMD5StatsTheFileWithMD5First() async throws {
@@ -640,7 +715,7 @@ extension BrowserViewModelTests {
 
         #expect(vm.files.map(\.name) == ["Form.webloc"])
         #expect(!vm.isLoading)
-        #expect(vm.serviceOpenTarget(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.kind == .googleDrive)
+        #expect(vm.googleDocument(for: Self.file("g/Form.webloc", size: 120, mimeType: "application/x-link-webloc"))?.target.kind == .googleDrive)
     }
 
     @Test func entriesArrivingDuringAListingThatAskedForMD5DoNotListAgain() async throws {

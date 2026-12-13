@@ -26,7 +26,7 @@ struct FileTableRepresentable: NSViewRepresentable {
     var allowsModifying = true
     var promiseWriter: FilePromiseWriter?
     var isInFinder = false
-    var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
+    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
     var editCommands = BrowserEditCommands()
 
     @Environment(TransferStore.self) private var transferStore
@@ -90,7 +90,7 @@ struct FileTableRepresentable: NSViewRepresentable {
         coord.onQuickLook = onQuickLook
         coord.allowsModifying = allowsModifying
         coord.isInFinder = isInFinder
-        coord.serviceOpenKind = serviceOpenKind
+        coord.googleDocument = googleDocument
         coord.editCommands = editCommands
         coord.transferStore = transferStore
         coord.fileProviderBridge = fileProviderBridge

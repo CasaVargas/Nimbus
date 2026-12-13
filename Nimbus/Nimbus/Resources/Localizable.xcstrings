@@ -13510,6 +13510,39 @@
         }
       }
     },
+    "Google Docs" : {
+      "comment" : "Inspector kind of a Google Docs document. A Google product name; usually left as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Docs"
+          }
+        }
+      }
+    },
+    "Google document" : {
+      "comment" : "Inspector kind of a Google document no single Google app owns, such as a Drawing exported as PNG or PDF, or a link export.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google-Dokument"
+          }
+        }
+      }
+    },
+    "Google Drawings" : {
+      "comment" : "Inspector kind of a Google Drawings drawing. A Google product name; usually left as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Zeichnungen"
+          }
+        }
+      }
+    },
     "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page." : {
       "comment" : "Home, when no cloud is set up. The number is how many more services Nimbus supports beyond the four named.",
       "localizations" : {
@@ -13605,6 +13638,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Google lo limita, lo que hace que las carpetas tarden en abrirse o agoten el tiempo de espera, y dejará de funcionar durante 2026. Configura el tuyo en unos minutos."
+          }
+        }
+      }
+    },
+    "Google Sheets" : {
+      "comment" : "Inspector kind of a Google Sheets spreadsheet. A Google product name; usually left as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Sheets"
+          }
+        }
+      }
+    },
+    "Google Slides" : {
+      "comment" : "Inspector kind of a Google Slides presentation. A Google product name; usually left as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Slides"
           }
         }
       }

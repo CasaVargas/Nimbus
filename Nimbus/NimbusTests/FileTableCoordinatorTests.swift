@@ -22,6 +22,10 @@ struct FileTableCoordinatorTests {
                  fileID: id ?? "id-\(name)", qualifiedRemotePath: "r:\(name)", hashes: hashes)
     }
 
+    private func document(for file: FileItem) -> GoogleDocumentDisplay? {
+        GoogleDocumentDisplay(file: file, state: ServiceDocumentItemState(file: file, backendType: "drive", md5Requested: true))
+    }
+
     @Test func anEmptyFolderReloadsOnceOnly() {
         let coordinator = makeCoordinator()
         #expect(coordinator.applyFilesIfChanged([]))
@@ -73,15 +77,49 @@ struct FileTableCoordinatorTests {
     @Test func theListMenuOffersOpenInFromTheLatestMetadata() throws {
         let coordinator = makeCoordinator()
         // A Google document is one that has no MD5 yet to tell it from a plain link.
-        coordinator.serviceOpenKind = { $0.hashes == nil ? .googleDocs : nil }
+        coordinator.googleDocument = { $0.hashes == nil ? document(for: $0) : nil }
         _ = coordinator.applyFilesIfChanged([file("a")])
         func titles() throws -> [String] {
             try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
         }
-        #expect(try titles().contains("Open in Google Docs"))
+        #expect(try titles().contains("Open in Google Drive"))
 
         // The same row, now with an MD5.
         #expect(coordinator.applyFilesIfChanged([file("a", hashes: ["md5": "abc"])]))
-        #expect(try !titles().contains("Open in Google Docs"))
+        #expect(try !titles().contains("Open in Google Drive"))
+    }
+
+    @Test func rowsReloadWhenTheyAreShownAsDocumentsWithTheFilesUnchanged() {
+        let coordinator = makeCoordinator()
+        let files = [file("a")]
+        #expect(coordinator.applyFilesIfChanged(files))
+        #expect(!coordinator.applyFilesIfChanged(files))
+        // The cloud's capabilities arrive after the listing.
+        coordinator.googleDocument = document(for:)
+        #expect(coordinator.applyFilesIfChanged(files))
+        #expect(!coordinator.applyFilesIfChanged(files))
+    }
+
+    private func typeAhead(_ text: String, in coordinator: FileTableCoordinator) {
+        for (offset, char) in text.enumerated() { coordinator.typeToSelect(char, now: Double(offset) * 0.1) }
+    }
+
+    @Test func typeToSelectFollowsTheNamesShown() {
+        let coordinator = makeCoordinator()
+        let document = FileItem(path: "Report.docx", name: "Report.docx", size: -1, mimeType: "", modTime: nil,
+                                isDir: false, fileID: "1AbC", qualifiedRemotePath: "r:Report.docx")
+        let plain = file("Report 2.txt", id: "plain", size: 5)
+        coordinator.googleDocument = { $0 == document ? self.document(for: $0) : nil }
+        _ = coordinator.applyFilesIfChanged([document, plain])
+
+        typeAhead("Report", in: coordinator)
+        #expect(coordinator.selection.ids == [document.id])
+        // The bare name ends here: the export's ".docx" is not part of what is shown.
+        coordinator.selection.clear()
+        coordinator.typeToSelect(".", now: 0.7)
+        #expect(coordinator.selection.ids.isEmpty)
+        coordinator.keyboard.resetBuffer()
+        typeAhead("Report 2", in: coordinator)
+        #expect(coordinator.selection.ids == [plain.id])
     }
 }
