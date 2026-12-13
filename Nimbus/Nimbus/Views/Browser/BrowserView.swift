@@ -626,7 +626,11 @@ struct BrowserView: View {
         case .revealInFinder:
             Task { await FinderIntegration.revealItem(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
         case .copyPath:
-            FinderIntegration.copyPath(remote: remoteName, path: file.path)
+            Task { await FinderIntegration.copyFinderPath(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+        case .copyNimbusLink:
+            FinderIntegration.copyNimbusLink(remote: remoteName, path: file.path)
+        case .copyRclonePath:
+            FinderIntegration.copyRclonePath(remote: remoteName, path: file.path)
         case .copy:
             copyToClipboard(actionItems(for: file, viewModel: viewModel))
         case .duplicate:

@@ -104,26 +104,53 @@ enum FinderIntegration {
     }
 }
 
-/// Show in Finder and Copy Path for one item of a cloud. Search results, the
-/// browser's context menus and the inspector offer the same two commands.
-/// Show in Finder is offered only while `isShown` is true for the cloud.
+/// Show in Finder and the three copy commands for one item of a cloud. Search
+/// results, the browser's context menus and the inspector offer the same
+/// commands. Show in Finder and Copy Path are offered only while `isShown` is
+/// true for the cloud.
 extension FinderIntegration {
     static var showItemTitle: String {
         String(localized: "Show file in Finder", defaultValue: "Show in Finder", comment: "Button or menu item that opens the Finder with a file selected, as in macOS.")
     }
 
     static var copyPathTitle: String {
-        String(localized: "Copy Path", comment: "Menu item: puts a file's path on the clipboard. A verb.")
+        String(localized: "Copy Path", comment: "Menu item: puts the location of a file on this Mac on the clipboard, as the Finder shows it. A verb.")
     }
 
-    /// The text Copy Path puts on the clipboard, as rclone writes it.
-    static func pathText(remote: String, path: String) -> String {
-        "\(remote):\(path)"
+    static var copyNimbusLinkTitle: String {
+        String(localized: "Copy Nimbus Link", comment: "Menu item: puts a link on the clipboard that shows the file in Nimbus. A verb. \"Nimbus\" is the app's name and stays as it is.")
     }
 
-    static func copyPath(remote: String, path: String, to pasteboard: NSPasteboard = .general) {
+    static var copyRclonePathTitle: String {
+        String(localized: "Copy rclone Path", comment: "Menu item, shown while the Option key is held: puts the file's path on the clipboard as the rclone command-line tool writes it. A verb. \"rclone\" is a tool's name and stays as it is, in lowercase.")
+    }
+
+    /// Does nothing when the item has no place in Finder yet, for example
+    /// while macOS is still adding the cloud.
+    static func copyFinderPath(
+        remote: String, path: String, bridge: FileProviderBridgeProtocol,
+        to pasteboard: NSPasteboard = .general
+    ) async {
+        guard let url = await bridge.urlForItem(remote: remote, path: path) else { return }
         pasteboard.clearContents()
-        pasteboard.setString(pathText(remote: remote, path: path), forType: .string)
+        pasteboard.setString(url.path, forType: .string)
+    }
+
+    /// The link goes on the clipboard as text and as a URL, so it pastes
+    /// into a text field and into an app that wants a link.
+    static func copyNimbusLink(remote: String, path: String, to pasteboard: NSPasteboard = .general) {
+        let url = NimbusLink(remote: remote, path: path).url
+        let item = NSPasteboardItem()
+        item.setString(url.absoluteString, forType: .string)
+        item.setString(url.absoluteString, forType: .URL)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([item])
+    }
+
+    /// The path as rclone writes it: `remote:path`.
+    static func copyRclonePath(remote: String, path: String, to pasteboard: NSPasteboard = .general) {
+        pasteboard.clearContents()
+        pasteboard.setString(NimbusLink(remote: remote, path: path).rclonePath, forType: .string)
     }
 
     /// Does nothing when the item has no place in Finder yet, for example

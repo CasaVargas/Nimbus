@@ -14,11 +14,35 @@ enum FileAction {
     case evict
     case share
     case revealInFinder
+    /// Copies where the item is in Finder.
     case copyPath
+    /// Copies a link that shows the item in Nimbus.
+    case copyNimbusLink
+    /// Copies the item's path as the rclone command-line tool writes it.
+    case copyRclonePath
     /// Puts the item, or the selection it is part of, on the clipboard.
     case copy
     /// Copies the item, or the selection it is part of, next to the original.
     case duplicate
+}
+
+/// Copy Path (when the cloud is in Finder), Copy Nimbus Link, and Copy rclone
+/// Path as the link item's Option alternate.
+struct CopyPathMenuItems: View {
+    let isInFinder: Bool
+    let copyPath: () -> Void
+    let copyNimbusLink: () -> Void
+    let copyRclonePath: () -> Void
+
+    var body: some View {
+        if isInFinder {
+            Button(FinderIntegration.copyPathTitle, action: copyPath)
+        }
+        Button(FinderIntegration.copyNimbusLinkTitle, action: copyNimbusLink)
+            .modifierKeyAlternate(.option) {
+                Button(FinderIntegration.copyRclonePathTitle, action: copyRclonePath)
+            }
+    }
 }
 
 struct FileContextMenu: View {
@@ -26,7 +50,7 @@ struct FileContextMenu: View {
     let onAction: (FileAction) -> Void
     /// False for fixed top-level folders.
     var allowsModifying = true
-    /// True while the cloud is shown in Finder: offers Show in Finder.
+    /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
     /// The kind of Google document `file` is, if it is one: offers its Open
     /// in Google ... item. Asked when the menu is built.
@@ -63,7 +87,12 @@ struct FileContextMenu: View {
         if isInFinder {
             Button(FinderIntegration.showItemTitle) { onAction(.revealInFinder) }
         }
-        Button(FinderIntegration.copyPathTitle) { onAction(.copyPath) }
+        CopyPathMenuItems(
+            isInFinder: isInFinder,
+            copyPath: { onAction(.copyPath) },
+            copyNimbusLink: { onAction(.copyNimbusLink) },
+            copyRclonePath: { onAction(.copyRclonePath) }
+        )
         Button(Self.copyTitle) { onAction(.copy) }
         if allowsModifying {
             Button(Self.duplicateTitle) { onAction(.duplicate) }

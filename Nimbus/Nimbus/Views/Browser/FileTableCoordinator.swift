@@ -21,7 +21,7 @@ final class FileTableCoordinator: NSObject {
     var onContextAction: (FileItem, FileAction) -> Void
     /// False for fixed top-level folders: no Rename or Delete.
     var allowsModifying = true
-    /// True while the cloud is shown in Finder: offers Show in Finder.
+    /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
     /// The kind of Google document a file is, if it is one (its Open in menu item).
     var serviceOpenKind: (FileItem) -> ServiceOpenKind? = { _ in nil }
@@ -282,12 +282,16 @@ extension FileTableCoordinator: FileTableKeyResponding {
     func contextMenu(forRow row: Int) -> NSMenu? {
         guard let f = file(atRow: row) else { return nil }
         let menu = NSMenu()
-        func add(_ title: String, _ action: FileAction) {
+        func add(_ title: String, _ action: FileAction, alternate: Bool = false) {
             let item = NSMenuItem(
                 title: title, action: #selector(contextMenuFired(_:)), keyEquivalent: ""
             )
             item.target = self
             item.representedObject = ContextPayload(file: f, action: action)
+            if alternate {
+                item.isAlternate = true
+                item.keyEquivalentModifierMask = [.option]
+            }
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
@@ -297,8 +301,12 @@ extension FileTableCoordinator: FileTableKeyResponding {
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         menu.addItem(.separator())
-        if isInFinder { add(FinderIntegration.showItemTitle, .revealInFinder) }
-        add(FinderIntegration.copyPathTitle, .copyPath)
+        if isInFinder {
+            add(FinderIntegration.showItemTitle, .revealInFinder)
+            add(FinderIntegration.copyPathTitle, .copyPath)
+        }
+        add(FinderIntegration.copyNimbusLinkTitle, .copyNimbusLink)
+        add(FinderIntegration.copyRclonePathTitle, .copyRclonePath, alternate: true)
         add(FileContextMenu.copyTitle, .copy)
         if allowsModifying {
             add(FileContextMenu.duplicateTitle, .duplicate)

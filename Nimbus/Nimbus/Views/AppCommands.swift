@@ -33,7 +33,8 @@ struct BrowserFileMenuState {
     var canQuickLook: Bool { !isBlocked && selectedFileCount > 0 }
     var canShowInFinder: Bool { hasOneSelected && isInFinder }
     var canDelete: Bool { hasOneSelected && allowsModifying }
-    var canCopyPath: Bool { hasOneSelected }
+    var canCopyPath: Bool { hasOneSelected && isInFinder }
+    var canCopyNimbusLink: Bool { hasOneSelected }
 }
 
 /// Whether text is being edited, in which case menu key equivalents such as
@@ -184,6 +185,12 @@ struct AppCommands: Commands {
             Button(FinderIntegration.copyPathTitle) { fileCommand { $0.perform(.copyPath) } }
                 .keyboardShortcut("c", modifiers: [.command, .option])
                 .disabled(!file.canCopyPath)
+            Button(FinderIntegration.copyNimbusLinkTitle) { fileCommand { $0.perform(.copyNimbusLink) } }
+                .disabled(!file.canCopyNimbusLink)
+                .modifierKeyAlternate(.option) {
+                    Button(FinderIntegration.copyRclonePathTitle) { fileCommand { $0.perform(.copyRclonePath) } }
+                        .disabled(!file.canCopyNimbusLink)
+                }
         }
 
         CommandGroup(after: .toolbar) {

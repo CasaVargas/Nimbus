@@ -81,8 +81,12 @@ struct FileInspector: View {
                     Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: bridge) }
                 }
                 .frame(maxWidth: .infinity)
+                Button(FinderIntegration.copyPathTitle) {
+                    Task { await FinderIntegration.copyFinderPath(remote: remote, path: file.path, bridge: bridge) }
+                }
+                .frame(maxWidth: .infinity)
             }
-            Button(FinderIntegration.copyPathTitle) { FinderIntegration.copyPath(remote: remote, path: file.path) }
+            Button(FinderIntegration.copyNimbusLinkTitle) { FinderIntegration.copyNimbusLink(remote: remote, path: file.path) }
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

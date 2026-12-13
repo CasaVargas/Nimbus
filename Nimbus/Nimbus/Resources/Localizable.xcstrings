@@ -9406,8 +9406,11 @@
         }
       }
     },
+    "Copy Nimbus Link" : {
+      "comment" : "Menu item: puts a link on the clipboard that shows the file in Nimbus. A verb. \"Nimbus\" is the app's name and stays as it is."
+    },
     "Copy Path" : {
-      "comment" : "Menu item: puts a file's path on the clipboard. A verb.",
+      "comment" : "Menu item: puts the location of a file on this Mac on the clipboard, as the Finder shows it. A verb.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9641,6 +9644,9 @@
           }
         }
       }
+    },
+    "Copy rclone Path" : {
+      "comment" : "Menu item, shown while the Option key is held: puts the file's path on the clipboard as the rclone command-line tool writes it. A verb. \"rclone\" is a tool's name and stays as it is, in lowercase."
     },
     "Copy share link for ${file}" : {
       "localizations" : {
