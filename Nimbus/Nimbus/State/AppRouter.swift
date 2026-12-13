@@ -22,15 +22,18 @@ final class AppRouter {
         case backups(UUID?)
         /// Local files to put in a cloud (Services menu); shows the Send sheet.
         case send(SendRequest)
+        /// A `nimbus://show/…` link. Once the clouds are loaded the window
+        /// resolves it to a `.browse`.
+        case show(NimbusLink)
     }
 
     var pending: Route?
     /// Maintained by the main window's root view, so the companion knows
     /// whether to bring a window forward or ask SwiftUI for a new one.
     var isMainWindowOpen = false
-    /// Set only by a notification click while no window is open; the menu bar
-    /// label (always alive) consumes it to open one. Companion actions open
-    /// their own window through `open`, so they never set this.
+    /// Set by `present(_:)` while no window is open; the menu bar label
+    /// (always alive) consumes it to open one. Companion actions open their
+    /// own window through `open`, so they never set this.
     var needsWindow = false
 
     /// Returns true once per request, so exactly one window is opened.
@@ -46,16 +49,30 @@ final class AppRouter {
         return route
     }
 
+    /// Routes a request from outside the app (a notification click, the
+    /// Services menu, a `nimbus://` link): brings the main window forward, or
+    /// sets `needsWindow` when none is open, which needs no `OpenWindowAction`.
+    func present(_ route: Route) {
+        DockPolicy.applyForWindow()
+        NSApp.activate()
+        pending = route
+        if !bringMainWindowForward() { needsWindow = true }
+    }
+
+    /// Orders the open main window front. False when there is none.
+    private func bringMainWindowForward() -> Bool {
+        guard isMainWindowOpen,
+              let window = NSApp.windows.first(where: { $0.canBecomeMain && !($0 is NSPanel) })
+        else { return false }
+        window.makeKeyAndOrderFront(nil)
+        return true
+    }
+
     /// Shows the main window (re-creating it if it was closed), then routes.
     func open(_ route: Route?, openWindow: OpenWindowAction) {
         if let route { pending = route }
         DockPolicy.applyForWindow()
-        if isMainWindowOpen,
-           let window = NSApp.windows.first(where: { $0.canBecomeMain && !($0 is NSPanel) }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            openWindow(id: Self.mainWindowID)
-        }
+        if !bringMainWindowForward() { openWindow(id: Self.mainWindowID) }
         NSApp.activate()
     }
 

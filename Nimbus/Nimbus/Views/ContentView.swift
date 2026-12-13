@@ -80,6 +80,7 @@ struct ContentView: View {
                 selection = nextSelection(current: selection, remotes: names)
             }
             .onChange(of: router.pending, initial: true) { handleRoute() }
+            .onChange(of: monitor.hasLoaded) { handleRoute() }
             .onAppear { router.isMainWindowOpen = true }
             .onDisappear { router.isMainWindowOpen = false }
             .environment(\.openBrowser, OpenBrowserAction { remote in
@@ -126,9 +127,16 @@ struct ContentView: View {
     }
 
     /// Acts on menu bar requests addressed to the window. Add Cloud is left
-    /// for the sidebar section, which owns that sheet.
+    /// for the sidebar section, which owns that sheet. A link waits for the
+    /// clouds to load, since it can only be checked against them.
     private func handleRoute() {
-        guard let route = router.take(where: { $0 != .addCloud }) else { return }
+        guard let route = router.take(where: { route in
+            switch route {
+            case .addCloud: false
+            case .show: monitor.hasLoaded
+            default: true
+            }
+        }) else { return }
         switch route {
         case .home:
             selection = .home
@@ -149,6 +157,15 @@ struct ContentView: View {
             selection = .backups
         case .send(let request):
             pendingSend = request
+        case .show(let link):
+            let known = Set(remotes.map(\.name))
+            let client = daemon.client
+            Task {
+                let route = await link.resolve(knownRemotes: known) {
+                    try await client.item(fs: "\(link.remote):", remote: $0)?.isDir
+                }
+                if let route { router.pending = route }
+            }
         case .addCloud:
             break
         }

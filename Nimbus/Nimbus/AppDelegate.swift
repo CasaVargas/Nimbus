@@ -54,7 +54,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             clickBuffer.flush(to: handler)
         }
     }
-    private var clickBuffer = NotificationClickBuffer()
+    private var clickBuffer = EarlyEventBuffer<UUID?>()
+
+    /// Shows a `nimbus://show/…` link's item in the browser.
+    var onNimbusLink: (@MainActor (NimbusLink) -> Void)? {
+        didSet {
+            guard let handler = onNimbusLink else { return }
+            linkBuffer.flush(to: handler)
+        }
+    }
+    private var linkBuffer = EarlyEventBuffer<NimbusLink>()
     /// Logout and restart post this before asking apps to quit.
     private var isPowerOff = false
 
@@ -100,9 +109,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // The share extension's hand-off (`nimbus://send?inbox=…`). Taken
-        // as an Apple Event, before SwiftUI sees it: a WindowGroup answers
-        // an opened URL by making another window.
+        // The share extension's hand-off (`nimbus://send?inbox=…`) and
+        // `nimbus://show/…` links. Taken as an Apple Event, before SwiftUI
+        // sees it: a WindowGroup answers an opened URL by making another
+        // window.
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(handleURLEvent(_:replyEvent:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL)
@@ -125,10 +135,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func handleURLEvent(_ event: NSAppleEventDescriptor, replyEvent: NSAppleEventDescriptor) {
         guard let text = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-              let url = URL(string: text),
-              let request = NimbusServicesProvider.request(fromHandoff: url, container: AppGroup.containerURL)
-        else { return }
-        servicesProvider.deliver(request)
+              let url = URL(string: text) else { return }
+        if let link = NimbusLink(url: url) {
+            linkBuffer.receive(link, handler: onNimbusLink)
+        } else if let request = NimbusServicesProvider.request(fromHandoff: url, container: AppGroup.containerURL) {
+            servicesProvider.deliver(request)
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
