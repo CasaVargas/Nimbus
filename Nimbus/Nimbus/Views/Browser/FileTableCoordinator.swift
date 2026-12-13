@@ -21,7 +21,7 @@ final class FileTableCoordinator: NSObject {
     var onContextAction: (FileItem, FileAction) -> Void
     /// False for fixed top-level folders: no Rename or Delete.
     var allowsModifying = true
-    /// True while the cloud is shown in Finder: offers Show in Finder.
+    /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
     /// How a file is shown when it is a Google document: its bare name, kind
     /// and icon, and the Open in menu item.
@@ -120,6 +120,19 @@ final class FileTableCoordinator: NSObject {
         defer { isApplyingSelection = false }
         let indexes = IndexSet(selection.ids.compactMap { row(forID: $0) })
         tableView.selectRowIndexes(indexes, byExtendingSelection: false)
+    }
+
+    /// Shows a selection the model made on its own (a `nimbus://show` link,
+    /// Show Destination) and scrolls it into view. Such a change touches
+    /// neither the files nor the table, so without this the table keeps
+    /// showing the old selection. Does nothing while the two agree, which
+    /// is always the case after a click or a key.
+    func revealModelSelection() {
+        guard let tableView else { return }
+        let indexes = IndexSet(selection.ids.compactMap { row(forID: $0) })
+        guard indexes != tableView.selectedRowIndexes else { return }
+        syncTableSelectionFromModel()
+        if let first = indexes.first { tableView.scrollRowToVisible(first) }
     }
 
     /// Reload the table and restore the model selection atomically. Brackets
@@ -299,12 +312,16 @@ extension FileTableCoordinator: FileTableKeyResponding {
     func contextMenu(forRow row: Int) -> NSMenu? {
         guard let f = file(atRow: row) else { return nil }
         let menu = NSMenu()
-        func add(_ title: String, _ action: FileAction) {
+        func add(_ title: String, _ action: FileAction, alternate: Bool = false) {
             let item = NSMenuItem(
                 title: title, action: #selector(contextMenuFired(_:)), keyEquivalent: ""
             )
             item.target = self
             item.representedObject = ContextPayload(file: f, action: action)
+            if alternate {
+                item.isAlternate = true
+                item.keyEquivalentModifierMask = [.option]
+            }
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
@@ -314,8 +331,12 @@ extension FileTableCoordinator: FileTableKeyResponding {
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         menu.addItem(.separator())
-        if isInFinder { add(FinderIntegration.showItemTitle, .revealInFinder) }
-        add(FinderIntegration.copyPathTitle, .copyPath)
+        if isInFinder {
+            add(FinderIntegration.showItemTitle, .revealInFinder)
+            add(FinderIntegration.copyPathTitle, .copyPath)
+        }
+        add(FinderIntegration.copyNimbusLinkTitle, .copyNimbusLink)
+        add(FinderIntegration.copyRclonePathTitle, .copyRclonePath, alternate: true)
         add(FileContextMenu.copyTitle, .copy)
         if allowsModifying {
             add(FileContextMenu.duplicateTitle, .duplicate)

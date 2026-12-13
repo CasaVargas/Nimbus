@@ -201,6 +201,7 @@ struct NimbusApp: App {
             }
         } label: {
             CompanionMenuBarLabel()
+                .task { installURLHandlers() }
                 .environment(settings)
                 .environment(daemon)
                 .environment(statusService)
@@ -257,6 +258,16 @@ struct NimbusApp: App {
         !LaunchContext.current.managesSystemProcesses
     }
 
+    /// Handles what `nimbus://` URLs ask for: the share extension's hand-off
+    /// and links. Installed from the menu bar label, not `bootstrap`, which
+    /// runs in the main window: when a URL launches Nimbus, macOS opens no
+    /// window, so `present` has the label open one.
+    private func installURLHandlers() {
+        let router = router
+        appDelegate.servicesProvider.onSend = { router.present(.send($0)) }
+        appDelegate.onNimbusLink = { router.present(.show($0)) }
+    }
+
     /// One-shot process setup: shutdown hook, stale-mount sweep, first
     /// daemon start. Everything that depends on a connected daemon lives in
     /// `onDaemonConnected`, which the `.task(id: daemon.status)` reruns.
@@ -279,28 +290,7 @@ struct NimbusApp: App {
             QuitDecision.runsAgain(interrupting: runner.busyJobIDs.compactMap { backups.job(id: $0) })
         }
         let router = router
-        appDelegate.onBackupNotificationClick = { id in
-            DockPolicy.applyForWindow()
-            NSApp.activate()
-            router.pending = .backups(id)
-            if router.isMainWindowOpen,
-               let window = NSApp.windows.first(where: { $0.canBecomeMain && !($0 is NSPanel) }) {
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                router.needsWindow = true
-            }
-        }
-        appDelegate.servicesProvider.onSend = { request in
-            DockPolicy.applyForWindow()
-            NSApp.activate()
-            router.pending = .send(request)
-            if router.isMainWindowOpen,
-               let window = NSApp.windows.first(where: { $0.canBecomeMain && !($0 is NSPanel) }) {
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                router.needsWindow = true
-            }
-        }
+        appDelegate.onBackupNotificationClick = { router.present(.backups($0)) }
         appDelegate.shutdownHandler = {
             transfers.stopPolling()
             await mounts.stopAll()

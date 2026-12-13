@@ -100,8 +100,12 @@ struct FileTableRepresentable: NSViewRepresentable {
         // updateNSView on every re-render; during an active transfer over a
         // large directory TransferStore observation cascades re-renders, so
         // an unguarded reload would replay a full 10k reloadData per tick.
+        // Reading `selection` here also makes a selection change alone
+        // update the view.
         if coord.applyFilesIfChanged(files) {
             coord.reloadPreservingSelection()
+        } else {
+            coord.revealModelSelection()
         }
     }
 }

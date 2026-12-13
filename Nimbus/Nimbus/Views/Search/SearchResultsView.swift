@@ -78,14 +78,22 @@ struct SearchResultsView: View {
 
     @ViewBuilder
     private func menu(for file: FileItem, remote: String) -> some View {
+        let isInFinder = FinderIntegration.isShown(remote: remote, settings: settings)
         Button("Show in Nimbus") { showInNimbus(file, remote: remote) }
-        if FinderIntegration.isShown(remote: remote, settings: settings) {
+        if isInFinder {
             Button(FinderIntegration.showItemTitle) {
                 Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: fileProviderBridge) }
             }
         }
         Divider()
-        Button(FinderIntegration.copyPathTitle) { FinderIntegration.copyPath(remote: remote, path: file.path) }
+        CopyPathMenuItems(
+            isInFinder: isInFinder,
+            copyPath: {
+                Task { await FinderIntegration.copyFinderPath(remote: remote, path: file.path, bridge: fileProviderBridge) }
+            },
+            copyNimbusLink: { FinderIntegration.copyNimbusLink(remote: remote, path: file.path) },
+            copyRclonePath: { FinderIntegration.copyRclonePath(remote: remote, path: file.path) }
+        )
     }
 
     /// A folder opens itself; a file opens the folder that holds it.

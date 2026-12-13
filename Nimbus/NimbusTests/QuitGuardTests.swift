@@ -82,10 +82,10 @@ struct QuitGuardTests {
     }
 }
 
-@Suite("Notification click buffer")
-struct NotificationClickBufferTests {
+@Suite("Early event buffer")
+struct EarlyEventBufferTests {
     @Test func clicksBeforeTheHandlerExistAreReplayedOnce() {
-        var buffer = NotificationClickBuffer()
+        var buffer = EarlyEventBuffer<UUID?>()
         let id = UUID()
         buffer.receive(id, handler: nil)
         buffer.receive(nil, handler: nil)
@@ -97,11 +97,20 @@ struct NotificationClickBufferTests {
     }
 
     @Test func clicksWithAHandlerAreNotBuffered() {
-        var buffer = NotificationClickBuffer()
+        var buffer = EarlyEventBuffer<UUID?>()
         var got: [UUID?] = []
         let id = UUID()
         buffer.receive(id, handler: { got.append($0) })
         buffer.flush { got.append($0) }
         #expect(got == [id])
+    }
+
+    @Test func holdsEventsUntilAHandlerArrives() {
+        var buffer = EarlyEventBuffer<NimbusLink>()
+        let link = NimbusLink(remote: "Work", path: "Docs")
+        buffer.receive(link, handler: nil)
+        var got: [NimbusLink] = []
+        buffer.flush { got.append($0) }
+        #expect(got == [link])
     }
 }

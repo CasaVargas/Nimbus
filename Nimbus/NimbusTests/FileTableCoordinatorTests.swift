@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import RcloneKit
 import Testing
@@ -121,5 +122,58 @@ struct FileTableCoordinatorTests {
         coordinator.keyboard.resetBuffer()
         typeAhead("Report 2", in: coordinator)
         #expect(coordinator.selection.ids == [plain.id])
+    }
+
+    // MARK: A selection the model makes on its own
+
+    /// A coordinator showing `names` in a live table, with `selected` picked
+    /// there the way a click would.
+    private func table(showing names: [String], selected: String? = nil)
+        -> (FileTableCoordinator, FileTableView) {
+        let coordinator = makeCoordinator()
+        let table = FileTableView()
+        table.addTableColumn(NSTableColumn(identifier: .init("name")))
+        table.allowsMultipleSelection = true
+        table.dataSource = coordinator
+        table.delegate = coordinator
+        coordinator.tableView = table
+        _ = coordinator.applyFilesIfChanged(names.map { file($0) })
+        coordinator.reloadPreservingSelection()
+        if let selected {
+            coordinator.selection.select("id-\(selected)", in: names.map { "id-\($0)" })
+            coordinator.syncTableSelectionFromModel()
+        }
+        return (coordinator, table)
+    }
+
+    @Test func aModelSelectionReplacesTheOneShownInTheSameFolder() {
+        let (coordinator, table) = table(showing: ["a", "b", "c"], selected: "a")
+
+        // A link to c, opened while a is selected in c's folder.
+        coordinator.selection.select("id-c", in: ["id-a", "id-b", "id-c"])
+        #expect(!coordinator.applyFilesIfChanged([file("a"), file("b"), file("c")]))
+        coordinator.revealModelSelection()
+
+        #expect(table.selectedRowIndexes == IndexSet(integer: 2))
+        #expect(coordinator.selection.ids == ["id-c"])
+    }
+
+    @Test func aModelSelectionShowsAfterAnUnchangedReload() {
+        // The folder was cached, so the fresh listing changes nothing.
+        let (coordinator, table) = table(showing: ["a", "b"])
+
+        coordinator.selection.select("id-b", in: ["id-a", "id-b"])
+        coordinator.revealModelSelection()
+
+        #expect(table.selectedRowIndexes == IndexSet(integer: 1))
+    }
+
+    @Test func revealLeavesAMatchingSelectionAlone() {
+        let (coordinator, table) = table(showing: ["a", "b"], selected: "b")
+
+        coordinator.revealModelSelection()
+
+        #expect(table.selectedRowIndexes == IndexSet(integer: 1))
+        #expect(coordinator.selection.ids == ["id-b"])
     }
 }

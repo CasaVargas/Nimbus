@@ -45,6 +45,7 @@ struct BrowserMenuStateTests {
         #expect(!state.canShowInFinder)
         #expect(!state.canDelete)
         #expect(!state.canCopyPath)
+        #expect(!state.canCopyNimbusLink)
     }
 
     @Test func oneFileEnablesEverything() {
@@ -56,6 +57,7 @@ struct BrowserMenuStateTests {
         #expect(state.canShowInFinder)
         #expect(state.canDelete)
         #expect(state.canCopyPath)
+        #expect(state.canCopyNimbusLink)
     }
 
     @Test func oneFolderEnablesEverythingButQuickLook() {
@@ -67,6 +69,7 @@ struct BrowserMenuStateTests {
         #expect(state.canShowInFinder)
         #expect(state.canDelete)
         #expect(state.canCopyPath)
+        #expect(state.canCopyNimbusLink)
     }
 
     @Test func aGoogleDocumentCanOpenInItsWebApp() {
@@ -92,6 +95,7 @@ struct BrowserMenuStateTests {
         #expect(!state.canShowInFinder)
         #expect(!state.canDelete)
         #expect(!state.canCopyPath)
+        #expect(!state.canCopyNimbusLink)
     }
 
     @Test func openNeedsALoneItemOrAFileAmongSeveral() {
@@ -114,12 +118,15 @@ struct BrowserMenuStateTests {
         #expect(!state.canDelete)
         #expect(state.canOpen)
         #expect(state.canCopyPath)
+        #expect(state.canCopyNimbusLink)
     }
 
     @Test func notInFinderBlocksShowInFinder() {
         let state = Self.state(selecting: [Self.item("a.txt")], isInFinder: false)
         #expect(!state.canShowInFinder)
         #expect(state.canOpen)
+        #expect(!state.canCopyPath)
+        #expect(state.canCopyNimbusLink)
     }
 
     @Test func noInspectorBlocksGetInfo() {
@@ -142,6 +149,7 @@ struct BrowserMenuStateTests {
         #expect(!state.canShowInFinder)
         #expect(!state.canDelete)
         #expect(!state.canCopyPath)
+        #expect(!state.canCopyNimbusLink)
         #expect(!Self.state(isShowingInfo: true, isBlocked: true).canGetInfo)
     }
 
