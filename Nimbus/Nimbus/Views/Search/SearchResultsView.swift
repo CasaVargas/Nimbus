@@ -61,8 +61,8 @@ struct SearchResultsView: View {
             List {
                 ForEach(model.clouds) { cloud in
                     Section {
-                        ForEach(cloud.items, id: \.qualifiedRemotePath) { file in
-                            SearchResultRow(file: file)
+                        ForEach(cloud.items, id: \.searchRowID) { file in
+                            SearchResultRow(file: file, googleDocument: cloud.googleDocuments[file.searchRowID])
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { showInNimbus(file, remote: cloud.remote) }
                                 .contextMenu { menu(for: file, remote: cloud.remote) }
@@ -147,6 +147,8 @@ struct SearchSectionHeader: View {
 
 struct SearchResultRow: View {
     let file: FileItem
+    /// How the file is shown when it is a Google document.
+    var googleDocument: GoogleDocumentDisplay?
 
     static func parentPath(of path: String) -> String {
         (path as NSString).deletingLastPathComponent
@@ -154,13 +156,13 @@ struct SearchResultRow: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.s) {
-            Image(nsImage: FileIcon.image(for: file))
+            Image(nsImage: FileIcon.image(for: file, googleDocument: googleDocument))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: file.name)
+                Text(verbatim: file.displayName(googleDocument))
                     .font(DesignSystem.Typography.body)
                     .lineLimit(1)
                 folder
