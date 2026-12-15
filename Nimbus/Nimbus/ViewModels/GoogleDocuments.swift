@@ -48,13 +48,16 @@ extension ServiceDocument {
         self.target = target
         self.suffix = file.name.hasSuffix(required) ? required : ""
         self.name = String(file.name.dropLast(suffix.count))
+        let mimeType = ServiceDocumentPolicy.normalizedMimeType(file.mimeType)
+        self.offersExport = !ServiceDocumentPolicy.isLinkMimeType(file.mimeType)
+            && (!mimeType.hasPrefix("application/vnd.google-apps.") || GoogleExport.Kind(nativeMimeType: mimeType) != nil)
         let kind: GoogleDocumentKind = switch target.kind {
         case .googleDocs: .docs
         case .googleSheets: .sheets
         case .googleSlides: .slides
         case .googleDrive:
             // rclone exports Drawings as SVG by default.
-            ServiceDocumentPolicy.normalizedMimeType(file.mimeType) == "image/svg+xml" ? .drawings : .other
+            mimeType == "image/svg+xml" ? .drawings : .other
         }
         self.kindLabel = kind.label
         self.symbol = kind.symbol

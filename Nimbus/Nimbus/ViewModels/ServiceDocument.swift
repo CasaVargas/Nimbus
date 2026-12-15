@@ -24,6 +24,8 @@ struct ServiceDocument: Equatable, Sendable {
     /// What the document is called in the inspector's Kind row.
     let kindLabel: String
     let symbol: Symbol
+    /// Whether Export As… applies to this document.
+    let offersExport: Bool
 
     /// How `file`, as listed on the cloud `router` resolves, is shown: nil
     /// unless the leaf backend that holds it is a service whose documents the
