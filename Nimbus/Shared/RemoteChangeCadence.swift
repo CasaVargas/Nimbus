@@ -15,10 +15,14 @@ enum RemoteChangeCadence {
     static let hotLifetime: TimeInterval = 30 * 60
     /// Most hot folders scanned per cloud per pass.
     static let maxHotFolders = 50
+    /// An open-folders request older than this is no longer about what's on screen.
+    static let openRequestLifetime: TimeInterval = 60
 
     enum Scope: Equatable, Sendable {
         case full
         case hot([String])
+        /// The folders open in Finder, as the app asked at `requestedAt`.
+        case open([String], requestedAt: TimeInterval)
         case none
     }
 
@@ -27,6 +31,8 @@ enum RemoteChangeCadence {
         var activity: [String: TimeInterval] = [:]
         var lastFullScan: TimeInterval?
         var lastScan: TimeInterval?
+        /// `requestedAt` of the last open-folders request that was read.
+        var lastOpenScan: TimeInterval?
         var hotInterval: TimeInterval = RemoteChangeCadence.baseHotInterval
 
         /// Records activity in `container`. Activity after the last scan
@@ -59,11 +65,16 @@ enum RemoteChangeCadence {
         }
 
         /// Records a finished scan. Changes reset the wait; a quiet hot
-        /// scan doubles it up to `maxHotInterval`.
+        /// scan doubles it up to `maxHotInterval`. An open-folders scan only
+        /// keeps its folders hot.
         mutating func recordScan(_ scope: Scope, foundChanges: Bool, at now: Date) {
             let t = now.timeIntervalSince1970
             switch scope {
             case .none: return
+            case .open(let containers, let requestedAt):
+                lastOpenScan = requestedAt
+                for container in containers { activity[container] = t }
+                return
             case .full: lastFullScan = t
             case .hot: break
             }
@@ -77,14 +88,21 @@ enum RemoteChangeCadence {
     }
 
     /// The scope of this pass. `fullRequestedAt` is the app's last request
-    /// (`FullScanRequest`).
+    /// (`FullScanRequest`). An unread `openRequest` comes first: it's what
+    /// the person is looking at, and the next pass runs whatever else is due.
     static func decide(
         state: State,
         hotFolders: [String],
         fullRequestedAt: Date?,
+        openRequest: OpenFoldersRequest? = nil,
         now: Date
     ) -> Scope {
         let t = now.timeIntervalSince1970
+        if let openRequest, !openRequest.containers.isEmpty,
+           openRequest.requestedAt > (state.lastOpenScan ?? 0),
+           t - openRequest.requestedAt < openRequestLifetime {
+            return .open(openRequest.containers, requestedAt: openRequest.requestedAt)
+        }
         guard let lastFull = state.lastFullScan else { return .full }
         if t - lastFull >= fullInterval { return .full }
         if let requested = fullRequestedAt?.timeIntervalSince1970, requested > lastFull { return .full }
@@ -128,6 +146,33 @@ enum FullScanRequest {
               let text = try? String(contentsOf: url, encoding: .utf8),
               let seconds = TimeInterval(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
         return Date(timeIntervalSince1970: seconds)
+    }
+}
+
+/// The folders of one cloud that are open in Finder, written by the app next
+/// to the cloud's snapshots before it signals the working set.
+struct OpenFoldersRequest: Codable, Equatable, Sendable {
+    /// Container identifiers, as the extension's snapshots key them.
+    var containers: [String]
+    /// Seconds since 1970.
+    var requestedAt: TimeInterval
+
+    static func url(remote: String, base: URL? = AppGroup.containerURL) -> URL? {
+        base?
+            .appendingPathComponent("FileProviderSync", isDirectory: true)
+            .appendingPathComponent(remote, isDirectory: true)
+            .appendingPathComponent("open-folders", isDirectory: false)
+    }
+
+    func write(remote: String, base: URL? = AppGroup.containerURL) {
+        guard let url = Self.url(remote: remote, base: base) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(self).write(to: url, options: .atomic)
+    }
+
+    static func read(remote: String, base: URL? = AppGroup.containerURL) -> OpenFoldersRequest? {
+        guard let url = url(remote: remote, base: base), let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(OpenFoldersRequest.self, from: data)
     }
 }
 

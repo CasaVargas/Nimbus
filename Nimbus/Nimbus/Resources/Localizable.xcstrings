@@ -6377,6 +6377,17 @@
         }
       }
     },
+    "Allow Nimbus to control Finder in Privacy & Security, under Automation." : {
+      "comment" : "Shown under the Refresh folders open in Finder setting while macOS doesn't allow it. Automation is the name of a list in System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Nimbus unter „Datenschutz & Sicherheit“ bei „Automation“, den Finder zu steuern."
+          }
+        }
+      }
+    },
     "Allow Removing Download" : {
       "comment" : "Name of an action, the opposite of Keep Downloaded: macOS may again remove the downloaded copy from this Mac. The file stays in the cloud.",
       "localizations" : {
@@ -7602,6 +7613,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Los cambios en %@ aún no se han cargado. Vuelve a intentarlo cuando se hayan cargado."
+          }
+        }
+      }
+    },
+    "Changes made elsewhere show up in the folder you're looking at. macOS asks you to let Nimbus control Finder." : {
+      "comment" : "Under the Refresh folders open in Finder setting.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt Änderungen von anderen Geräten im geöffneten Ordner an. Dafür braucht Nimbus Zugriff auf den Finder."
           }
         }
       }
@@ -17760,6 +17782,17 @@
         }
       }
     },
+    "Open Privacy Settings" : {
+      "comment" : "Button that opens the Automation list in System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzeinstellungen öffnen"
+          }
+        }
+      }
+    },
     "Open System Settings" : {
       "comment" : "Button",
       "localizations" : {
@@ -18800,6 +18833,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Actualizar"
+          }
+        }
+      }
+    },
+    "Refresh folders open in Finder" : {
+      "comment" : "Setting in Settings > Finder. On: folders shown in a Finder window are checked for changes every few seconds.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geöffnete Finder-Ordner aktuell halten"
           }
         }
       }

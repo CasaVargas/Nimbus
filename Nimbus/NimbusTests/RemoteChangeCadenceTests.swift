@@ -45,6 +45,53 @@ struct RemoteChangeCadenceTests {
         #expect(Cadence.decide(state: state, hotFolders: ["s3:a"], fullRequestedAt: nil, now: at(30)) == .hot(["s3:a"]))
     }
 
+    // MARK: - Open folders
+
+    private func request(_ seconds: TimeInterval, _ containers: [String] = ["s3:a"]) -> OpenFoldersRequest {
+        OpenFoldersRequest(containers: containers, requestedAt: at(seconds).timeIntervalSince1970)
+    }
+
+    private func scope(_ state: Cadence.State, open: OpenFoldersRequest, at seconds: TimeInterval) -> Cadence.Scope {
+        Cadence.decide(state: state, hotFolders: [], fullRequestedAt: nil, openRequest: open, now: at(seconds))
+    }
+
+    @Test func openRequestGoesBeforeADueFullScan() {
+        let open = request(700)
+        #expect(scope(scanned(), open: open, at: 700) == .open(["s3:a"], requestedAt: open.requestedAt))
+    }
+
+    @Test func openRequestIsReadOnce() {
+        var state = scanned()
+        let open = request(10)
+        state.recordScan(.open(["s3:a"], requestedAt: open.requestedAt), foundChanges: false, at: at(11))
+        #expect(scope(state, open: open, at: 12) == .none)
+        #expect(scope(state, open: request(30), at: 30) != .none)
+    }
+
+    @Test func staleOrEmptyOpenRequestIsIgnored() {
+        #expect(scope(scanned(), open: request(10), at: 70) == .none)
+        #expect(scope(scanned(), open: request(10, []), at: 11) == .none)
+    }
+
+    @Test func openScanLeavesTheBackoffAloneAndKeepsFoldersHot() {
+        var state = scanned()
+        state.recordScan(.hot(["s3:a"]), foundChanges: false, at: at(30))
+        state.recordScan(.open(["s3:b"], requestedAt: at(40).timeIntervalSince1970), foundChanges: false, at: at(41))
+        #expect(state.hotInterval == 60)
+        #expect(state.lastScan == at(30).timeIntervalSince1970)
+        #expect(state.lastFullScan == t0.timeIntervalSince1970)
+        #expect(state.activity["s3:b"] == at(41).timeIntervalSince1970)
+    }
+
+    @Test func openRequestRoundTrips() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        #expect(OpenFoldersRequest.read(remote: "s3", base: base) == nil)
+        let open = request(5)
+        open.write(remote: "s3", base: base)
+        #expect(OpenFoldersRequest.read(remote: "s3", base: base) == open)
+    }
+
     // MARK: - Backoff
 
     @Test func quietHotScansDoubleUpToCap() {

@@ -13,6 +13,24 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "NSAppleEventsUsageDescription" : {
+      "comment" : "Shown by macOS when Nimbus first asks to control Finder. Nimbus is the product name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus fragt den Finder, welche Ordner geöffnet sind, damit dort Änderungen von anderen Geräten angezeigt werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus asks Finder which folders are open, so it can show changes made elsewhere in them."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

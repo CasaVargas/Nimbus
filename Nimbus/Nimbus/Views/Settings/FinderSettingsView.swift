@@ -180,6 +180,48 @@ private struct FinderBehaviorSection: View {
                 // The extension can't read Nimbus's preferences.
                 NimbusWake.writePrefs(opensApp: opens, in: AppGroup.containerURL)
             }
+            RefreshOpenFoldersRow()
+        }
+    }
+}
+
+/// Refresh Open Folders: asks Finder which folders it shows, which macOS
+/// has the person allow first.
+private struct RefreshOpenFoldersRow: View {
+    @Environment(AppSettings.self) private var settings
+    /// Optional so a host without it (a preview) shows no permission hint.
+    @Environment(OpenFolderRefresher.self) private var refresher: OpenFolderRefresher?
+
+    private static var label: String {
+        String(localized: "Refresh folders open in Finder",
+               comment: "Setting in Settings > Finder. On: folders shown in a Finder window are checked for changes every few seconds.")
+    }
+
+    var body: some View {
+        @Bindable var settings = settings
+
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
+            FormRow(labelText: Self.label,
+                    helpText: String(localized: "Changes made elsewhere show up in the folder you're looking at. macOS asks you to let Nimbus control Finder.",
+                                     comment: "Under the Refresh folders open in Finder setting.")) {
+                Toggle("", isOn: $settings.refreshesOpenFinderFolders)
+                    .settingsSwitch()
+                    .labelsHidden()
+                    .accessibilityLabel(Self.label)
+            }
+            .icon("arrow.clockwise")
+            if settings.refreshesOpenFinderFolders, refresher?.needsPermission == true {
+                HStack(spacing: DesignSystem.Spacing.s) {
+                    Text("Allow Nimbus to control Finder in Privacy & Security, under Automation.",
+                         comment: "Shown under the Refresh folders open in Finder setting while macOS doesn't allow it. Automation is the name of a list in System Settings.")
+                        .font(DesignSystem.Stratosphere.Typography.detail)
+                        .foregroundStyle(.themeText(.secondary))
+                    Button(String(localized: "Open Privacy Settings", comment: "Button that opens the Automation list in System Settings.")) {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+                    }
+                }
+                .padding(.leading, 40)
+            }
         }
     }
 }
