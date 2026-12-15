@@ -12,6 +12,7 @@ import os
 ///   content policy.
 /// - Server-side changes: `RemoteChangeScanner` re-lists every folder the
 ///   system already knows about and diffs it against its snapshot.
+///   Folders open in Finder are listed first (`OpenFoldersRequest`).
 ///
 /// The sync anchor is `WorkingSetAnchor`: (pin log sequence, remote
 /// generation). Pin changes are reported on their own with
@@ -210,7 +211,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             switch scope {
             case .full:
                 outcome = await RemoteChangeScanner.scan(remoteName: remoteName, list: listFiles)
-            case .hot(let containers):
+            case .hot(let containers), .open(let containers, _):
                 outcome = await RemoteChangeScanner.scan(containers: containers, remoteName: remoteName, list: listFiles)
             case .none:
                 outcome = RemoteChangeScanner.Outcome()
@@ -279,7 +280,8 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         })
     }
 
-    /// Which folders this pass re-lists (#76): all of them when a full scan
+    /// Which folders this pass re-lists (#76): the ones open in Finder when
+    /// the app just asked for them, otherwise all of them when a full scan
     /// is due or the app asked for one, the hot folders when their wait is
     /// up, otherwise none.
     static func scope(remoteName: String, now: Date) -> RemoteChangeCadence.Scope {
@@ -295,6 +297,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             state: state,
             hotFolders: hot,
             fullRequestedAt: FullScanRequest.requestedAt(remote: remoteName, base: FileProviderRetry.appGroupContainerURL()),
+            openRequest: OpenFoldersRequest.read(remote: remoteName, base: FileProviderRetry.appGroupContainerURL()),
             now: now
         )
     }
@@ -303,6 +306,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         switch scope {
         case .full: "full"
         case .hot(let folders): "hot (\(folders.count))"
+        case .open(let folders, _): "open (\(folders.count))"
         case .none: "no"
         }
     }

@@ -7,6 +7,7 @@ Nimbus/FileProviderExtension/Extension.swift:no free conflict-copy name  # inter
 Nimbus/FileProviderExtension/RetrySupport.swift:Application Support  # file-location label in a developer-only log line
 Nimbus/FileProviderExtension/RetrySupport.swift:group container  # file-location label in a developer-only log line
 Nimbus/FileProviderExtension/WorkingSetEnumerator.swift:hot (\(folders.count))  # log description of the sync scope
+Nimbus/FileProviderExtension/WorkingSetEnumerator.swift:open (\(folders.count))  # log description of the sync scope
 Nimbus/Nimbus/Components/ProviderIcon.swift:google cloud storage  # provider description used as a lookup key
 Nimbus/Nimbus/Components/ProviderIcon.swift:google photos  # provider description used as a lookup key
 Nimbus/Nimbus/DesignSystem/Lints.swift:accent color resolved to fully transparent  # preview sample data inside #if DEBUG
