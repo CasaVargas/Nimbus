@@ -20,7 +20,7 @@ struct FileTable: View {
     /// inside Nimbus.
     var promiseWriter: FilePromiseWriter?
     var isInFinder = false
-    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
+    var serviceDocument: (FileItem) -> ServiceDocument? = { _ in nil }
     var editCommands = BrowserEditCommands()
 
     var body: some View {
@@ -45,7 +45,7 @@ struct FileTable: View {
             allowsModifying: allowsModifying,
             promiseWriter: promiseWriter,
             isInFinder: isInFinder,
-            googleDocument: googleDocument,
+            serviceDocument: serviceDocument,
             editCommands: editCommands
         )
     }

@@ -113,7 +113,7 @@ struct BrowserView: View {
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 promiseWriter: promiseWriter,
                                 isInFinder: isInFinder,
-                                googleDocument: { viewModel.googleDocument(for: $0) },
+                                serviceDocument: { viewModel.serviceDocuments.document(for: $0) },
                                 editCommands: editCommands(viewModel: viewModel)
                             )
                         case .grid:
@@ -125,7 +125,7 @@ struct BrowserView: View {
                                 onContextAction: { file, action in handleAction(file, action, viewModel: viewModel) },
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 isInFinder: isInFinder,
-                                googleDocument: { viewModel.googleDocument(for: $0) }
+                                serviceDocument: { viewModel.serviceDocuments.document(for: $0) }
                             )
                         case .gallery:
                             FileGallery(
@@ -138,7 +138,7 @@ struct BrowserView: View {
                                 onQuickLook: { items in previewFiles(items) },
                                 allowsModifying: !viewModel.protectsTopLevel,
                                 isInFinder: isInFinder,
-                                googleDocument: { viewModel.googleDocument(for: $0) }
+                                serviceDocument: { viewModel.serviceDocuments.document(for: $0) }
                             )
                         }
                     }
@@ -604,7 +604,7 @@ struct BrowserView: View {
         case .open:
             handleOpen(file, viewModel: viewModel)
         case .openInService:
-            if let target = viewModel.googleDocument(for: file)?.target { NSWorkspace.shared.open(target.url) }
+            if let target = viewModel.serviceDocuments.document(for: file)?.target { NSWorkspace.shared.open(target.url) }
         case .rename:
             viewModel.beginRename(file)
         case .delete:
@@ -660,7 +660,7 @@ struct BrowserView: View {
                 || viewModel.pendingDelete != nil || viewModel.error != nil
                 || actionError != nil || pendingDownload != nil
                 || pendingCopy != nil || pendingPaste != nil || pendingSend != nil,
-            serviceOpenKind: selected.count == 1 ? viewModel.googleDocument(for: selected[0])?.target.kind : nil
+            serviceOpenKind: selected.count == 1 ? viewModel.serviceDocuments.document(for: selected[0])?.target.kind : nil
         )
     }
 

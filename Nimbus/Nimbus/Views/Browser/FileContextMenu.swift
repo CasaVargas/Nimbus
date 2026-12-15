@@ -3,7 +3,7 @@ import RcloneKit
 
 enum FileAction {
     case open
-    /// Open in the web browser, for a Google document (`ServiceOpenKind`).
+    /// Open in the web browser, for a service document (`ServiceOpenKind`).
     case openInService
     case rename
     case delete
@@ -52,13 +52,13 @@ struct FileContextMenu: View {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
-    /// How a file is shown when it is a Google document: its bare name, kind
+    /// How a file is shown when it is a service document: its bare name, kind
     /// and icon, and the Open in menu item.
-    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
+    var serviceDocument: (FileItem) -> ServiceDocument? = { _ in nil }
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
-        if let kind = googleDocument(file)?.target.kind {
+        if let kind = serviceDocument(file)?.target.kind {
             Button(kind.label) { onAction(.openInService) }
         }
         if file.isDir {

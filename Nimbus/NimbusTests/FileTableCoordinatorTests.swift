@@ -23,8 +23,8 @@ struct FileTableCoordinatorTests {
                  fileID: id ?? "id-\(name)", qualifiedRemotePath: "r:\(name)", hashes: hashes)
     }
 
-    private func document(for file: FileItem) -> GoogleDocumentDisplay? {
-        GoogleDocumentDisplay(file: file, state: ServiceDocumentItemState(file: file, backendType: "drive", md5Requested: true))
+    private func document(for file: FileItem) -> ServiceDocument? {
+        ServiceDocument(googleFile: file, state: ServiceDocumentItemState(file: file, backendType: "drive", md5Requested: true))
     }
 
     @Test func anEmptyFolderReloadsOnceOnly() {
@@ -78,7 +78,7 @@ struct FileTableCoordinatorTests {
     @Test func theListMenuOffersOpenInFromTheLatestMetadata() throws {
         let coordinator = makeCoordinator()
         // A Google document is one that has no MD5 yet to tell it from a plain link.
-        coordinator.googleDocument = { $0.hashes == nil ? document(for: $0) : nil }
+        coordinator.serviceDocument = { $0.hashes == nil ? document(for: $0) : nil }
         _ = coordinator.applyFilesIfChanged([file("a")])
         func titles() throws -> [String] {
             try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
@@ -96,7 +96,7 @@ struct FileTableCoordinatorTests {
         #expect(coordinator.applyFilesIfChanged(files))
         #expect(!coordinator.applyFilesIfChanged(files))
         // The cloud's capabilities arrive after the listing.
-        coordinator.googleDocument = document(for:)
+        coordinator.serviceDocument = document(for:)
         #expect(coordinator.applyFilesIfChanged(files))
         #expect(!coordinator.applyFilesIfChanged(files))
     }
@@ -110,7 +110,7 @@ struct FileTableCoordinatorTests {
         let document = FileItem(path: "Report.docx", name: "Report.docx", size: -1, mimeType: "", modTime: nil,
                                 isDir: false, fileID: "1AbC", qualifiedRemotePath: "r:Report.docx")
         let plain = file("Report 2.txt", id: "plain", size: 5)
-        coordinator.googleDocument = { $0 == document ? self.document(for: $0) : nil }
+        coordinator.serviceDocument = { $0 == document ? self.document(for: $0) : nil }
         _ = coordinator.applyFilesIfChanged([document, plain])
 
         typeAhead("Report", in: coordinator)

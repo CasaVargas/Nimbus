@@ -19,13 +19,13 @@ final class FileRowHostingCell: NSTableCellView {
         let file: FileItem
         let remote: String
         let isSelected: Bool
-        let googleDocument: GoogleDocumentDisplay?
+        let serviceDocument: ServiceDocument?
         let isEmphasized: Bool
         let transferStore: TransferStore?
         let fileProviderBridge: FileProviderBridge?
         var body: some View {
             FileRowView(file: file, remote: remote, isSelected: isSelected,
-                        googleDocument: googleDocument, isEmphasized: isEmphasized)
+                        serviceDocument: serviceDocument, isEmphasized: isEmphasized)
                 .environment(transferStore)
                 .environment(fileProviderBridge)
         }
@@ -41,7 +41,7 @@ final class FileRowHostingCell: NSTableCellView {
     /// Last configuration, kept so `backgroundStyle` changes (selection
     /// emphasis flipping with window key state) can re-render the row with
     /// the correct text inversion without a full table reload.
-    private var lastConfig: (file: FileItem, remote: String, isSelected: Bool, googleDocument: GoogleDocumentDisplay?)?
+    private var lastConfig: (file: FileItem, remote: String, isSelected: Bool, serviceDocument: ServiceDocument?)?
 
     /// NSTableRowView sets `.emphasized` on its cells when the selection is
     /// drawn vibrant (key window + focused table). That's the only state in
@@ -57,17 +57,17 @@ final class FileRowHostingCell: NSTableCellView {
             guard oldValue != backgroundStyle, lastConfig != nil else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, let c = self.lastConfig else { return }
-                self.configure(file: c.file, remote: c.remote, isSelected: c.isSelected, googleDocument: c.googleDocument)
+                self.configure(file: c.file, remote: c.remote, isSelected: c.isSelected, serviceDocument: c.serviceDocument)
             }
         }
     }
 
-    func configure(file: FileItem, remote: String, isSelected: Bool, googleDocument: GoogleDocumentDisplay?) {
+    func configure(file: FileItem, remote: String, isSelected: Bool, serviceDocument: ServiceDocument?) {
         assert(transferStore != nil && fileProviderBridge != nil,
                "FileRowHostingCell.configure called without env objects — FileTableCoordinator must set transferStore/fileProviderBridge first")
-        lastConfig = (file, remote, isSelected, googleDocument)
+        lastConfig = (file, remote, isSelected, serviceDocument)
         let root = FileRowHost(
-            file: file, remote: remote, isSelected: isSelected, googleDocument: googleDocument,
+            file: file, remote: remote, isSelected: isSelected, serviceDocument: serviceDocument,
             isEmphasized: backgroundStyle == .emphasized,
             transferStore: transferStore, fileProviderBridge: fileProviderBridge
         )

@@ -9,12 +9,12 @@ import UniformTypeIdentifiers
 @MainActor
 enum FileIcon {
     private static var cache: [String: NSImage] = [:]
-    private static var googleDocumentCache: [GoogleDocumentSymbol: NSImage] = [:]
+    private static var symbolCache: [SymbolKey: NSImage] = [:]
 
-    /// A Google document icon as drawn: its kind, and whether it is drawn in
+    /// A service document icon as drawn: its symbol, and whether it is drawn in
     /// white over a selected row's highlight.
-    private struct GoogleDocumentSymbol: Hashable {
-        let kind: GoogleDocumentKind
+    private struct SymbolKey: Hashable {
+        let symbol: ServiceDocument.Symbol
         let onSelection: Bool
     }
 
@@ -24,33 +24,24 @@ enum FileIcon {
         file.isDir ? folder : image(forFilename: file.name)
     }
 
-    /// A Google document's icon, its Google app's symbol, else `image(for:)`.
+    /// A service document's icon from its symbol, else `image(for:)`.
     /// `onSelection` draws the symbol white, for a row under the selection's
-    /// highlight, where a symbol in a Google color can vanish (blue on blue).
-    static func image(for file: FileItem, googleDocument: GoogleDocumentDisplay?, onSelection: Bool = false) -> NSImage {
-        googleDocument.map { image(for: $0.kind, onSelection: onSelection) } ?? image(for: file)
+    /// highlight, where a tinted symbol can vanish (blue on blue).
+    static func image(for file: FileItem, document: ServiceDocument?, onSelection: Bool = false) -> NSImage {
+        document.map { image(for: $0.symbol, onSelection: onSelection) } ?? image(for: file)
     }
 
-    /// The symbol of a Google app in its color, centered in a square like the
+    /// A service document's symbol in its color, centered in a square like the
     /// type icons: callers size icons to a square frame, and symbols aren't
     /// square.
-    static func image(for kind: GoogleDocumentKind, onSelection: Bool = false) -> NSImage {
-        let key = GoogleDocumentSymbol(kind: kind, onSelection: onSelection)
-        if let cached = googleDocumentCache[key] { return cached }
-        let (symbol, color): (String, NSColor) = switch kind {
-        case .docs: ("doc.text.fill", DesignSystem.Color.google.docs)
-        case .sheets: ("tablecells.fill", DesignSystem.Color.google.sheets)
-        case .slides: ("rectangle.on.rectangle.fill", DesignSystem.Color.google.slides)
-        case .drawings: ("scribble.variable", DesignSystem.Color.google.drawings)
-        // A mid gray: the image is cached and a rendering from the other
-        // appearance may be kept, so it must read on light and dark alike.
-        case .other: ("link", .systemGray)
-        }
+    static func image(for symbol: ServiceDocument.Symbol, onSelection: Bool = false) -> NSImage {
+        let key = SymbolKey(symbol: symbol, onSelection: onSelection)
+        if let cached = symbolCache[key] { return cached }
         let configuration = NSImage.SymbolConfiguration(pointSize: squareSide, weight: .regular)
-            .applying(.init(paletteColors: [onSelection ? .white : color]))
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .applying(.init(paletteColors: [onSelection ? .white : symbol.color]))
+        let image = NSImage(systemSymbolName: symbol.systemName, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration).map(squared) ?? NSImage()
-        googleDocumentCache[key] = image
+        symbolCache[key] = image
         return image
     }
 

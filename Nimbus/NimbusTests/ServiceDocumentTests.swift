@@ -3,8 +3,8 @@ import RcloneKit
 import Testing
 @testable import Nimbus
 
-@Suite("Google document display")
-struct GoogleDocumentDisplayTests {
+@Suite("Service document")
+struct ServiceDocumentTests {
     private static let docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     private static let xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     private static let pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -12,26 +12,51 @@ struct GoogleDocumentDisplayTests {
     private static func display(
         _ name: String, mimeType: String = xlsx, size: Int64 = -1, fileID: String? = "1AbC",
         isDir: Bool = false, hashes: [String: String]? = nil, backendType: String = "drive"
-    ) -> GoogleDocumentDisplay? {
+    ) -> ServiceDocument? {
         let file = FileItem(path: name, name: name, size: size, mimeType: mimeType, modTime: nil, isDir: isDir,
                             fileID: fileID, qualifiedRemotePath: "r:\(name)", hashes: hashes)
         let state = ServiceDocumentItemState(file: file, backendType: backendType, md5Requested: true)
-        return GoogleDocumentDisplay(file: file, state: state)
+        return ServiceDocument(googleFile: file, state: state)
+    }
+
+    @Test func resolveShowsOnlyDocumentsOnADriveLeaf() {
+        let file = FileItem(path: "Budget 2027.xlsx", name: "Budget 2027.xlsx", size: -1, mimeType: Self.xlsx,
+                            modTime: nil, isDir: false, fileID: "1AbC", qualifiedRemotePath: "r:Budget 2027.xlsx", hashes: nil)
+        func resolved(on backendType: String) -> ServiceDocument? {
+            let router = MemberRouter(
+                remoteName: "r", entries: ["r": .init(shareLinks: true, backendType: backendType, schemaVersion: 1)])
+            return ServiceDocument.resolve(file, router: router, md5Requested: true)
+        }
+        #expect(resolved(on: "drive")?.name == "Budget 2027")
+        #expect(resolved(on: "s3") == nil)
+        #expect(resolved(on: "dropbox") == nil)
     }
 
     @Test func aSheetShowsItsBareNameAndKind() throws {
         let sheet = try #require(Self.display("Budget 2027.xlsx"))
         #expect(sheet.name == "Budget 2027")
         #expect(sheet.suffix == ".xlsx")
-        #expect(sheet.kind == .sheets)
+        #expect(sheet.kindLabel == GoogleDocumentKind.sheets.label)
+        #expect(sheet.symbol == GoogleDocumentKind.sheets.symbol)
         #expect(sheet.target.kind == .googleSheets)
     }
 
-    @Test func docsSlidesAndDrawingsAreToldApart() {
-        #expect(Self.display("A.docx", mimeType: Self.docx)?.kind == .docs)
-        #expect(Self.display("A.pptx", mimeType: Self.pptx)?.kind == .slides)
-        #expect(Self.display("Diagram.svg", mimeType: "image/svg+xml")?.kind == .drawings)
-        #expect(Self.display("Notes.txt", mimeType: "text/plain")?.kind == .other)
+    @Test func docsSlidesAndDrawingsAreToldApart() throws {
+        let docs = try #require(Self.display("A.docx", mimeType: Self.docx))
+        #expect(docs.kindLabel == GoogleDocumentKind.docs.label)
+        #expect(docs.symbol == GoogleDocumentKind.docs.symbol)
+
+        let slides = try #require(Self.display("A.pptx", mimeType: Self.pptx))
+        #expect(slides.kindLabel == GoogleDocumentKind.slides.label)
+        #expect(slides.symbol == GoogleDocumentKind.slides.symbol)
+
+        let drawings = try #require(Self.display("Diagram.svg", mimeType: "image/svg+xml"))
+        #expect(drawings.kindLabel == GoogleDocumentKind.drawings.label)
+        #expect(drawings.symbol == GoogleDocumentKind.drawings.symbol)
+
+        let other = try #require(Self.display("Notes.txt", mimeType: "text/plain"))
+        #expect(other.kindLabel == GoogleDocumentKind.other.label)
+        #expect(other.symbol == GoogleDocumentKind.other.symbol)
     }
 
     @Test func aTitleWithDotsKeepsThemWhenRenamed() throws {
