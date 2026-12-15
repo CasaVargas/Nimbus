@@ -42,6 +42,7 @@ final class AppSettings {
         showsDockIcon = defaults.object(forKey: DockPolicy.settingKey) as? Bool ?? true
         idleDisconnect = IdleDisconnect(rawValue: defaults.integer(forKey: "idleDisconnectMinutes")) ?? .never
         opensAppFromFinder = defaults.object(forKey: "opensAppFromFinder") as? Bool ?? true
+        refreshesOpenFinderFolders = defaults.bool(forKey: "refreshesOpenFinderFolders")
         holdsBackgroundWorkOnMeteredNetworks = defaults.object(forKey: "holdsBackgroundWorkOnMeteredNetworks") as? Bool ?? true
         externalStoragePath = defaults.string(forKey: ExternalStorage.settingKey) ?? ""
         autoFreeRules = defaults.data(forKey: "autoFreeRules")
@@ -68,6 +69,13 @@ final class AppSettings {
     /// drive is used in Finder while Nimbus isn't running (`NimbusWake`).
     var opensAppFromFinder: Bool {
         didSet { defaults.set(opensAppFromFinder, forKey: "opensAppFromFinder") }
+    }
+
+    /// Folders open in Finder are listed again while they're shown
+    /// (`OpenFolderRefresher`). Off until chosen: macOS asks to let Nimbus
+    /// control Finder.
+    var refreshesOpenFinderFolders: Bool {
+        didSet { defaults.set(refreshesOpenFinderFolders, forKey: "refreshesOpenFinderFolders") }
     }
 
     /// Scheduled backups wait on an iPhone hotspot or in Low Data Mode

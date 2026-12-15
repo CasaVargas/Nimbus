@@ -20,6 +20,8 @@ struct NimbusApp: App {
     @State private var cloudMonitor: CloudMonitor
     /// Checks hot Finder folders for remote changes between full refreshes (#76).
     @State private var remoteChangeTicker = RemoteChangeTicker()
+    /// Lists the folders open in Finder again while they're shown.
+    @State private var openFolderRefresher: OpenFolderRefresher
     /// App updates through Sparkle (#100).
     @State private var updater = UpdaterService.live()
     @State private var router = AppRouter()
@@ -119,6 +121,11 @@ struct NimbusApp: App {
             )
         )
         _idleController = State(initialValue: idle)
+        _openFolderRefresher = State(initialValue: OpenFolderRefresher.live(
+            isEnabled: { settings.refreshesOpenFinderFolders },
+            isAsleep: { d.status == .asleep },
+            wake: { [weak idle] in await idle?.wakeAndWait() }
+        ))
         runner.wakeDaemon = { [weak idle] in await idle?.wakeAndWait() }
         monitor.skipsPeriodicRefresh = { d.status == .asleep }
         // Shortcuts actions run in this process and use the same services.
@@ -230,6 +237,7 @@ struct NimbusApp: App {
                     .environment(launchAtLogin)
                     .environment(backgroundBackups)
                     .environment(updater)
+                    .environment(openFolderRefresher)
                     .environment(\.diagnosticsService, diagnosticsService)
                     .environment(\.transferNotifier, transferNotifier)
             }
@@ -419,6 +427,8 @@ struct NimbusApp: App {
             mountManager.startHealthMonitor()
             cloudMonitor.startPeriodicRefresh()
             remoteChangeTicker.start()
+            // Keeps running while the engine sleeps: opening a folder wakes it.
+            openFolderRefresher.start()
             // Also on a background launch: once before the quit decision.
             autoFree.start()
             backupScheduler.start()

@@ -6,6 +6,8 @@
 	<string>$(NIMBUS_APP_GROUP)</string>
 	<key>NimbusBundleID</key>
 	<string>$(NIMBUS_BUNDLE_ID)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Nimbus asks Finder which folders are open, so it can show changes made elsewhere in them.</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/CasaVargas/Nimbus/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
