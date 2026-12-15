@@ -91,6 +91,15 @@ struct ItemLookupTests {
         #expect(try Self.sentOpt()?["hashTypes"] as? [String] == ["md5"])
     }
 
+    @Test func itemWithMetadataAsksForIt() async throws {
+        let client = StatURLProtocol.client(replying: #"{"item": null}"#)
+        _ = try await client.itemWithMetadata(fs: "gdrive:", remote: "a")
+        #expect(try Self.sentOpt()?["metadata"] as? Bool == true)
+        #expect(try Self.sentOpt()?["hashTypes"] == nil)
+        _ = try await client.item(fs: "gdrive:", remote: "a", hashTypes: ["md5"])
+        #expect(try Self.sentOpt()?["metadata"] == nil)
+    }
+
     @Test func listingAsksForHashesOnlyWhenTold() async throws {
         let client = StatURLProtocol.client(replying: #"{"list": []}"#)
         _ = try await client.listFiles(fs: "gdrive:", remote: "")
