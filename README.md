@@ -263,6 +263,8 @@ Nimbus costs nothing: not the source, not the signed app, and that will not chan
 
 Stars, bug reports and pull requests are welcome too.
 
+Also free and open source from Casa Vargas: [Deckle](https://github.com/CasaVargas/deckle), a morning newspaper for your Kindle, Kobo or reMarkable, built on your own computer; [DebridDownloader](https://github.com/CasaVargas/DebridDownloader), a desktop client for Real-Debrid, TorBox, Premiumize and AllDebrid; and [Unanchored](https://github.com/CasaVargas/Unanchored), which keeps a stock AnkerMake M5 3D printer usable without the vendor's servers (experimental).
+
 ## Thanks
 
 Nimbus is better for the people who build it with us:
