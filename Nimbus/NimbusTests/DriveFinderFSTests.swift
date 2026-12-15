@@ -27,6 +27,51 @@ struct DriveFinderFSTests {
         .init(shareLinks: true, backendType: "drive", exportFormats: exportFormats, legacyFormats: formats, schemaVersion: 1)
     }
 
+    private static func params(_ fs: String) throws -> [String: String] {
+        try RcloneConnectionString(parsing: fs).params
+    }
+
+    @Test func exportOnlySetsOneFormat() throws {
+        let only = DriveFinderFS.Options(overrides: false, forcesTrash: false, exportOnly: "pdf")
+        let params = try Self.params(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: only))
+        #expect(params["export_formats"] == "pdf")
+        #expect(params["formats"] == "")
+        #expect(params["import_formats"] == nil)
+    }
+
+    @Test func exportOnlyWinsOverOverrides() throws {
+        let only = DriveFinderFS.Options(overrides: true, forcesTrash: false, exportOnly: "pdf")
+        let params = try Self.params(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: only))
+        #expect(params["export_formats"] == "pdf")
+        #expect(params["formats"] == "")
+        #expect(params["import_formats"] == "")
+    }
+
+    @Test func exportOnlyKeepsTrash() throws {
+        let options = DriveFinderFS.Options(overrides: false, forcesTrash: true, exportOnly: "pdf")
+        let params = try Self.params(try Self.fs("gdrive:", options: options))
+        #expect(params["export_formats"] == "pdf")
+        #expect(params["use_trash"] == "true")
+    }
+
+    @Test func exportOnlyIsNotEmpty() {
+        #expect(DriveFinderFS.Options(overrides: false, forcesTrash: false).isEmpty)
+        #expect(!DriveFinderFS.Options(overrides: false, forcesTrash: false, exportOnly: "pdf").isEmpty)
+    }
+
+    @Test func configuredFormatsOrder() throws {
+        let entry = Self.drive(exportFormats: "odt", formats: "ods")
+        let leaf = try RcloneConnectionString(parsing: "g,export_formats='.docx, pdf,':")
+        #expect(DriveFinderFS.configuredExportFormats(for: leaf, entry: entry) == ["docx", "pdf"])
+        // The leaf's `formats` also beats the entry's `export_formats`.
+        let legacy = try RcloneConnectionString(parsing: "g,formats=ods:")
+        #expect(DriveFinderFS.configuredExportFormats(for: legacy, entry: entry) == ["ods"])
+        let plain = try RcloneConnectionString(parsing: "g:")
+        #expect(DriveFinderFS.configuredExportFormats(for: plain, entry: entry) == ["odt"])
+        #expect(DriveFinderFS.configuredExportFormats(for: plain, entry: Self.drive(formats: "ods")) == ["ods"])
+        #expect(DriveFinderFS.configuredExportFormats(for: plain, entry: nil).isEmpty)
+    }
+
     @Test func defaultFormats() throws {
         #expect(try Self.fs("gdrive:", entry: Self.drive())
                 == "gdrive,export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats='':")
