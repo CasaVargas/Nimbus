@@ -281,4 +281,4 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fo
 
 Nimbus is licensed under the GNU General Public License, version 3 or later (`SPDX-License-Identifier: GPL-3.0-or-later`). See [LICENSE](LICENSE). Copyright Casa Vargas LLC.
 
-The original Tauri (Rust + React) build is end-of-life. Its sources and last working state are frozen on the [`tauri-eol`](https://github.com/CasaVargas/Nimbus/tree/tauri-eol) branch. See [`DEPRECATED.md`](DEPRECATED.md).
+The original Tauri (Rust + React) build is end-of-life. Its sources were removed from `main` in November 2026; the last state is kept in the history at [`legacy/tauri` as of `f29ec38`](https://github.com/CasaVargas/Nimbus/tree/f29ec387a461518a1ed05575968f131a9b73d422/legacy/tauri). See [`DEPRECATED.md`](DEPRECATED.md).
