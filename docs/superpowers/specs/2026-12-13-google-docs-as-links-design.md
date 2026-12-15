@@ -96,7 +96,10 @@ a Drive.
      Nimbus opens (it's woken if needed) and shows a save panel.
    - **In the browser,** for one selected Doc, Sheet, Slides file or
      Drawing, in the context menus and the File menu, whatever the
-     location's setting (the browser has none).
+     location's setting (the browser has none). There it takes Download…'s
+     place, so the two never show together; a selection of several items
+     still offers Download…, which exports each Google document in the
+     format the cloud is configured to export.
    - The save panel has a format menu with the formats Google offers for
      that kind (table below). It starts on the cloud's own `export_formats`
      match for that kind, else `docx`, `xlsx`, `pptx` or `svg`. The name
@@ -131,7 +134,7 @@ Drive's documented exports, limited to extensions rclone maps
 |---|---|
 | Doc | Word (`.docx`), OpenDocument Text (`.odt`), Rich Text (`.rtf`), PDF, Plain Text (`.txt`), Web Page (`.zip`), EPUB, Markdown (`.md`) |
 | Sheet | Excel (`.xlsx`), OpenDocument Spreadsheet (`.ods`), PDF, Web Page (`.zip`), CSV (first sheet), TSV (first sheet) |
-| Slides | PowerPoint (`.pptx`), OpenDocument Presentation (`.odp`), PDF, Plain Text (`.txt`), JPEG, PNG, SVG (first slide) |
+| Slides | PowerPoint (`.pptx`), OpenDocument Presentation (`.odp`), PDF, Plain Text (`.txt`) |
 | Drawing | PDF, JPEG, PNG, SVG |
 
 ## What the user sees
