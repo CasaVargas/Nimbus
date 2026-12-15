@@ -19,6 +19,8 @@ struct BrowserFileMenuState {
     var isBlocked = false
     /// The kind of Google document the selected item is, if it is one.
     var serviceOpenKind: ServiceOpenKind?
+    /// Whether the selected item is a Google document that Export As… applies to.
+    var exportsSelection = false
 
     private var hasOneSelected: Bool { !isBlocked && selectionCount == 1 }
 
@@ -27,6 +29,9 @@ struct BrowserFileMenuState {
     /// The Open in Google … item File offers: only for a single selection.
     var openInServiceKind: ServiceOpenKind? { selectionCount == 1 ? serviceOpenKind : nil }
     var canOpenInService: Bool { !isBlocked && openInServiceKind != nil }
+    /// File offers Export As… in place of Download… for a single Google document.
+    var showsExport: Bool { selectionCount == 1 && exportsSelection }
+    var canExport: Bool { !isBlocked && showsExport }
     /// Get Info shows the inspector for a selection, and hides it again.
     var canGetInfo: Bool { !isBlocked && hasInfo && (isShowingInfo || selectionCount > 0) }
     var canRename: Bool { hasOneSelected && allowsModifying }
@@ -150,8 +155,13 @@ struct AppCommands: Commands {
             Button(String(localized: "Upload…", comment: "Toolbar button and File menu item: chooses files or folders on this Mac and uploads them to the folder shown.")) { browser?.upload() }
                 .keyboardShortcut("u", modifiers: [.command, .shift])
                 .disabled(browser == nil || browser?.canUpload == false)
-            Button(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")) { browser?.download() }
-                .disabled(browser?.canDownload != true)
+            if file.showsExport {
+                Button(FileContextMenu.exportTitle) { fileCommand { $0.perform(.exportAs) } }
+                    .disabled(!file.canExport)
+            } else {
+                Button(FileContextMenu.downloadTitle) { browser?.download() }
+                    .disabled(browser?.canDownload != true)
+            }
             Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { fileCommand { $0.open() } }
                 .keyboardShortcut("o")
                 .disabled(!file.canOpen)

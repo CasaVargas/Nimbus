@@ -77,7 +77,7 @@ struct FileGallery: View {
                 .gesture(TapGesture(count: 2).onEnded { onOpen(file) })
                 .contextMenu {
                     FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                                    isInFinder: isInFinder, serviceDocument: serviceDocument)
+                                    isInFinder: isInFinder, selectedIDs: selection.ids.intersection(ids), serviceDocument: serviceDocument)
                 }
                 .accessibilityLabel(file.displayName(serviceDocument(file)))
 
@@ -163,7 +163,7 @@ struct FileGallery: View {
         ]))
         .contextMenu {
             FileContextMenu(file: file, onAction: { onContextAction(file, $0) }, allowsModifying: allowsModifying,
-                            isInFinder: isInFinder, serviceDocument: serviceDocument)
+                            isInFinder: isInFinder, selectedIDs: selection.ids.intersection(ids), serviceDocument: serviceDocument)
         }
         .help(file.displayName(serviceDocument(file)))
         .accessibilityLabel(file.displayName(serviceDocument(file)))

@@ -50,7 +50,7 @@ struct FileGrid: View {
                             FileContextMenu(file: file, onAction: { action in
                                 onContextAction(file, action)
                             }, allowsModifying: allowsModifying, isInFinder: isInFinder,
-                            serviceDocument: serviceDocument)
+                            selectedIDs: selection.ids.intersection(sortedIDs), serviceDocument: serviceDocument)
                         }
                 }
             }

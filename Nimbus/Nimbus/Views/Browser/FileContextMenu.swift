@@ -5,6 +5,8 @@ enum FileAction {
     case open
     /// Open in the web browser, for a service document (`ServiceOpenKind`).
     case openInService
+    /// Save a Google document as a file in a format the user picks.
+    case exportAs
     case rename
     case delete
     case bookmark
@@ -46,19 +48,35 @@ struct CopyPathMenuItems: View {
 }
 
 struct FileContextMenu: View {
+    static let exportTitle = String(localized: "Export As…", comment: "Menu item that saves a Google document as a file in a format the user picks, such as PDF or Word. A verb.")
+    static let downloadTitle = String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb.")
+
+    /// Whether Export As… takes Download…'s place in `file`'s menu: when
+    /// `file` is a service document with file exports and the menu acts on it
+    /// alone, because it isn't part of a larger selection.
+    static func exportsInPlaceOfDownload(
+        _ file: FileItem, document: ServiceDocument?, selectedIDs: Set<String>
+    ) -> Bool {
+        document?.offersExport == true && (selectedIDs.count <= 1 || !selectedIDs.contains(file.id))
+    }
+
     let file: FileItem
     let onAction: (FileAction) -> Void
     /// False for fixed top-level folders.
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
+    /// The listed items of the browser's selection: decide whether the menu
+    /// acts on `file` alone.
+    var selectedIDs: Set<String> = []
     /// How a file is shown when it is a service document: its bare name, kind
     /// and icon, and the Open in menu item.
     var serviceDocument: (FileItem) -> ServiceDocument? = { _ in nil }
 
     var body: some View {
         Button(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb.")) { onAction(.open) }
-        if let kind = serviceDocument(file)?.target.kind {
+        let document = serviceDocument(file)
+        if let kind = document?.target.kind {
             Button(kind.label) { onAction(.openInService) }
         }
         if file.isDir {
@@ -68,10 +86,18 @@ struct FileContextMenu: View {
                 Label("Add to Bookmarks", systemImage: "folder.badge.star")
             }
         }
-        Button {
-            onAction(.downloadToMac)
-        } label: {
-            Label(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), systemImage: "square.and.arrow.down")
+        if Self.exportsInPlaceOfDownload(file, document: document, selectedIDs: selectedIDs) {
+            Button {
+                onAction(.exportAs)
+            } label: {
+                Label(Self.exportTitle, systemImage: "square.and.arrow.down")
+            }
+        } else {
+            Button {
+                onAction(.downloadToMac)
+            } label: {
+                Label(Self.downloadTitle, systemImage: "square.and.arrow.down")
+            }
         }
         // Download Now / Remove Local Copy are intentionally absent until
         // the NSFileProviderManager materialize/evict calls are wired —
