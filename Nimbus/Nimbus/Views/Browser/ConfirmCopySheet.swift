@@ -27,6 +27,19 @@ struct CopyRequest: Identifiable, Equatable {
     }
 }
 
+extension CopyRequest {
+    /// The folder the items come from, as a path from the cloud's root: the
+    /// one they share, or the nearest folder above when they come from several.
+    var sourceFolder: String {
+        let folders = items.map { $0.path.split(separator: "/").dropLast() }
+        guard let first = folders.first else { return "" }
+        let shared = folders.dropFirst().reduce(Array(first)) { shared, folder in
+            zip(shared, folder).prefix { $0 == $1 }.map(\.0)
+        }
+        return shared.joined(separator: "/")
+    }
+}
+
 /// Modal confirmation surfaced when the user drops items from one remote onto
 /// another. Shows source/target/item summary and lets the user pick a conflict
 /// policy before the underlying `DragDropCoordinator` enqueues the work.
@@ -41,7 +54,7 @@ struct ConfirmCopySheet: View {
                     .font(DesignSystem.Typography.titleEmphasized)
 
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-                    row(label: String(localized: "Source"), value: "\(req.sourceRemote):")
+                    row(label: String(localized: "Source"), value: "\(req.sourceRemote):\(req.sourceFolder)")
                     row(label: String(localized: "Target", comment: "Row in the question before a copy: the cloud and folder the files are copied to. The row above it is Source."), value: "\(req.target.remote):\(req.target.path)")
                     row(label: String(localized: "Items", comment: "Label of a row that says how many items there are"), value: Self.itemsText(count: req.items.count, total: DropIntent.Item.totalSizeText(req.items)))
                 }
@@ -117,12 +130,11 @@ struct ConfirmCopySheet: View {
                comment: "Title of the sheet that asks to copy dropped files to another cloud. The number is how many.")
     }
 
-    /// "3 items · 14.2 MB". Counts 1 and 2 read as "1 items" and "2 items"
-    /// today; the English stays as it is.
+    /// "3 items · 14.2 MB", or "1 item · 37 bytes".
     static func itemsText(count: Int, total: String) -> String {
         String(localized: "Copy confirmation items",
                defaultValue: "\(count) items · \(total)",
-               comment: "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.")
+               comment: "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB.")
     }
 }
 

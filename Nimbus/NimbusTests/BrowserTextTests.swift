@@ -150,8 +150,7 @@ struct BrowserTextTests {
         #expect(ConfirmCopySheet.title(count: count) == english)
     }
 
-    /// The row has always said "1 items"; the English stays as it is.
-    @Test(arguments: [(0, "0 items · 1 KB"), (1, "1 items · 1 KB"), (2, "2 items · 1 KB")])
+    @Test(arguments: [(0, "0 items · 1 KB"), (1, "1 item · 1 KB"), (2, "2 items · 1 KB")])
     func confirmCopyItemsRow(count: Int, english: String) {
         #expect(ConfirmCopySheet.itemsText(count: count, total: "1 KB") == english)
     }
