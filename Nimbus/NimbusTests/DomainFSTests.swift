@@ -1,3 +1,4 @@
+import FileProvider
 import Testing
 import Foundation
 import RcloneKit
@@ -696,6 +697,136 @@ struct DomainFSTests {
         let fs = DomainFS(client: FakeDomainRclone(), remoteName: "#clouds", entries: Self.cloudsEntries)
         await #expect(throws: DomainFSRefusal.fixedTopLevel) { _ = try await fs.shareLinkLocation("a") }
         await #expect(throws: DomainFSRefusal.unknownFolder) { _ = try await fs.shareLinkLocation("nope/x") }
+    }
+
+    // MARK: - Google document modes
+
+    @Test func resolvedFinderReadsTheModeFile() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("domainfs-modes-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let caps = CloudCapabilities(url: dir.appendingPathComponent("capabilities.json"))
+        try caps.replace(with: [
+            "gdrive": .init(shareLinks: true, backendType: "drive", schemaVersion: 1),
+        ])
+
+        let modesURL = dir.appendingPathComponent("google-documents.json")
+        try Data(#"{"gdrive":"links"}"#.utf8).write(to: modesURL, options: .atomic)
+        let store = GoogleDocumentModeStore(url: modesURL)
+
+        let withStore = try DomainFS.resolvedFinder(
+            client: FakeDomainRclone(),
+            remoteName: "gdrive",
+            capabilities: caps,
+            documentModes: store
+        )
+        #expect(try withStore.location("a").fs.contains("export_formats='webloc'"))
+
+        let withoutStore = try DomainFS.resolvedFinder(
+            client: FakeDomainRclone(),
+            remoteName: "gdrive",
+            capabilities: caps,
+            documentModes: nil
+        )
+        #expect(try withoutStore.location("a").fs.contains("export_formats='docx,xlsx,pptx,svg,webloc'"))
+    }
+
+    @Test func aDocumentListedAsALinkKeepsTheReadOnlyRules() async throws {
+        let fake = FakeDomainRclone()
+        let linksFs = "gdrive,export_formats='webloc',formats='',import_formats='':"
+        let document = FileItem(
+            path: "Report.webloc",
+            name: "Report.webloc",
+            size: 120,
+            mimeType: "application/x-link-webloc",
+            modTime: nil,
+            isDir: false,
+            fileID: "doc-1",
+            qualifiedRemotePath: "Report.webloc",
+            hashes: nil
+        )
+        let uploaded = FileItem(
+            path: "Bookmark.webloc",
+            name: "Bookmark.webloc",
+            size: 120,
+            mimeType: "application/x-link-webloc",
+            modTime: nil,
+            isDir: false,
+            fileID: "file-2",
+            qualifiedRemotePath: "Bookmark.webloc",
+            hashes: ["md5": "d41d8cd98f00b204e9800998ecf8427e"]
+        )
+        fake.stubList(fs: linksFs, remote: "", result: .success([document, uploaded]))
+
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": .init(shareLinks: true, backendType: "drive", schemaVersion: 1),
+        ]
+        let domainFS = DomainFS(
+            client: fake,
+            remoteName: "gdrive",
+            entries: entries,
+            applyingOverrides: true,
+            documentModes: GoogleDocumentModes(recorded: ["gdrive": .links])
+        )
+        let (files, leaf) = try await domainFS.listWithLeaf("")
+        #expect(files.count == 2)
+        #expect(leaf.backendType == "drive")
+        #expect(leaf.requestsMD5)
+
+        let listedDoc = try #require(files.first { $0.name == "Report.webloc" })
+        #expect(leaf.isServiceDocument(listedDoc, md5Requested: true))
+        #expect(leaf.isLinkExport(listedDoc))
+        #expect(ServiceDocumentPolicy.allowsRename(from: "Report.webloc", to: "Plan.webloc", mimeType: listedDoc.mimeType))
+        #expect(!ServiceDocumentPolicy.allowsRename(from: "Report.webloc", to: "Report.docx", mimeType: listedDoc.mimeType))
+        let docState = ServiceDocumentItemState(file: listedDoc, backendType: leaf.backendType, md5Requested: true)
+        #expect(!docState.fileCapabilities.contains(.allowsWriting))
+        #expect(!docState.fileCapabilities.contains(.allowsDeleting))
+
+        let listedBookmark = try #require(files.first { $0.name == "Bookmark.webloc" })
+        #expect(!leaf.isServiceDocument(listedBookmark, md5Requested: true))
+        #expect(!leaf.isLinkExport(listedBookmark))
+        let bookmarkState = ServiceDocumentItemState(file: listedBookmark, backendType: leaf.backendType, md5Requested: true)
+        #expect(bookmarkState.fileCapabilities.contains(.allowsWriting))
+        #expect(bookmarkState.fileCapabilities.contains(.allowsDeleting))
+    }
+
+    @Test func searchAndShareLinkInOneLocationFollowEachMembersMode() async throws {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": .init(shareLinks: true, backendType: "drive", schemaVersion: 1),
+            "myalias": .init(shareLinks: true, backendType: "alias", aliasTarget: "gdrive:Base", schemaVersion: 1),
+            "unrouted": .init(shareLinks: false, fixedTopLevel: false, backendType: "combine", schemaVersion: 1),
+            OneLocation.domain: .init(
+                shareLinks: false,
+                fixedTopLevel: true,
+                memberTargets: ["gdrive": "gdrive:", "myalias": "myalias:", "unrouted": "unrouted:"],
+                backendType: "combine",
+                schemaVersion: 1
+            ),
+        ]
+        let fake = FakeDomainRclone()
+        fake.stubCombineUpstreams(fs: "unrouted:", result: .success([CombineUpstream(folder: "a", target: "myalias:")]))
+        let modes = GoogleDocumentModes(recorded: [
+            "myalias": .links,
+            "gdrive": .copies,
+            "unrouted": .links,
+        ])
+        let domainFS = DomainFS(
+            client: fake,
+            remoteName: OneLocation.domain,
+            entries: entries,
+            applyingOverrides: true,
+            documentModes: modes
+        )
+
+        _ = try await domainFS.searchHits("q") { _, _ in }
+        #expect(fake.calls.contains(.search(fs: "gdrive,export_formats='webloc',formats='',import_formats='':Base", query: "q")))
+        #expect(fake.calls.contains(.search(fs: "gdrive,export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats='':", query: "q")))
+
+        let hop = try await domainFS.shareLinkLocation("unrouted/a/x")
+        #expect(hop.fs == "gdrive,export_formats='webloc',formats='',import_formats='':Base")
+        #expect(hop.remote == "x")
     }
 }
 

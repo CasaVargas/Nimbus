@@ -88,4 +88,20 @@ struct DriveLinkFormatCarrierTests {
         #expect(try fs.downloadLocation("p/x").location == fs.location("p/x"))
         #expect(throws: DomainFSRefusal.self) { try fs.downloadLocation("p") }
     }
+
+    @Test func linksDomainRefusesLinkFallbackAndDownloadsPlainFiles() throws {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": .init(shareLinks: true, backendType: "drive", schemaVersion: 1),
+        ]
+        let domainFS = DomainFS(
+            client: NoopDomainRclone(),
+            remoteName: "gdrive",
+            entries: entries,
+            applyingOverrides: true,
+            documentModes: GoogleDocumentModes(recorded: ["gdrive": .links])
+        )
+        let (loc, appended) = try domainFS.downloadLocation("Report.webloc")
+        #expect(DownloadFallback.decision(fs: loc.fs, isLinkExport: true, appendedLinkFormat: appended) == .refuse)
+        #expect(DownloadFallback.decision(fs: loc.fs, isLinkExport: false, appendedLinkFormat: appended) == .download("gdrive:"))
+    }
 }

@@ -95,7 +95,9 @@ struct MemberLeaf: Equatable, Sendable {
 /// (`memberTargets`, the one location's members) and aliases (`aliasTarget`)
 /// to the leaf backend. The location it returns is the one rclone has always
 /// been given (alias names kept), except where `DriveFinderFS` applies to a
-/// Drive leaf: then it is the leaf's own target, every alias replaced.
+/// Drive leaf (using the `GoogleDocumentModes` mode of the location the path
+/// belongs to — the domain itself, or the member folder in the one Finder
+/// location): then it is the leaf's own target, every alias replaced.
 struct MemberRouter: Sendable {
     /// One bound for the whole walk, alias hops included.
     static let maxHops = 8
@@ -105,23 +107,40 @@ struct MemberRouter: Sendable {
     let appliesOverrides: Bool
     /// The one export format a Drive leaf is given (`DriveFinderFS.Options.exportOnly`).
     let exportOnly: String?
+    /// Each Finder location's Google document mode (`copies` or `links`).
+    let documentModes: GoogleDocumentModes
 
     init(
         remoteName: String,
         entries: [String: CloudCapabilities.Entry],
         appliesOverrides: Bool = false,
-        exportOnly: String? = nil
+        exportOnly: String? = nil,
+        documentModes: GoogleDocumentModes = .unrecorded
     ) {
         self.remoteName = remoteName
         self.entries = entries
         self.appliesOverrides = appliesOverrides
         self.exportOnly = exportOnly
+        self.documentModes = documentModes
     }
 
     /// This router with a Drive leaf given only the export format `ext`
-    /// (`exportOnly`); the same entries and overrides.
+    /// (`exportOnly`); the same entries, overrides, and document modes.
     func exporting(only ext: String) -> MemberRouter {
-        MemberRouter(remoteName: remoteName, entries: entries, appliesOverrides: appliesOverrides, exportOnly: ext)
+        MemberRouter(
+            remoteName: remoteName,
+            entries: entries,
+            appliesOverrides: appliesOverrides,
+            exportOnly: ext,
+            documentModes: documentModes
+        )
+    }
+
+    /// The Finder location that `path` belongs to: the first path component in
+    /// the one Finder location (`#clouds`, where each member's folder is named
+    /// after its cloud), otherwise `remoteName`.
+    func location(ofDomainPath path: String) -> String {
+        remoteName == OneLocation.domain ? Self.splitFirstComponent(path).folder : remoteName
     }
 
     /// The export formats the user configured for the Drive leaf `path`
@@ -164,8 +183,9 @@ struct MemberRouter: Sendable {
         return (route, leaf)
     }
 
-    /// `routing`, and whether `DriveFinderFS` appended a link export format
-    /// to the Drive leaf's own list (the user's fs wouldn't list such exports).
+    /// `routing`, and whether link exports listed on the Drive leaf may not
+    /// exist under that name on the user's own fs (an appended link format in
+    /// `.copies`; always in `.links`).
     func routingWithLinkFormat(
         _ path: String, forcesTrash: Bool = false
     ) -> (route: MemberRoute, leaf: MemberLeaf, appendedLinkFormat: Bool) {
@@ -209,17 +229,21 @@ struct MemberRouter: Sendable {
 
     /// The fs to give rclone for a raw target outside the domain's own paths
     /// (a search upstream, the member a share link hops to), and its leaf.
+    /// `location` names the Finder location the raw target is reached from so
+    /// Drive leaves use that location's `GoogleDocumentMode`.
     /// The same walk as the domain's paths, so a combine subpath into one
     /// member reaches that member's leaf. The fs is the raw target, which
     /// rclone resolves itself (a nested combine's root stays rclone's), unless
     /// `DriveFinderFS` applies to a Drive leaf.
-    func resolveLeafTarget(_ rawTarget: String) -> (fs: String, leaf: MemberLeaf) {
-        let resolution = resolveTarget(target: rawTarget, rest: "", prefix: "", stopAtTopLevel: false, forcesTrash: false)
-        guard resolution.driveLeaf != nil, driveOptions(forcesTrash: false) != nil,
-              case .location(let location) = resolution.outcome else {
+    func resolveLeafTarget(_ rawTarget: String, location: String) -> (fs: String, leaf: MemberLeaf) {
+        let resolution = resolveTarget(
+            target: rawTarget, rest: "", prefix: "", location: location, stopAtTopLevel: false, forcesTrash: false
+        )
+        guard resolution.driveLeaf != nil, driveOptions(location: location, forcesTrash: false) != nil,
+              case .location(let memberLocation) = resolution.outcome else {
             return (rawTarget, resolution.leaf)
         }
-        return (location.qualified, resolution.leaf)
+        return (memberLocation.qualified, resolution.leaf)
     }
 
     // MARK: Resolution
@@ -239,7 +263,8 @@ struct MemberRouter: Sendable {
 
         let outcome: Outcome
         let leaf: MemberLeaf
-        /// `DriveFinderFS` added a link export format to the leaf's own list.
+        /// Link exports listed here may not exist under that name on the
+        /// user's own fs (an appended link format in `.copies`; always in `.links`).
         var appendedLinkFormat = false
         /// The Drive leaf's parsed target and its capabilities entry, whether
         /// or not `DriveFinderFS` applies; nil when the leaf isn't Drive.
@@ -263,11 +288,19 @@ struct MemberRouter: Sendable {
     private var rootTarget: String { "\(remoteName):" }
 
     private func resolveDomainPath(_ path: String, stopAtTopLevel: Bool, forcesTrash: Bool) -> Resolution {
-        resolveTarget(target: rootTarget, rest: path, prefix: "", stopAtTopLevel: stopAtTopLevel, forcesTrash: forcesTrash)
+        resolveTarget(
+            target: rootTarget,
+            rest: path,
+            prefix: "",
+            location: location(ofDomainPath: path),
+            stopAtTopLevel: stopAtTopLevel,
+            forcesTrash: forcesTrash
+        )
     }
 
     /// The walk. `target` is the fs whose root is domain path `prefix`, and
-    /// `rest` the path inside it; `budget` bounds the hops.
+    /// `rest` the path inside it; `location` is the Finder location whose
+    /// `GoogleDocumentMode` applies to a Drive leaf; `budget` bounds the hops.
     ///
     /// Until the first alias hop the walk is the one rclone has always been
     /// given: a combine's root and top-level folders are virtual, unknown
@@ -278,6 +311,7 @@ struct MemberRouter: Sendable {
         target: String,
         rest: String,
         prefix: String,
+        location: String,
         stopAtTopLevel: Bool,
         forcesTrash: Bool,
         visited: Set<String> = [],
@@ -303,7 +337,7 @@ struct MemberRouter: Sendable {
 
             switch next {
             case .combineRoot(let folders):
-                let leaf = combineLeaf(name, visited: visited, budget: budget - hops)
+                let leaf = combineLeaf(name, location: location, visited: visited, budget: budget - hops)
                 guard aliasStart == nil else {
                     stopLeaf = leaf
                     break walk
@@ -339,7 +373,7 @@ struct MemberRouter: Sendable {
         if let parsed, leaf.backendType == "drive" {
             driveLeaf = .init(target: parsed, entry: parsed.remoteName.flatMap { entries[$0] })
         }
-        if let driveLeaf, let options = driveOptions(forcesTrash: forcesTrash) {
+        if let driveLeaf, let options = driveOptions(location: location, forcesTrash: forcesTrash) {
             let (fs, appendedLinkFormat) = DriveFinderFS.applying(options, to: driveLeaf.target, entry: driveLeaf.entry)
             return Resolution(
                 outcome: .location(MemberLocation(fs: fs, remote: rest, prefix: prefix)),
@@ -379,10 +413,11 @@ struct MemberRouter: Sendable {
         return nil
     }
 
-    /// The `DriveFinderFS` options for a Drive leaf, nil when nothing applies.
-    private func driveOptions(forcesTrash: Bool) -> DriveFinderFS.Options? {
+    /// The `DriveFinderFS` options for a Drive leaf reached from `location`,
+    /// nil when nothing applies.
+    private func driveOptions(location: String, forcesTrash: Bool) -> DriveFinderFS.Options? {
         let options = DriveFinderFS.Options(
-            documents: appliesOverrides ? .copies : nil,
+            documents: appliesOverrides ? documentModes.mode(for: location) : nil,
             forcesTrash: forcesTrash,
             exportOnly: exportOnly
         )
@@ -392,10 +427,19 @@ struct MemberRouter: Sendable {
     /// The leaf of a routed combine's root that rclone lists itself: MD5 only
     /// when every member's leaf asks for it. `visited` stops ancestor cycles on
     /// the first revisit without affecting sibling branches; `budget` bounds depth.
-    private func combineLeaf(_ name: String, visited: Set<String>, budget: Int) -> MemberLeaf {
+    private func combineLeaf(_ name: String, location: String, visited: Set<String>, budget: Int) -> MemberLeaf {
         guard budget > 0, let members = entries[name]?.memberTargets, !members.isEmpty else { return .combine }
         let allDrive = members.values.allSatisfy { member in
-            resolveTarget(target: member, rest: "", prefix: "", stopAtTopLevel: false, forcesTrash: false, visited: visited, budget: budget)
+            resolveTarget(
+                target: member,
+                rest: "",
+                prefix: "",
+                location: location,
+                stopAtTopLevel: false,
+                forcesTrash: false,
+                visited: visited,
+                budget: budget
+            )
                 .leaf.hashTypes == MemberLeaf.md5
         }
         return allDrive ? MemberLeaf(backendType: "combine", identity: nil, hashTypes: MemberLeaf.md5) : .combine
