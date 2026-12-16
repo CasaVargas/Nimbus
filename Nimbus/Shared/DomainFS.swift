@@ -105,12 +105,11 @@ struct DomainFS: Sendable {
         }
     }
 
-    /// Throws `NSFileProviderError(.serverUnreachable)` when this call's
-    /// `DriveFinderFS.Options` need backend types or alias targets and the
+    /// Throws `NSFileProviderError(.serverUnreachable)` when this call needs
+    /// backend types or alias targets (Finder overrides or `trashing`) and the
     /// capabilities snapshot isn't ready (`CapabilitiesMarker`).
     private func requireReadiness(trashing: Bool = false) throws {
-        let options = DriveFinderFS.Options(overrides: router.appliesOverrides, forcesTrash: trashing)
-        if !options.isEmpty, !capabilitiesReady {
+        if router.appliesOverrides || trashing, !capabilitiesReady {
             throw NSFileProviderError(.serverUnreachable)
         }
     }

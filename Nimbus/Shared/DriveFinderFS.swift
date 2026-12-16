@@ -1,29 +1,33 @@
 import Foundation
 import RcloneKit
 
-/// The Google Drive fs string Finder uses: Google Docs, Sheets and Slides as
-/// files with fixed names, the types with no file export as `.webloc` links,
-/// and nothing converted on upload. Built at the single exit of
-/// `MemberRouter`'s resolution, on the leaf Drive target (never an alias
-/// name: rclone's alias backend ignores parameters given to it).
+/// The Google Drive fs string Finder uses: in `.copies`, Google Docs, Sheets
+/// and Slides as files with fixed names and link-only types as `.webloc` links;
+/// in `.links`, every Google document as a `.webloc` link; in both, nothing
+/// converted on upload. Built at the single exit of `MemberRouter`'s
+/// resolution, on the leaf Drive target (never an alias name: rclone's alias
+/// backend ignores parameters given to it).
 ///
 /// Item identifiers never carry these parameters.
 enum DriveFinderFS {
     struct Options: Equatable, Sendable {
-        /// Set `export_formats` to the user's list with link formats added,
-        /// and `formats` and `import_formats` to empty.
-        var overrides: Bool
+        /// How Finder presents Google documents on this location: `nil` leaves
+        /// the fs untouched (the app's view), `.copies` keeps the user's list
+        /// with rclone's defaults and `webloc` appended, and `.links` sets
+        /// `export_formats=webloc`. When non-nil, `formats` and
+        /// `import_formats` are cleared.
+        var documents: GoogleDocumentMode?
         /// Set `use_trash`: deletes go to Drive's trash.
         var forcesTrash: Bool
         /// Set `export_formats` to this one format and `formats` to empty,
-        /// instead of the list `overrides` builds (`import_formats` still
-        /// follows `overrides`).
+        /// instead of the list `documents` builds (`import_formats` still
+        /// follows `documents`).
         var exportOnly: String?
 
-        var isEmpty: Bool { !overrides && !forcesTrash && exportOnly == nil }
+        var isEmpty: Bool { documents == nil && !forcesTrash && exportOnly == nil }
     }
 
-    /// The keys `overrides` and `exportOnly` set. `use_trash` isn't one of
+    /// The keys `documents` and `exportOnly` set. `use_trash` isn't one of
     /// them: it never reaches the HTTP path that strips these.
     static let injectedKeys: Set<String> = ["export_formats", "formats", "import_formats"]
 
@@ -43,9 +47,9 @@ enum DriveFinderFS {
         applying(options, to: leaf, entry: entry).fs
     }
 
-    /// `fs(for:entry:options:)`, and whether the export formats it carries
-    /// gained a link format the user's own fs lacks. Without it a link export
-    /// exists only because of the override (see `DownloadFallback`).
+    /// `fs(for:entry:options:)`, and whether link exports listed here may not
+    /// exist under that name on the user's own fs: when a link format was
+    /// appended in `.copies`, and always in `.links` (see `DownloadFallback`).
     static func applying(
         _ options: Options,
         to leaf: RcloneConnectionString,
@@ -56,19 +60,25 @@ enum DriveFinderFS {
         let exportFormats: String?
         if let exportOnly = options.exportOnly {
             exportFormats = exportOnly
-        } else if options.overrides {
-            let formats = resolvedExportFormats(for: leaf, entry: entry)
-            exportFormats = formats.value
-            appendedLinkFormat = formats.appendedLinkFormat
         } else {
-            exportFormats = nil
+            switch options.documents {
+            case nil:
+                exportFormats = nil
+            case .copies:
+                let formats = resolvedExportFormats(for: leaf, entry: entry)
+                exportFormats = formats.value
+                appendedLinkFormat = formats.appendedLinkFormat
+            case .links:
+                exportFormats = "webloc"
+                appendedLinkFormat = true
+            }
         }
         if let exportFormats {
             added["export_formats"] = exportFormats
             // rclone refuses both `formats` and `export_formats`.
             added["formats"] = ""
         }
-        if options.overrides {
+        if options.documents != nil {
             added["import_formats"] = ""
         }
         if options.forcesTrash {
@@ -142,13 +152,16 @@ enum DownloadFallback {
 
     /// - `isLinkExport`: the item is a service document whose MIME type is a
     ///   link export (`application/x-link-*`).
-    /// - `appendedLinkFormat`: `DriveFinderFS` added a link format to the
-    ///   leaf's own list. The user's fs, which is all the fallback has, then
-    ///   doesn't list the item, and a 404 would reach Finder as `.noSuchItem`.
+    /// - `appendedLinkFormat`: link exports listed here may not exist under
+    ///   that name on the user's own fs (an appended link format in `.copies`;
+    ///   always in `.links`). The user's fs, which is all the fallback has,
+    ///   may then not list the item under that name, and a 404 would reach
+    ///   Finder as `.noSuchItem`.
     ///
-    /// Everything else main lists keeps its name and bytes on the stripped fs
-    /// (`DriveFinderFS` orders the override as the user's list, rclone's
-    /// defaults, `webloc`).
+    /// Everything else Finder lists keeps its name and bytes on the stripped
+    /// fs (`DriveFinderFS` orders the `.copies` override as the user's list,
+    /// rclone's defaults, `webloc`; in `.links`, link exports always use the
+    /// staged `copyFile` path and never fall back to HTTP).
     static func decision(fs: String, isLinkExport: Bool, appendedLinkFormat: Bool) -> Decision {
         let stripped = DriveFinderFS.stripInjectedKeys(fs)
         if let parsed = try? RcloneConnectionString(parsing: stripped) {

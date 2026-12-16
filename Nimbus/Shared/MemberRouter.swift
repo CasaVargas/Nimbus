@@ -381,7 +381,11 @@ struct MemberRouter: Sendable {
 
     /// The `DriveFinderFS` options for a Drive leaf, nil when nothing applies.
     private func driveOptions(forcesTrash: Bool) -> DriveFinderFS.Options? {
-        let options = DriveFinderFS.Options(overrides: appliesOverrides, forcesTrash: forcesTrash, exportOnly: exportOnly)
+        let options = DriveFinderFS.Options(
+            documents: appliesOverrides ? .copies : nil,
+            forcesTrash: forcesTrash,
+            exportOnly: exportOnly
+        )
         return options.isEmpty ? nil : options
     }
 

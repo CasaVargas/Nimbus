@@ -5,7 +5,7 @@ import RcloneKit
 
 @Suite("DriveFinderFS")
 struct DriveFinderFSTests {
-    private static let overrides = DriveFinderFS.Options(overrides: true, forcesTrash: false)
+    private static let overrides = DriveFinderFS.Options(documents: .copies, forcesTrash: false)
 
     private static func fs(
         _ target: String,
@@ -32,7 +32,7 @@ struct DriveFinderFSTests {
     }
 
     @Test func exportOnlySetsOneFormat() throws {
-        let only = DriveFinderFS.Options(overrides: false, forcesTrash: false, exportOnly: "pdf")
+        let only = DriveFinderFS.Options(documents: nil, forcesTrash: false, exportOnly: "pdf")
         let params = try Self.params(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: only))
         #expect(params["export_formats"] == "pdf")
         #expect(params["formats"] == "")
@@ -40,7 +40,7 @@ struct DriveFinderFSTests {
     }
 
     @Test func exportOnlyWinsOverOverrides() throws {
-        let only = DriveFinderFS.Options(overrides: true, forcesTrash: false, exportOnly: "pdf")
+        let only = DriveFinderFS.Options(documents: .copies, forcesTrash: false, exportOnly: "pdf")
         let params = try Self.params(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: only))
         #expect(params["export_formats"] == "pdf")
         #expect(params["formats"] == "")
@@ -48,15 +48,15 @@ struct DriveFinderFSTests {
     }
 
     @Test func exportOnlyKeepsTrash() throws {
-        let options = DriveFinderFS.Options(overrides: false, forcesTrash: true, exportOnly: "pdf")
+        let options = DriveFinderFS.Options(documents: nil, forcesTrash: true, exportOnly: "pdf")
         let params = try Self.params(try Self.fs("gdrive:", options: options))
         #expect(params["export_formats"] == "pdf")
         #expect(params["use_trash"] == "true")
     }
 
     @Test func exportOnlyIsNotEmpty() {
-        #expect(DriveFinderFS.Options(overrides: false, forcesTrash: false).isEmpty)
-        #expect(!DriveFinderFS.Options(overrides: false, forcesTrash: false, exportOnly: "pdf").isEmpty)
+        #expect(DriveFinderFS.Options(documents: nil, forcesTrash: false).isEmpty)
+        #expect(!DriveFinderFS.Options(documents: nil, forcesTrash: false, exportOnly: "pdf").isEmpty)
     }
 
     @Test func configuredFormatsOrder() throws {
@@ -114,12 +114,35 @@ struct DriveFinderFSTests {
     }
 
     @Test func forcesTrash() throws {
-        let trash = DriveFinderFS.Options(overrides: false, forcesTrash: true)
+        let trash = DriveFinderFS.Options(documents: nil, forcesTrash: true)
         #expect(try Self.fs("gdrive,shared_with_me=true:Work", options: trash)
                 == "gdrive,shared_with_me='true',use_trash='true':Work")
-        let both = DriveFinderFS.Options(overrides: true, forcesTrash: true)
+        let both = DriveFinderFS.Options(documents: .copies, forcesTrash: true)
         #expect(try Self.fs("gdrive:", entry: Self.drive(), options: both)
                 == "gdrive,export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats='',use_trash='true':")
+    }
+
+    @Test func linksSetsOnlyWebloc() throws {
+        let links = DriveFinderFS.Options(documents: .links, forcesTrash: false)
+        #expect(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: links)
+                == "gdrive,export_formats='webloc',formats='',import_formats='':")
+        #expect(try Self.fs("g,export_formats=rtf:Work", entry: Self.drive(exportFormats: "odt"), options: links)
+                == "g,export_formats='webloc',formats='',import_formats='':Work")
+    }
+
+    @Test func linksKeepsUseTrash() throws {
+        let linksTrash = DriveFinderFS.Options(documents: .links, forcesTrash: true)
+        #expect(try Self.fs("gdrive:", entry: Self.drive(exportFormats: "odt"), options: linksTrash)
+                == "gdrive,export_formats='webloc',formats='',import_formats='',use_trash='true':")
+    }
+
+    @Test func linksAlwaysReportsAppendedLinkFormat() throws {
+        let links = DriveFinderFS.Options(documents: .links, forcesTrash: false)
+        let leaf = try RcloneConnectionString(parsing: "gdrive:")
+        for list: String? in [nil, "webloc", " .WEBLOC ,docx", "docx,webloc", "url"] {
+            let applied = DriveFinderFS.applying(links, to: leaf, entry: Self.drive(exportFormats: list))
+            #expect(applied.appendedLinkFormat)
+        }
     }
 
     @Test func quotesALiteralQuote() throws {

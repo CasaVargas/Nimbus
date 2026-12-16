@@ -36,6 +36,16 @@ struct DownloadFallbackTests {
         // The user's own list has a link format: main lists and downloads it.
         #expect(decide(fs, link: true, appended: false) == .download("gdrive:"))
     }
+
+    @Test func refusesALinkInLinksMode() {
+        #expect(
+            DownloadFallback.decision(
+                fs: "gdrive,export_formats='webloc',formats='',import_formats='':",
+                isLinkExport: true,
+                appendedLinkFormat: true
+            ) == .refuse
+        )
+    }
 }
 
 @Suite("Drive link format carrier")
