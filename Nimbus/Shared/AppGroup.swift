@@ -39,4 +39,14 @@ enum AppGroup {
     }
 
     static var defaults: UserDefaults? { UserDefaults(suiteName: identifier) }
+
+    /// The file's current modification date on disk, or `nil` when missing.
+    /// Clears `URL`'s cached resource values first: a `URL` caches them until
+    /// its run loop turns, which an extension's tasks may never do, so the
+    /// date would otherwise go stale.
+    static func modificationDate(of url: URL) -> Date? {
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        return (try? fresh.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
 }

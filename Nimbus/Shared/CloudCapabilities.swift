@@ -200,7 +200,7 @@ final class CloudCapabilities: @unchecked Sendable {
     /// Cached until the file or the saved members change, so a lookup per item
     /// costs a stat and a defaults read, not a rebuilt dictionary.
     func entries() -> [String: Entry] {
-        let modified = modificationDate()
+        let modified = AppGroup.modificationDate(of: url)
         let members = savedMembers()
         lock.lock()
         if let merged, merged.modified == modified, merged.members == members {
@@ -236,18 +236,10 @@ final class CloudCapabilities: @unchecked Sendable {
         )
     }
 
-    private func modificationDate() -> Date? {
-        // A URL caches resource values until its run loop turns, which an
-        // extension's tasks may never do, so the date would go stale.
-        var fresh = url
-        fresh.removeAllCachedResourceValues()
-        return (try? fresh.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-    }
-
     /// The file's entries, nil when it is missing or unreadable; `modified`
     /// is its date when the caller has just read it.
     private func storedEntries(modified: Date? = nil) -> [String: Entry]? {
-        let modified = modified ?? modificationDate()
+        let modified = modified ?? AppGroup.modificationDate(of: url)
         lock.lock()
         if let cache, cache.modified == modified, modified != nil {
             lock.unlock()
