@@ -102,6 +102,7 @@ struct VolumeView: View {
             if browserModel == nil {
                 let model = BrowserViewModel(
                     client: daemon.client,
+                    settings: settings,
                     capabilityEntries: BrowserViewModel.capabilityEntries(from: allRemotes))
                 model.remote = remote.name
                 model.path = browseTarget?.remote == remote.name ? (browseTarget?.path ?? "") : ""

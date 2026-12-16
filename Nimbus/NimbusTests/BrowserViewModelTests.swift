@@ -91,13 +91,14 @@ struct BrowserViewModelTests {
     private func makeViewModel(
         remote: String = "clouds",
         entries: [String: CloudCapabilities.Entry] = [:],
+        settings: AppSettings = AppSettings(defaults: ScratchDefaults.make("BrowserViewModel")),
         responder: @escaping @Sendable (String, Data) -> (Int, String)
     ) -> BrowserViewModel {
         BrowserMockURLProtocol.configure(responder)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [BrowserMockURLProtocol.self]
         let client = RcloneClient(port: 5572, session: URLSession(configuration: config))
-        let vm = BrowserViewModel(client: client, capabilityEntries: entries)
+        let vm = BrowserViewModel(client: client, settings: settings, capabilityEntries: entries)
         vm.remote = remote
         return vm
     }
@@ -833,5 +834,55 @@ extension BrowserViewModelTests {
         }
         let stat = BrowserMockURLProtocol.requests.first { $0.endpoint == "operations/stat" }
         #expect(stat.map { String(decoding: $0.body, as: UTF8.self).contains("md5") } == true)
+    }
+}
+
+// MARK: View options
+
+extension BrowserViewModelTests {
+    @Test func viewOptionsCarryOverToTheNextCloud() {
+        let settings = AppSettings(defaults: ScratchDefaults.make("BrowserViewModel"))
+        let drive = makeViewModel(remote: "gdrive", settings: settings) { _, _ in (200, "{}") }
+        drive.viewMode = .grid
+        drive.sortField = .size
+        drive.sortAscending = false
+
+        let other = makeViewModel(remote: "s3", settings: settings) { _, _ in (200, "{}") }
+        #expect(other.viewMode == .grid)
+        #expect(other.sortField == .size)
+        #expect(other.sortAscending == false)
+    }
+
+    @Test func openBrowsersShareTheViewOptions() {
+        let settings = AppSettings(defaults: ScratchDefaults.make("BrowserViewModel"))
+        let first = makeViewModel(remote: "gdrive", settings: settings) { _, _ in (200, "{}") }
+        let second = makeViewModel(remote: "s3", settings: settings) { _, _ in (200, "{}") }
+        second.viewMode = .gallery
+        second.sortField = .modified
+        #expect(first.viewMode == .gallery)
+        #expect(first.sortField == .modified)
+    }
+
+    @Test func viewOptionsSetInTheBrowserAreSaved() {
+        let defaults = ScratchDefaults.make("BrowserViewModel")
+        let vm = makeViewModel(settings: AppSettings(defaults: defaults)) { _, _ in (200, "{}") }
+        vm.viewMode = .grid
+        vm.sortAscending = false
+
+        let relaunched = AppSettings(defaults: defaults)
+        #expect(relaunched.browserViewMode == .grid)
+        #expect(relaunched.browserSortAscending == false)
+    }
+
+    @Test func sortedFilesFollowsTheSavedDirection() async {
+        let settings = AppSettings(defaults: ScratchDefaults.make("BrowserViewModel"))
+        settings.browserSortAscending = false
+        let vm = makeViewModel(settings: settings) { endpoint, _ in
+            endpoint == "operations/list"
+                ? (200, Self.listJSON([("a.txt", "a.txt", false), ("b.txt", "b.txt", false)]))
+                : (200, "{}")
+        }
+        await vm.loadFiles()
+        #expect(vm.sortedFiles.map(\.name) == ["b.txt", "a.txt"])
     }
 }
