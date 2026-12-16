@@ -53,4 +53,35 @@ struct AppSettingsTests {
         #expect(second.newMountAccess == .readOnly)
         #expect(second.transferHistoryRetention == .thirtyDays)
     }
+
+    @Test func browserViewOptionsDefaultToListByNameAscending() {
+        let settings = AppSettings(defaults: isolatedDefaults())
+        #expect(settings.browserViewMode == .list)
+        #expect(settings.browserSortField == .name)
+        #expect(settings.browserSortAscending)
+    }
+
+    @Test func browserViewOptionsRoundTrip() {
+        let defaults = isolatedDefaults()
+        let first = AppSettings(defaults: defaults)
+        first.browserViewMode = .gallery
+        first.browserSortField = .modified
+        first.browserSortAscending = false
+
+        let second = AppSettings(defaults: defaults)
+        #expect(second.browserViewMode == .gallery)
+        #expect(second.browserSortField == .modified)
+        #expect(second.browserSortAscending == false)
+    }
+
+    @Test func unknownBrowserViewOptionsFallBack() {
+        let defaults = isolatedDefaults()
+        defaults.set("columns", forKey: "browserViewMode")
+        defaults.set("Kind", forKey: "browserSortField")
+        defaults.set("down", forKey: "browserSortAscending")
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.browserViewMode == .list)
+        #expect(settings.browserSortField == .name)
+        #expect(settings.browserSortAscending)
+    }
 }

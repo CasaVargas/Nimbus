@@ -29,6 +29,9 @@ final class AppSettings {
         concurrentTransfers = defaults.object(forKey: "concurrentTransfers") as? Int ?? 4
         sidebarCollapsed = defaults.bool(forKey: "sidebarCollapsed")
         inspectorVisible = defaults.bool(forKey: "inspectorVisible")
+        browserViewMode = ViewMode(rawValue: defaults.string(forKey: "browserViewMode") ?? "") ?? .list
+        browserSortField = SortField(rawValue: defaults.string(forKey: "browserSortField") ?? "") ?? .name
+        browserSortAscending = defaults.object(forKey: "browserSortAscending") as? Bool ?? true
         disabledFileProviderDomains = Set(defaults.stringArray(forKey: "disabledFileProviderDomains") ?? [])
         addNewRemotesToFinder = defaults.object(forKey: "addNewRemotesToFinder") as? Bool ?? true
         newMountAccess = MountAccessDefault(rawValue: defaults.string(forKey: "newMountAccess") ?? "") ?? .readWrite
@@ -106,6 +109,24 @@ final class AppSettings {
     /// Whether the Files tab shows its trailing inspector.
     var inspectorVisible: Bool {
         didSet { defaults.set(inspectorVisible, forKey: "inspectorVisible") }
+    }
+
+    // MARK: Browser view options
+    // One choice for every cloud and window, like the Finder's default view options.
+
+    /// List, grid or gallery.
+    var browserViewMode: ViewMode {
+        didSet { defaults.set(browserViewMode.rawValue, forKey: "browserViewMode") }
+    }
+
+    /// What the browser sorts by.
+    var browserSortField: SortField {
+        didSet { defaults.set(browserSortField.rawValue, forKey: "browserSortField") }
+    }
+
+    /// The sort direction.
+    var browserSortAscending: Bool {
+        didSet { defaults.set(browserSortAscending, forKey: "browserSortAscending") }
     }
 
     private static let defaultRclonePath: String = locateRclone() ?? "/usr/local/bin/rclone"
