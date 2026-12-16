@@ -3,6 +3,7 @@ import Observation
 import RcloneKit
 import SwiftUI
 
+/// The raw value is what's stored (`AppSettings.browserViewMode`).
 enum ViewMode: String {
     case list, grid, gallery
 }
@@ -99,9 +100,18 @@ final class BrowserViewModel {
         didSet { serviceDocuments.router = router }
     }
     var path: String = ""
-    var viewMode: ViewMode = .list
-    var sortField: SortField = .name
-    var sortAscending: Bool = true
+    var viewMode: ViewMode {
+        get { settings.browserViewMode }
+        set { settings.browserViewMode = newValue }
+    }
+    var sortField: SortField {
+        get { settings.browserSortField }
+        set { settings.browserSortField = newValue }
+    }
+    var sortAscending: Bool {
+        get { settings.browserSortAscending }
+        set { settings.browserSortAscending = newValue }
+    }
 
     /// Foundation Selection<String> instance shared with FileTable / FileGrid.
     /// IDs are `FileItem.id` (matching SwiftUI's Identifiable contract on Table)
@@ -136,6 +146,8 @@ final class BrowserViewModel {
     private(set) var historyIndex: Int = 0
 
     private let client: RcloneClient
+    /// Keeps the view mode and sort order, shared by every cloud and window.
+    private let settings: AppSettings
     private var cache: [String: (files: [FileItem], requestedMD5: Bool)] = [:]
     /// Whether the listing in `files` asked rclone for MD5 hashes. Without
     /// them a plain `.webloc` can't be told from a service link, so what
@@ -162,7 +174,8 @@ final class BrowserViewModel {
 
     let serviceDocuments: ServiceDocuments
 
-    init(client: RcloneClient, capabilityEntries: [String: CloudCapabilities.Entry] = CloudCapabilities.shared?.entries() ?? [:]) {
+    init(client: RcloneClient, settings: AppSettings, capabilityEntries: [String: CloudCapabilities.Entry] = CloudCapabilities.shared?.entries() ?? [:]) {
+        self.settings = settings
         self.client = client
         self.capabilityEntries = capabilityEntries
         self.serviceDocuments = ServiceDocuments(

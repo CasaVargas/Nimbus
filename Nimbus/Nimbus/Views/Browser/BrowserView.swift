@@ -234,7 +234,7 @@ struct BrowserView: View {
         }
         .navigationTitle(remoteName)
         .task {
-            let vm = sharedModel ?? BrowserViewModel(client: daemon.client)
+            let vm = sharedModel ?? BrowserViewModel(client: daemon.client, settings: settings)
             if vm.remote.isEmpty {
                 vm.remote = remoteName
                 vm.path = initialPath
