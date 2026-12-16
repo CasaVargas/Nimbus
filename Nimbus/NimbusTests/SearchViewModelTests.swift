@@ -183,9 +183,9 @@ struct SearchViewModelTests {
         await model.search("plan", in: [remote("gdrive")])
 
         let cloud = model.clouds[0]
-        #expect(cloud.googleDocuments[document.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID]?.name == "Plan")
-        #expect(cloud.googleDocuments[upload.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID] == nil)
-        #expect(cloud.googleDocuments.count == 1)
+        #expect(cloud.serviceDocuments[document.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID]?.name == "Plan")
+        #expect(cloud.serviceDocuments[upload.relocated(path: "Plan.docx", qualifiedRemotePath: "gdrive:Plan.docx").searchRowID] == nil)
+        #expect(cloud.serviceDocuments.count == 1)
     }
 
     @Test func oneFileReachedAtTwoPathsKeepsBothRows() async {
@@ -200,7 +200,7 @@ struct SearchViewModelTests {
 
         let cloud = model.clouds[0]
         #expect(Set(cloud.items.map(\.searchRowID)).count == 2)
-        #expect(cloud.googleDocuments.count == 2)
+        #expect(cloud.serviceDocuments.count == 2)
     }
 
     @Test func resultsAreOrderedByTheNamesShown() async {

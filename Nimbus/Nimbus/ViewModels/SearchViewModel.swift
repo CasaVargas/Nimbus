@@ -37,8 +37,8 @@ struct CloudSearchResult: Identifiable, Equatable {
     var items: [FileItem] = []
     /// Matches before the cap.
     var total = 0
-    /// How the shown items that are Google documents are shown, by `FileItem.searchRowID`.
-    var googleDocuments: [String: GoogleDocumentDisplay] = [:]
+    /// How the shown items that are service documents are shown, by `FileItem.searchRowID`.
+    var serviceDocuments: [String: ServiceDocument] = [:]
 
     var id: String { remote }
     var isTruncated: Bool { total > items.count }
@@ -199,7 +199,7 @@ final class SearchViewModel {
             let router = MemberRouter(remoteName: remote, entries: entries)
             let hits = items.map { item in
                 let file = item.relocated(path: item.path, qualifiedRemotePath: "\(remote):\(item.path)")
-                return (file: file, document: GoogleDocumentDisplay.resolve(file, router: router, md5Requested: false))
+                return (file: file, document: ServiceDocument.resolve(file, router: router, md5Requested: false))
             }
             // In the order the names are shown: a document by its bare name.
             let sorted = hits.sorted { a, b in
@@ -210,7 +210,7 @@ final class SearchViewModel {
             }
             let shown = sorted.prefix(Self.resultCap)
             clouds[index].items = shown.map(\.file)
-            clouds[index].googleDocuments = Dictionary(
+            clouds[index].serviceDocuments = Dictionary(
                 shown.compactMap { hit in hit.document.map { (hit.file.searchRowID, $0) } },
                 uniquingKeysWith: { first, _ in first })
             clouds[index].total = sorted.count

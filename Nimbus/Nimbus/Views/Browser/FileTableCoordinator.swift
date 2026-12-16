@@ -23,9 +23,9 @@ final class FileTableCoordinator: NSObject {
     var allowsModifying = true
     /// True while the cloud is shown in Finder: offers Show in Finder and Copy Path.
     var isInFinder = false
-    /// How a file is shown when it is a Google document: its bare name, kind
+    /// How a file is shown when it is a service document: its bare name, kind
     /// and icon, and the Open in menu item.
-    var googleDocument: (FileItem) -> GoogleDocumentDisplay? = { _ in nil }
+    var serviceDocument: (FileItem) -> ServiceDocument? = { _ in nil }
     var onQuickLook: ([FileItem]) -> Void
     var onSortHeaderClick: (SortField) -> Void
     /// Edit > Copy and Paste while the list is first responder.
@@ -48,7 +48,7 @@ final class FileTableCoordinator: NSObject {
     private(set) var hasAppliedFiles = false
 
     /// How each of `files` was shown when last applied.
-    private var shownDocuments: [GoogleDocumentDisplay?] = []
+    private var shownDocuments: [ServiceDocument?] = []
 
     /// Applies `newFiles` only when they differ from the files shown (or on
     /// the very first call). Returns `true` when the caller should follow up
@@ -62,7 +62,7 @@ final class FileTableCoordinator: NSObject {
     func applyFilesIfChanged(_ newFiles: [FileItem]) -> Bool {
         // What a row shows can change with the files unchanged: the cloud's
         // capabilities arrive after the listing and turn exports into documents.
-        let newDocuments = newFiles.map(googleDocument)
+        let newDocuments = newFiles.map(serviceDocument)
         if hasAppliedFiles && newFiles == files && newDocuments == shownDocuments { return false }
         files = newFiles
         shownDocuments = newDocuments
@@ -202,7 +202,7 @@ extension FileTableCoordinator: NSTableViewDelegate {
         cell.fileProviderBridge = fileProviderBridge
         cell.configure(file: file, remote: remote,
                        isSelected: selection.ids.contains(file.id),
-                       googleDocument: googleDocument(file))
+                       serviceDocument: serviceDocument(file))
         return cell
     }
 
@@ -239,10 +239,10 @@ extension FileTableCoordinator: NSTableViewDelegate {
 // MARK: - FileTableKeyResponding
 
 extension FileTableCoordinator {
-    /// Type-to-select against the names the rows show (a Google document by
+    /// Type-to-select against the names the rows show (a service document by
     /// its bare name), selecting the item and scrolling to it.
     func typeToSelect(_ char: Character, now: TimeInterval = Date().timeIntervalSinceReferenceDate) {
-        let shown = files.map { (file: $0, name: $0.displayName(googleDocument($0))) }
+        let shown = files.map { (file: $0, name: $0.displayName(serviceDocument($0))) }
         keyboard.handleTypeToSelect(char: char, against: shown.map(\.name), now: now) { name in
             guard let file = shown.first(where: { $0.name == name })?.file else { return }
             selection.select(file.id, in: ordering)
@@ -325,7 +325,7 @@ extension FileTableCoordinator: FileTableKeyResponding {
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
-        if let kind = googleDocument(f)?.target.kind { add(kind.label, .openInService) }
+        if let kind = serviceDocument(f)?.target.kind { add(kind.label, .openInService) }
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
         add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
         // Download Now / Remove Local Copy stay out of this menu (and out of

@@ -120,14 +120,14 @@ struct BrowserTextTests {
     }
 
     @Test func inspectorKind() {
-        #expect(FileInspector.kind(of: item("Docs", isDir: true), googleDocument: nil) == "Folder")
-        #expect(FileInspector.kind(of: item("README"), googleDocument: nil) == "Document")
-        #expect(FileInspector.kind(of: item("a.pdf"), googleDocument: nil) == "PDF document")
+        #expect(FileInspector.kind(of: item("Docs", isDir: true), serviceDocument: nil) == "Folder")
+        #expect(FileInspector.kind(of: item("README"), serviceDocument: nil) == "Document")
+        #expect(FileInspector.kind(of: item("a.pdf"), serviceDocument: nil) == "PDF document")
         let sheet = FileItem(path: "Budget.xlsx", name: "Budget.xlsx", size: -1,
                              mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                              modTime: nil, isDir: false, fileID: "1AbC", qualifiedRemotePath: "r:Budget.xlsx")
         let state = ServiceDocumentItemState(file: sheet, backendType: "drive", md5Requested: true)
-        #expect(FileInspector.kind(of: sheet, googleDocument: GoogleDocumentDisplay(file: sheet, state: state)) == "Google Sheets")
+        #expect(FileInspector.kind(of: sheet, serviceDocument: ServiceDocument(googleFile: sheet, state: state)) == "Google Sheets")
     }
 
     @Test func galleryDetail() {

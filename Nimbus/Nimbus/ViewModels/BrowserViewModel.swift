@@ -85,7 +85,7 @@ struct DeleteConfirmation: Equatable, Sendable {
 @MainActor
 final class BrowserViewModel {
     private(set) var files: [FileItem] = [] {
-        didSet { forgetGoogleDocuments() }
+        didSet { serviceDocuments.forget() }
     }
     private(set) var isLoading = false
     /// True once a listing has kept the user waiting past `slowAfter`.
@@ -95,7 +95,9 @@ final class BrowserViewModel {
     static let listTimeout: TimeInterval = DomainFS.listTimeout
     private(set) var error: BrowserError?
 
-    var remote: String = ""
+    var remote: String = "" {
+        didSet { serviceDocuments.router = router }
+    }
     var path: String = ""
     var viewMode: ViewMode = .list
     var sortField: SortField = .name
@@ -121,7 +123,7 @@ final class BrowserViewModel {
     /// How `renamingFile` was shown when the rename began: the suffix the
     /// name gets back is the one whose bare name was offered, even if the
     /// capabilities change while the alert is open.
-    private var renamingDocument: GoogleDocumentDisplay?
+    private var renamingDocument: ServiceDocument?
     var renameText = ""
     /// Changes each time Rename is asked for, so the alert's field is a new
     /// one that starts from `renameText`.
@@ -136,11 +138,11 @@ final class BrowserViewModel {
     private let client: RcloneClient
     private var cache: [String: (files: [FileItem], requestedMD5: Bool)] = [:]
     /// Whether the listing in `files` asked rclone for MD5 hashes. Without
-    /// them a plain `.webloc` can't be told from a Google link, so what
+    /// them a plain `.webloc` can't be told from a service link, so what
     /// counts as a service document follows what was asked then, not what the
     /// capabilities say now.
     private var filesRequestedMD5 = false {
-        didSet { forgetGoogleDocuments() }
+        didSet { serviceDocuments.md5Requested = filesRequestedMD5 }
     }
     /// Counts `loadFiles` calls: a listing that returns after a newer one
     /// started (another folder, or the same one asked again with MD5) is
@@ -155,20 +157,18 @@ final class BrowserViewModel {
     /// picture, built from the saved configs and never persisted; the
     /// default is what the app last saved for Finder.
     private(set) var capabilityEntries: [String: CloudCapabilities.Entry] {
-        didSet { forgetGoogleDocuments() }
+        didSet { serviceDocuments.router = router }
     }
 
-    /// How each listed item is shown, kept with the item it was made for. A
-    /// 10k-row listing asks once per row render, and the answer only changes
-    /// with the listing, the capabilities or the MD5 request.
-    @ObservationIgnored private var googleDocuments: [String: (file: FileItem, display: GoogleDocumentDisplay?)] = [:]
-    /// Bumped by `forgetGoogleDocuments()`. `googleDocument(for:)` reads it,
-    /// so a view that only got memoized answers still updates.
-    private var googleDocumentsVersion = 0
+    let serviceDocuments: ServiceDocuments
 
     init(client: RcloneClient, capabilityEntries: [String: CloudCapabilities.Entry] = CloudCapabilities.shared?.entries() ?? [:]) {
         self.client = client
         self.capabilityEntries = capabilityEntries
+        self.serviceDocuments = ServiceDocuments(
+            router: MemberRouter(remoteName: "", entries: capabilityEntries),
+            md5Requested: false
+        )
     }
 
     /// The entries for `remotes`, follows alias and combine chains across the
@@ -199,31 +199,14 @@ final class BrowserViewModel {
         MemberRouter(remoteName: remote, entries: capabilityEntries)
     }
 
-    private func forgetGoogleDocuments() {
-        googleDocuments.removeAll()
-        googleDocumentsVersion += 1
-    }
-
-    /// How `file` in the current listing is shown, nil unless it is an online
-    /// document on a Drive the browser can resolve (the rules Finder uses:
-    /// `ServiceDocumentItemState`). It is also what the Open in (service)
-    /// menu item opens.
-    func googleDocument(for file: FileItem) -> GoogleDocumentDisplay? {
-        _ = googleDocumentsVersion
-        if let known = googleDocuments[file.id], known.file == file { return known.display }
-        let display = GoogleDocumentDisplay(file: file, state: serviceDocumentState(for: file))
-        googleDocuments[file.id] = (file, display)
-        return display
-    }
-
-    /// The name the browser shows for `file`: a Google document's without its
+    /// The name the browser shows for `file`: a service document's without its
     /// export suffix. Paths and transfers keep `file.name`.
     func displayName(for file: FileItem) -> String {
-        file.displayName(googleDocument(for: file))
+        file.displayName(serviceDocuments.document(for: file))
     }
 
     /// The file name that the Rename alert's `renameText` gives: itself,
-    /// except that a Google document gets its export suffix back. Nil while
+    /// except that a service document gets its export suffix back. Nil while
     /// no rename is open or the text is blank.
     var renamedFileName: String? {
         guard renamingFile != nil, !renameTextIsBlank else { return nil }
@@ -235,11 +218,6 @@ final class BrowserViewModel {
         renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private func serviceDocumentState(for file: FileItem) -> ServiceDocumentItemState {
-        let leaf = router.routing(file.path).leaf
-        return ServiceDocumentItemState(file: file, backendType: leaf.backendType, md5Requested: filesRequestedMD5)
-    }
-
     /// How Open handles `items`: a lone folder is navigated into; otherwise
     /// folders are skipped and each file gets its own route.
     func openPlan(for items: [FileItem], isInFinder: Bool) -> BrowserOpenPlan {
@@ -247,10 +225,9 @@ final class BrowserViewModel {
             return .navigate(path: folder.path)
         }
         return .open(items.filter { !$0.isDir }.map { file in
-            let state = serviceDocumentState(for: file)
             let route = BrowserOpenRoute.route(
-                isServiceDocument: state.isServiceDocument,
-                webURL: googleDocument(for: file)?.target.url,
+                isServiceDocument: serviceDocuments.isServiceDocument(file),
+                webURL: serviceDocuments.document(for: file)?.target.url,
                 isInFinder: isInFinder
             )
             return (file, route)
@@ -456,7 +433,7 @@ final class BrowserViewModel {
 
     /// Asks for a new name for `file`, starting from its current one.
     func beginRename(_ file: FileItem) {
-        let document = googleDocument(for: file)
+        let document = serviceDocuments.document(for: file)
         renameText = file.displayName(document)
         renameAttempt += 1
         renamingFile = file
