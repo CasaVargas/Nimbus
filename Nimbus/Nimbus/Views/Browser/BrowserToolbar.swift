@@ -3,6 +3,7 @@ import SwiftUI
 struct BrowserToolbar: ViewModifier {
     @Binding var viewMode: ViewMode
     @Binding var sortField: SortField
+    @Binding var sortAscending: Bool
     let canGoBack: Bool
     let canGoForward: Bool
     let onBack: () -> Void
@@ -64,6 +65,17 @@ struct BrowserToolbar: ViewModifier {
                             Text(field.title).tag(field)
                         }
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+
+                    Divider()
+
+                    Picker(String(localized: "Sort Order", comment: "VoiceOver label of the sort menu's choice between ascending and descending order."), selection: $sortAscending) {
+                        Text("Ascending", comment: "Sort menu item: sorts the files from A to Z, smallest to largest, or oldest to newest.").tag(true)
+                        Text("Descending", comment: "Sort menu item: sorts the files from Z to A, largest to smallest, or newest to oldest.").tag(false)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 } label: {
                     Label(String(localized: "Sort", comment: "Toolbar button that opens a menu of ways to sort the files. A verb."), systemImage: "arrow.up.arrow.down")
                 }

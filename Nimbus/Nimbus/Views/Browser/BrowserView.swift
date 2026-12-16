@@ -180,6 +180,10 @@ struct BrowserView: View {
                         get: { viewModel.sortField },
                         set: { viewModel.sortField = $0 }
                     ),
+                    sortAscending: Binding(
+                        get: { viewModel.sortAscending },
+                        set: { viewModel.sortAscending = $0 }
+                    ),
                     canGoBack: viewModel.canGoBack,
                     canGoForward: viewModel.canGoForward,
                     onBack: { Task { await viewModel.goBack() } },
