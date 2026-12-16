@@ -101,6 +101,63 @@ struct FileTableCoordinatorTests {
         #expect(!coordinator.applyFilesIfChanged(files))
     }
 
+    @Test func exportReplacesDownloadForOneDocument() throws {
+        let coordinator = makeCoordinator()
+        coordinator.serviceDocument = document(for:)
+        _ = coordinator.applyFilesIfChanged([file("a")])
+        let titles = try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        let open = try #require(titles.firstIndex(of: "Open in Google Drive"))
+        #expect(titles[open + 1] == "Export As…")
+        #expect(!titles.contains("Download…"))
+    }
+
+    @Test func downloadForDocumentInLargerSelection() throws {
+        let coordinator = makeCoordinator()
+        coordinator.serviceDocument = document(for:)
+        _ = coordinator.applyFilesIfChanged([file("a"), file("b")])
+        coordinator.selection.replace(with: ["id-a", "id-b"], in: ["id-a", "id-b"])
+        let titles = try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        #expect(titles.contains("Download…"))
+        #expect(!titles.contains("Export As…"))
+    }
+
+    @Test func exportWhenTheRestOfTheSelectionIsNoLongerListed() throws {
+        let coordinator = makeCoordinator()
+        coordinator.serviceDocument = document(for:)
+        _ = coordinator.applyFilesIfChanged([file("a"), file("b")])
+        coordinator.selection.replace(with: ["id-a", "id-b"], in: ["id-a", "id-b"])
+        _ = coordinator.applyFilesIfChanged([file("a")])
+        let titles = try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        #expect(titles.contains("Export As…"))
+        #expect(!titles.contains("Download…"))
+    }
+
+    @Test func exportForDocumentOutsideSelection() throws {
+        let coordinator = makeCoordinator()
+        coordinator.serviceDocument = document(for:)
+        _ = coordinator.applyFilesIfChanged([file("a"), file("b"), file("c")])
+        coordinator.selection.replace(with: ["id-b", "id-c"], in: ["id-a", "id-b", "id-c"])
+        let titles = try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        #expect(titles.contains("Export As…"))
+        #expect(!titles.contains("Download…"))
+    }
+
+    @Test func noExportItemForLinkOrPlainFile() throws {
+        let coordinator = makeCoordinator()
+        coordinator.serviceDocument = document(for:)
+        let link = FileItem(path: "a.url", name: "a.url", size: -1, mimeType: "application/x-link-desktop", modTime: nil,
+                            isDir: false, fileID: "id-link", qualifiedRemotePath: "r:a.url")
+        _ = coordinator.applyFilesIfChanged([link])
+        let linkTitles = try #require(coordinator.contextMenu(forRow: 0)).items.map(\.title)
+        #expect(linkTitles.contains("Open in Google Drive"))
+        #expect(!linkTitles.contains("Export As…"))
+        #expect(linkTitles.contains("Download…"))
+
+        coordinator.serviceDocument = { _ in nil }
+        _ = coordinator.applyFilesIfChanged([file("b")])
+        #expect(try !#require(coordinator.contextMenu(forRow: 0)).items.map(\.title).contains("Export As…"))
+    }
+
     private func typeAhead(_ text: String, in coordinator: FileTableCoordinator) {
         for (offset, char) in text.enumerated() { coordinator.typeToSelect(char, now: Double(offset) * 0.1) }
     }

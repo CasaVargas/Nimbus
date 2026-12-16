@@ -22,7 +22,8 @@ struct BrowserMenuStateTests {
         hasInfo: Bool = true,
         isShowingInfo: Bool = false,
         isBlocked: Bool = false,
-        serviceOpenKind: ServiceOpenKind? = nil
+        serviceOpenKind: ServiceOpenKind? = nil,
+        exportsSelection: Bool = false
     ) -> BrowserFileMenuState {
         BrowserFileMenuState(
             selectionCount: items.count,
@@ -32,7 +33,8 @@ struct BrowserMenuStateTests {
             hasInfo: hasInfo,
             isShowingInfo: isShowingInfo,
             isBlocked: isBlocked,
-            serviceOpenKind: serviceOpenKind
+            serviceOpenKind: serviceOpenKind,
+            exportsSelection: exportsSelection
         )
     }
 
@@ -84,6 +86,17 @@ struct BrowserMenuStateTests {
         let two = Self.state(selecting: [Self.item("Notes.docx"), Self.item("b.txt")], serviceOpenKind: .googleDocs)
         #expect(two.openInServiceKind == nil)
         #expect(!two.canOpenInService)
+    }
+
+    @Test func exportsSelectionOnlyForSingleExportable() {
+        let one = [Self.item("Notes.docx")]
+        #expect(Self.state(selecting: one, exportsSelection: true).canExport)
+        #expect(!Self.state(selecting: one).canExport)
+        #expect(!Self.state(selecting: one, isBlocked: true, exportsSelection: true).canExport)
+        #expect(!Self.state(exportsSelection: true).canExport)
+        let two = Self.state(selecting: [Self.item("Notes.docx"), Self.item("b.txt")], exportsSelection: true)
+        #expect(!two.showsExport)
+        #expect(!two.canExport)
     }
 
     @Test func twoFilesAllowOpenPreviewAndInfoOnly() {

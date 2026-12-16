@@ -202,6 +202,18 @@ struct RcloneConnectionStringTests {
         #expect(RcloneClient.versionsFs("s:/b") == "s,versions:/b")
     }
 
+    @Test func decodesMetadata() throws {
+        let json = #"{"Path":"a","Name":"a","Size":1,"MimeType":"","IsDir":false,"Metadata":{"content-type":"application/vnd.google-apps.document"}}"#
+        let item = try JSONDecoder().decode(FileItem.self, from: Data(json.utf8))
+        #expect(item.metadata?["content-type"] == "application/vnd.google-apps.document")
+        let again = try JSONDecoder().decode(FileItem.self, from: JSONEncoder().encode(item))
+        #expect(again.metadata == item.metadata)
+        #expect(item.relocated(path: "x/a", qualifiedRemotePath: "r:x/a").metadata == item.metadata)
+        let plain = try JSONDecoder().decode(
+            FileItem.self, from: Data(#"{"Path":"a","Name":"a","Size":1,"MimeType":"","IsDir":false}"#.utf8))
+        #expect(plain.metadata == nil)
+    }
+
     @Test func hashesEncodeAndDecode() throws {
         let json = #"{"Path":"a.txt","Name":"a.txt","Size":3,"MimeType":"text/plain","IsDir":false,"Hashes":{"md5":"abc"}}"#
         let item = try JSONDecoder().decode(FileItem.self, from: Data(json.utf8))

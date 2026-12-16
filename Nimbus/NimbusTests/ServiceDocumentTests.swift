@@ -86,6 +86,22 @@ struct ServiceDocumentTests {
         #expect(Self.display("Paper.paper", mimeType: "text/plain", backendType: "dropbox") == nil)
     }
 
+    @Test func noExportForANativeKindWithoutFileExports() throws {
+        let form = try #require(Self.display("Survey", mimeType: "application/vnd.google-apps.form"))
+        #expect(!form.offersExport)
+        let doc = try #require(Self.display("Notes", mimeType: "application/vnd.google-apps.document"))
+        #expect(doc.offersExport)
+    }
+
+    @Test func offersExportForNonLinkDocumentOfAnyKind() throws {
+        let doc = try #require(Self.display("Notes.pdf", mimeType: "application/pdf"))
+        #expect(doc.kindLabel == GoogleDocumentKind.other.label)
+        #expect(doc.offersExport)
+        let link = try #require(Self.display("Notes.docx.webloc", mimeType: "application/x-link-webloc"))
+        #expect(!link.offersExport)
+        #expect(try #require(Self.display("Budget.xlsx")).offersExport)
+    }
+
     @Test func kindLabels() {
         #expect(GoogleDocumentKind.docs.label == "Google Docs")
         #expect(GoogleDocumentKind.sheets.label == "Google Sheets")

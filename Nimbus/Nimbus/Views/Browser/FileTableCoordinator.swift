@@ -325,9 +325,15 @@ extension FileTableCoordinator: FileTableKeyResponding {
             menu.addItem(item)
         }
         add(String(localized: "Open", comment: "Menu item that opens a file or folder. A verb."), .open)
-        if let kind = serviceDocument(f)?.target.kind { add(kind.label, .openInService) }
+        let document = serviceDocument(f)
+        if let kind = document?.target.kind { add(kind.label, .openInService) }
         if f.isDir { add(String(localized: "Add to Bookmarks"), .bookmark) }
-        add(String(localized: "Download to Mac", defaultValue: "Download…", comment: "Menu item that downloads the selected files and folders to a folder on this Mac, after asking which. A verb."), .downloadToMac)
+        if FileContextMenu.exportsInPlaceOfDownload(
+            f, document: document, selectedIDs: selection.ids.filter { rowIndexByID[$0] != nil }) {
+            add(FileContextMenu.exportTitle, .exportAs)
+        } else {
+            add(FileContextMenu.downloadTitle, .downloadToMac)
+        }
         // Download Now / Remove Local Copy stay out of this menu (and out of
         // FileContextMenu) until the NSFileProviderManager calls are wired.
         menu.addItem(.separator())

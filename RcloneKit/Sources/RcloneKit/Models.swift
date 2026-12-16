@@ -24,6 +24,12 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
     /// it asked can read nil as "no hash".
     public let hashes: [String: String]?
 
+    /// The backend's metadata (`"content-type"`), by key. Nil unless the
+    /// lookup asked for it (`RcloneClient.itemWithMetadata`) or the object
+    /// has none. A Google document's `content-type` is its native
+    /// `application/vnd.google-apps.*` type.
+    public let metadata: [String: String]?
+
     /// Stable SwiftUI identity. Prefers the provider-assigned `fileID` (Google
     /// Drive supplies one per file, unique even across duplicate names) and falls
     /// back to `qualifiedRemotePath` which incorporates the remote name and full
@@ -46,7 +52,8 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         isDir: Bool,
         fileID: String?,
         qualifiedRemotePath: String,
-        hashes: [String: String]? = nil
+        hashes: [String: String]? = nil,
+        metadata: [String: String]? = nil
     ) {
         self.path = path
         self.name = name
@@ -57,6 +64,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         self.fileID = fileID
         self.qualifiedRemotePath = qualifiedRemotePath
         self.hashes = hashes
+        self.metadata = metadata
     }
 
     /// The same entry under another path (a combine's namespace, a listed
@@ -71,7 +79,8 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
             isDir: isDir,
             fileID: fileID,
             qualifiedRemotePath: qualifiedRemotePath,
-            hashes: hashes
+            hashes: hashes,
+            metadata: metadata
         )
     }
 
@@ -84,6 +93,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         case isDir = "IsDir"
         case fileID = "ID"
         case hashes = "Hashes"
+        case metadata = "Metadata"
     }
 
     public init(from decoder: Decoder) throws {
@@ -95,6 +105,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         isDir = try container.decode(Bool.self, forKey: .isDir)
         fileID = try container.decodeIfPresent(String.self, forKey: .fileID)
         hashes = try container.decodeIfPresent([String: String].self, forKey: .hashes)
+        metadata = try container.decodeIfPresent([String: String].self, forKey: .metadata)
 
         let modTimeString = try container.decodeIfPresent(String.self, forKey: .modTime)
         if let modTimeString {
@@ -118,6 +129,7 @@ public struct FileItem: Codable, Equatable, Identifiable, Sendable {
         try container.encode(isDir, forKey: .isDir)
         try container.encodeIfPresent(fileID, forKey: .fileID)
         try container.encodeIfPresent(hashes, forKey: .hashes)
+        try container.encodeIfPresent(metadata, forKey: .metadata)
         if let modTime {
             let formatter = ISO8601DateFormatter()
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

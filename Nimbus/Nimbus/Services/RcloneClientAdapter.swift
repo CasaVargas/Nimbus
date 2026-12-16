@@ -98,3 +98,13 @@ extension RcloneClientAdapter: TransferRequestStarting {
         }
     }
 }
+
+// MARK: - GoogleExporter.RcloneInterface
+
+/// `startCopyFile(_:)` is shared with the protocols above.
+@MainActor
+extension RcloneClientAdapter: GoogleExporter.RcloneInterface {
+    func itemWithMetadata(fs: String, remote: String) async throws -> FileItem? {
+        try await client.itemWithMetadata(fs: fs, remote: remote)
+    }
+}

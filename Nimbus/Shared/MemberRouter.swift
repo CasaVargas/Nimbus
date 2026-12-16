@@ -103,11 +103,32 @@ struct MemberRouter: Sendable {
     let remoteName: String
     private let entries: [String: CloudCapabilities.Entry]
     let appliesOverrides: Bool
+    /// The one export format a Drive leaf is given (`DriveFinderFS.Options.exportOnly`).
+    let exportOnly: String?
 
-    init(remoteName: String, entries: [String: CloudCapabilities.Entry], appliesOverrides: Bool = false) {
+    init(
+        remoteName: String,
+        entries: [String: CloudCapabilities.Entry],
+        appliesOverrides: Bool = false,
+        exportOnly: String? = nil
+    ) {
         self.remoteName = remoteName
         self.entries = entries
         self.appliesOverrides = appliesOverrides
+        self.exportOnly = exportOnly
+    }
+
+    /// This router with a Drive leaf given only the export format `ext`
+    /// (`exportOnly`); the same entries and overrides.
+    func exporting(only ext: String) -> MemberRouter {
+        MemberRouter(remoteName: remoteName, entries: entries, appliesOverrides: appliesOverrides, exportOnly: ext)
+    }
+
+    /// The export formats the user configured for the Drive leaf `path`
+    /// resolves to; empty when the leaf isn't Drive.
+    func configuredExportFormats(_ path: String) -> [String] {
+        guard let drive = resolveDomainPath(path, stopAtTopLevel: true, forcesTrash: false).driveLeaf else { return [] }
+        return DriveFinderFS.configuredExportFormats(for: drive.target, entry: drive.entry)
     }
 
     /// The single bypass point deciding whether `remoteName`'s members are routed directly.
@@ -194,7 +215,7 @@ struct MemberRouter: Sendable {
     /// `DriveFinderFS` applies to a Drive leaf.
     func resolveLeafTarget(_ rawTarget: String) -> (fs: String, leaf: MemberLeaf) {
         let resolution = resolveTarget(target: rawTarget, rest: "", prefix: "", stopAtTopLevel: false, forcesTrash: false)
-        guard driveOptions(for: resolution.leaf, forcesTrash: false) != nil,
+        guard resolution.driveLeaf != nil, driveOptions(forcesTrash: false) != nil,
               case .location(let location) = resolution.outcome else {
             return (rawTarget, resolution.leaf)
         }
@@ -211,10 +232,18 @@ struct MemberRouter: Sendable {
             case unknownFolder
         }
 
+        struct DriveLeaf {
+            let target: RcloneConnectionString
+            let entry: CloudCapabilities.Entry?
+        }
+
         let outcome: Outcome
         let leaf: MemberLeaf
         /// `DriveFinderFS` added a link export format to the leaf's own list.
         var appendedLinkFormat = false
+        /// The Drive leaf's parsed target and its capabilities entry, whether
+        /// or not `DriveFinderFS` applies; nil when the leaf isn't Drive.
+        var driveLeaf: DriveLeaf?
     }
 
     /// One hop of the walk from a configured remote.
@@ -306,16 +335,24 @@ struct MemberRouter: Sendable {
         }
 
         let leaf = stopLeaf ?? leaf(of: parsed)
-        if let parsed, let options = driveOptions(for: leaf, forcesTrash: forcesTrash) {
-            let entry = parsed.remoteName.flatMap { entries[$0] }
-            let (fs, appendedLinkFormat) = DriveFinderFS.applying(options, to: parsed, entry: entry)
+        var driveLeaf: Resolution.DriveLeaf?
+        if let parsed, leaf.backendType == "drive" {
+            driveLeaf = .init(target: parsed, entry: parsed.remoteName.flatMap { entries[$0] })
+        }
+        if let driveLeaf, let options = driveOptions(forcesTrash: forcesTrash) {
+            let (fs, appendedLinkFormat) = DriveFinderFS.applying(options, to: driveLeaf.target, entry: driveLeaf.entry)
             return Resolution(
                 outcome: .location(MemberLocation(fs: fs, remote: rest, prefix: prefix)),
                 leaf: leaf,
-                appendedLinkFormat: appendedLinkFormat
+                appendedLinkFormat: appendedLinkFormat,
+                driveLeaf: driveLeaf
             )
         }
-        return Resolution(outcome: .location(aliasStart ?? MemberLocation(fs: target, remote: rest, prefix: prefix)), leaf: leaf)
+        return Resolution(
+            outcome: .location(aliasStart ?? MemberLocation(fs: target, remote: rest, prefix: prefix)),
+            leaf: leaf,
+            driveLeaf: driveLeaf
+        )
     }
 
     private func hop(from target: RcloneConnectionString, rest: String, prefix: String) -> Hop? {
@@ -342,10 +379,10 @@ struct MemberRouter: Sendable {
         return nil
     }
 
-    /// The `DriveFinderFS` options for `leaf`, nil when nothing applies.
-    private func driveOptions(for leaf: MemberLeaf, forcesTrash: Bool) -> DriveFinderFS.Options? {
-        let options = DriveFinderFS.Options(overrides: appliesOverrides, forcesTrash: forcesTrash)
-        return leaf.backendType == "drive" && !options.isEmpty ? options : nil
+    /// The `DriveFinderFS` options for a Drive leaf, nil when nothing applies.
+    private func driveOptions(forcesTrash: Bool) -> DriveFinderFS.Options? {
+        let options = DriveFinderFS.Options(overrides: appliesOverrides, forcesTrash: forcesTrash, exportOnly: exportOnly)
+        return options.isEmpty ? nil : options
     }
 
     /// The leaf of a routed combine's root that rclone lists itself: MD5 only

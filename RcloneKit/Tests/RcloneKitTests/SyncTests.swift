@@ -208,6 +208,16 @@ struct SyncTests {
         #expect(Set(request.parameters.keys) == ["srcFs", "srcRemote", "dstFs", "dstRemote", "_async"])
     }
 
+    @Test func ignoreTimesInConfig() {
+        let request = CopyFileRequest(
+            srcFs: "a:", srcRemote: "x", dstFs: "b:", dstRemote: "y", suffix: "-old", ignoreTimes: true)
+        let config = request.parameters["_config"] as? [String: any Sendable]
+        #expect(config?["IgnoreTimes"] as? Bool == true)
+        #expect(config?["Suffix"] as? String == "-old")
+        let plain = CopyFileRequest(srcFs: "a:", srcRemote: "x", dstFs: "b:", dstRemote: "y")
+        #expect(plain.parameters["_config"] == nil)
+    }
+
     @Test func syncWithVersionsFolderAndLimitBody() async throws {
         let client = capturingClient()
         _ = try await client.startSync(SyncRequest(

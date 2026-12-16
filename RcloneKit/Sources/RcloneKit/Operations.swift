@@ -116,8 +116,19 @@ extension RcloneClient {
     /// parent.
     /// `hashTypes` as for `listFiles`.
     public func item(fs: String, remote: String, hashTypes: [String] = []) async throws -> FileItem? {
+        try await stat(fs: fs, remote: remote, opt: hashTypes.isEmpty ? [:] : ["hashTypes": hashTypes])
+    }
+
+    /// `item(fs:remote:)` with the backend's metadata in `FileItem.metadata`,
+    /// such as a Google document's native content type. Metadata can cost
+    /// the backend extra requests, so only callers that read it ask.
+    public func itemWithMetadata(fs: String, remote: String) async throws -> FileItem? {
+        try await stat(fs: fs, remote: remote, opt: ["metadata": true])
+    }
+
+    private func stat(fs: String, remote: String, opt: [String: any Sendable]) async throws -> FileItem? {
         var params: [String: any Sendable] = ["fs": fs, "remote": remote]
-        if !hashTypes.isEmpty { params["opt"] = ["hashTypes": hashTypes] as [String: any Sendable] }
+        if !opt.isEmpty { params["opt"] = opt }
         let response: OptionalStatResponse = try await call("operations/stat", params: params)
         return response.item
     }

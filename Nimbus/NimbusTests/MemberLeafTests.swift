@@ -59,6 +59,63 @@ struct MemberLeafTests {
         .member(MemberLocation(fs: fs, remote: remote, prefix: prefix))
     }
 
+    // MARK: Export only
+
+    private static func exportOnlyRouter(_ name: String) -> MemberRouter {
+        MemberRouter(remoteName: name, entries: entries, exportOnly: "pdf")
+    }
+
+    private static func location(_ route: MemberRoute) -> MemberLocation? {
+        switch route {
+        case .whole(let location), .member(let location): location
+        default: nil
+        }
+    }
+
+    @Test(arguments: [
+        ("comb", "w/x", "Work"),
+        ("myalias", "x", "Base"),
+        ("gdrive", "x", ""),
+        ("#clouds", "comb/a/x", "Base"),
+    ])
+    func exportOnlyThroughCombineAndAlias(name: String, path: String, subpath: String) throws {
+        let location = try #require(Self.location(Self.exportOnlyRouter(name).routing(path).route))
+        let fs = try RcloneConnectionString(parsing: location.fs)
+        #expect(fs.remoteName == "gdrive")
+        #expect(fs.subpath == subpath)
+        #expect(fs.params["export_formats"] == "pdf")
+        #expect(fs.params["formats"] == "")
+        #expect(location.remote == "x")
+    }
+
+    @Test func exportOnlyLeavesOtherBackendsAlone() throws {
+        // A non-Drive leaf gets no parameters.
+        let s3 = try #require(Self.location(Self.exportOnlyRouter("s3").routing("x").route))
+        #expect(try RcloneConnectionString(parsing: s3.fs).params.isEmpty)
+        let combS3 = try #require(Self.location(Self.exportOnlyRouter("comb").routing("s/x").route))
+        #expect(try RcloneConnectionString(parsing: combS3.fs).params.isEmpty)
+    }
+
+    @Test func configuredFormatsForNonDriveIsEmpty() {
+        #expect(Self.router("s3").configuredExportFormats("x").isEmpty)
+        #expect(Self.router("comb").configuredExportFormats("s/x").isEmpty)
+        #expect(Self.router("comb").configuredExportFormats("l/x").isEmpty)
+    }
+
+    @Test func configuredFormatsComeFromTheDriveLeaf() {
+        let entries: [String: CloudCapabilities.Entry] = [
+            "gdrive": .init(shareLinks: true, backendType: "drive", exportFormats: "docx, .pdf", schemaVersion: 1),
+            "al": Self.typed("alias", alias: "gdrive:Base"),
+        ]
+        // Not changed by the override that replaces the leaf's own list.
+        for router in [
+            MemberRouter(remoteName: "al", entries: entries),
+            MemberRouter(remoteName: "al", entries: entries, exportOnly: "webloc"),
+        ] {
+            #expect(router.configuredExportFormats("x") == ["docx", "pdf"])
+        }
+    }
+
     // MARK: Leaves
 
     @Test(arguments: [

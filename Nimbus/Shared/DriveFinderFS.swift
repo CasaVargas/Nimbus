@@ -10,16 +10,21 @@ import RcloneKit
 /// Item identifiers never carry these parameters.
 enum DriveFinderFS {
     struct Options: Equatable, Sendable {
-        /// Set `export_formats`, `formats` and `import_formats`.
+        /// Set `export_formats` to the user's list with link formats added,
+        /// and `formats` and `import_formats` to empty.
         var overrides: Bool
         /// Set `use_trash`: deletes go to Drive's trash.
         var forcesTrash: Bool
+        /// Set `export_formats` to this one format and `formats` to empty,
+        /// instead of the list `overrides` builds (`import_formats` still
+        /// follows `overrides`).
+        var exportOnly: String?
 
-        var isEmpty: Bool { !overrides && !forcesTrash }
+        var isEmpty: Bool { !overrides && !forcesTrash && exportOnly == nil }
     }
 
-    /// The keys `overrides` sets. `use_trash` isn't one of them: it never
-    /// reaches the HTTP path that strips these.
+    /// The keys `overrides` and `exportOnly` set. `use_trash` isn't one of
+    /// them: it never reaches the HTTP path that strips these.
     static let injectedKeys: Set<String> = ["export_formats", "formats", "import_formats"]
 
     /// Export formats Drive offers as a link instead of a file.
@@ -48,18 +53,52 @@ enum DriveFinderFS {
     ) -> (fs: String, appendedLinkFormat: Bool) {
         var added: [String: String] = [:]
         var appendedLinkFormat = false
-        if options.overrides {
+        let exportFormats: String?
+        if let exportOnly = options.exportOnly {
+            exportFormats = exportOnly
+        } else if options.overrides {
             let formats = resolvedExportFormats(for: leaf, entry: entry)
-            added["export_formats"] = formats.value
+            exportFormats = formats.value
             appendedLinkFormat = formats.appendedLinkFormat
+        } else {
+            exportFormats = nil
+        }
+        if let exportFormats {
+            added["export_formats"] = exportFormats
             // rclone refuses both `formats` and `export_formats`.
             added["formats"] = ""
+        }
+        if options.overrides {
             added["import_formats"] = ""
         }
         if options.forcesTrash {
             added["use_trash"] = "true"
         }
         return (leaf.merging(added).formatted, appendedLinkFormat)
+    }
+
+    /// The export formats the user configured, in order: the target's
+    /// `export_formats` or `formats` parameter, else the remote's
+    /// `export_formats`, else its `formats` (the first non-empty), trimmed,
+    /// without leading dots or empty items.
+    static func configuredExportFormats(
+        for leaf: RcloneConnectionString, entry: CloudCapabilities.Entry?
+    ) -> [String] {
+        parsedFormats(configuredList(for: leaf, entry: entry))
+    }
+
+    /// The first non-empty list, as written.
+    private static func configuredList(for leaf: RcloneConnectionString, entry: CloudCapabilities.Entry?) -> String {
+        let candidates = [leaf.params["export_formats"], leaf.params["formats"], entry?.exportFormats, entry?.legacyFormats]
+        return candidates.compactMap { $0 }.first { !$0.isEmpty } ?? ""
+    }
+
+    private static func parsedFormats(_ configured: String) -> [String] {
+        configured.split(separator: ",").compactMap { item -> String? in
+            var format = item.trimmingCharacters(in: .whitespacesAndNewlines)
+            if format.hasPrefix(".") { format.removeFirst() }
+            return format.isEmpty ? nil : format
+        }
     }
 
     /// The user's export formats (the target's `export_formats` or `formats`
@@ -69,13 +108,8 @@ enum DriveFinderFS {
     private static func resolvedExportFormats(
         for leaf: RcloneConnectionString, entry: CloudCapabilities.Entry?
     ) -> (value: String, appendedLinkFormat: Bool) {
-        let candidates = [leaf.params["export_formats"], leaf.params["formats"], entry?.exportFormats, entry?.legacyFormats]
-        let configured = candidates.compactMap { $0 }.first { !$0.isEmpty } ?? ""
-        let formats = configured.split(separator: ",").compactMap { item -> String? in
-            var format = item.trimmingCharacters(in: .whitespacesAndNewlines)
-            if format.hasPrefix(".") { format.removeFirst() }
-            return format.isEmpty ? nil : format
-        }
+        let configured = configuredList(for: leaf, entry: entry)
+        let formats = parsedFormats(configured)
         guard !formats.contains(where: { linkFormats.contains($0.lowercased()) }) else {
             return (configured, false)
         }
