@@ -476,6 +476,7 @@
 		D32CEE1BFAF41C6357A43784 /* ServiceDocumentReplace.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBABA9FD9112568B009DBE3A /* ServiceDocumentReplace.swift */; };
 		D33046C06210B1CF3BC69C3A /* DockPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B02BA9D6DA1AAB68DBB6626 /* DockPolicy.swift */; };
 		D3D13861BD413F1A3928E805 /* TransferNotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56966682DCD80E13741AEA06 /* TransferNotificationServiceTests.swift */; };
+		D3EBB11CB3C20B6DF5231CDF /* ConfirmCopySheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FCEEFECDA2BE69670DF4715 /* ConfirmCopySheetTests.swift */; };
 		D404B2430FB680A0B25CB6BF /* BackupPreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F24DE6DCE8681A54CC02B4A /* BackupPreviewer.swift */; };
 		D42A3AA77D0852EFE0DB77A0 /* StorageTotals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11737259868A569F35B24D30 /* StorageTotals.swift */; };
 		D49AC8695701C25DDCDAD958 /* UploadFailureStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4094DA6D656E15D8282BEEC8 /* UploadFailureStore.swift */; };
@@ -660,6 +661,7 @@
 		0DC9150CFA4799141AFE8FCC /* RcloneClientAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneClientAdapter.swift; sourceTree = "<group>"; };
 		0DD44EF54342043F83BC0D1B /* TransferStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferStore.swift; sourceTree = "<group>"; };
 		0FBAA3F42058EB68CD5B9138 /* ConfigFieldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFieldView.swift; sourceTree = "<group>"; };
+		0FCEEFECDA2BE69670DF4715 /* ConfirmCopySheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmCopySheetTests.swift; sourceTree = "<group>"; };
 		104F5462677686F8F07B0555 /* FileProviderExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FileProviderExtension.entitlements; sourceTree = "<group>"; };
 		10A3816E1EC55E5657611B64 /* CopySyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopySyncView.swift; sourceTree = "<group>"; };
 		11737259868A569F35B24D30 /* StorageTotals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageTotals.swift; sourceTree = "<group>"; };
@@ -1867,6 +1869,7 @@
 				F2C314376120423C1E134660 /* ConfigFieldLabelTests.swift */,
 				84609C73887AD0B60570E9E4 /* ConfigFieldViewTests.swift */,
 				A7B6FD3ABEC0046306599EA4 /* ConfigQuestionCopyTests.swift */,
+				0FCEEFECDA2BE69670DF4715 /* ConfirmCopySheetTests.swift */,
 				874F8F02608BC60887E74B8F /* CopyRequestTests.swift */,
 				599D84DDF1648979E3F47981 /* CopySyncViewModelTests.swift */,
 				921813443F7CC2F717F33B86 /* DeleteGateTests.swift */,
@@ -2693,6 +2696,7 @@
 				7C36E9378E37CE1AE196A408 /* ConfigFieldLabelTests.swift in Sources */,
 				5D488723823C9AA075BC3C10 /* ConfigFieldViewTests.swift in Sources */,
 				08B2FBD8AD3AC7A7FFEDDE61 /* ConfigQuestionCopyTests.swift in Sources */,
+				D3EBB11CB3C20B6DF5231CDF /* ConfirmCopySheetTests.swift in Sources */,
 				8E0CFA72B544B42AEFA321C3 /* CopyRequestTests.swift in Sources */,
 				88BE129F8570AF53C1E0F4E0 /* CopySyncViewModelTests.swift in Sources */,
 				E0A4BA7360337094645984F9 /* DeleteGateTests.swift in Sources */,

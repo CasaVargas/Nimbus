@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Pending cross-remote copy request surfaced after a drop. The host view
-/// binds this to `.sheet(item:)`, and `ConfirmCopySheet` mutates the conflict
-/// policy in place before the user confirms.
+/// Pending cross-remote copy request surfaced after a drop or a paste. The
+/// host view binds this to `.sheet(item:)`, and `ConfirmCopySheet` mutates the
+/// conflict policy in place before the user confirms.
+///
+/// Keep the synthesized `==`: SwiftUI redraws a presented sheet only when its
+/// item changes, and an id-only `==` kept the sheet showing, and copying with,
+/// the policy it opened with.
 struct CopyRequest: Identifiable, Equatable {
     let id = UUID()
     let sourceRemote: String
@@ -20,10 +24,6 @@ struct CopyRequest: Identifiable, Equatable {
         self.target = target
         self.items = items
         self.conflictPolicy = conflictPolicy
-    }
-
-    static func == (lhs: CopyRequest, rhs: CopyRequest) -> Bool {
-        lhs.id == rhs.id
     }
 }
 
