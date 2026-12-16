@@ -6624,6 +6624,9 @@
         }
       }
     },
+    "Ascending" : {
+      "comment" : "Sort menu item: sorts the files from A to Z, smallest to largest, or oldest to newest."
+    },
     "Ask every question this service supports, not just the essentials." : {
       "localizations" : {
         "de" : {
@@ -11150,6 +11153,9 @@
           }
         }
       }
+    },
+    "Descending" : {
+      "comment" : "Sort menu item: sorts the files from Z to A, largest to smallest, or newest to oldest."
     },
     "Destination" : {
       "comment" : "The side files are copied to, in Copy Between Clouds. A Sync deletes from this side. Also the heading above the folder on this Mac where a network drive appears.",
@@ -22173,6 +22179,9 @@
           }
         }
       }
+    },
+    "Sort Order" : {
+      "comment" : "VoiceOver label of the sort menu's choice between ascending and descending order."
     },
     "Sort items" : {
       "localizations" : {
