@@ -70,7 +70,9 @@ struct FileRowView: View {
 
             // "On this Mac": the state as a glyph and words, last so the
             // names line up at the leading edge.
-            CloudStatusColumn(file: file, remote: remote, showsLabel: true, isInverted: invertsText)
+            CloudStatusColumn(
+                file: file, remote: remote, document: serviceDocument, showsLabel: true, isInverted: invertsText
+            )
                 .padding(.leading, DesignSystem.Spacing.l)
                 .frame(width: Self.statusColumnWidth, alignment: .leading)
         }

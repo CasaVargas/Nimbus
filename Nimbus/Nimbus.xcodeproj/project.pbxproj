@@ -499,6 +499,7 @@
 		D96731E5CE2186E1736C02E0 /* BackupJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED716A8B3F17D8D6ADBB097B /* BackupJob.swift */; };
 		D99AFFED02575E6FDB43EF4B /* FileGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D0D8F97573B7F7E1C402A16 /* FileGallery.swift */; };
 		D9AF1E4394AE9635984EFF17 /* SheetChromeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66BA5D854765E4D13BAFE5D /* SheetChromeTests.swift */; };
+		D9E3E65F25700FE34ADDB077 /* FinderPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC834F1CF46D1CB95A4BF8A8 /* FinderPathTests.swift */; };
 		DA4C3E6717E38028ECC9D1FA /* FinderWindowQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E74B6930F017C2A57F9BE22 /* FinderWindowQuery.swift */; };
 		DAD5B2624B34C841E8166756 /* ConfirmCopySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB914ACBFE020C15E4BF90AB /* ConfirmCopySheet.swift */; };
 		DBE01745297BBB0A6596F074 /* SettingsPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46F75B6C6B366C2114394D2A /* SettingsPreferences.swift */; };
@@ -1125,6 +1126,7 @@
 		EADD1A9B43D02699CD7368E0 /* VolumeTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeTab.swift; sourceTree = "<group>"; };
 		EB7B68C6B22F204E93DD2967 /* ShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTests.swift; sourceTree = "<group>"; };
 		EBA7B6CB016DCE782B5443EA /* AddMountSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddMountSheet.swift; sourceTree = "<group>"; };
+		EC834F1CF46D1CB95A4BF8A8 /* FinderPathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderPathTests.swift; sourceTree = "<group>"; };
 		ED716A8B3F17D8D6ADBB097B /* BackupJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupJob.swift; sourceTree = "<group>"; };
 		EE30F9B5BDBABA9DFA1F8902 /* StatusToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusToggle.swift; sourceTree = "<group>"; };
 		EEA779FF806AF5F7806F49B3 /* CompareViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareViewModel.swift; sourceTree = "<group>"; };
@@ -1919,6 +1921,7 @@
 				F11A6B7C886CF32B91A3647A /* FinderModeModelTests.swift */,
 				8069C70C230DAF0097103BA7 /* FinderModePlannerTests.swift */,
 				7E6E02471D7D410128CCECA9 /* FinderModeSwitchTests.swift */,
+				EC834F1CF46D1CB95A4BF8A8 /* FinderPathTests.swift */,
 				923CC7A3D2990093B3F08797 /* FinderWindowQueryTests.swift */,
 				87FD94EF059DEBBE46EEC059 /* FixedTopLevelPolicyTests.swift */,
 				4D42FBCF57B5C9C095242E12 /* FolderBrowserPathTests.swift */,
@@ -2755,6 +2758,7 @@
 				B8BC14797AFB01390F5CB7B4 /* FinderModeModelTests.swift in Sources */,
 				DBF51D7769C74DF064F8DDDE /* FinderModePlannerTests.swift in Sources */,
 				EA6EF1292A476763C2BCB945 /* FinderModeSwitchTests.swift in Sources */,
+				D9E3E65F25700FE34ADDB077 /* FinderPathTests.swift in Sources */,
 				E157D7B689510782D9B5C37A /* FinderWindowQueryTests.swift in Sources */,
 				875AE8CCC19A900A302CCE98 /* FixedTopLevelPolicyTests.swift in Sources */,
 				AA414D67029557108C6E3E4D /* FolderBrowserPathTests.swift in Sources */,

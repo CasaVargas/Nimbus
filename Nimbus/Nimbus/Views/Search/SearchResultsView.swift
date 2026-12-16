@@ -62,10 +62,11 @@ struct SearchResultsView: View {
                 ForEach(model.clouds) { cloud in
                     Section {
                         ForEach(cloud.items, id: \.searchRowID) { file in
-                            SearchResultRow(file: file, serviceDocument: cloud.serviceDocuments[file.searchRowID])
+                            let document = cloud.serviceDocuments[file.searchRowID]
+                            SearchResultRow(file: file, serviceDocument: document)
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) { showInNimbus(file, remote: cloud.remote) }
-                                .contextMenu { menu(for: file, remote: cloud.remote) }
+                                .contextMenu { menu(for: file, document: document, remote: cloud.remote) }
                         }
                     } header: {
                         SearchSectionHeader(cloud: cloud)
@@ -77,19 +78,21 @@ struct SearchResultsView: View {
     }
 
     @ViewBuilder
-    private func menu(for file: FileItem, remote: String) -> some View {
+    private func menu(for file: FileItem, document: ServiceDocument?, remote: String) -> some View {
         let isInFinder = FinderIntegration.isShown(remote: remote, settings: settings)
         Button("Show in Nimbus") { showInNimbus(file, remote: remote) }
         if isInFinder {
             Button(FinderIntegration.showItemTitle) {
-                Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: fileProviderBridge) }
+                let path = FinderIntegration.finderPath(of: file, document: document, remote: remote)
+                Task { await FinderIntegration.revealItem(remote: remote, path: path, bridge: fileProviderBridge) }
             }
         }
         Divider()
         CopyPathMenuItems(
             isInFinder: isInFinder,
             copyPath: {
-                Task { await FinderIntegration.copyFinderPath(remote: remote, path: file.path, bridge: fileProviderBridge) }
+                let path = FinderIntegration.finderPath(of: file, document: document, remote: remote)
+                Task { await FinderIntegration.copyFinderPath(remote: remote, path: path, bridge: fileProviderBridge) }
             },
             copyNimbusLink: { FinderIntegration.copyNimbusLink(remote: remote, path: file.path) },
             copyRclonePath: { FinderIntegration.copyRclonePath(remote: remote, path: file.path) }

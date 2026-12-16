@@ -646,9 +646,13 @@ struct BrowserView: View {
             let client = RcloneClientAdapter(client: daemon.client)
             Task { await ShareHost.shared.share(items, remote: remoteName, client: client) }
         case .revealInFinder:
-            Task { await FinderIntegration.revealItem(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+            let path = FinderIntegration.finderPath(
+                of: file, document: viewModel.serviceDocuments.document(for: file), remote: remoteName)
+            Task { await FinderIntegration.revealItem(remote: remoteName, path: path, bridge: fileProviderBridge) }
         case .copyPath:
-            Task { await FinderIntegration.copyFinderPath(remote: remoteName, path: file.path, bridge: fileProviderBridge) }
+            let path = FinderIntegration.finderPath(
+                of: file, document: viewModel.serviceDocuments.document(for: file), remote: remoteName)
+            Task { await FinderIntegration.copyFinderPath(remote: remoteName, path: path, bridge: fileProviderBridge) }
         case .copyNimbusLink:
             FinderIntegration.copyNimbusLink(remote: remoteName, path: file.path)
         case .copyRclonePath:

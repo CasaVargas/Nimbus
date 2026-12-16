@@ -10,6 +10,9 @@ import RcloneKit
 struct CloudStatusColumn: View {
     let file: FileItem
     let remote: String
+    /// How the file is shown when it is a service document; maps its path to
+    /// Finder's `.webloc` name in a `.links` location.
+    var document: ServiceDocument? = nil
     var style: StatusBadge.Style = .compact
     /// Adds the state in words after the glyph: the file table's
     /// "On this Mac" column.
@@ -58,25 +61,33 @@ struct CloudStatusColumn: View {
             }
         }
         .task(id: queryKey) {
-            refreshKept()
-            let materialized = await bridge.isItemMaterialized(remote: remote, path: file.path)
-            let evicted = await bridge.wasRecentlyEvicted(remote: remote, path: file.path)
+            let path = finderPath
+            refreshKept(path: path)
+            let materialized = await bridge.isItemMaterialized(remote: remote, path: path)
+            let evicted = await bridge.wasRecentlyEvicted(remote: remote, path: path)
             isMaterialized = materialized
             isEvicted = evicted
         }
-        .onReceive(NotificationCenter.default.publisher(for: .nimbusPinsChanged)) { _ in refreshKept() }
+        .onReceive(NotificationCenter.default.publisher(for: .nimbusPinsChanged)) { _ in
+            refreshKept(path: finderPath)
+        }
     }
 
-    private func refreshKept() {
-        let item = FinderLocation.resolve(remote: remote, path: file.path)
+    private var finderPath: String {
+        FinderIntegration.finderPath(of: file, document: document, remote: remote)
+    }
+
+    private func refreshKept(path: String) {
+        let item = FinderLocation.resolve(remote: remote, path: path)
         let pins = PinStore.shared?.pins(domain: item.domain) ?? []
         isKept = pins.contains(item.identifier) || PinPolicy.keptByAncestor(
             item.identifier, pins: pins, rootKey: PinPolicy.rootKey)
     }
 
     /// Re-fire the FP-status task only when the row identity changes.
-    /// Avoids re-querying when transfer progress ticks redraw the row.
-    private var queryKey: String { "\(remote)|\(file.path)" }
+    /// Avoids re-querying when transfer progress ticks redraw the row, and
+    /// stays in-memory so rendering `body` never touches disk.
+    private var queryKey: String { "\(remote)|\(file.path)|\(document?.linkName ?? "")" }
 
     private var state: CloudStatus {
         // Directories don't have meaningful cloud status — show .local so
