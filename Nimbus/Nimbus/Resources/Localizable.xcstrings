@@ -9516,7 +9516,7 @@
       }
     },
     "Copy confirmation items" : {
-      "comment" : "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB. English says items for every count, even 1.",
+      "comment" : "How many items are being copied, and their total size. First: how many. Second: the size, such as 14.2 MB.",
       "localizations" : {
         "de" : {
           "variations" : {
@@ -9542,7 +9542,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld items · %2$@"
+                  "value" : "%1$lld item · %2$@"
                 }
               },
               "other" : {
