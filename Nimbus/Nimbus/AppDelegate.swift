@@ -64,6 +64,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     private var linkBuffer = EarlyEventBuffer<NimbusLink>()
+    /// The user reopened the app (Dock icon, Finder, Spotlight). Set by
+    /// NimbusApp to route through the single-window path instead of ordering
+    /// every window front.
+    var onReopen: (@MainActor () -> Void)?
     /// Logout and restart post this before asking apps to quit.
     private var isPowerOff = false
 
@@ -111,8 +115,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         // The share extension's hand-off (`nimbus://send?inbox=…`) and
         // `nimbus://show/…` links. Taken as an Apple Event, before SwiftUI
-        // sees it: a WindowGroup answers an opened URL by making another
-        // window.
+        // sees it, so routing goes through AppRouter instead of SwiftUI
+        // opening the window by itself.
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(handleURLEvent(_:replyEvent:)),
             forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL)
@@ -182,16 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onUserTookOver?()
     }
 
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         markUserTookOver()
-        if !flag {
-            // Bring back the Dock icon (if the user wants one) when reopening
-            // from Finder/Spotlight.
-            DockPolicy.applyForWindow()
-            for window in sender.windows {
-                window.makeKeyAndOrderFront(nil)
-            }
-        }
+        onReopen?()
         return true
     }
 }
