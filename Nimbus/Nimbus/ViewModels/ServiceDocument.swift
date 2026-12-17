@@ -26,6 +26,10 @@ struct ServiceDocument: Equatable, Sendable {
     let symbol: Symbol
     /// Whether Export As… applies to this document.
     let offersExport: Bool
+    /// The name Finder gives this document in a `.links` location
+    /// (`"<title>.webloc"`), or `nil` when the service has no link format or
+    /// the listed name lacks the export suffix its MIME type expects.
+    let linkName: String?
 
     /// How `file`, as listed on the cloud `router` resolves, is shown: nil
     /// unless the leaf backend that holds it is a service whose documents the

@@ -109,4 +109,21 @@ struct ServiceDocumentTests {
         #expect(GoogleDocumentKind.drawings.label == "Google Drawings")
         #expect(GoogleDocumentKind.other.label == "Google document")
     }
+
+    @Test func linkNameForGoogleDocuments() throws {
+        let doc = try #require(Self.display("Report.docx", mimeType: Self.docx))
+        #expect(doc.linkName == "Report.webloc")
+
+        let dotted = try #require(Self.display("Report.v2.docx", mimeType: Self.docx))
+        #expect(dotted.linkName == "Report.v2.webloc")
+
+        let form = try #require(Self.display("Form.webloc", mimeType: "application/x-link-webloc", size: 120))
+        #expect(form.linkName == "Form.webloc")
+
+        let native = try #require(Self.display("Q1.2026", mimeType: "application/vnd.google-apps.document"))
+        #expect(native.linkName == "Q1.2026.webloc")
+
+        let missingSuffix = try #require(Self.display("Report", mimeType: Self.docx))
+        #expect(missingSuffix.linkName == nil)
+    }
 }

@@ -54,9 +54,9 @@ struct FileInspector: View {
             .lineLimit(2)
             .truncationMode(.middle)
         if !file.isDir {
-            CloudStatusColumn(file: file, remote: remote, style: .pill)
+            CloudStatusColumn(file: file, remote: remote, document: serviceDocument, style: .pill)
         }
-        KeepOnThisMacRow(remote: remote, file: file)
+        KeepOnThisMacRow(remote: remote, file: file, document: serviceDocument)
         ShareLinkRow(remote: remote, file: file)
         if VersionSupport.showsHistory(for: file, backendType: backendType) {
             FileVersionsRow(remote: remote, file: file)
@@ -79,11 +79,13 @@ struct FileInspector: View {
                 .frame(maxWidth: .infinity)
             if FinderIntegration.isShown(remote: remote, settings: settings) {
                 Button(FinderIntegration.showItemTitle) {
-                    Task { await FinderIntegration.revealItem(remote: remote, path: file.path, bridge: bridge) }
+                    let path = FinderIntegration.finderPath(of: file, document: serviceDocument, remote: remote)
+                    Task { await FinderIntegration.revealItem(remote: remote, path: path, bridge: bridge) }
                 }
                 .frame(maxWidth: .infinity)
                 Button(FinderIntegration.copyPathTitle) {
-                    Task { await FinderIntegration.copyFinderPath(remote: remote, path: file.path, bridge: bridge) }
+                    let path = FinderIntegration.finderPath(of: file, document: serviceDocument, remote: remote)
+                    Task { await FinderIntegration.copyFinderPath(remote: remote, path: path, bridge: bridge) }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -214,6 +216,9 @@ struct FileInspector: View {
 struct KeepOnThisMacRow: View {
     let remote: String
     let file: FileItem
+    /// How the file is shown when it is a service document; maps its path to
+    /// Finder's `.webloc` name in a `.links` location.
+    var document: ServiceDocument? = nil
 
     @Environment(FileProviderBridge.self) private var bridge
     @Environment(AppSettings.self) private var settings
@@ -221,8 +226,10 @@ struct KeepOnThisMacRow: View {
     @State private var isKeptByFolder = false
     @State private var error: String?
 
-    private var location: FinderLocation.Item { FinderLocation.resolve(remote: remote, path: file.path) }
-    private var identifier: String { location.identifier }
+    private var finderPath: String {
+        FinderIntegration.finderPath(of: file, document: document, remote: remote)
+    }
+    private var taskKey: String { "\(remote)|\(file.path)|\(document?.linkName ?? "")" }
     private var inFinder: Bool { FinderIntegration.isShown(remote: remote, settings: settings) }
 
     var body: some View {
@@ -246,7 +253,7 @@ struct KeepOnThisMacRow: View {
             RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
                 .fill(DesignSystem.Color.semantic.surfaceSubtle)
         )
-        .task(id: identifier) { reload() }
+        .task(id: taskKey) { reload() }
         .onReceive(NotificationCenter.default.publisher(for: .nimbusPinsChanged)) { _ in reload() }
     }
 
@@ -262,18 +269,20 @@ struct KeepOnThisMacRow: View {
     }
 
     private func reload() {
-        let pins = PinStore.shared?.pins(domain: location.domain) ?? []
-        isPinned = pins.contains(identifier)
+        let item = FinderLocation.resolve(remote: remote, path: finderPath)
+        let pins = PinStore.shared?.pins(domain: item.domain) ?? []
+        isPinned = pins.contains(item.identifier)
         isKeptByFolder = PinPolicy.keptByAncestor(
-            identifier, pins: pins, rootKey: PinPolicy.rootKey)
+            item.identifier, pins: pins, rootKey: PinPolicy.rootKey)
     }
 
     private func set(_ keep: Bool) {
         error = nil
         isPinned = keep
+        let path = finderPath
         Task {
             do {
-                try await bridge.setKeepDownloaded(keep, remote: remote, path: file.path)
+                try await bridge.setKeepDownloaded(keep, remote: remote, path: path)
             } catch {
                 self.error = String(localized: "Couldn't change this: \(UserFacingError.text(error))",
                                     comment: "Why keeping a file on this Mac failed. The text is the reason.")

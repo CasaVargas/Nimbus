@@ -8,6 +8,7 @@ import RcloneKit
 @Suite("MemberRouter leaves")
 struct MemberLeafTests {
     private static let exports = "export_formats='docx,xlsx,pptx,svg,webloc',formats='',import_formats=''"
+    private static let links = "export_formats='webloc',formats='',import_formats=''"
 
     private static func typed(_ type: String, alias: String? = nil) -> CloudCapabilities.Entry {
         .init(shareLinks: false, backendType: type, aliasTarget: alias, schemaVersion: 1)
@@ -47,8 +48,12 @@ struct MemberLeafTests {
         "#clouds": combine(["comb": "comb:", "myalias": "myalias:"]),
     ]
 
-    private static func router(_ name: String, overrides: Bool = false) -> MemberRouter {
-        MemberRouter(remoteName: name, entries: entries, appliesOverrides: overrides)
+    private static func router(
+        _ name: String,
+        overrides: Bool = false,
+        modes: GoogleDocumentModes = .unrecorded
+    ) -> MemberRouter {
+        MemberRouter(remoteName: name, entries: entries, appliesOverrides: overrides, documentModes: modes)
     }
 
     private static func whole(_ fs: String, _ remote: String, prefix: String = "") -> MemberRoute {
@@ -166,15 +171,103 @@ struct MemberLeafTests {
 
     @Test func resolveLeafTargetFollowsAliasesAndCombineSubpaths() {
         let router = Self.router("comb")
-        #expect(router.resolveLeafTarget("myalias:") == ("myalias:", MemberLeaf(backendType: "drive", identity: "gdrive")))
-        #expect(router.resolveLeafTarget("s3:b").leaf.backendType == "s3")
-        #expect(router.resolveLeafTarget("comb:") == ("comb:", .combine))
-        #expect(router.resolveLeafTarget("combAlias:").fs == "combAlias:")
-        #expect(router.resolveLeafTarget("combAlias:").leaf.backendType == "drive")
+        #expect(router.resolveLeafTarget("myalias:", location: "comb") == ("myalias:", MemberLeaf(backendType: "drive", identity: "gdrive")))
+        #expect(router.resolveLeafTarget("s3:b", location: "comb").leaf.backendType == "s3")
+        #expect(router.resolveLeafTarget("comb:", location: "comb") == ("comb:", .combine))
+        #expect(router.resolveLeafTarget("combAlias:", location: "comb").fs == "combAlias:")
+        #expect(router.resolveLeafTarget("combAlias:", location: "comb").leaf.backendType == "drive")
         let on = Self.router("comb", overrides: true)
-        #expect(on.resolveLeafTarget("myalias:").fs == "gdrive,\(Self.exports):Base")
-        #expect(on.resolveLeafTarget("combAlias:").fs == "gdrive,\(Self.exports):Work/Reports")
-        #expect(on.resolveLeafTarget("comb:") == ("comb:", .combine))
+        #expect(on.resolveLeafTarget("myalias:", location: "comb").fs == "gdrive,\(Self.exports):Base")
+        #expect(on.resolveLeafTarget("combAlias:", location: "comb").fs == "gdrive,\(Self.exports):Work/Reports")
+        #expect(on.resolveLeafTarget("comb:", location: "comb") == ("comb:", .combine))
+    }
+
+    // MARK: Google document modes
+
+    @Test func linksForAPlainDrive() {
+        let linksModes = GoogleDocumentModes(recorded: ["gdrive": .links])
+        #expect(Self.router("gdrive", overrides: true, modes: linksModes).routing("a/b").route
+                == Self.whole("gdrive,\(Self.links):", "a/b"))
+
+        let copiesModes = GoogleDocumentModes(recorded: ["gdrive": .copies])
+        #expect(Self.router("gdrive", overrides: true, modes: copiesModes).routing("a/b").route
+                == Self.whole("gdrive,\(Self.exports):", "a/b"))
+
+        #expect(Self.router("gdrive", overrides: true, modes: .unrecorded).routing("a/b").route
+                == Self.whole("gdrive,\(Self.exports):", "a/b"))
+    }
+
+    @Test func linksForAnAlias() {
+        let aliasLinks = GoogleDocumentModes(recorded: ["myalias": .links])
+        #expect(Self.router("myalias", overrides: true, modes: aliasLinks).routing("x").route
+                == Self.whole("gdrive,\(Self.links):Base", "x"))
+
+        // The location decides, not the underlying Drive it reaches.
+        let aliasCopies = GoogleDocumentModes(recorded: ["gdrive": .links, "myalias": .copies])
+        #expect(Self.router("myalias", overrides: true, modes: aliasCopies).routing("x").route
+                == Self.whole("gdrive,\(Self.exports):Base", "x"))
+    }
+
+    @Test func linksTouchOnlyDriveMembers() {
+        let modes = GoogleDocumentModes(recorded: ["comb": .links])
+        let router = Self.router("comb", overrides: true, modes: modes)
+        #expect(router.routing("w/x").route == Self.member("gdrive,\(Self.links):Work", "x", "w"))
+        #expect(router.routing("s/x").route == Self.member("s3:b", "x", "s"))
+        #expect(router.routing("c/x").route == Self.member("crypt1:", "x", "c"))
+    }
+
+    @Test func oneLocationMembersFollowTheirOwnMode() {
+        let modes = GoogleDocumentModes(recorded: ["myalias": .links, "comb": .copies])
+        let router = Self.router("#clouds", overrides: true, modes: modes)
+        #expect(router.routing("myalias/x").route == Self.member("gdrive,\(Self.links):Base", "x", "myalias"))
+        #expect(router.routing("comb/w/x").route == Self.member("gdrive,\(Self.exports):Work", "x", "comb/w"))
+        #expect(router.routing("").route == .root)
+        #expect(router.routing("myalias").route == .topLevel(folder: "myalias"))
+        #expect(router.location(ofDomainPath: "myalias/x") == "myalias")
+        #expect(router.location(ofDomainPath: "") == "")
+    }
+
+    @Test func overridesOffIgnoreModes() {
+        let modes = GoogleDocumentModes(recorded: ["gdrive": .links])
+        #expect(Self.router("gdrive", overrides: false, modes: modes).routing("a/b").route
+                == Self.whole("gdrive:", "a/b"))
+    }
+
+    @Test func searchAndShareHopFollowTheLocation() {
+        let modes = GoogleDocumentModes(recorded: ["comb": .links])
+        let router = Self.router("comb", overrides: true, modes: modes)
+        #expect(router.resolveLeafTarget("myalias:", location: "comb").fs == "gdrive,\(Self.links):Base")
+        // Absent from a recorded file defaults to links.
+        #expect(router.resolveLeafTarget("myalias:", location: "other").fs == "gdrive,\(Self.links):Base")
+
+        let unrecorded = Self.router("comb", overrides: true, modes: .unrecorded)
+        #expect(unrecorded.resolveLeafTarget("myalias:", location: "comb").fs == "gdrive,\(Self.exports):Base")
+    }
+
+    @Test func linksThroughAliasToCombineAndNestedCombine() {
+        let aliasModes = GoogleDocumentModes(recorded: ["combAlias": .links])
+        #expect(Self.router("combAlias", overrides: true, modes: aliasModes).routing("x").route
+                == Self.whole("gdrive,\(Self.links):Work/Reports", "x"))
+
+        let nestedModes = GoogleDocumentModes(recorded: ["outer": .links])
+        #expect(Self.router("outer", overrides: true, modes: nestedModes).routing("in/w/x").route
+                == Self.member("gdrive,\(Self.links):Work", "x", "in/w"))
+    }
+
+    @Test func oneLocationSubfolderListingFollowsItsMembersMode() {
+        let modes = GoogleDocumentModes(recorded: ["myalias": .links, "comb": .copies])
+        let router = Self.router("#clouds", overrides: true, modes: modes)
+        #expect(router.listing("myalias/sub").target
+                == .location(MemberLocation(fs: "gdrive,\(Self.links):Base", remote: "sub", prefix: "myalias")))
+        #expect(router.listing("comb/w/sub").target
+                == .location(MemberLocation(fs: "gdrive,\(Self.exports):Work", remote: "sub", prefix: "comb/w")))
+
+        let reversed = GoogleDocumentModes(recorded: ["myalias": .copies, "comb": .links])
+        let reversedRouter = Self.router("#clouds", overrides: true, modes: reversed)
+        #expect(reversedRouter.listing("myalias/sub").target
+                == .location(MemberLocation(fs: "gdrive,\(Self.exports):Base", remote: "sub", prefix: "myalias")))
+        #expect(reversedRouter.listing("comb/w/sub").target
+                == .location(MemberLocation(fs: "gdrive,\(Self.links):Work", remote: "sub", prefix: "comb/w")))
     }
 
     // MARK: Locations
@@ -279,14 +372,14 @@ struct MemberLeafTests {
             let router = MemberRouter(remoteName: cyclic, entries: entries)
             #expect(router.routing("").leaf == .combine, "\(cyclic)")
             #expect(router.listing("").leaf == .combine, "\(cyclic)")
-            #expect(router.resolveLeafTarget("\(cyclic):").leaf == .combine, "\(cyclic)")
+            #expect(router.resolveLeafTarget("\(cyclic):", location: cyclic).leaf == .combine, "\(cyclic)")
         }
 
         let md5Combine = MemberLeaf(backendType: "combine", identity: nil, hashTypes: MemberLeaf.md5)
         let diamond = MemberRouter(remoteName: "diamond", entries: entries)
         #expect(diamond.routing("").leaf == md5Combine)
         #expect(diamond.listing("").leaf == md5Combine)
-        #expect(diamond.resolveLeafTarget("diamond:").leaf == md5Combine)
+        #expect(diamond.resolveLeafTarget("diamond:", location: "diamond").leaf == md5Combine)
         #expect(diamond.routing("left/s/d/x").leaf == MemberLeaf(backendType: "drive", identity: "gdrive"))
         #expect(diamond.routing("right/s/d/x").leaf == MemberLeaf(backendType: "drive", identity: "gdrive"))
 
@@ -305,7 +398,7 @@ struct MemberLeafTests {
         let comb = MemberRouter(remoteName: "comb", entries: entries)
         #expect(comb.routing("e/x").leaf == .unresolved)
         #expect(comb.routing("r/x").leaf == .unresolved)
-        #expect(comb.resolveLeafTarget("emptyAlias:sub").leaf == .unresolved)
+        #expect(comb.resolveLeafTarget("emptyAlias:sub", location: "comb").leaf == .unresolved)
     }
 }
 

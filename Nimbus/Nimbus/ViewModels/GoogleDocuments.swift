@@ -45,12 +45,14 @@ extension ServiceDocument {
     init?(googleFile file: FileItem, state: ServiceDocumentItemState) {
         guard let target = state.openTarget(fileID: file.fileID) else { return nil }
         let required = ServiceDocumentPolicy.requiredSuffix(filename: file.name, mimeType: file.mimeType)
+        let mimeType = ServiceDocumentPolicy.normalizedMimeType(file.mimeType)
+        let isNativeGoogleMime = mimeType.hasPrefix("application/vnd.google-apps.")
         self.target = target
         self.suffix = file.name.hasSuffix(required) ? required : ""
         self.name = String(file.name.dropLast(suffix.count))
-        let mimeType = ServiceDocumentPolicy.normalizedMimeType(file.mimeType)
+        self.linkName = (!suffix.isEmpty || isNativeGoogleMime) ? name + ".webloc" : nil
         self.offersExport = !ServiceDocumentPolicy.isLinkMimeType(file.mimeType)
-            && (!mimeType.hasPrefix("application/vnd.google-apps.") || GoogleExport.Kind(nativeMimeType: mimeType) != nil)
+            && (!isNativeGoogleMime || GoogleExport.Kind(nativeMimeType: mimeType) != nil)
         let kind: GoogleDocumentKind = switch target.kind {
         case .googleDocs: .docs
         case .googleSheets: .sheets
