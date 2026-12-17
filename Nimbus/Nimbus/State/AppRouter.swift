@@ -53,9 +53,20 @@ final class AppRouter {
     /// Services menu, a `nimbus://` link): brings the main window forward, or
     /// sets `needsWindow` when none is open, which needs no `OpenWindowAction`.
     func present(_ route: Route) {
+        pending = route
+        showMainWindow()
+    }
+
+    /// Brings the main window forward after a reopen (Dock icon, Finder,
+    /// Spotlight), or asks the always-alive menu bar label to open exactly
+    /// one when none is open.
+    func reopen() {
+        showMainWindow()
+    }
+
+    private func showMainWindow() {
         DockPolicy.applyForWindow()
         NSApp.activate()
-        pending = route
         if !bringMainWindowForward() { needsWindow = true }
     }
 

@@ -135,7 +135,7 @@ struct NimbusApp: App {
     }
 
     var body: some Scene {
-        WindowGroup(id: AppRouter.mainWindowID) {
+        Window("Nimbus", id: AppRouter.mainWindowID) {
             SceneAppearanceRoot(settings: settings) {
                 ContentView()
                     .environment(cloudMonitor)
@@ -266,14 +266,16 @@ struct NimbusApp: App {
         !LaunchContext.current.managesSystemProcesses
     }
 
-    /// Handles what `nimbus://` URLs ask for: the share extension's hand-off
-    /// and links. Installed from the menu bar label, not `bootstrap`, which
-    /// runs in the main window: when a URL launches Nimbus, macOS opens no
-    /// window, so `present` has the label open one.
+    /// Handles what `nimbus://` URLs ask for (the share extension's hand-off
+    /// and links) and Dock/Finder/Spotlight reopens. Installed from the menu
+    /// bar label, not `bootstrap`, which runs in the main window: when a URL
+    /// launches Nimbus, macOS opens no window, so `present` has the label open
+    /// one.
     private func installURLHandlers() {
         let router = router
         appDelegate.servicesProvider.onSend = { router.present(.send($0)) }
         appDelegate.onNimbusLink = { router.present(.show($0)) }
+        appDelegate.onReopen = { router.reopen() }
     }
 
     /// One-shot process setup: shutdown hook, stale-mount sweep, first
