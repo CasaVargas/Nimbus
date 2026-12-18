@@ -295,6 +295,22 @@ struct FinderTransferStoreTests {
         #expect(saved.last?.contains { $0.id == done.id } == true)
     }
 
+    @Test func collisionUpdatesActiveRowAndSavedHistory() async {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let history = InMemoryTransferHistory()
+        let store = TransferStore(history: history, retention: .forever, finderLedger: ledger)
+        let run = FinderTransferRun.upload(ledger: ledger, remote: "Drive", name: "a.pdf", path: "a.pdf")
+        await store.syncFinderTransfers()
+        run.resolveDestination(path: "a 2.pdf")
+        await store.syncFinderTransfers()
+        #expect(store.activeTransfers.first?.dstFs == "Drive:a 2.pdf")
+        run.resolveDestination(path: "a conflict.pdf")
+        run.finish(error: nil, taskCancelled: false)
+        await store.syncFinderTransfers()
+        #expect(await history.saved.last?.first?.destination == "Drive:a conflict.pdf")
+    }
+
     @Test func untilQuitConsumesOnlyFinishedRecords() async {
         let (ledger, directory) = temporaryLedger()
         defer { try? FileManager.default.removeItem(at: directory) }

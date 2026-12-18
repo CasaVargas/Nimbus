@@ -26,7 +26,7 @@ struct FinderTransferLedgerRecord: Codable, Equatable, Sendable, Identifiable {
     /// Display fs strings. The remote side is `"<remote>:<path>"`; a local
     /// Finder side is `"/Finder/<name>"` (never a temporary staging path).
     let source: String
-    let destination: String
+    var destination: String
     let startedAt: Date
     var updatedAt: Date
     var completedAt: Date?
@@ -323,6 +323,17 @@ final class FinderTransferRun: @unchecked Sendable {
         }
         if changed { ledger.save(record) }
         return ledger.isCancelRequested(id: record.id) ? .cancelTask : .keepGoing
+    }
+
+    /// Finder may keep the original identifier when we upload a conflict copy.
+    func resolveDestination(path: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        let destination = "\(record.remote):\(path)"
+        guard !finished, record.destination != destination else { return }
+        record.destination = destination
+        record.updatedAt = Date()
+        ledger.save(record)
     }
 
     func finish(error: (any Error)?, taskCancelled: Bool) {

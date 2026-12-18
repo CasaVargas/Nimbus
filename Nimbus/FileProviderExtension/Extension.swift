@@ -375,6 +375,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     }
                     newPath = targetPath
                     if newPath != requestedPath {
+                        transferRun?.resolveDestination(path: newPath)
                         logger.info("createItem folder collision resolved: \(requestedPath, privacy: .private) → \(newPath, privacy: .private)")
                     }
                     if shouldCreate {
@@ -423,6 +424,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                     progress: progress, logger: logger
                                 )
                                 if newPath != requestedPath {
+                                    transferRun?.resolveDestination(path: newPath)
                                     logger.info("createItem file collision resolved: \(requestedPath, privacy: .private) → \(newPath, privacy: .private)")
                                 }
                             case .keepExisting(let document):
@@ -450,6 +452,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                         directory: parentPath, filename: filename,
                                         progress: progress, logger: logger
                                     )
+                                    transferRun?.resolveDestination(path: conflictPath)
                                     await Self.notifyConflictCopy(
                                         path: conflictPath, remoteName: remoteName,
                                         domain: domainBox.value, logger: logger
@@ -463,6 +466,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 requestedPath: requestedPath, progress: progress, logger: logger
                             )
                             if newPath != requestedPath {
+                                transferRun?.resolveDestination(path: newPath)
                                 logger.info("createItem file collision resolved: \(requestedPath, privacy: .private) → \(newPath, privacy: .private)")
                             }
                         }
@@ -905,6 +909,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         throw NSFileProviderError(.noSuchItem)
                     }
                     workingPath = destinationPath
+                    transferRun?.resolveDestination(path: destinationPath)
                     try? PinStore.shared?.moved(
                         from: "\(remoteName):\(currentPath)", to: "\(remoteName):\(destinationPath)",
                         domain: remoteName)
@@ -956,6 +961,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                     directory: uploadDir, filename: uploadFilename,
                                     progress: progress, logger: logger
                                 )
+                                transferRun?.resolveDestination(path: conflictPath)
                                 await Self.notifyConflictCopy(
                                     path: conflictPath, remoteName: remoteName,
                                     domain: domainBox.value, logger: logger

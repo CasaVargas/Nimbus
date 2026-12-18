@@ -81,7 +81,7 @@ struct Transfer: Identifiable {
     let jobID: Int?
     let operation: TransferOperation
     let srcFs: String
-    let dstFs: String
+    var dstFs: String
     let startedAt: Date
     var completedAt: Date?
     var status: TransferStatus
@@ -868,6 +868,9 @@ final class TransferStore {
 
             if let i = indices[record.id] {
                 guard transfers[i].origin == .finder else { continue }
+                if transfers[i].dstFs != record.destination {
+                    transfers[i].dstFs = record.destination
+                }
                 if record.state == .active {
                     if stale {
                         // Stale is an app-side view only: the ledger record is
