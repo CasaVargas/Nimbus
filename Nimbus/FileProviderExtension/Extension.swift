@@ -9,6 +9,7 @@ struct SendableBox<T>: @unchecked Sendable {
 
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     let domain: NSFileProviderDomain
+    private let downloadCancellations = FinderDownloadCancellations()
     let rclone: RcloneClient
     let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "extension")
     /// Thumbnail downloads for this cloud, at most three at a time.
@@ -193,6 +194,15 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let remoteName = domain.remoteName
         let logger = self.logger
         let remotePath = Self.extractPathStatic(from: itemIdentifier, remoteName: remoteName)
+        let cancellations = downloadCancellations
+        if cancellations.shouldDecline(
+            source: "\(remoteName):\(remotePath)",
+            isSystemRequest: request.isSystemRequest, isFileViewerRequest: request.isFileViewerRequest
+        ) {
+            logger.info("Declining immediate repeat fetch after Nimbus cancellation")
+            completionHandler(nil, nil, CocoaError(.userCancelled))
+            return Progress(totalUnitCount: 1)
+        }
         let transferRun = FinderTransferRun.download(remote: remoteName, path: remotePath)
         let handler = SendableBox(value: { (url: URL?, item: NSFileProviderItem?, error: (any Error)?) in
             transferRun.finishReporting(error: error, taskCancelled: Task.isCancelled)
@@ -266,7 +276,11 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 handedOver = true
                 handler.value(localURL, item, nil)
             } catch {
-                logger.error("fetchContents failed: \(error)")
+                if Task.isCancelled {
+                    transferRun.rememberCancelledDownload(in: cancellations)
+                } else {
+                    logger.error("fetchContents failed: \(error)")
+                }
                 handler.value(nil, nil, Self.reportedFailure(error, run: transferRun))
             }
         }

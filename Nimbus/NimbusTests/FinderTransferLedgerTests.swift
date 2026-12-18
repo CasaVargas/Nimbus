@@ -126,6 +126,58 @@ struct FinderTransferLedgerTests {
         #expect(!ledger.isCancelRequested(id: run.id))
     }
 
+    @Test func downloadCancellationIsScopedAndDoesNotSlide() {
+        let cancellations = FinderDownloadCancellations()
+        let start = ContinuousClock.now
+        let source = "Drive:docs/report.pdf"
+        cancellations.record(source: source, now: start)
+        func declines(_ item: String, after delay: Duration) -> Bool {
+            cancellations.shouldDecline(source: item, isSystemRequest: true, isFileViewerRequest: false,
+                                        now: start + delay)
+        }
+        #expect(declines(source, after: .milliseconds(12)))
+        #expect(!declines("Box:docs/report.pdf", after: .zero))
+        #expect(!declines("Drive:report.pdf", after: .zero))
+        #expect(!cancellations.shouldDecline(source: source, isSystemRequest: false,
+                                             isFileViewerRequest: false, now: start))
+        #expect(!cancellations.shouldDecline(source: source, isSystemRequest: true,
+                                             isFileViewerRequest: true, now: start))
+        #expect(declines(source, after: .seconds(1)))
+        #expect(!declines(source, after: .seconds(2)))
+    }
+
+    @Test func onlyNimbusCancelledDownloadsSuppressImmediateReplay() {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cancellations = FinderDownloadCancellations()
+        func declined() -> Bool {
+            cancellations.shouldDecline(source: "Drive:a", isSystemRequest: true, isFileViewerRequest: false)
+        }
+        let run = FinderTransferRun.download(ledger: ledger, remote: "Drive", path: "a")
+        run.rememberCancelledDownload(in: cancellations)
+        #expect(!declined())
+        ledger.requestCancel(id: run.id)
+        run.rememberCancelledDownload(in: cancellations)
+        run.finish(error: CancellationError(), taskCancelled: true)
+        #expect(declined())
+        #expect(!ledger.isCancelRequested(id: run.id))
+    }
+
+    @MainActor @Test func completedMetricCountsSuccessesInScopeOnly() {
+        func row(_ status: TransferStatus, _ remote: String, _ origin: TransferOrigin = .finder) -> Transfer {
+            Transfer(jobID: nil, operation: origin == .manual ? .copy : .download,
+                     srcFs: "\(remote):report.pdf", dstFs: "/Finder/report.pdf",
+                     startedAt: Date(), status: status, origin: origin, nimbusUUID: UUID())
+        }
+        let rows = [row(.cancelled, "Drive"), row(.failed("offline"), "Drive"),
+                    row(.active, "Drive"), row(.completed, "Drive"), row(.completed, "Drive2"),
+                    row(.completed, "Drive", .manual)]
+        #expect(TransferFilter.all.successfulCount(in: rows, remote: nil) == 3)
+        #expect(TransferFilter.all.successfulCount(in: rows, remote: "Drive") == 2)
+        #expect(TransferFilter.manualCopies.successfulCount(in: rows, remote: "Drive") == 1)
+        #expect(TransferFilter.backups.successfulCount(in: rows, remote: "Drive") == 0)
+    }
+
     @Test func discardRemovesRecordAndCancelMarker() {
         let (ledger, directory) = temporaryLedger()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -1,5 +1,6 @@
 import FileProvider
 import Foundation
+import os
 
 /// One cloud operation the File Provider extension ran for a Finder location.
 /// Stored as a JSON file in the app group so the app can show Finder transfers
@@ -180,6 +181,32 @@ struct FinderTransferLedger: Sendable {
     }
 }
 
+/// Finder can immediately reissue Download Now after Nimbus cancels a fetch.
+/// Cover that burst only. A replay must never extend the cancellation window.
+final class FinderDownloadCancellations: Sendable {
+    private let deadlines = OSAllocatedUnfairLock(initialState: [String: ContinuousClock.Instant]())
+
+    func record(source: String, now: ContinuousClock.Instant = .now) {
+        deadlines.withLock { entries in
+            entries = entries.filter { $0.value > now }
+            entries[source] = now.advanced(by: .seconds(2))
+        }
+    }
+
+    func shouldDecline(
+        source: String, isSystemRequest: Bool, isFileViewerRequest: Bool,
+        now: ContinuousClock.Instant = .now
+    ) -> Bool {
+        guard isSystemRequest, !isFileViewerRequest else { return false }
+        return deadlines.withLock { entries in
+            guard let deadline = entries[source] else { return false }
+            if now < deadline { return true }
+            entries[source] = nil
+            return false
+        }
+    }
+}
+
 /// Wraps one running File Provider operation, keeping its ledger record alive
 /// and honouring cancellation requested in the Nimbus app.
 final class FinderTransferRun: @unchecked Sendable {
@@ -334,6 +361,15 @@ final class FinderTransferRun: @unchecked Sendable {
         record.destination = destination
         record.updatedAt = Date()
         ledger.save(record)
+    }
+
+    /// Check the marker before finish clears it. Finder's own cancellation
+    /// must not interfere with a new download requested by the system.
+    func rememberCancelledDownload(in cancellations: FinderDownloadCancellations) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard record.kind == .download, ledger.isCancelRequested(id: record.id) else { return }
+        cancellations.record(source: record.source)
     }
 
     func finish(error: (any Error)?, taskCancelled: Bool) {
