@@ -192,8 +192,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let rclone = self.rclone
         let remoteName = domain.remoteName
         let logger = self.logger
-        let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: itemIdentifier, remoteName: remoteName)
+        let transferRun = FinderTransferRun.download(remote: remoteName, path: remotePath)
+        let handler = SendableBox(value: { (url: URL?, item: NSFileProviderItem?, error: (any Error)?) in
+            transferRun.finishReporting(error: error, taskCancelled: Task.isCancelled)
+            completionHandler(url, item, error)
+        })
         let staging = Result { try downloadStagingFolder() }
         // Opening a file makes its folder hot: checked for remote changes
         // more often for a while (#76).
@@ -263,9 +267,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 handler.value(localURL, item, nil)
             } catch {
                 logger.error("fetchContents failed: \(error)")
-                handler.value(nil, nil, Self.mapToFileProviderError(error))
+                handler.value(nil, nil, Self.reportedFailure(error, run: transferRun))
             }
         }
+        transferRun.watch(progress: progress, task: task)
         progress.cancellationHandler = { task.cancel() }
         return progress
     }
@@ -284,7 +289,6 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let rclone = self.rclone
         let remoteName = domain.remoteName
         let logger = self.logger
-        let handler = SendableBox(value: completionHandler)
         let parentPath = Self.extractPathStatic(from: itemTemplate.parentItemIdentifier, remoteName: remoteName)
         HotFolderStore.touch(remoteName: remoteName, container: itemTemplate.parentItemIdentifier)
         let filename = itemTemplate.filename
@@ -292,6 +296,19 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let localURL = url
         let mayAlreadyExist = options.contains(.mayAlreadyExist)
         let domainBox = SendableBox(value: domain)
+        let initialPath = parentPath.isEmpty ? filename : "\(parentPath)/\(filename)"
+        let transferRun: FinderTransferRun? = if isFolder {
+            FinderTransferRun.createFolder(remote: remoteName, name: filename, path: initialPath)
+        } else if localURL != nil {
+            FinderTransferRun.upload(remote: remoteName, name: filename, path: initialPath)
+        } else {
+            nil
+        }
+        let handler = SendableBox(value: {
+            (item: NSFileProviderItem?, fields: NSFileProviderItemFields, fetch: Bool, error: (any Error)?) in
+            transferRun?.finishReporting(error: error, taskCancelled: Task.isCancelled)
+            completionHandler(item, fields, fetch, error)
+        })
 
         let progress = Progress(totalUnitCount: Self.fileSizeOnDisk(localURL, orDefault: 1))
         let task = Task { @Sendable in
@@ -368,6 +385,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         try await FileProviderRetry.withWriteRetry(rclone: rclone, logger: logger, operation: "createItem.mkdir") { _ in
                             try await rclone.createFolder(fs: targetLoc.fs, remote: targetLoc.remote)
                         }
+                    } else {
+                        // The folder already existed; nothing was created.
+                        transferRun?.discard()
                     }
                 } else if let localURL {
                     // rclone can't read the system-staged `localURL` where
@@ -412,6 +432,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 logger.info("createItem for \(requestedPath, privacy: .private): contents match the downloaded copy; nothing to upload")
                                 UploadFailureReporting.succeeded(
                                     ["\(remoteName):\(requestedPath)"], remoteName: remoteName, logger: logger)
+                                transferRun?.discard()
                                 returnListed(document)
                                 return
                             case .uploadImmutably:
@@ -490,9 +511,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 handler.value(item, [], shouldFetchContent, nil)
             } catch {
                 logger.error("createItem failed: \(error)")
-                handler.value(nil, [], false, Self.mapToFileProviderError(error))
+                handler.value(nil, [], false, Self.reportedFailure(error, run: transferRun))
             }
         }
+        transferRun?.watch(progress: progress, task: task)
         progress.cancellationHandler = { task.cancel() }
         return progress
     }
@@ -512,7 +534,6 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let rclone = self.rclone
         let remoteName = domain.remoteName
         let logger = self.logger
-        let handler = SendableBox(value: completionHandler)
         let currentPath = Self.extractPathStatic(from: item.itemIdentifier, remoteName: remoteName)
         let newParentPath = Self.extractPathStatic(from: item.parentItemIdentifier, remoteName: remoteName)
         HotFolderStore.touch(remoteName: remoteName, container: item.parentItemIdentifier)
@@ -529,6 +550,18 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let baseIsBeforeFirstSync = baseContentVersion == NSFileProviderItemVersion.beforeFirstSyncComponent
         let systemIdentifier = item.itemIdentifier.rawValue
         let domainBox = SendableBox(value: domain)
+        let transferRun: FinderTransferRun? = if hasContentsChange {
+            FinderTransferRun.upload(remote: remoteName, name: newFilename, path: requestedPath)
+        } else if requestedPath != currentPath {
+            FinderTransferRun.rename(remote: remoteName, from: currentPath, to: requestedPath)
+        } else {
+            nil
+        }
+        let handler = SendableBox(value: {
+            (item: NSFileProviderItem?, fields: NSFileProviderItemFields, fetch: Bool, error: (any Error)?) in
+            transferRun?.finishReporting(error: error, taskCancelled: Task.isCancelled)
+            completionHandler(item, fields, fetch, error)
+        })
 
         let progress = Progress(totalUnitCount: hasContentsChange ? Self.fileSizeOnDisk(contentsURL, orDefault: 1) : 1)
         let task = Task { @Sendable in
@@ -568,6 +601,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             domainFS: domainFS, identifier: NSFileProviderItemIdentifier(systemIdentifier)
                         )
                     }
+                    // Nothing changed in the cloud.
+                    transferRun?.discard()
                     progress.completedUnitCount = progress.totalUnitCount
                     handler.value(serverItem, [], false, nil)
                 }
@@ -590,6 +625,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 case .proceed(let stepLookup):
                     lookup = stepLookup
                 case .handBack(let file, let path, let leaf, let shouldFetchContent, let clearUploadFailure):
+                    // Nothing changed in the cloud (echo or server-side revert).
+                    transferRun?.discard()
                     if clearUploadFailure {
                         UploadFailureReporting.succeeded([systemIdentifier], remoteName: remoteName, logger: logger)
                     }
@@ -656,6 +693,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 var workingPath = currentPath
                 var shouldFetchContent = false
                 var contentsUploadedDuringMove = false
+                var didMutateCloud = false
 
                 if let move = preparation.move {
                     let reportMoveProgress = echoRecognizer.contentsToUpload == nil
@@ -713,6 +751,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             }
                         }
                         let targetPath = destinationPath
+                        if alreadyFinishedPath != nil || targetPath != currentPath {
+                            didMutateCloud = true
+                        }
                         if alreadyFinishedPath == nil, targetPath != currentPath {
                             let srcLoc = try domainFS.location(currentPath)
                             let dstLoc = try domainFS.location(targetPath)
@@ -814,12 +855,14 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         guard let resolvedMove = movedPath else {
                             throw await Self.collisionError(domainFS: domainFS, path: requestedPath)
                         }
+                        didMutateCloud = resolvedMove != currentPath
                         if resolvedMove != requestedPath {
                             logger.info("modifyItem file collision resolved: \(requestedPath, privacy: .private) → \(resolvedMove, privacy: .private)")
                         }
                         destinationPath = resolvedMove
                     case .alreadyMoved:
                         destinationPath = requestedPath
+                        didMutateCloud = true
                     case .recreate(let contentsToUpload, let requestedMayBeOurs):
                         do {
                             var uploadedAtRequested = false
@@ -857,6 +900,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             logger.info("modifyItem file collision resolved: \(requestedPath, privacy: .private) → \(destinationPath, privacy: .private)")
                         }
                         contentsUploadedDuringMove = true
+                        didMutateCloud = true
                     case .sourceMissing:
                         throw NSFileProviderError(.noSuchItem)
                     }
@@ -874,6 +918,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
                 if let contentsToUpload = echoRecognizer.contentsToUpload {
                     if !contentsUploadedDuringMove {
+                        didMutateCloud = true
                         let uploadDir = (workingPath as NSString).deletingLastPathComponent
                         let uploadFilename = (workingPath as NSString).lastPathComponent
                         do {
@@ -961,6 +1006,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 } else {
                     false
                 }
+                if !didMutateCloud {
+                    // Echoed download or metadata-only change: no cloud write.
+                    transferRun?.discard()
+                }
                 progress.completedUnitCount = progress.totalUnitCount
                 handler.value(resultItem, [], shouldFetchContent, nil)
                 if movedFolderRelisted {
@@ -969,9 +1018,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 }
             } catch {
                 logger.error("modifyItem failed: \(error)")
-                handler.value(nil, [], false, Self.mapToFileProviderError(error))
+                handler.value(nil, [], false, Self.reportedFailure(error, run: transferRun))
             }
         }
+        transferRun?.watch(progress: progress, task: task)
         progress.cancellationHandler = { task.cancel() }
         return progress
     }
@@ -989,8 +1039,12 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let rclone = self.rclone
         let remoteName = domain.remoteName
         let logger = self.logger
-        let handler = SendableBox(value: completionHandler)
         let remotePath = Self.extractPathStatic(from: identifier, remoteName: remoteName)
+        let transferRun = FinderTransferRun.delete(remote: remoteName, path: remotePath)
+        let handler = SendableBox(value: { (error: (any Error)?) in
+            transferRun.finishReporting(error: error, taskCancelled: Task.isCancelled)
+            completionHandler(error)
+        })
         let baseContentVersion = baseVersion.contentVersion
         HotFolderStore.touchParent(remoteName: remoteName, of: identifier)
 
@@ -1062,14 +1116,23 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                 handler.value(NSFileProviderError(.deletionRejected))
             } catch {
                 logger.error("deleteItem failed: \(error)")
-                handler.value(Self.mapToFileProviderError(error))
+                handler.value(Self.reportedFailure(error, run: transferRun))
             }
         }
+        transferRun.watch(progress: progress, task: task)
         progress.cancellationHandler = { task.cancel() }
         return progress
     }
 
     // MARK: - Error Mapping
+
+    /// Maps an operation error for the system and records its final state in
+    /// the Finder ledger.
+    private static func reportedFailure(_ error: Error, run: FinderTransferRun?) -> Error {
+        let mapped = mapToFileProviderError(error)
+        run?.finishReporting(error: error, providerError: mapped, taskCancelled: Task.isCancelled)
+        return mapped
+    }
 
     static func mapToFileProviderError(_ error: Error) -> Error {
         if error is CancellationError {

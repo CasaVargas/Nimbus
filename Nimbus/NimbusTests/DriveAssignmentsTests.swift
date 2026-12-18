@@ -525,9 +525,14 @@ struct FinderAddFailureTests {
     }
 
     @Test func theMessageIsForPeople() {
-        let failure = FinderAddFailures.Failure(error(NSFileProviderErrorDomain, -2001))
+        let failure = FinderAddFailures.Failure(error("SomeDomain", 1))
         #expect(failure.message == "No tienes permiso.")
-        #expect(!failure.message.contains("NSFileProviderErrorDomain"))
+        #expect(!failure.message.contains("SomeDomain"))
+        #expect(FinderAddFailures.Failure(error(NSFileProviderErrorDomain, -2001)).message
+            == "Nimbus is not the File Provider for this location")
+        #expect(FinderAddFailures.Failure(error(NSFileProviderErrorDomain, -42)).message == "No tienes permiso.")
+        #expect(FinderAddFailures.Failure(NSError(domain: NSFileProviderErrorDomain, code: -4000)).message
+            == "File Provider error -4000")
         #expect(FinderAddFailures.Failure(RcloneError.serverNotRunning).message == "Rclone daemon is not running")
         #expect(FinderAddFailures.Failure(ExternalStorage.Unavailable.notConnected(volumeName: "Photos SSD")).message
             == "Can't put this cloud on Photos SSD: the drive isn't connected.")

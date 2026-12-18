@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A file with this name already exists" : {
+      "comment" : "Error text: a File Provider operation hit a name collision.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Datei mit diesem Namen existiert bereits"
+          }
+        }
+      }
+    },
     "Allow Removing Download" : {
       "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml).",
       "extractionState" : "manual",
@@ -33,6 +44,49 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Copiar enlace compartido"
+          }
+        }
+      }
+    },
+    "Failed to decode response: %@" : {
+      "comment" : "Error text. The text is the technical detail from the decoder, shown as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort konnte nicht dekodiert werden: %@"
+          }
+        }
+      }
+    },
+    "File Provider error %@" : {
+      "comment" : "Error text: an unhandled File Provider error code. The number is the code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File-Provider-Fehler %@"
+          }
+        }
+      }
+    },
+    "Invalid response from rclone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültige Antwort von rclone"
+          }
+        }
+      }
+    },
+    "Job failed" : {
+      "comment" : "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auftrag fehlgeschlagen"
           }
         }
       }
@@ -73,6 +127,17 @@
         }
       }
     },
+    "Nimbus is not the File Provider for this location" : {
+      "comment" : "Error text: macOS does not recognise this copy of Nimbus as the File Provider.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus ist nicht der File Provider für diesen Ort"
+          }
+        }
+      }
+    },
     "Not Uploaded" : {
       "comment" : "Finder badge label (NSFileProviderDecorations in project.yml).",
       "extractionState" : "manual",
@@ -87,6 +152,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No cargado"
+          }
+        }
+      }
+    },
+    "Not synced" : {
+      "comment" : "Error text: the item is excluded from sync and nothing was transferred.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht synchronisiert"
           }
         }
       }
@@ -163,6 +239,120 @@
         }
       }
     },
+    "Rclone daemon is not running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der rclone-Dienst läuft nicht"
+          }
+        }
+      }
+    },
+    "Request failed (%lld): %@" : {
+      "comment" : "Error text. First: the HTTP status number, such as 500. Second: the message from rclone, shown as it is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage fehlgeschlagen (%1$lld): %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Request failed (%1$lld): %2$@"
+          }
+        }
+      }
+    },
+    "Search failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want." : {
+      "comment" : "Error text of a sync that stopped at its removal limit. The number is the limit, as a count of files.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Synchronisierung gestoppt: Sie hätte mehr als %lld Dateien vom Ziel entfernt. Über die Grenze hinaus wurde nichts entfernt. Prüfe in der Vorschau, was die Synchronisierung entfernen würde. Erhöhe dann die Grenze für das Entfernen oder schalte sie aus, wenn du das möchtest."
+          }
+        }
+      }
+    },
+    "The cloud account is not signed in" : {
+      "comment" : "Error text: a File Provider operation needs the account to be signed in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Cloud-Konto ist nicht angemeldet"
+          }
+        }
+      }
+    },
+    "The cloud could not sync this item" : {
+      "comment" : "Error text: a generic File Provider sync failure.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud konnte dieses Objekt nicht synchronisieren"
+          }
+        }
+      }
+    },
+    "The cloud is unreachable" : {
+      "comment" : "Error text: a File Provider operation could not reach the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud ist nicht erreichbar"
+          }
+        }
+      }
+    },
+    "The cloud refused to delete this item" : {
+      "comment" : "Error text: deleting a protected or fixed top-level item was rejected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud hat das Löschen dieses Objekts abgelehnt"
+          }
+        }
+      }
+    },
+    "The cloud storage is full" : {
+      "comment" : "Error text: a File Provider upload ran out of space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Cloud-Speicher ist voll"
+          }
+        }
+      }
+    },
+    "The item no longer exists on the cloud" : {
+      "comment" : "Error text: a File Provider operation referred to an item that is gone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Objekt existiert nicht mehr in der Cloud"
+          }
+        }
+      }
+    },
     "The service didn't return a link." : {
       "localizations" : {
         "de" : {
@@ -175,6 +365,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "El servicio no devolvió un enlace."
+          }
+        }
+      }
+    },
+    "rclone job %lld no longer exists" : {
+      "comment" : "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rclone-Job %lld existiert nicht mehr"
           }
         }
       }

@@ -79,10 +79,11 @@ struct TransferHistoryFile: TransferHistoryPersisting {
         let version: Int
     }
 
-    /// Version 2 adds the backup fields and the `.backup` origin. A file
-    /// without backup records is still written as version 1, so an older
-    /// Nimbus keeps reading history that has nothing new in it.
-    private static let readableVersions: Set<Int> = [1, 2]
+    /// Version 2 adds the backup fields and the `.backup` origin. Version 3
+    /// adds the Finder origin and its operation cases (upload, download,
+    /// delete, rename, createFolder). A file with nothing new in it keeps the
+    /// lowest version that can represent it, so older builds keep reading it.
+    private static let readableVersions: Set<Int> = [1, 2, 3]
     private let url: URL
 
     init(url: URL = Self.defaultURL) {
@@ -118,7 +119,7 @@ struct TransferHistoryFile: TransferHistoryPersisting {
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let version = records.contains { $0.backupID != nil || $0.origin == .backup } ? 2 : 1
+        let version = Self.schemaVersion(for: records)
         let data = try encoder.encode(Document(version: version, records: records))
         try data.write(to: url, options: .atomic)
     }
@@ -133,6 +134,18 @@ struct TransferHistoryFile: TransferHistoryPersisting {
         } catch {
             // Leave the original untouched; the next launch can retry.
         }
+    }
+
+    private static func schemaVersion(for records: [TransferRecord]) -> Int {
+        let hasFinder = records.contains { record in
+            if record.origin == .finder { return true }
+            switch record.operation {
+            case .upload, .download, .delete, .rename, .createFolder: return true
+            case .copy, .sync, .move: return false
+            }
+        }
+        if hasFinder { return 3 }
+        return records.contains { $0.backupID != nil || $0.origin == .backup } ? 2 : 1
     }
 
     private static var defaultURL: URL {

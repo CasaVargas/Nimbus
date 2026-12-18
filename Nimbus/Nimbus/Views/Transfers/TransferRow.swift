@@ -135,7 +135,11 @@ struct TransferRow: View {
         switch transfer.operation {
         case .copy: return "doc.on.doc"
         case .sync: return "arrow.triangle.2.circlepath"
-        case .move: return "arrow.right.doc.on.clipboard"
+        case .move, .rename: return "arrow.right.doc.on.clipboard"
+        case .upload: return "arrow.up.doc"
+        case .download: return "arrow.down.doc"
+        case .delete: return "trash"
+        case .createFolder: return "folder.badge.plus"
         }
     }
 

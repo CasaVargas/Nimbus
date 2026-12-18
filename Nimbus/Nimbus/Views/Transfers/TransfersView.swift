@@ -123,10 +123,15 @@ struct TransfersView: View {
                         TransferRow(transfer: transfer)
                             .contextMenu {
                                 Button("Cancel Transfer", systemImage: "xmark.circle") {
-                                    if let jobID = transfer.jobID {
-                                        Task { await transferStore.stop(jobId: jobID, client: daemon.client) }
+                                    Task {
+                                        if transfer.origin == .finder {
+                                            await transferStore.cancel(id: transfer.id)
+                                        } else if let jobID = transfer.jobID {
+                                            await transferStore.stop(jobId: jobID, client: daemon.client)
+                                        }
                                     }
                                 }
+                                .disabled(transfer.origin != .finder && transfer.jobID == nil)
                             }
                     }
                 } header: {

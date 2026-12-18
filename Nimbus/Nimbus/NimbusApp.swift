@@ -73,7 +73,8 @@ struct NimbusApp: App {
         let transfers = TransferStore(
             retention: settings.transferHistoryRetention,
             notifications: transferNotifier,
-            notificationMode: settings.transferNotificationMode
+            notificationMode: settings.transferNotificationMode,
+            finderLedger: .live
         )
         _transferStore = State(initialValue: transfers)
         let backups = BackupStore()

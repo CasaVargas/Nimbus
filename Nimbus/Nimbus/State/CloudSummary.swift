@@ -195,8 +195,12 @@ enum CloudSummaryBuilder {
         var sentence: String
         var detail: String?
 
-        let uploads = transfers.filter { $0.dstFs.hasPrefix("\(remote.name):") }
-        let downloads = transfers.filter { !$0.dstFs.hasPrefix("\(remote.name):") }
+        // A Finder delete is a cloud-side change, not a download; it does not
+        // feed the "Uploading"/"Downloading" sentence. The destination side
+        // still tells uploads from downloads (Finder downloads end in /Finder).
+        let moving = transfers.filter { $0.operation != .delete }
+        let uploads = moving.filter { $0.dstFs.hasPrefix("\(remote.name):") }
+        let downloads = moving.filter { !$0.dstFs.hasPrefix("\(remote.name):") }
         if !uploads.isEmpty {
             health = .busy
             sentence = uploadingSentence(uploads)
@@ -310,6 +314,9 @@ enum CloudSummaryBuilder {
     /// Destinations that aren't a configured cloud are local paths, so a
     /// batch where every destination is local reads as a download.
     private static func busySummary(_ active: [Transfer], cloudNames: Set<String>) -> CloudSummary.Busy? {
+        // Finder deletes are cloud-side and instantaneous; they are not a
+        // download to this Mac.
+        let active = active.filter { $0.operation != .delete }
         guard !active.isEmpty else { return nil }
         let progress = active.map(\.progress).reduce(0, +) / Double(active.count)
         let count = active.count
@@ -397,8 +404,10 @@ struct ActivityLine: Equatable, Identifiable {
         finished
             .compactMap { transfer -> ActivityLine? in
                 guard let date = transfer.completedAt else { return nil }
-                let dest = CloudSummaryBuilder.cloudName(of: transfer.dstFs)
-                let item = itemName(of: transfer.srcFs)
+                let finder = transfer.origin == .finder
+                let remoteFs = transfer.cloudFs
+                let dest = CloudSummaryBuilder.cloudName(of: remoteFs)
+                let item = finder ? itemName(of: remoteFs) : itemName(of: transfer.srcFs)
                 let text: String
                 if transfer.origin == .backup {
                     guard let backupText = backupText(for: transfer, item: item) else { return nil }
@@ -409,15 +418,21 @@ struct ActivityLine: Equatable, Identifiable {
                 switch transfer.status {
                 case .completed:
                     text = switch transfer.operation {
-                    case .copy: String(localized: "Copied \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was copied to.")
-                    case .move: String(localized: "Moved \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was moved to.")
+                    case .copy, .upload: String(localized: "Copied \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was copied to.")
+                    case .move, .rename: String(localized: "Moved \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was moved to.")
                     case .sync: String(localized: "Synced \(item) to \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was synced to.")
+                    case .download: String(localized: "Downloaded \(item) from \(dest)", comment: "Recent activity. First: a file name. Second: the name of the cloud it was downloaded from.")
+                    case .delete: String(localized: "Deleted \(item) from \(dest)", comment: "Recent activity. First: a file or folder name. Second: the name of the cloud it was deleted from.")
+                    case .createFolder: String(localized: "Created \(item) in \(dest)", comment: "Recent activity. First: a folder name. Second: the name of the cloud it was created in.")
                     }
                 case .failed:
                     text = switch transfer.operation {
-                    case .copy: String(localized: "Couldn't copy \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
-                    case .move: String(localized: "Couldn't move \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .copy, .upload: String(localized: "Couldn't copy \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .move, .rename: String(localized: "Couldn't move \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
                     case .sync: String(localized: "Couldn't sync \(item) to \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .download: String(localized: "Couldn't download \(item) from \(dest)", comment: "Recent activity, a failure. First: a file name. Second: the name of the cloud.")
+                    case .delete: String(localized: "Couldn't delete \(item) in \(dest)", comment: "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.")
+                    case .createFolder: String(localized: "Couldn't create \(item) in \(dest)", comment: "Recent activity, a failure. First: a folder name. Second: the name of the cloud.")
                     }
                 case .cancelled, .active:
                     return nil

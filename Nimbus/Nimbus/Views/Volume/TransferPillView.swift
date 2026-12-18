@@ -34,7 +34,8 @@ struct TransferPillView: View {
     }
 
     private func label(_ active: [Transfer], first: Transfer) -> String {
-        let dest = first.dstFs.split(separator: ":", maxSplits: 1).first.map(String.init) ?? first.dstFs
+        let cloudFs = first.cloudFs
+        let dest = cloudFs.split(separator: ":", maxSplits: 1).first.map(String.init) ?? cloudFs
         return Self.label(count: active.count, destination: dest)
     }
 

@@ -46,7 +46,7 @@ enum CopySyncRequest {
                 excludeRules: excludes,
                 createEmptySrcDirs: true
             )
-        case .copy, .move:
+        case .copy, .move, .upload, .download, .delete, .rename, .createFolder:
             return SyncRequest(
                 operation: .copy,
                 srcFs: source.fs,
