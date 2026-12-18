@@ -44,9 +44,10 @@ actor TransferHistoryWriter {
         self.history = history
     }
 
-    func save(_ records: [TransferRecord]) async throws {
+    /// A queued snapshot is not durable yet. Its caller must keep any inbox files.
+    func save(_ records: [TransferRecord]) async throws -> Bool {
         latestSnapshot = records
-        guard !isWriting else { return }
+        guard !isWriting else { return false }
 
         isWriting = true
         defer { isWriting = false }
@@ -59,7 +60,7 @@ actor TransferHistoryWriter {
                 guard snapshot != latestSnapshot else { throw error }
                 continue
             }
-            guard snapshot != latestSnapshot else { return }
+            guard snapshot != latestSnapshot else { return snapshot == records }
         }
     }
 }

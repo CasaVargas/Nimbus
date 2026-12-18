@@ -295,6 +295,43 @@ struct FinderTransferStoreTests {
         #expect(saved.last?.contains { $0.id == done.id } == true)
     }
 
+    @Test func untilQuitConsumesOnlyFinishedRecords() async {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TransferStore(history: InMemoryTransferHistory(), retention: .untilQuit, finderLedger: ledger)
+        let run = FinderTransferRun.download(ledger: ledger, remote: "Drive", path: "file")
+        let done = completedRecord()
+        ledger.save(done)
+        await store.syncFinderTransfers()
+        #expect(ledger.load().map(\.id) == [run.id])
+        await store.syncFinderTransfers()
+        #expect(store.completedTransfers.map(\.id) == [done.id])
+    }
+
+    @Test func failedHistoryWriteKeepsInboxUntilRetry() async {
+        actor FailOnce: TransferHistoryPersisting {
+            var failed = false
+            func load() async throws -> [TransferRecord] { [] }
+            func quarantineCorruptFile() async {}
+            func save(_ records: [TransferRecord]) async throws {
+                if !failed {
+                    failed = true
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            }
+        }
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TransferStore(history: FailOnce(), retention: .forever, finderLedger: ledger)
+        let done = completedRecord()
+        ledger.save(done)
+        await store.syncFinderTransfers()
+        #expect(ledger.record(id: done.id) != nil)
+        await store.syncFinderTransfers()
+        #expect(ledger.load().isEmpty)
+        #expect(store.completedTransfers.count == 1)
+    }
+
     @Test func progressUpdatesAndCancelRequestReachLedger() async {
         let (ledger, directory) = temporaryLedger()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -447,7 +484,7 @@ struct FinderTransferStoreTests {
         let store = TransferStore(history: InMemoryTransferHistory(), retention: .forever, finderLedger: ledger)
         await store.syncFinderTransfers()
         await store.remove(id: removed.id)
-        #expect(Set(ledger.load().map(\.id)) == [kept.id])
+        #expect(ledger.load().isEmpty)
         #expect(store.transfers.map(\.id) == [kept.id])
     }
 

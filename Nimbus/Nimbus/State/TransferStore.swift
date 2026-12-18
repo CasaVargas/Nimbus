@@ -812,17 +812,19 @@ final class TransferStore {
         return max(0, min(1, avg / 100.0))
     }
 
-    private func persistRetainedHistory(now: Date = Date()) async {
-        guard retention != .untilQuit else { return }
+    @discardableResult
+    private func persistRetainedHistory(now: Date = Date()) async -> Bool {
+        guard retention != .untilQuit else { return true }
         let retained = TransferHistoryPolicy.prune(transfers.compactMap(\.record), retention: retention, now: now)
         let retainedIDs = Set(retained.map(\.id))
         transfers.removeAll { !$0.status.isActive && !retainedIDs.contains($0.id) }
         await pruneFinderLedger(for: retention, now: now)
-        await save(records: retained)
+        return await save(records: retained)
     }
 
     // MARK: - Finder transfer ledger
 
+    @ObservationIgnored private var hadActiveFinderRecords = false
     private static let finderStaleInterval: TimeInterval = 90
 
     private func finderStatus(for record: FinderTransferLedgerRecord) -> TransferStatus {
@@ -840,19 +842,23 @@ final class TransferStore {
     func syncFinderTransfers(now: Date = Date()) async {
         guard let finderLedgerIO else { return }
         guard let records = await finderLedgerIO.loadResult() else { return }
+        guard !records.isEmpty || hadActiveFinderRecords else { return }
+        hadActiveFinderRecords = records.contains { $0.state == .active }
         let recordIDs = Set(records.map(\.id))
+        let finishedIDs = Set(records.lazy.filter { $0.state != .active }.map(\.id))
         var finishedChanged = false
 
-        // A discarded record (e.g. excludedFromSync) must not leave an active
-        // row behind: it would stay active forever and keep the Mac awake.
-        let ghosts = transfers.filter {
+        // A discarded record must not leave an active row keeping the Mac awake.
+        let discarded = transfers.filter {
             $0.origin == .finder && $0.status.isActive && !recordIDs.contains($0.id)
         }
-        if !ghosts.isEmpty {
-            transfers.removeAll {
-                $0.origin == .finder && $0.status.isActive && !recordIDs.contains($0.id)
-            }
-            updateSleepActivity()
+        if !discarded.isEmpty {
+            let ids = Set(discarded.map(\.id))
+            transfers.removeAll { ids.contains($0.id) }
+        }
+        var indices: [UUID: Int] = [:]
+        for i in transfers.indices where recordIDs.contains(transfers[i].id) {
+            indices[transfers[i].id] = i
         }
 
         for record in records {
@@ -860,7 +866,7 @@ final class TransferStore {
                 && now.timeIntervalSince(record.updatedAt) > Self.finderStaleInterval
             let status = stale ? .failed(Self.lostRunMessage) : finderStatus(for: record)
 
-            if let i = transfers.firstIndex(where: { $0.id == record.id }) {
+            if let i = indices[record.id] {
                 guard transfers[i].origin == .finder else { continue }
                 if record.state == .active {
                     if stale {
@@ -870,14 +876,12 @@ final class TransferStore {
                         if transfers[i].status.isActive {
                             transfers[i].status = .failed(Self.lostRunMessage)
                             transfers[i].completedAt = record.updatedAt
-                            updateSleepActivity()
                             finishedChanged = true
                         }
                     } else if !transfers[i].status.isActive {
                         // A heartbeat resumed after a transiently stale poll.
                         transfers[i].status = .active
                         transfers[i].completedAt = nil
-                        updateSleepActivity()
                         finishedChanged = true
                     } else if abs(transfers[i].progress - record.progress) > 0.001 {
                         transfers[i].progress = record.progress
@@ -889,7 +893,6 @@ final class TransferStore {
                     transfers[i].status = status
                     transfers[i].progress = record.progress
                     transfers[i].completedAt = record.completedAt
-                    updateSleepActivity()
                     finishedChanged = true
                 }
             } else {
@@ -905,21 +908,27 @@ final class TransferStore {
                     nimbusUUID: record.id,
                     progress: record.progress
                 ))
-                updateSleepActivity()
                 if !status.isActive { finishedChanged = true }
             }
         }
 
-        if finishedChanged {
-            await persistRetainedHistory(now: now)
+        updateSleepActivity()
+        // Acknowledge only terminal files from this poll. Stale failures are
+        // provisional and a failed or queued save must be retried next poll.
+        if finishedChanged || !finishedIDs.isEmpty {
+            if await persistRetainedHistory(now: now) {
+                await finderLedgerIO.remove(ids: finishedIDs)
+            }
         }
     }
 
-    private func save(records: [TransferRecord]) async {
+    @discardableResult
+    private func save(records: [TransferRecord]) async -> Bool {
         do {
-            try await historyWriter.save(records)
+            return try await historyWriter.save(records)
         } catch {
             logger.error("Unable to save transfer history: \(error.localizedDescription)")
+            return false
         }
     }
 }
