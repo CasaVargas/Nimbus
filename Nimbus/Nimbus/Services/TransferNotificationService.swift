@@ -55,7 +55,8 @@ struct TransferNotificationService: TransferNotifying, Sendable {
     }
 
     func deliver(_ record: TransferRecord, mode: TransferNotificationMode) async {
-        guard shouldDeliver(record.outcome, mode: mode) else { return }
+        // Finder transfers are not wired to notifications.
+        guard record.origin != .finder, shouldDeliver(record.outcome, mode: mode) else { return }
 
         do {
             let status = await center.authorizationStatus()
@@ -120,8 +121,16 @@ struct TransferNotificationService: TransferNotifying, Sendable {
 
     /// One whole sentence per operation and outcome; the operation's raw
     /// value (`copy`, `sync`, `move`) is what's saved and never shown.
+    /// Finder operations never reach here (`deliver` skips them), so they map
+    /// to the closest existing notice instead of carrying dead strings.
     static func transferBody(operation: TransferOperation, failed: Bool) -> String {
-        switch (operation, failed) {
+        enum NoticeKind { case copy, sync, move }
+        let kind: NoticeKind = switch operation {
+        case .copy, .upload: .copy
+        case .sync, .download, .delete, .createFolder: .sync
+        case .move, .rename: .move
+        }
+        return switch (kind, failed) {
         case (.copy, false): String(localized: "Copy transfer completed.", comment: "Notification text: a copy between two places finished")
         case (.copy, true): String(localized: "Copy transfer failed.", comment: "Notification text: a copy between two places failed")
         case (.sync, false): String(localized: "Sync transfer completed.", comment: "Notification text: a sync that makes two places the same finished")

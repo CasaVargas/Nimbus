@@ -160,6 +160,19 @@ struct BrowserTextTests {
         #expect(TransferPillView.label(count: count, destination: "Drive") == english)
     }
 
+    @MainActor @Test func finderPillLabels() {
+        func transfer(_ operation: TransferOperation, _ remote: String = "Drive") -> Transfer {
+            Transfer(jobID: nil, operation: operation, srcFs: "\(remote):a", dstFs: "/Finder/a",
+                     startedAt: Date(), status: .active, origin: .finder, nimbusUUID: UUID())
+        }
+        let download = transfer(.download)
+        let delete = transfer(.delete)
+        #expect(TransferPillView.label(for: [download]) == "1 item from Drive")
+        #expect(TransferPillView.label(for: [delete, delete]) == "Deleting 2 items from Drive")
+        #expect(TransferPillView.label(for: [delete, download]) == "2 items")
+        #expect(TransferPillView.label(for: [download, transfer(.download, "Box")]) == "2 items")
+    }
+
     @Test func transferDrawerSummary() {
         #expect(TransferDrawer.summaryText(count: 1, bytesPerSecond: 0) == "· 1 active")
         #expect(TransferDrawer.summaryText(count: 2, bytesPerSecond: 0) == "· 2 active")

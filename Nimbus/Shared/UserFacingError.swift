@@ -1,3 +1,4 @@
+import FileProvider
 import Foundation
 import RcloneKit
 
@@ -12,8 +13,38 @@ enum UserFacingError {
         case let e as RcloneJobLostError:
             return String(localized: "rclone job \(e.jobID) no longer exists",
                           comment: "Error text. The number is rclone's own job number. rclone is the name of a program and is not translated.")
+        case let ns as NSError where ns.domain == NSFileProviderErrorDomain:
+            return fileProviderText(ns)
         default:
             return error.localizedDescription
+        }
+    }
+
+    private static func fileProviderText(_ error: NSError) -> String {
+        switch error.code {
+        case NSFileProviderError.Code.notAuthenticated.rawValue:
+            return String(localized: "The cloud account is not signed in", comment: "Error text: a File Provider operation needs the account to be signed in.")
+        case NSFileProviderError.Code.serverUnreachable.rawValue:
+            return String(localized: "The cloud is unreachable", comment: "Error text: a File Provider operation could not reach the cloud.")
+        case NSFileProviderError.Code.noSuchItem.rawValue:
+            return String(localized: "The item no longer exists on the cloud", comment: "Error text: a File Provider operation referred to an item that is gone.")
+        case NSFileProviderError.Code.deletionRejected.rawValue:
+            return String(localized: "The cloud refused to delete this item", comment: "Error text: deleting a protected or fixed top-level item was rejected.")
+        case NSFileProviderError.Code.filenameCollision.rawValue:
+            return String(localized: "A file with this name already exists", comment: "Error text: a File Provider operation hit a name collision.")
+        case NSFileProviderError.Code.insufficientQuota.rawValue:
+            return String(localized: "The cloud storage is full", comment: "Error text: a File Provider upload ran out of space.")
+        case NSFileProviderError.Code.cannotSynchronize.rawValue:
+            return String(localized: "The cloud could not sync this item", comment: "Error text: a generic File Provider sync failure.")
+        case NSFileProviderError.Code.providerNotFound.rawValue:
+            return String(localized: "Nimbus is not the File Provider for this location", comment: "Error text: macOS does not recognise this copy of Nimbus as the File Provider.")
+        case NSFileProviderError.Code.excludedFromSync.rawValue:
+            return String(localized: "Not synced", comment: "Error text: the item is excluded from sync and nothing was transferred.")
+        default:
+            if let description = error.userInfo[NSLocalizedDescriptionKey] as? String, !description.isEmpty {
+                return description
+            }
+            return String(localized: "File Provider error \(String(error.code))", comment: "Error text: an unhandled File Provider error code. The number is the code.")
         }
     }
 

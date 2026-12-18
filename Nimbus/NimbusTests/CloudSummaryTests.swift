@@ -44,9 +44,9 @@ struct CloudSummaryTests {
 
     func transfer(src: String, dst: String, eta: TimeInterval? = nil, progress: Double = 0.5,
                   status: TransferStatus = .active, op: TransferOperation = .copy,
-                  completedAt: Date? = nil) -> Transfer {
+                  completedAt: Date? = nil, origin: TransferOrigin = .manual) -> Transfer {
         Transfer(jobID: 1, operation: op, srcFs: src, dstFs: dst, startedAt: now,
-                 completedAt: completedAt, status: status, origin: .manual,
+                 completedAt: completedAt, status: status, origin: origin,
                  nimbusUUID: UUID(), progress: progress, eta: eta)
     }
 
@@ -107,6 +107,29 @@ struct CloudSummaryTests {
         let s = build([remote("Personal")], statuses: ["Personal": .connected],
                       transfers: [transfer(src: "Personal:a", dst: "Work:b")])
         #expect(s.rows[0].sentence == "Downloading 1 item")
+    }
+
+    @Test func finderDownloadReadsAsDownloadAndFinderDeleteDoesNot() {
+        let download = transfer(
+            src: "Personal:a", dst: "/Finder/a", op: .download, origin: .finder
+        )
+        let withDownload = build([remote("Personal")], statuses: ["Personal": .connected],
+                                 transfers: [download])
+        #expect(withDownload.rows[0].health == .busy)
+        #expect(withDownload.rows[0].sentence == "Downloading 1 item")
+        if case .busy(let busy) = withDownload.overall {
+            #expect(busy.direction == .down)
+        } else {
+            Issue.record("Expected the overall summary to be busy")
+        }
+
+        let delete = transfer(
+            src: "Personal:a", dst: "/Finder/a", op: .delete, origin: .finder
+        )
+        let withDelete = build([remote("Personal")], statuses: ["Personal": .connected],
+                               transfers: [delete])
+        #expect(withDelete.rows[0].health == .ready)
+        #expect(withDelete.overall == .allReady)
     }
 
     @Test func remoteNamePrefixDoesNotMatchLongerName() {

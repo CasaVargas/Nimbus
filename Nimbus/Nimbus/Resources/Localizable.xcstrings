@@ -3721,6 +3721,71 @@
         }
       }
     },
+    "%lld items from %@" : {
+      "comment" : "Toolbar. Number of downloads and source cloud.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekt von %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekte von %2$@"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item from %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items from %2$@"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld de ítems de %2$@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld ítem de %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld ítems de %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items selected" : {
       "comment" : "Inspector title when several files are selected. The number is how many.",
       "localizations" : {
@@ -5510,6 +5575,17 @@
     },
     "A file named “%@” is next to this document in the cloud, so Nimbus can't tell them apart. Rename one of them and try again." : {
       "comment" : "Error when Export As… can't tell a Google document's export from another file of the same name in the cloud. The placeholder is that file name."
+    },
+    "A file with this name already exists" : {
+      "comment" : "Error text: a File Provider operation hit a name collision.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Datei mit diesem Namen existiert bereits"
+          }
+        }
+      }
     },
     "A folder can't be copied into itself." : {
       "comment" : "Message of an alert after pasting a folder into itself or into a folder inside it.",
@@ -10456,6 +10532,57 @@
         }
       }
     },
+    "Couldn't create %@ in %@" : {
+      "comment" : "Recent activity, a failure. First: a folder name. Second: the name of the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht in %2$@ erstellt werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't create %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't delete %@ in %@" : {
+      "comment" : "Recent activity, a failure. First: a file or folder name. Second: the name of the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht in %2$@ gelöscht werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't delete %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't download %@ from %@" : {
+      "comment" : "Recent activity, a failure. First: a file name. Second: the name of the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ konnte nicht von %2$@ heruntergeladen werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't download %1$@ from %2$@"
+          }
+        }
+      }
+    },
     "Couldn't download: %@" : {
       "comment" : "Why saving an earlier copy of a file failed. The text is the reason.",
       "localizations" : {
@@ -10889,6 +11016,88 @@
         }
       }
     },
+    "Created %@ in %@" : {
+      "comment" : "Recent activity. First: a folder name. Second: the name of the cloud it was created in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@ erstellt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Created %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Creating %lld folders in %@" : {
+      "comment" : "Toolbar. Number of new folders and cloud name.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Ordner in %2$@ erstellen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Ordner in %2$@ erstellen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Creating %1$lld folder in %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Creating %1$lld folders in %2$@"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Creando %1$lld de carpetas en %2$@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Creando %1$lld carpeta en %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Creando %1$lld carpetas en %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Creating…" : {
       "localizations" : {
         "de" : {
@@ -11137,6 +11346,23 @@
         }
       }
     },
+    "Deleted %@ from %@" : {
+      "comment" : "Recent activity. First: a file or folder name. Second: the name of the cloud it was deleted from.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ gelöscht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleted %1$@ from %2$@"
+          }
+        }
+      }
+    },
     "Delete…" : {
       "comment" : "Menu item that asks before deleting a saved backup. The files it backed up stay where they are.",
       "localizations" : {
@@ -11150,6 +11376,71 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Eliminar…"
+          }
+        }
+      }
+    },
+    "Deleting %lld items from %@" : {
+      "comment" : "Toolbar. Number of deletions and source cloud.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekt aus %2$@ löschen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekte aus %2$@ löschen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleting %1$lld item from %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleting %1$lld items from %2$@"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eliminando %1$lld de ítems de %2$@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eliminando %1$lld ítem de %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Eliminando %1$lld ítems de %2$@"
+                }
+              }
+            }
           }
         }
       }
@@ -11493,6 +11784,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Descargado"
+          }
+        }
+      }
+    },
+    "Downloaded %@ from %@" : {
+      "comment" : "Recent activity. First: a file name. Second: the name of the cloud it was downloaded from.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ heruntergeladen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloaded %1$@ from %2$@"
           }
         }
       }
@@ -12758,6 +13066,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "File Provider"
+          }
+        }
+      }
+    },
+    "File Provider error %@" : {
+      "comment" : "Error text: an unhandled File Provider error code. The number is the code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File-Provider-Fehler %@"
           }
         }
       }
@@ -15900,6 +16219,71 @@
         }
       }
     },
+    "Moving %lld items in %@" : {
+      "comment" : "Toolbar. Number of moves and cloud name.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekt in %2$@ verschieben"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Objekte in %2$@ verschieben"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moving %1$lld item in %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moving %1$lld items in %2$@"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moviendo %1$lld de ítems en %2$@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moviendo %1$lld ítem en %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moviendo %1$lld ítems en %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "My Drive" : {
       "comment" : "Answer to which Google Drive this is: the person's own Drive. Google's own name for it.",
       "localizations" : {
@@ -16595,6 +16979,17 @@
         }
       }
     },
+    "Nimbus is not the File Provider for this location" : {
+      "comment" : "Error text: macOS does not recognise this copy of Nimbus as the File Provider.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbus ist nicht der File Provider für diesen Ort"
+          }
+        }
+      }
+    },
     "Nimbus isn't ready yet. Open Nimbus and try again." : {
       "localizations" : {
         "de" : {
@@ -17220,6 +17615,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sin seleccionar"
+          }
+        }
+      }
+    },
+    "Not synced" : {
+      "comment" : "Error text: the item is excluded from sync and nothing was transferred.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht synchronisiert"
           }
         }
       }
@@ -23267,6 +23673,61 @@
         }
       }
     },
+    "The cloud account is not signed in" : {
+      "comment" : "Error text: a File Provider operation needs the account to be signed in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Cloud-Konto ist nicht angemeldet"
+          }
+        }
+      }
+    },
+    "The cloud could not sync this item" : {
+      "comment" : "Error text: a generic File Provider sync failure.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud konnte dieses Objekt nicht synchronisieren"
+          }
+        }
+      }
+    },
+    "The cloud is unreachable" : {
+      "comment" : "Error text: a File Provider operation could not reach the cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud ist nicht erreichbar"
+          }
+        }
+      }
+    },
+    "The cloud refused to delete this item" : {
+      "comment" : "Error text: deleting a protected or fixed top-level item was rejected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud hat das Löschen dieses Objekts abgelehnt"
+          }
+        }
+      }
+    },
+    "The cloud storage is full" : {
+      "comment" : "Error text: a File Provider upload ran out of space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Cloud-Speicher ist voll"
+          }
+        }
+      }
+    },
     "The clouds changed since you confirmed. Check and try again." : {
       "comment" : "Error shown when removing a cloud stops before making changes because the list of clouds or combines changed after the confirmation was shown.",
       "localizations" : {
@@ -23550,6 +24011,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La carpeta y todo su contenido se eliminan en la nube. No van a la Papelera de este Mac."
+          }
+        }
+      }
+    },
+    "The item no longer exists on the cloud" : {
+      "comment" : "Error text: a File Provider operation referred to an item that is gone.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Objekt existiert nicht mehr in der Cloud"
           }
         }
       }

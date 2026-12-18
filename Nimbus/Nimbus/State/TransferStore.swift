@@ -7,6 +7,11 @@ enum TransferOperation: String, Codable, Sendable {
     case copy
     case sync
     case move
+    case upload
+    case download
+    case delete
+    case rename
+    case createFolder
 }
 
 enum TransferStatus {
@@ -34,6 +39,8 @@ enum TransferOrigin: String, Codable, Sendable {
     case backup
     /// Local files sent in from another app (Services menu).
     case sendToNimbus
+    /// An operation the File Provider extension ran for a Finder location.
+    case finder
 }
 
 extension Transfer {
@@ -42,6 +49,16 @@ extension Transfer {
     func involves(remote: String) -> Bool {
         let prefix = "\(remote):"
         return srcFs.hasPrefix(prefix) || dstFs.hasPrefix(prefix)
+    }
+
+    /// The remote fs this transfer operates on. Finder downloads and deletes
+    /// have the cloud as their source; every other transfer has it as their
+    /// destination.
+    var cloudFs: String {
+        if origin == .finder, operation == .download || operation == .delete {
+            return srcFs
+        }
+        return dstFs
     }
 }
 
@@ -64,7 +81,7 @@ struct Transfer: Identifiable {
     let jobID: Int?
     let operation: TransferOperation
     let srcFs: String
-    let dstFs: String
+    var dstFs: String
     let startedAt: Date
     var completedAt: Date?
     var status: TransferStatus
@@ -166,7 +183,7 @@ struct Transfer: Identifiable {
 
     /// Where Show Destination goes: only a completed transfer has one.
     var showableDestination: TransferDestination? {
-        guard case .completed = status else { return nil }
+        guard origin != .finder, case .completed = status else { return nil }
         return TransferDestination.of(self)
     }
 
@@ -224,6 +241,9 @@ final class TransferStore {
     /// Hash types per remote root (`TransferVerification.remoteRoot`), read
     /// once per session from `operations/fsinfo`.
     @ObservationIgnored private var hashTypesByRoot: [String: [String]] = [:]
+    /// Shared ledger for operations the File Provider extension runs from
+    /// Finder. nil in tests and previews; the app passes `.live`.
+    @ObservationIgnored private let finderLedgerIO: FinderLedgerIO?
     /// Notification deliveries in flight.
     @ObservationIgnored private var deliveries: [UUID: Task<Void, Never>] = [:]
     private let logger = Logger(subsystem: "app.casavargas.nimbus", category: "transfer-store")
@@ -247,6 +267,7 @@ final class TransferStore {
         retention: TransferHistoryRetention = .sevenDays,
         notifications: any TransferNotifying = NoopTransferNotifier(),
         notificationMode: TransferNotificationMode = .failuresOnly,
+        finderLedger: FinderTransferLedger? = nil,
         beginActivity: @escaping @MainActor (String) -> any NSObjectProtocol = {
             ProcessInfo.processInfo.beginActivity(options: TransferStore.sleepActivityOptions, reason: $0)
         },
@@ -256,6 +277,7 @@ final class TransferStore {
     ) {
         self.history = history
         historyWriter = TransferHistoryWriter(history: history)
+        self.finderLedgerIO = finderLedger.map { FinderLedgerIO($0) }
         self.retention = retention
         self.notifications = notifications
         self.notificationMode = notificationMode
@@ -456,7 +478,9 @@ final class TransferStore {
     /// Only transfers active at the call are ended: finishing a backup starts
     /// the next queued one on the new daemon, and that one must live.
     func abandonActiveTransfers(now: Date = Date()) async {
-        let stale = Set(activeTransfers.map(\.id))
+        // Finder transfers belong to the extension's own rclone wait; their
+        // ledger marks them failed if the extension dies.
+        let stale = Set(activeTransfers.filter { $0.origin != .finder }.map(\.id))
         for id in stale {
             guard let index = transfers.firstIndex(where: { $0.id == id && $0.status.isActive }) else { continue }
             await finish(at: index, status: .failed(Self.lostRunMessage), outcome: .failed(Self.lostRunMessage),
@@ -571,6 +595,9 @@ final class TransferStore {
     /// `stopJob` stops the rclone job; a failure still cancels locally, as
     /// in `stop(jobId:client:)`.
     func stopNonBackupTransfers(stopJob: (Int) async throws -> Void) async {
+        for id in activeNonBackupTransfers.filter({ $0.origin == .finder }).map(\.id) {
+            await finderLedgerIO?.requestCancel(id: id)
+        }
         for jobID in activeNonBackupTransfers.compactMap(\.jobID) {
             try? await stopJob(jobID)
             await cancelTransfer(jobId: jobID)
@@ -580,23 +607,32 @@ final class TransferStore {
     /// Removes one finished transfer from the list (row-level counterpart
     /// of `clearCompleted`). Active transfers are not removable.
     func remove(id: UUID) async {
+        let removed = transfers.filter { $0.id == id && !$0.status.isActive }
         transfers.removeAll { $0.id == id && !$0.status.isActive }
+        await removeFinderLedgerRecords(for: removed)
         await persistRetainedHistory()
     }
 
     func clearCompleted() async {
-        transfers.removeAll {
-            switch $0.status {
-            case .completed, .failed, .cancelled: return true
-            case .active: return false
-            }
-        }
+        let removed = transfers.filter { !$0.status.isActive }
+        transfers.removeAll { !$0.status.isActive }
+        await removeFinderLedgerRecords(for: removed)
         await persistRetainedHistory()
+    }
+
+    private func removeFinderLedgerRecords(for removed: [Transfer]) async {
+        let ids = Set(removed.filter { $0.origin == .finder }.map(\.id))
+        guard !ids.isEmpty else { return }
+        await finderLedgerIO?.remove(ids: ids)
     }
 
     func restoreHistory(retention: TransferHistoryRetention) async {
         self.retention = retention
-        guard retention != .untilQuit else { return }
+        await pruneFinderLedger(for: retention)
+        guard retention != .untilQuit else {
+            await syncFinderTransfers()
+            return
+        }
 
         do {
             let loaded = try await history.load()
@@ -614,6 +650,41 @@ final class TransferStore {
         } catch {
             logger.error("Unable to restore transfer history: \(error.localizedDescription)")
         }
+        await syncFinderTransfers()
+    }
+
+    /// Finder ledger records follow the same retention as app history:
+    /// finished records older than the window are removed, and "Until Nimbus
+    /// Quits" starts the session without old finished records. Active records
+    /// and records the app has not merged yet stay until they age out.
+    private func pruneFinderLedger(for retention: TransferHistoryRetention, now: Date = Date()) async {
+        guard let finderLedgerIO else { return }
+        switch retention {
+        case .untilQuit:
+            await finderLedgerIO.removeAllFinished()
+            // A record still active from a previous session belongs to a dead
+            // extension; do not bring it back as a row in this session.
+            await finderLedgerIO.removeStaleActive(olderThan: now.addingTimeInterval(-Self.finderStaleInterval))
+        case .sevenDays, .thirtyDays:
+            let days: Double = switch retention {
+            case .sevenDays: 7
+            case .thirtyDays: 30
+            default: 0
+            }
+            let cutoff = now.addingTimeInterval(-days * 86_400)
+            await finderLedgerIO.removeFinished(olderThan: cutoff)
+            await finderLedgerIO.removeStaleActive(olderThan: cutoff)
+        case .forever:
+            break
+        }
+    }
+
+    /// Cancels an active Finder transfer by asking the extension to stop it.
+    func cancel(id: UUID) async {
+        guard let index = transfers.firstIndex(where: { $0.id == id }),
+              transfers[index].origin == .finder,
+              transfers[index].status.isActive else { return }
+        await finderLedgerIO?.requestCancel(id: id)
     }
 
     func applyRetention(_ retention: TransferHistoryRetention) async {
@@ -644,6 +715,7 @@ final class TransferStore {
                 // if CPU pressure shows up in profiling.
                 try? await Task.sleep(for: .milliseconds(250))
                 await self.pollActiveJobs(client: client)
+                await self.syncFinderTransfers()
             }
         }
     }
@@ -655,6 +727,7 @@ final class TransferStore {
 
     private func pollActiveJobs(client: RcloneClient) async {
         for transfer in activeTransfers {
+            guard transfer.origin != .finder else { continue }
             guard let jobID = transfer.jobID else {
                 logger.error("Active transfer \(transfer.id) has no rclone job ID")
                 continue
@@ -739,19 +812,179 @@ final class TransferStore {
         return max(0, min(1, avg / 100.0))
     }
 
-    private func persistRetainedHistory(now: Date = Date()) async {
-        guard retention != .untilQuit else { return }
+    @discardableResult
+    private func persistRetainedHistory(now: Date = Date()) async -> Bool {
+        guard retention != .untilQuit else { return true }
         let retained = TransferHistoryPolicy.prune(transfers.compactMap(\.record), retention: retention, now: now)
         let retainedIDs = Set(retained.map(\.id))
         transfers.removeAll { !$0.status.isActive && !retainedIDs.contains($0.id) }
-        await save(records: retained)
+        await pruneFinderLedger(for: retention, now: now)
+        return await save(records: retained)
     }
 
-    private func save(records: [TransferRecord]) async {
+    // MARK: - Finder transfer ledger
+
+    @ObservationIgnored private var hadActiveFinderRecords = false
+    private static let finderStaleInterval: TimeInterval = 90
+
+    private func finderStatus(for record: FinderTransferLedgerRecord) -> TransferStatus {
+        switch record.state {
+        case .active: .active
+        case .completed: .completed
+        case .cancelled: .cancelled
+        case .failed(let message): .failed(message)
+        }
+    }
+
+    /// Merges the File Provider extension's ledger into the same list the
+    /// app's own transfers use. Progress updates stay in memory; a terminal
+    /// record is persisted with the rest of the history.
+    func syncFinderTransfers(now: Date = Date()) async {
+        guard let finderLedgerIO else { return }
+        guard let records = await finderLedgerIO.loadResult() else { return }
+        guard !records.isEmpty || hadActiveFinderRecords else { return }
+        hadActiveFinderRecords = records.contains { $0.state == .active }
+        let recordIDs = Set(records.map(\.id))
+        let finishedIDs = Set(records.lazy.filter { $0.state != .active }.map(\.id))
+        var finishedChanged = false
+
+        // A discarded record must not leave an active row keeping the Mac awake.
+        let discarded = transfers.filter {
+            $0.origin == .finder && $0.status.isActive && !recordIDs.contains($0.id)
+        }
+        if !discarded.isEmpty {
+            let ids = Set(discarded.map(\.id))
+            transfers.removeAll { ids.contains($0.id) }
+        }
+        var indices: [UUID: Int] = [:]
+        for i in transfers.indices where recordIDs.contains(transfers[i].id) {
+            indices[transfers[i].id] = i
+        }
+
+        for record in records {
+            let stale = record.state == .active
+                && now.timeIntervalSince(record.updatedAt) > Self.finderStaleInterval
+            let status = stale ? .failed(Self.lostRunMessage) : finderStatus(for: record)
+
+            if let i = indices[record.id] {
+                guard transfers[i].origin == .finder else { continue }
+                if transfers[i].dstFs != record.destination {
+                    transfers[i].dstFs = record.destination
+                }
+                if record.state == .active {
+                    if stale {
+                        // Stale is an app-side view only: the ledger record is
+                        // not overwritten, so an extension that finishes later
+                        // still wins.
+                        if transfers[i].status.isActive {
+                            transfers[i].status = .failed(Self.lostRunMessage)
+                            transfers[i].completedAt = record.updatedAt
+                            finishedChanged = true
+                        }
+                    } else if !transfers[i].status.isActive {
+                        // A heartbeat resumed after a transiently stale poll.
+                        transfers[i].status = .active
+                        transfers[i].completedAt = nil
+                        finishedChanged = true
+                    } else if abs(transfers[i].progress - record.progress) > 0.001 {
+                        transfers[i].progress = record.progress
+                    }
+                } else if !transfers[i].status.hasSameOutcome(as: status)
+                            || transfers[i].completedAt != record.completedAt {
+                    // Terminal ledger state is authoritative, including over
+                    // an earlier app-side stale failure.
+                    transfers[i].status = status
+                    transfers[i].progress = record.progress
+                    transfers[i].completedAt = record.completedAt
+                    finishedChanged = true
+                }
+            } else {
+                transfers.append(Transfer(
+                    jobID: nil,
+                    operation: TransferOperation(record.kind),
+                    srcFs: record.source,
+                    dstFs: record.destination,
+                    startedAt: record.startedAt,
+                    completedAt: stale ? record.updatedAt : record.completedAt,
+                    status: status,
+                    origin: .finder,
+                    nimbusUUID: record.id,
+                    progress: record.progress
+                ))
+                if !status.isActive { finishedChanged = true }
+            }
+        }
+
+        updateSleepActivity()
+        // Acknowledge only terminal files from this poll. Stale failures are
+        // provisional and a failed or queued save must be retried next poll.
+        if finishedChanged || !finishedIDs.isEmpty {
+            if await persistRetainedHistory(now: now) {
+                await finderLedgerIO.remove(ids: finishedIDs)
+            }
+        }
+    }
+
+    @discardableResult
+    private func save(records: [TransferRecord]) async -> Bool {
         do {
-            try await historyWriter.save(records)
+            return try await historyWriter.save(records)
         } catch {
             logger.error("Unable to save transfer history: \(error.localizedDescription)")
+            return false
+        }
+    }
+}
+
+/// Runs the ledger's synchronous file I/O off the main actor, serialising
+/// reads and writes so a poll never blocks SwiftUI.
+private actor FinderLedgerIO {
+    private let ledger: FinderTransferLedger
+
+    init(_ ledger: FinderTransferLedger) {
+        self.ledger = ledger
+    }
+
+    func load() -> [FinderTransferLedgerRecord] { ledger.load() }
+
+    func loadResult() -> [FinderTransferLedgerRecord]? { ledger.loadResult() }
+
+    func save(_ record: FinderTransferLedgerRecord) { ledger.save(record) }
+
+    func clearCancel(id: UUID) { ledger.clearCancel(id: id) }
+
+    func requestCancel(id: UUID) { ledger.requestCancel(id: id) }
+
+    func remove(ids: Set<UUID>) { ledger.remove(ids: ids) }
+
+    func removeFinished(olderThan cutoff: Date) { ledger.removeFinished(olderThan: cutoff) }
+
+    func removeStaleActive(olderThan cutoff: Date) { ledger.removeStaleActive(olderThan: cutoff) }
+
+    func removeAllFinished() { ledger.removeAllFinished() }
+}
+
+private extension TransferStatus {
+    /// Compares only the outcome kind, never a saved localized failure text.
+    func hasSameOutcome(as other: TransferStatus) -> Bool {
+        switch (self, other) {
+        case (.active, .active), (.completed, .completed),
+             (.cancelled, .cancelled), (.failed, .failed):
+            true
+        default:
+            false
+        }
+    }
+}
+
+private extension TransferOperation {
+    init(_ kind: FinderTransferLedgerRecord.Kind) {
+        switch kind {
+        case .upload: self = .upload
+        case .download: self = .download
+        case .delete: self = .delete
+        case .rename: self = .rename
+        case .createFolder: self = .createFolder
         }
     }
 }

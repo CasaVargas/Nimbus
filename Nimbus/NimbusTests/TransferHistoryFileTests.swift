@@ -19,6 +19,31 @@ struct TransferHistoryFileTests {
         #expect(try await file.load() == [record])
     }
 
+    @Test func finderRecordsAreWrittenAsSchemaVersionThree() async throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("NimbusTests.TransferHistory.\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let finder = TransferRecord(
+            id: UUID(),
+            jobID: nil,
+            operation: .upload,
+            source: "/Finder/report.pdf",
+            destination: "PVE3:docs/report.pdf",
+            startedAt: now,
+            completedAt: now,
+            outcome: .completed,
+            origin: .finder
+        )
+        let file = TransferHistoryFile(url: url)
+        try await file.save([finder])
+
+        let json = try Data(contentsOf: url)
+        let object = try #require(JSONSerialization.jsonObject(with: json) as? [String: Any])
+        #expect((object["version"] as? Int) == 3)
+        #expect(try await file.load() == [finder])
+    }
+
     @Test func sevenDaysPrunesOlderRecords() {
         let sixDaysOld = finishedRecord(completedAt: now.addingTimeInterval(-6 * 86_400))
         let eightDaysOld = finishedRecord(completedAt: now.addingTimeInterval(-8 * 86_400))

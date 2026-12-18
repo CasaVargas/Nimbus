@@ -20,6 +20,13 @@ enum TransferFilter: String, CaseIterable, Identifiable {
         }
     }
 
+    func successfulCount(in transfers: [Transfer], remote: String?) -> Int {
+        transfers.count { transfer in
+            guard case .completed = transfer.status, matches(transfer) else { return false }
+            return remote.map { transfer.involves(remote: $0) } ?? true
+        }
+    }
+
     var displayName: String {
         switch self {
         case .all: String(localized: "All", comment: "Transfers filter: show every transfer")
@@ -89,7 +96,7 @@ struct TransfersView: View {
         HStack(spacing: DesignSystem.Spacing.l) {
             metric(value: filteredActive.count, label: LocalizedStringResource("Active", comment: "Transfers screen, beside a count: the transfers running now."), tint: DesignSystem.Color.semantic.statusInfo)
             Divider().frame(height: 28)
-            metric(value: transferStore.completedTransfers.count, label: LocalizedStringResource("Completed", comment: "Transfers screen, beside a count: the transfers that have finished."), tint: DesignSystem.Color.semantic.statusOK)
+            metric(value: filter.successfulCount(in: transferStore.transfers, remote: remoteFilter), label: LocalizedStringResource("Completed", comment: "Transfers screen, beside a count: the transfers that have finished."), tint: DesignSystem.Color.semantic.statusOK)
             Spacer()
             if !filteredActive.isEmpty {
                 Label(String(localized: "Working in the background", comment: "Beside the counts on the Transfers screen while transfers run: Nimbus is working in the background."), systemImage: "bolt.horizontal.circle")
@@ -123,10 +130,15 @@ struct TransfersView: View {
                         TransferRow(transfer: transfer)
                             .contextMenu {
                                 Button("Cancel Transfer", systemImage: "xmark.circle") {
-                                    if let jobID = transfer.jobID {
-                                        Task { await transferStore.stop(jobId: jobID, client: daemon.client) }
+                                    Task {
+                                        if transfer.origin == .finder {
+                                            await transferStore.cancel(id: transfer.id)
+                                        } else if let jobID = transfer.jobID {
+                                            await transferStore.stop(jobId: jobID, client: daemon.client)
+                                        }
                                     }
                                 }
+                                .disabled(transfer.origin != .finder && transfer.jobID == nil)
                             }
                     }
                 } header: {
