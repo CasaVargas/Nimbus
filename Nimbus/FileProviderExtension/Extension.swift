@@ -24,7 +24,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     required init(domain: NSFileProviderDomain) {
         self.domain = domain
         let (port, credentials) = FileProviderRetry.readConnection()
-        self.rclone = RcloneClient(port: port, credentials: credentials)
+        self.rclone = RcloneClient(port: port, credentials: credentials, authDefaults: AppGroup.defaults ?? .standard)
         self.stagingFolder = StagingArea.shared.makeInstanceFolder()
         logger.error("Extension init: domain=\(domain.remoteName), port=\(port)")
         // Staged transfers an earlier, killed process left behind.

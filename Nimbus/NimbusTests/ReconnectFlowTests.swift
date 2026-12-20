@@ -34,6 +34,31 @@ private func q(_ name: String, _ state: String) -> ConfigQuestion {
 @Suite("ReconnectFlow")
 @MainActor
 struct ReconnectFlowTests {
+    @Test(arguments: ["config_2fa", "config_2fa_sms"])
+    func appleVerificationContinuesTheSameSession(option: String) async {
+        let question = q(option, "2fa_do")
+        let client = ScriptedReconnectClient([.question(question), .done])
+        let flow = ReconnectFlow(remoteName: "Cloud", client: client)
+        await flow.signIn()
+        #expect(flow.phase == .verification(question))
+        await flow.verify(" ")
+        #expect(client.answers.isEmpty)
+        await flow.verify(" 123456 ")
+        #expect(client.answers.map(\.state) == ["2fa_do"])
+        #expect(client.answers.map(\.result) == ["123456"])
+        #expect(flow.phase == .finished)
+    }
+
+    @Test func cancelledAppleVerificationDoesNotSubmit() async {
+        let client = ScriptedReconnectClient([.question(q("config_2fa", "2fa_do"))])
+        let flow = ReconnectFlow(remoteName: "Cloud", client: client)
+        await flow.signIn()
+        flow.cancel()
+        await flow.verify("123456")
+        #expect(client.answers.isEmpty)
+        #expect(flow.phase == .ready)
+    }
+
     @Test func driveWalkAnswersKnownQuestionsAndStopsAfterBrowser() async {
         let client = ScriptedReconnectClient([
             .question(q("config_shared_client_id", "client_id_warning")),

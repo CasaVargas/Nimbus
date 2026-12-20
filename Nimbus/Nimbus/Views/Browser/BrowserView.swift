@@ -23,7 +23,7 @@ struct BrowserView: View {
     @Environment(BookmarkStore.self) private var bookmarkStore
     @Environment(TransferStore.self) private var transferStore
     @Environment(FileProviderBridge.self) private var fileProviderBridge
-    @Environment(RemoteStatusService.self) private var statusService
+    @Environment(AppRouter.self) private var appRouter
     /// Optional: the browser is also hosted where no monitor is installed.
     @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
     @State private var viewModel: BrowserViewModel?
@@ -937,14 +937,8 @@ struct BrowserView: View {
                 icon: "key.slash",
                 title: "Sign In Required",
                 messageVerbatim: "\(remoteName): \(error.message)",
-                action: .init(label: "Try Again", perform: {
-                    // Re-probe the remote (refreshes token state via rclone)
-                    // and reload. If credentials are truly dead, the error
-                    // state returns with rclone's message.
-                    Task {
-                        await statusService.probe(remoteName)
-                        await viewModel.loadFiles()
-                    }
+                action: .init(label: "Sign In", perform: {
+                    appRouter.pending = .signIn(remoteName)
                 })
             )
         case .network:

@@ -633,6 +633,9 @@
         }
       }
     },
+    "%@ is paused. Sign in again to resume syncing. Apple may send a verification code to your trusted device." : {
+      "comment" : "Explains why an iCloud remote is paused before signing in again."
+    },
     "%@ is ready again." : {
       "comment" : "Shown after signing in again. The text is the name of a cloud.",
       "localizations" : {
@@ -7808,6 +7811,7 @@
     },
     "Check Again" : {
       "comment" : "Menu item that checks again whether a cloud can be reached and is signed in.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -26531,6 +26535,9 @@
         }
       }
     },
+    "Verification code" : {
+
+    },
     "Verified" : {
       "comment" : "Badge on a finished transfer: rclone compared checksums on both sides and they matched",
       "localizations" : {
@@ -26547,6 +26554,9 @@
           }
         }
       }
+    },
+    "Verify" : {
+
     },
     "Verifying…" : {
       "comment" : "Status while the rclone update is checked against its checksum.",

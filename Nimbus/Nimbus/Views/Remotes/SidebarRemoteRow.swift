@@ -61,7 +61,7 @@ struct SidebarRemoteRow: View {
         .contextMenu {
             Button("Edit…", action: onEdit)
             if case .authNeeded = status {
-                Button(String(localized: "Check Again", comment: "Menu item that checks again whether a cloud can be reached and is signed in."), action: onReconnect)
+                Button("Sign In", action: onReconnect)
             }
             Divider()
             Button(String(localized: "Remove…", comment: "Menu item that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive, action: onDelete)
@@ -73,7 +73,7 @@ struct SidebarRemoteRow: View {
         .accessibilityActions {
             Button("Edit", action: onEdit)
             if case .authNeeded = status {
-                Button(String(localized: "Check Again", comment: "Menu item that checks again whether a cloud can be reached and is signed in."), action: onReconnect)
+                Button("Sign In", action: onReconnect)
             }
             if !isRemoving {
                 Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), action: onDelete)

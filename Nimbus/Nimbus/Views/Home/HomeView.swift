@@ -92,7 +92,12 @@ struct HomeView: View {
         .sheet(item: $reconnecting) { row in
             ReconnectSheet(
                 row: row,
-                onFinished: { Task { await statusService.probe(row.name) } },
+                onFinished: {
+                    Task {
+                        await statusService.probe(row.name)
+                        await FileProviderBridge.signalWorkingSets(remote: row.name)
+                    }
+                },
                 onOpenCloud: { onOpenCloud(row.name) }
             )
         }

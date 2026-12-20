@@ -132,6 +132,42 @@ struct ConfigSessionTests {
     }
     // config/update walks (re-sign-in). Same suite so the serialized
     // ordering covers this endpoint too; nothing else enqueues on it.
+    @Test func expiredTrustPausesOnlyThatCloudAcrossClients() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let app = RcloneClient(session: URLSession(configuration: config), authDefaults: defaults)
+        let finder = RcloneClient(session: URLSession(configuration: config), authDefaults: UserDefaults(suiteName: suite))
+        let endpoint = "test/expiry"
+        MockURLProtocol.enqueue(endpoint: endpoint, json: #"{"error":"503 Service Temporarily Unavailable"}"#, status: 503)
+        MockURLProtocol.enqueue(endpoint: endpoint, json: #"{"error":"trust token expired, please reauth"}"#, status: 500)
+        MockURLProtocol.register(endpoint: endpoint, json: "{}")
+        await #expect(throws: RcloneError.self) { try await app.call(endpoint, params: ["fs": "Cloud:"]) }
+        #expect(!app.needsSignIn("Cloud"))
+        await #expect(throws: RcloneError.self) { try await app.call(endpoint, params: ["fs": "Cloud:"]) }
+        #expect(finder.needsSignIn("Cloud"))
+        await #expect(throws: RcloneError.self) { try await finder.call(endpoint, params: ["fs": "Cloud:folder"]) }
+        await #expect(throws: RcloneError.self) { try await app.call(endpoint, params: ["dstFs": "Cloud:"]) }
+        try await app.call(endpoint, params: ["fs": "Other:"])
+        try await app.call(endpoint, params: ["name": "Cloud"])
+        MockURLProtocol.reset(endpoint: "config/update")
+        MockURLProtocol.enqueue(endpoint: "config/update", json: machineJSON(
+            state: "2fa_do", option: optionJSON(name: "config_2fa")))
+        MockURLProtocol.enqueue(endpoint: "config/update", json: #"{"Error":"Incorrect code"}"#)
+        MockURLProtocol.enqueue(endpoint: "config/update", json: machineJSON(state: "", option: nil))
+        _ = try await app.startUpdate(name: "Cloud")
+        #expect(finder.needsSignIn("Cloud"))
+        await #expect(throws: RcloneError.self) {
+            _ = try await app.continueUpdate(name: "Cloud", state: "2fa_do", result: "000000")
+        }
+        #expect(finder.needsSignIn("Cloud"))
+        _ = try await app.continueUpdate(name: "Cloud", state: "2fa_do", result: "123456")
+        #expect(!finder.needsSignIn("Cloud"))
+        try await finder.call(endpoint, params: ["fs": "Cloud:"])
+    }
+
     @Test func startUpdateUsesConfigUpdateWithoutType() async throws {
         MockURLProtocol.reset(endpoint: "config/update")
         MockURLProtocol.enqueue(

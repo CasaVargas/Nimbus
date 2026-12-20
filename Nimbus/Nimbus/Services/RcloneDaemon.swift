@@ -67,7 +67,7 @@ final class RcloneDaemon {
     private static let log = DaemonLog.standard()
 
     init() {
-        client = RcloneClient()
+        client = RcloneClient(authDefaults: AppGroup.defaults ?? .standard)
 #if DEBUG
         testStartupHooks = nil
 #endif

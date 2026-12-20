@@ -130,7 +130,7 @@ extension RcloneClient {
     /// config when the call returns at `*oauth-confirm`), and the question
     /// is left unanswered, so nothing else about the remote changes.
     public func setRemoteParameters(name: String, parameters: [String: String]) async throws {
-        _ = try await configCall(method: "config/update", name: name, type: nil, parameters: parameters, opt: [
+        _ = try await configCall(method: "config/update", name: name, type: nil, parameters: parameters, signingIn: false, opt: [
             "nonInteractive": true,
             "all": false,
         ])
@@ -149,6 +149,7 @@ extension RcloneClient {
         name: String,
         type: String?,
         parameters: [String: String] = [:],
+        signingIn: Bool = true,
         opt: [String: any Sendable]
     ) async throws -> ConfigStep {
         var params: [String: any Sendable] = [
@@ -168,6 +169,7 @@ extension RcloneClient {
         }
 
         guard let option = response.option, !response.state.isEmpty else {
+            if signingIn { resumeAfterSignIn(name) }
             return .done
         }
         let question = ConfigQuestion(option: option, state: response.state)
