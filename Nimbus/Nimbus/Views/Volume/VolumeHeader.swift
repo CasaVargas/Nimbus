@@ -28,7 +28,7 @@ struct VolumeHeader: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             // Longer words put the buttons under the name, instead of
             // cutting the name and the subtitle short.
             ViewThatFits(in: .horizontal) {
@@ -47,13 +47,18 @@ struct VolumeHeader: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 18)
-        .glassSurface(radius: S.Radius.header, tint: color)
+        .padding(.vertical, 14)
+        .background {
+            RoundedRectangle(cornerRadius: S.Radius.header, style: .continuous)
+                .fill(LinearGradient(colors: [color.start.color.opacity(0.24), .clear],
+                                     startPoint: .leading, endPoint: .trailing))
+        }
+        .glassSurface(radius: S.Radius.header)
     }
 
     private func identity(subtitleLines: Int) -> some View {
         HStack(alignment: .center, spacing: 14) {
-            LogoTile(provider: provider, size: .large)
+            LogoTile(provider: provider, size: .medium)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -88,7 +93,7 @@ struct VolumeHeader: View {
     /// drawn when the backend reports a total.
     private func usage(_ quota: StorageQuota, fraction: Double) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            UsageBar(fraction: fraction, color: quota.isNearlyFull ? S.CloudColors.nearlyFull : color, height: 12)
+            UsageBar(fraction: fraction, color: quota.isNearlyFull ? S.CloudColors.nearlyFull : color, height: 7)
             HStack(spacing: DesignSystem.Spacing.m) {
                 Text(verbatim: String(localized: "\(quota.usedText ?? "--") used",
                                       comment: "How much space is used. The text is the amount, such as 400 GB."))

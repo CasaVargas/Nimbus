@@ -32,13 +32,15 @@ struct Sidebar: View {
                         // List intercepts drag events and breaks .dropDestination.
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(bookmark.label)
+                                Text(verbatim: bookmark.label).lineLimit(1)
                                 Text(verbatim: "\(bookmark.remoteName):\(bookmark.path)")
                                     .font(.caption)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
                                     .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                             }
                         } icon: {
-                            Image(systemName: "folder.badge.star")
+                            IconTile(systemImage: "star.fill", color: Colors.nearlyFull)
                         }
                         .contentShape(Rectangle())
                         .onTapGesture {
@@ -88,9 +90,10 @@ struct SidebarToolLabel: View {
             IconTile(systemImage: systemImage, color: color)
             Text(title)
                 .font(DesignSystem.Stratosphere.Typography.control)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 3)
     }
 }
 
@@ -151,26 +154,41 @@ struct SidebarStorageSummary: View {
     var body: some View {
         if let usedFraction = totals.usedFraction {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: headline)
-                        .font(DesignSystem.Stratosphere.Typography.sectionTitle)
-                        .foregroundStyle(palette.textPrimary.color)
-                    Spacer(minLength: DesignSystem.Spacing.s)
-                    Text("\(usedFraction, format: .percent.precision(.fractionLength(0))) used")
-                        .font(DesignSystem.Typography.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(palette.textTertiary.color)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        headlineText
+                        Spacer(minLength: DesignSystem.Spacing.s)
+                        percent(usedFraction)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        headlineText
+                        percent(usedFraction)
+                    }
                 }
                 SegmentBar(segments: clouds.map {
                     .init(id: $0.name, fraction: totals.share(of: $0.quota),
                           color: $0.color ?? DesignSystem.Stratosphere.CloudColors.sequence[0])
-                })
+                }, height: 8)
             }
             .padding(DesignSystem.Spacing.m)
             .glassSurface(radius: 14)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: String(localized: "All clouds: \(headline)", comment: "VoiceOver label of the storage total in the sidebar. The text is such as 400 GB free, or 2 TB used.")))
         }
+    }
+
+    private var headlineText: some View {
+        Text(verbatim: headline)
+            .font(DesignSystem.Stratosphere.Typography.sectionTitle)
+            .monospacedDigit()
+            .foregroundStyle(palette.textPrimary.color)
+    }
+
+    private func percent(_ fraction: Double) -> some View {
+        Text("\(fraction, format: .percent.precision(.fractionLength(0))) used")
+            .font(DesignSystem.Typography.caption)
+            .monospacedDigit()
+            .foregroundStyle(palette.textSecondary.color)
     }
 
     /// Free space when any cloud has a limit; otherwise what's used, because

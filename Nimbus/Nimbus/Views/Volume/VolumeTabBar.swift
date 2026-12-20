@@ -4,12 +4,27 @@ import SwiftUI
 struct VolumeTabBar: View {
     @Binding var selection: VolumeTab
 
+    private func tabs(withIcons: Bool) -> some View {
+        GlassSegmented(
+            options: VolumeTab.allCases.map { tab in
+                let symbol = switch tab {
+                case .files: "folder.fill"
+                case .transfers: "arrow.up.arrow.down"
+                case .finder: "macwindow"
+                case .settings: "gearshape"
+                }
+                return .init(value: tab, title: tab.title, systemImage: withIcons ? symbol : nil)
+            },
+            selection: $selection
+        )
+    }
+
     var body: some View {
         HStack {
-            GlassSegmented(
-                options: VolumeTab.allCases.map { .init(value: $0, title: $0.title) },
-                selection: $selection
-            )
+            ViewThatFits(in: .horizontal) {
+                tabs(withIcons: true)
+                tabs(withIcons: false)
+            }
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
