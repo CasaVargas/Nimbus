@@ -1,7 +1,11 @@
 {
   "Nimbus/FileProviderExtension/Localizable.xcstrings": [
     "Allow Removing Download",
-    "Keep Downloaded"
+    "Keep Downloaded",
+    "Not synced",
+    "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want.",
+    "The cloud could not sync this item",
+    "The cloud refused to delete this item"
   ],
   "Nimbus/Nimbus/Resources/AppShortcuts.xcstrings": [
     "Allow removing download with ${applicationName}",
@@ -45,6 +49,7 @@
     "Copy mode",
     "Couldn't Delete",
     "Couldn't Remove “%@”",
+    "Couldn't delete %@ in %@",
     "Couldn't stop sharing: %@",
     "Delete",
     "Delete Backup",
@@ -53,7 +58,9 @@
     "Delete the backup “%@”?",
     "Delete this mount?",
     "Delete “%@”?",
+    "Deleted %@ from %@",
     "Delete…",
+    "Deleting %lld items from %@",
     "Destination",
     "Discard & Remove",
     "Discard & Save",
@@ -114,6 +121,7 @@
     "Nimbus lost track of this run when its connection engine restarted. It may not have finished.",
     "Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched.",
     "No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them.",
+    "Not synced",
     "Nothing",
     "Overwrite",
     "Password",
@@ -175,6 +183,8 @@
     "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want.",
     "Sync will make the destination identical to the source. Files in the destination not in the source will be deleted.",
     "Target",
+    "The cloud could not sync this item",
+    "The cloud refused to delete this item",
     "The destination becomes an exact mirror of the source.",
     "The destination matches the source. Files you delete here are moved to versions there.",
     "The destination matches the source. Files you delete here are removed there too.",

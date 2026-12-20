@@ -9,6 +9,12 @@
             "state" : "translated",
             "value" : "Eine Datei mit diesem Namen existiert bereits"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya existe un archivo con este nombre"
+          }
         }
       }
     },
@@ -56,6 +62,12 @@
             "state" : "translated",
             "value" : "Antwort konnte nicht dekodiert werden: %@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido decodificar la respuesta: %@"
+          }
         }
       }
     },
@@ -67,6 +79,12 @@
             "state" : "translated",
             "value" : "File-Provider-Fehler %@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error de File Provider %@"
+          }
         }
       }
     },
@@ -76,6 +94,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ungültige Antwort von rclone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Respuesta no válida de rclone"
           }
         }
       }
@@ -87,6 +111,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auftrag fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tarea ha fallado"
           }
         }
       }
@@ -135,6 +165,12 @@
             "state" : "translated",
             "value" : "Nimbus ist nicht der File Provider für diesen Ort"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no es el proveedor de archivos de esta ubicación"
+          }
         }
       }
     },
@@ -163,6 +199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht synchronisiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin sincronizar"
           }
         }
       }
@@ -246,6 +288,12 @@
             "state" : "translated",
             "value" : "Der rclone-Dienst läuft nicht"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El servicio de rclone no está en ejecución"
+          }
         }
       }
     },
@@ -263,6 +311,12 @@
             "state" : "new",
             "value" : "Request failed (%1$lld): %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La solicitud ha fallado (%lld): %@"
+          }
         }
       }
     },
@@ -272,6 +326,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suche fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La búsqueda ha fallado"
           }
         }
       }
@@ -284,6 +344,12 @@
             "state" : "needs_review",
             "value" : "Synchronisierung gestoppt: Sie hätte mehr als %lld Dateien vom Ziel entfernt. Über die Grenze hinaus wurde nichts entfernt. Prüfe in der Vorschau, was die Synchronisierung entfernen würde. Erhöhe dann die Grenze für das Entfernen oder schalte sie aus, wenn du das möchtest."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La sincronización se detuvo: habría eliminado más de %lld archivos del destino. No se eliminó nada más allá del límite. Previsualiza la sincronización para comprobar qué eliminaría y, si eso es lo que quieres, aumenta o desactiva el límite de eliminación."
+          }
         }
       }
     },
@@ -294,6 +360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Cloud-Konto ist nicht angemeldet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No has iniciado sesión en la cuenta de la nube"
           }
         }
       }
@@ -306,6 +378,12 @@
             "state" : "translated",
             "value" : "Die Cloud konnte dieses Objekt nicht synchronisieren"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La nube no ha podido sincronizar este ítem"
+          }
         }
       }
     },
@@ -316,6 +394,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Cloud ist nicht erreichbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se puede acceder a la nube"
           }
         }
       }
@@ -328,6 +412,12 @@
             "state" : "translated",
             "value" : "Die Cloud hat das Löschen dieses Objekts abgelehnt"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La nube ha rechazado la eliminación de este ítem"
+          }
         }
       }
     },
@@ -339,6 +429,12 @@
             "state" : "translated",
             "value" : "Der Cloud-Speicher ist voll"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El almacenamiento en la nube está lleno"
+          }
         }
       }
     },
@@ -349,6 +445,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Objekt existiert nicht mehr in der Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El ítem ya no existe en la nube"
           }
         }
       }
@@ -376,6 +478,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "rclone-Job %lld existiert nicht mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tarea %lld de rclone ya no existe"
           }
         }
       }
