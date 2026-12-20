@@ -1,5 +1,11 @@
 {
   "Nimbus/FileProviderExtension/Localizable.xcstrings": {
+    "A file with this name already exists": {
+      "es": {
+        "en": "088324a82228258a",
+        "value": "285ff7b2be00cd6a"
+      }
+    },
     "Allow Removing Download": {
       "es": {
         "back": {
@@ -15,6 +21,30 @@
       "es": {
         "en": "34e5cbc6d996a8ac",
         "value": "c123519b9dd1109a"
+      }
+    },
+    "Failed to decode response: %@": {
+      "es": {
+        "en": "2f1914fb3bc4810f",
+        "value": "927d6bd0fd895714"
+      }
+    },
+    "File Provider error %@": {
+      "es": {
+        "en": "5579fa0d8078e855",
+        "value": "c7713ae11f7a1fdd"
+      }
+    },
+    "Invalid response from rclone": {
+      "es": {
+        "en": "8053f0de7dd10108",
+        "value": "fcc24b4c0a9a9955"
+      }
+    },
+    "Job failed": {
+      "es": {
+        "en": "5df6edaf1bf3b603",
+        "value": "9db9fbf13adc824d"
       }
     },
     "Keep Downloaded": {
@@ -34,10 +64,27 @@
         "value": "509509409b5d56d1"
       }
     },
+    "Nimbus is not the File Provider for this location": {
+      "es": {
+        "en": "f73f5832ebfa1ce3",
+        "value": "4c3ddb691cffef9b"
+      }
+    },
     "Not Uploaded": {
       "es": {
         "en": "a4aebeb774b3b89e",
         "value": "f2fbb51416640752"
+      }
+    },
+    "Not synced": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Unsynced"
+          }
+        },
+        "en": "c5335170d1bb904e",
+        "value": "e29b81830bb20522"
       }
     },
     "Open in Google Docs": {
@@ -64,10 +111,91 @@
         "value": "fbf1c0ac21b26874"
       }
     },
+    "Rclone daemon is not running": {
+      "es": {
+        "en": "3014a898cb404531",
+        "value": "0edfea22586c6197"
+      }
+    },
+    "Request failed (%lld): %@": {
+      "es": {
+        "en": "8fbec3ed90a5006c",
+        "value": "6c93d284018f0c3a"
+      }
+    },
+    "Search failed": {
+      "es": {
+        "en": "8766782970aedb84",
+        "value": "e9d4698b6cfc0c92"
+      }
+    },
+    "Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want.": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Sync stopped because it would have deleted more than %lld files from the destination. Nothing past the limit was deleted. Preview sync to check what it would delete and, if that is what you want, increase or disable the deletion limit."
+          }
+        },
+        "en": "d631349873d47ee3",
+        "value": "c006922c95135704"
+      }
+    },
+    "The cloud account is not signed in": {
+      "es": {
+        "en": "2e4c631487671f4c",
+        "value": "91a3cc2b70060d42"
+      }
+    },
+    "The cloud could not sync this item": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The cloud was unable to sync this item"
+          }
+        },
+        "en": "1c407e835d4f07ad",
+        "value": "bae83ba7e35f83fd"
+      }
+    },
+    "The cloud is unreachable": {
+      "es": {
+        "en": "80102517ebb7ad03",
+        "value": "231f2fc2c467e63c"
+      }
+    },
+    "The cloud refused to delete this item": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The cloud rejected deletion of this item"
+          }
+        },
+        "en": "f7b980f591c263a4",
+        "value": "6fe5294f2f510ad4"
+      }
+    },
+    "The cloud storage is full": {
+      "es": {
+        "en": "844dd33da6370328",
+        "value": "f4c9785d5331eb58"
+      }
+    },
+    "The item no longer exists on the cloud": {
+      "es": {
+        "en": "606df7987ba3af9f",
+        "value": "1e4574c505f8f8f7"
+      }
+    },
     "The service didn't return a link.": {
       "es": {
         "en": "de3f37ddec64d703",
         "value": "ab8cc39d9dc5e0db"
+      }
+    },
+    "rclone job %lld no longer exists": {
+      "es": {
+        "en": "082df7db786dda80",
+        "value": "02a9d768ff377924"
       }
     }
   },
@@ -108,6 +236,14 @@
       "es": {
         "en": "c281e8b80ccd2645",
         "value": "6d50e818d2bae544"
+      }
+    }
+  },
+  "Nimbus/Nimbus/Resources/InfoPlist.xcstrings": {
+    "NSAppleEventsUsageDescription": {
+      "es": {
+        "en": "82a38500899bddbc",
+        "value": "b7602397bceba917"
       }
     }
   },
@@ -951,6 +1087,12 @@
         "value": "14f5a5040f597696"
       }
     },
+    "%lld items from %@": {
+      "es": {
+        "en": "8dec178e1988635d",
+        "seen": "4908da257b80ea40"
+      }
+    },
     "%lld items selected": {
       "es": {
         "en": "3b02103cbe03990d",
@@ -1298,6 +1440,18 @@
         "value": "76cc66f8b757f6ac"
       }
     },
+    "A file named “%@” is next to this document in the cloud, so Nimbus can't tell them apart. Rename one of them and try again.": {
+      "es": {
+        "en": "547a3cc636b09d35",
+        "value": "1764097106cccffb"
+      }
+    },
+    "A file with this name already exists": {
+      "es": {
+        "en": "088324a82228258a",
+        "value": "285ff7b2be00cd6a"
+      }
+    },
     "A folder can't be copied into itself.": {
       "es": {
         "en": "6d196b8a78003922",
@@ -1584,6 +1738,12 @@
         "value": "5ed511e5b98af36d"
       }
     },
+    "Allow Nimbus to control Finder in Privacy & Security, under Automation.": {
+      "es": {
+        "en": "bac460cc228c126b",
+        "value": "7903ef274b3174ef"
+      }
+    },
     "Allow Removing Download": {
       "es": {
         "back": {
@@ -1696,6 +1856,12 @@
         },
         "en": "1c9fb95fd55b7311",
         "value": "266a6bd1a7009ead"
+      }
+    },
+    "Ascending": {
+      "es": {
+        "en": "13cfe3a84c0ff3fb",
+        "value": "d67e1196073ae082"
       }
     },
     "Ask every question this service supports, not just the essentials.": {
@@ -1936,6 +2102,12 @@
         "value": "b0579fb8d82da2ee"
       }
     },
+    "CSV, First Sheet (.csv)": {
+      "es": {
+        "en": "5ea8931f9f80a100",
+        "value": "ee2c63f3dec2bfd8"
+      }
+    },
     "Can't Reach Cloud": {
       "es": {
         "en": "a525de39eb507ce1",
@@ -2052,6 +2224,12 @@
       "es": {
         "en": "76e7e5a343594b47",
         "value": "4982bf28a3b404ad"
+      }
+    },
+    "Changes made elsewhere show up in the folder you're looking at. macOS asks you to let Nimbus control Finder.": {
+      "es": {
+        "en": "d6016d570de069d5",
+        "value": "4d2c792ec0135f96"
       }
     },
     "Changes that weren't uploaded were kept in %@.": {
@@ -2675,6 +2853,12 @@
         "value": "31d944d4ba049e95"
       }
     },
+    "Copy Nimbus Link": {
+      "es": {
+        "en": "f2cf160fdd8b5cde",
+        "value": "9a882a3d99374b60"
+      }
+    },
     "Copy Path": {
       "es": {
         "en": "2a23dcff1e4d145a",
@@ -2707,8 +2891,8 @@
     },
     "Copy confirmation items": {
       "es": {
-        "en": "16010821490b5cd5",
-        "value": "3fda409bcf48994f"
+        "en": "98a9de2847c86a3d",
+        "value": "3116c4806cada94d"
       }
     },
     "Copy files": {
@@ -2738,6 +2922,12 @@
       "es": {
         "en": "710ce7ef51a9f504",
         "value": "941011ae20cb52c3"
+      }
+    },
+    "Copy rclone Path": {
+      "es": {
+        "en": "41e550dd237705ff",
+        "value": "ab0d5d784a77c675"
       }
     },
     "Copy share link for ${file}": {
@@ -2847,10 +3037,28 @@
         "seen": "7ae51a729ca44573"
       }
     },
+    "Couldn't Export": {
+      "es": {
+        "en": "1a5b4fb47d378dde",
+        "value": "d6720a8712c42066"
+      }
+    },
     "Couldn't Load Folder": {
       "es": {
         "en": "8eae22375155164c",
         "value": "b07597bf4c9865c5"
+      }
+    },
+    "Couldn't Open %lld Files": {
+      "es": {
+        "en": "fc88b33a537615f4",
+        "value": "f227a6443592be6a"
+      }
+    },
+    "Couldn't Open “%@”": {
+      "es": {
+        "en": "14f9171d1b8ff025",
+        "value": "56b2f292e222b4c5"
       }
     },
     "Couldn't Paste": {
@@ -2958,6 +3166,29 @@
       "es": {
         "en": "922e35cfddc7f4f7",
         "value": "a0088b4a7ddc1eb2"
+      }
+    },
+    "Couldn't create %@ in %@": {
+      "es": {
+        "en": "46404078b481a299",
+        "value": "1d40da97416a3512"
+      }
+    },
+    "Couldn't delete %@ in %@": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Could not delete %@ in %@"
+          }
+        },
+        "en": "1d0494722f682444",
+        "value": "a1b5b01c2f0e0ed1"
+      }
+    },
+    "Couldn't download %@ from %@": {
+      "es": {
+        "en": "1c84bb1527c4187a",
+        "value": "4540f92e322583ea"
       }
     },
     "Couldn't download: %@": {
@@ -3115,6 +3346,18 @@
         "value": "1fdd15e7c2481d0e"
       }
     },
+    "Created %@ in %@": {
+      "es": {
+        "en": "607a5e8b0445be88",
+        "value": "c170abc0a3d85acf"
+      }
+    },
+    "Creating %lld folders in %@": {
+      "es": {
+        "en": "d422f206a937baed",
+        "seen": "cbb12bed90d3906c"
+      }
+    },
     "Creating…": {
       "es": {
         "en": "7732896bd3540153",
@@ -3229,6 +3472,17 @@
         "seen": "1511fb8c6828621d"
       }
     },
+    "Deleted %@ from %@": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "%@ was deleted from %@"
+          }
+        },
+        "en": "30c7dfd212d525a8",
+        "value": "ab0097e37b6a0e40"
+      }
+    },
     "Delete…": {
       "es": {
         "back": {
@@ -3238,6 +3492,18 @@
         },
         "en": "34ec369e33d775f8",
         "value": "96fc99709469a6be"
+      }
+    },
+    "Deleting %lld items from %@": {
+      "es": {
+        "en": "87e3c839700563d2",
+        "seen": "f7246222b6bdce80"
+      }
+    },
+    "Descending": {
+      "es": {
+        "en": "0464fa372e733ac6",
+        "value": "c57041862ba3fcda"
       }
     },
     "Destination": {
@@ -3362,6 +3628,12 @@
         "value": "0969ea069daedbed"
       }
     },
+    "Downloaded %@ from %@": {
+      "es": {
+        "en": "6ad3289edfd59439",
+        "value": "790ecb2bee277d5a"
+      }
+    },
     "Downloaded files": {
       "es": {
         "en": "3d1f1f07546ab310",
@@ -3479,6 +3751,12 @@
       "es": {
         "en": "1cf9e7530b11b015",
         "seen": "567ab24ed6d8ac8b"
+      }
+    },
+    "EPUB (.epub)": {
+      "es": {
+        "en": "8c9da9cd8eccc22b",
+        "value": "8c9da9cd8eccc22b"
       }
     },
     "Each cloud is a folder in one location, %@, instead of a location of its own.": {
@@ -3735,6 +4013,12 @@
         "value": "913030810c8d92eb"
       }
     },
+    "Excel (.xlsx)": {
+      "es": {
+        "en": "d754630c1a9c6202",
+        "value": "d754630c1a9c6202"
+      }
+    },
     "Existing destination files are preserved unless they share a name.": {
       "es": {
         "back": {
@@ -3756,6 +4040,24 @@
       "es": {
         "en": "cb5cfa75df874dc0",
         "value": "dbbaa774b0280d35"
+      }
+    },
+    "Export": {
+      "es": {
+        "en": "4bcc2620da984e32",
+        "value": "d1bc0c919d55b437"
+      }
+    },
+    "Export As…": {
+      "es": {
+        "en": "791377e775b025ca",
+        "value": "6e58dbc34b9a4981"
+      }
+    },
+    "Export “%@” as a file.": {
+      "es": {
+        "en": "981c115cce5ecfda",
+        "value": "69aa232ae36483fe"
       }
     },
     "Failed %@: %@": {
@@ -3786,6 +4088,12 @@
       "es": {
         "en": "4401abafe6859796",
         "value": "4401abafe6859796"
+      }
+    },
+    "File Provider error %@": {
+      "es": {
+        "en": "5579fa0d8078e855",
+        "value": "c7713ae11f7a1fdd"
       }
     },
     "File name encryption": {
@@ -4049,6 +4357,12 @@
         "value": "9a74c0d935cba2c1"
       }
     },
+    "Format:": {
+      "es": {
+        "en": "a4d01552730d9586",
+        "value": "ff0e8f396baefd4f"
+      }
+    },
     "Forward": {
       "es": {
         "en": "e3cb2ee860234847",
@@ -4120,6 +4434,18 @@
         "value": "d5991a1670a0c7cd"
       }
     },
+    "Google Docs": {
+      "es": {
+        "en": "288f0cd1c3b5012c",
+        "value": "9e78d54e9e0b6322"
+      }
+    },
+    "Google Drawings": {
+      "es": {
+        "en": "c3f02436bbfc7ec7",
+        "value": "734c04d65b4a9bca"
+      }
+    },
     "Google Drive, Dropbox, OneDrive, your own server and %lld more services. You sign in on each service's own page.": {
       "es": {
         "en": "862a0b20a5b549ce",
@@ -4130,6 +4456,36 @@
       "es": {
         "en": "970d1c56f9eaa36b",
         "value": "869c453213b961ee"
+      }
+    },
+    "Google Sheets": {
+      "es": {
+        "en": "178f6baad4eaaca8",
+        "value": "fac8b4d0e89b9fed"
+      }
+    },
+    "Google Slides": {
+      "es": {
+        "en": "51b1c224d49c3dfc",
+        "value": "f8e334084777c4c0"
+      }
+    },
+    "Google document": {
+      "es": {
+        "en": "c5d1aa9a6079fe30",
+        "value": "14be8dece6d57078"
+      }
+    },
+    "Google doesn't offer %@ for “%@”. Choose another format.": {
+      "es": {
+        "en": "f150570bf18b2efd",
+        "value": "2419cd43b1f82a1c"
+      }
+    },
+    "Google doesn't offer a file export for “%@”. You can open it in Google Drive instead.": {
+      "es": {
+        "en": "10d4228e673fd821",
+        "value": "18169a5a6053ca9d"
       }
     },
     "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.": {
@@ -4486,6 +4842,12 @@
         },
         "en": "bb04bc42ff70e5d3",
         "value": "f6319589a0ebf56b"
+      }
+    },
+    "JPEG (.jpg)": {
+      "es": {
+        "en": "aba7d338580c1c32",
+        "value": "aba7d338580c1c32"
       }
     },
     "Job failed": {
@@ -4887,6 +5249,12 @@
         "value": "85257b93b74fe59b"
       }
     },
+    "Markdown (.md)": {
+      "es": {
+        "en": "fabc3f72d85affc7",
+        "value": "fabc3f72d85affc7"
+      }
+    },
     "Measuring Finder change records": {
       "es": {
         "en": "c79bbe272fa88292",
@@ -5034,6 +5402,12 @@
       "es": {
         "en": "763e03b44229e4a5",
         "value": "71e5890b12817f19"
+      }
+    },
+    "Moving %lld items in %@": {
+      "es": {
+        "en": "e8e2a35e4ad25412",
+        "seen": "fc28fffc61499c0f"
       }
     },
     "My Drive": {
@@ -5317,6 +5691,12 @@
         "value": "80763cc60961f238"
       }
     },
+    "Nimbus is not the File Provider for this location": {
+      "es": {
+        "en": "f73f5832ebfa1ce3",
+        "value": "4c3ddb691cffef9b"
+      }
+    },
     "Nimbus isn't ready yet. Open Nimbus and try again.": {
       "es": {
         "en": "e20630d5bf161eaa",
@@ -5542,6 +5922,17 @@
         "value": "7a82bd2710e44230"
       }
     },
+    "Not synced": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "Unsynced"
+          }
+        },
+        "en": "c5335170d1bb904e",
+        "value": "e29b81830bb20522"
+      }
+    },
     "Nothing": {
       "es": {
         "back": {
@@ -5727,6 +6118,12 @@
         "value": "8c18d4c56cf29a26"
       }
     },
+    "Open Privacy Settings": {
+      "es": {
+        "en": "a2936081bfdaea6b",
+        "value": "1d8c1a2d0c86ce32"
+      }
+    },
     "Open System Settings": {
       "es": {
         "en": "6bcc47d0736c8598",
@@ -5805,10 +6202,34 @@
         "value": "cb490ed12dd217d0"
       }
     },
+    "OpenDocument Presentation (.odp)": {
+      "es": {
+        "en": "606be983c4a8351a",
+        "value": "618779b9dd8122e7"
+      }
+    },
+    "OpenDocument Spreadsheet (.ods)": {
+      "es": {
+        "en": "bf08c4307cdd753a",
+        "value": "8b9c2343c8cee2b6"
+      }
+    },
+    "OpenDocument Text (.odt)": {
+      "es": {
+        "en": "a1f72b910082dba1",
+        "value": "ec880c7878d7f3f4"
+      }
+    },
     "Opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected.": {
       "es": {
         "en": "1c780d1c1f946e28",
         "value": "4c8c06575929fa84"
+      }
+    },
+    "Opening…": {
+      "es": {
+        "en": "addc01e171f2c080",
+        "value": "078200fdadf3b336"
       }
     },
     "Optional for most users.": {
@@ -5838,6 +6259,18 @@
         },
         "en": "b53a9d6b16e25143",
         "value": "9297854eba150082"
+      }
+    },
+    "PDF (.pdf)": {
+      "es": {
+        "en": "f4ed76ce8a6b86a1",
+        "value": "f4ed76ce8a6b86a1"
+      }
+    },
+    "PNG (.png)": {
+      "es": {
+        "en": "1dad7aa2a9e0fef9",
+        "value": "1dad7aa2a9e0fef9"
       }
     },
     "Password": {
@@ -5904,6 +6337,12 @@
         "value": "4ab6085e2eec8e4f"
       }
     },
+    "Plain Text (.txt)": {
+      "es": {
+        "en": "9c6f4f6a608a4dc8",
+        "value": "e3b2a4d08987c7fe"
+      }
+    },
     "Popular": {
       "es": {
         "en": "1ccc49bf41b0c068",
@@ -5914,6 +6353,18 @@
       "es": {
         "en": "fb0102a47fdc58ac",
         "value": "52875f92e9dd2bce"
+      }
+    },
+    "PowerPoint (.pptx)": {
+      "es": {
+        "en": "763f610ccfb21548",
+        "value": "763f610ccfb21548"
+      }
+    },
+    "Preparing export…": {
+      "es": {
+        "en": "b1c9b97f6c085f0d",
+        "value": "e0983a0bc129b149"
       }
     },
     "Preview": {
@@ -6088,6 +6539,12 @@
       "es": {
         "en": "a35cb34ef26253ba",
         "value": "125c1c06f75811d0"
+      }
+    },
+    "Refresh folders open in Finder": {
+      "es": {
+        "en": "3d290c8ba7f60839",
+        "value": "3a6f46264892225a"
       }
     },
     "Region option": {
@@ -6614,6 +7071,12 @@
         "value": "b9a3b6a932895a81"
       }
     },
+    "Rich Text (.rtf)": {
+      "es": {
+        "en": "a6100549f456fbf2",
+        "value": "b712f71c456f4f12"
+      }
+    },
     "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it.": {
       "es": {
         "en": "d25cc78c5f1b7b79",
@@ -6665,6 +7128,12 @@
       "es": {
         "en": "99429586c2cb21a7",
         "value": "8dc3f02c094d723f"
+      }
+    },
+    "SVG (.svg)": {
+      "es": {
+        "en": "3d403fd836bfc708",
+        "value": "3d403fd836bfc708"
       }
     },
     "Safety": {
@@ -7392,6 +7861,12 @@
         "value": "0a66bca00dfd6c03"
       }
     },
+    "Sort Order": {
+      "es": {
+        "en": "0291638153fbc47a",
+        "value": "8ccf6276bcdc29d8"
+      }
+    },
     "Sort items": {
       "es": {
         "en": "c5b053f01aa9a959",
@@ -7796,6 +8271,12 @@
         "value": "8b3706f2be3dc333"
       }
     },
+    "TSV, First Sheet (.tsv)": {
+      "es": {
+        "en": "952a7d7eb3578323",
+        "value": "b1014c4c300b6803"
+      }
+    },
     "Target": {
       "es": {
         "back": {
@@ -7835,6 +8316,46 @@
       "es": {
         "en": "3c18c443aea86f79",
         "value": "292d07d0c49ee54c"
+      }
+    },
+    "The cloud account is not signed in": {
+      "es": {
+        "en": "2e4c631487671f4c",
+        "value": "91a3cc2b70060d42"
+      }
+    },
+    "The cloud could not sync this item": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The cloud was unable to sync this item"
+          }
+        },
+        "en": "1c407e835d4f07ad",
+        "value": "bae83ba7e35f83fd"
+      }
+    },
+    "The cloud is unreachable": {
+      "es": {
+        "en": "80102517ebb7ad03",
+        "value": "231f2fc2c467e63c"
+      }
+    },
+    "The cloud refused to delete this item": {
+      "es": {
+        "back": {
+          "stringUnit": {
+            "value": "The cloud rejected deletion of this item"
+          }
+        },
+        "en": "f7b980f591c263a4",
+        "value": "6fe5294f2f510ad4"
+      }
+    },
+    "The cloud storage is full": {
+      "es": {
+        "en": "844dd33da6370328",
+        "value": "f4c9785d5331eb58"
       }
     },
     "The clouds changed since you confirmed. Check and try again.": {
@@ -7967,6 +8488,12 @@
       "es": {
         "en": "77703ba747a2ce2f",
         "seen": "a5fbafd090209cae"
+      }
+    },
+    "The item no longer exists on the cloud": {
+      "es": {
+        "en": "606df7987ba3af9f",
+        "value": "1e4574c505f8f8f7"
       }
     },
     "The name you'll see in Nimbus and in Finder.": {
@@ -8822,6 +9349,12 @@
         "value": "23e6fe515960410e"
       }
     },
+    "Web Page (.zip)": {
+      "es": {
+        "en": "98686f1d85fef637",
+        "value": "81050f25afe80807"
+      }
+    },
     "Website": {
       "es": {
         "en": "7edd1f769138f69e",
@@ -8868,6 +9401,12 @@
       "es": {
         "en": "6be521395fc47b78",
         "value": "1f0543efd7a011ad"
+      }
+    },
+    "Word (.docx)": {
+      "es": {
+        "en": "45fd3dd287e1c1b2",
+        "value": "45fd3dd287e1c1b2"
       }
     },
     "Working in the background": {
@@ -9347,6 +9886,12 @@
         },
         "en": "ec4cc10f06d07500",
         "value": "4e1b6f6b4da676e1"
+      }
+    },
+    "“%@” is no longer in the cloud. Reload the folder and try again.": {
+      "es": {
+        "en": "c485107d48db965a",
+        "value": "09344ee8f9226c68"
       }
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version.": {

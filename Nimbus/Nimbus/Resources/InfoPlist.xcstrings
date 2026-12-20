@@ -29,6 +29,12 @@
             "state" : "translated",
             "value" : "Nimbus asks Finder which folders are open, so it can show changes made elsewhere in them."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus pregunta al Finder qué carpetas están abiertas para mostrar en ellas los cambios realizados en otros dispositivos."
+          }
         }
       }
     }

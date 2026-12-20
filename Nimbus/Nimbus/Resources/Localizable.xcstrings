@@ -5574,7 +5574,15 @@
       }
     },
     "A file named “%@” is next to this document in the cloud, so Nimbus can't tell them apart. Rename one of them and try again." : {
-      "comment" : "Error when Export As… can't tell a Google document's export from another file of the same name in the cloud. The placeholder is that file name."
+      "comment" : "Error when Export As… can't tell a Google document's export from another file of the same name in the cloud. The placeholder is that file name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hay un archivo llamado “%@” junto a este documento en la nube y Nimbus no puede distinguirlos. Cambia el nombre de uno de ellos e inténtalo de nuevo."
+          }
+        }
+      }
     },
     "A file with this name already exists" : {
       "comment" : "Error text: a File Provider operation hit a name collision.",
@@ -5583,6 +5591,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Datei mit diesem Namen existiert bereits"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya existe un archivo con este nombre"
           }
         }
       }
@@ -6464,6 +6478,12 @@
             "state" : "translated",
             "value" : "Erlaube Nimbus unter „Datenschutz & Sicherheit“ bei „Automation“, den Finder zu steuern."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permite que Nimbus controle el Finder en el apartado Automatización de Privacidad y seguridad."
+          }
         }
       }
     },
@@ -6701,7 +6721,15 @@
       }
     },
     "Ascending" : {
-      "comment" : "Sort menu item: sorts the files from A to Z, smallest to largest, or oldest to newest."
+      "comment" : "Sort menu item: sorts the files from A to Z, smallest to largest, or oldest to newest.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ascendente"
+          }
+        }
+      }
     },
     "Ask every question this service supports, not just the essentials." : {
       "localizations" : {
@@ -7391,7 +7419,15 @@
       }
     },
     "CSV, First Sheet (.csv)" : {
-      "comment" : "A file format in the Export As… menu. Only the first sheet is exported."
+      "comment" : "A file format in the Export As… menu. Only the first sheet is exported.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CSV, primera hoja (.csv)"
+          }
+        }
+      }
     },
     "Can't Reach Cloud" : {
       "localizations" : {
@@ -7709,6 +7745,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeigt Änderungen von anderen Geräten im geöffneten Ordner an. Dafür braucht Nimbus Zugriff auf den Finder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios realizados en otros dispositivos aparecen en la carpeta que estás viendo. macOS te pide permiso para que Nimbus controle el Finder."
           }
         }
       }
@@ -9514,7 +9556,15 @@
       }
     },
     "Copy Nimbus Link" : {
-      "comment" : "Menu item: puts a link on the clipboard that shows the file in Nimbus. A verb. \"Nimbus\" is the app's name and stays as it is."
+      "comment" : "Menu item: puts a link on the clipboard that shows the file in Nimbus. A verb. \"Nimbus\" is the app's name and stays as it is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar enlace de Nimbus"
+          }
+        }
+      }
     },
     "Copy Path" : {
       "comment" : "Menu item: puts the location of a file on this Mac on the clipboard, as the Finder shows it. A verb.",
@@ -9651,7 +9701,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "needs_review",
-                  "value" : "%1$lld ítems · %2$@"
+                  "value" : "%1$lld ítem · %2$@"
                 }
               },
               "other" : {
@@ -9753,7 +9803,15 @@
       }
     },
     "Copy rclone Path" : {
-      "comment" : "Menu item, shown while the Option key is held: puts the file's path on the clipboard as the rclone command-line tool writes it. A verb. \"rclone\" is a tool's name and stays as it is, in lowercase."
+      "comment" : "Menu item, shown while the Option key is held: puts the file's path on the clipboard as the rclone command-line tool writes it. A verb. \"rclone\" is a tool's name and stays as it is, in lowercase.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar ruta de rclone"
+          }
+        }
+      }
     },
     "Copy share link for ${file}" : {
       "localizations" : {
@@ -10135,7 +10193,15 @@
       }
     },
     "Couldn't Export" : {
-      "comment" : "Title of the alert shown when Export As… fails to save a Google document as a file."
+      "comment" : "Title of the alert shown when Export As… fails to save a Google document as a file.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido exportar"
+          }
+        }
+      }
     },
     "Couldn't Load Folder" : {
       "localizations" : {
@@ -10173,6 +10239,12 @@
               }
             }
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se han podido abrir %lld archivos"
+          }
         }
       }
     },
@@ -10183,6 +10255,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konnte „%@“ nicht öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido abrir “%@”"
           }
         }
       }
@@ -10546,6 +10624,12 @@
             "state" : "new",
             "value" : "Couldn't create %1$@ in %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido crear %@ en %@"
+          }
         }
       }
     },
@@ -10563,6 +10647,12 @@
             "state" : "new",
             "value" : "Couldn't delete %1$@ in %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido eliminar %@ en %@"
+          }
         }
       }
     },
@@ -10579,6 +10669,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Couldn't download %1$@ from %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido descargar %@ de %@"
           }
         }
       }
@@ -11030,6 +11126,12 @@
             "state" : "new",
             "value" : "Created %1$@ in %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha creado %@ en %@"
+          }
         }
       }
     },
@@ -11360,6 +11462,12 @@
             "state" : "new",
             "value" : "Deleted %1$@ from %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha eliminado %@ de %@"
+          }
         }
       }
     },
@@ -11446,7 +11554,15 @@
       }
     },
     "Descending" : {
-      "comment" : "Sort menu item: sorts the files from Z to A, largest to smallest, or newest to oldest."
+      "comment" : "Sort menu item: sorts the files from Z to A, largest to smallest, or newest to oldest.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descendente"
+          }
+        }
+      }
     },
     "Destination" : {
       "comment" : "The side files are copied to, in Copy Between Clouds. A Sync deletes from this side. Also the heading above the folder on this Mac where a network drive appears.",
@@ -11801,6 +11917,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Downloaded %1$@ from %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha descargado %@ de %@"
           }
         }
       }
@@ -12251,7 +12373,15 @@
       }
     },
     "EPUB (.epub)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "EPUB (.epub)"
+          }
+        }
+      }
     },
     "Each cloud is a folder in one location, %@, instead of a location of its own." : {
       "comment" : "Under Combine clouds into one Finder location in Settings > Finder. The text is the location's name, All Clouds, which isn't translated.",
@@ -12918,7 +13048,15 @@
       }
     },
     "Excel (.xlsx)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excel (.xlsx)"
+          }
+        }
+      }
     },
     "Existing destination files are preserved unless they share a name." : {
       "extractionState" : "stale",
@@ -12971,13 +13109,37 @@
       }
     },
     "Export" : {
-      "comment" : "Button of the panel that saves a Google document as a file. A verb."
+      "comment" : "Button of the panel that saves a Google document as a file. A verb.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar"
+          }
+        }
+      }
     },
     "Export As…" : {
-      "comment" : "Menu item that saves a Google document as a file in a format the user picks, such as PDF or Word. A verb."
+      "comment" : "Menu item that saves a Google document as a file in a format the user picks, such as PDF or Word. A verb.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportar como…"
+          }
+        }
+      }
     },
     "Export “%@” as a file." : {
-      "comment" : "Message of the panel that asks where to save a Google document as a file. The placeholder is the document's name."
+      "comment" : "Message of the panel that asks where to save a Google document as a file. The placeholder is the document's name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exporta “%@” como archivo."
+          }
+        }
+      }
     },
     "Failed %@: %@" : {
       "comment" : "Status of a backup that failed. First: when, such as 2 hours ago. Second: the reason.",
@@ -13077,6 +13239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File-Provider-Fehler %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error de File Provider %@"
           }
         }
       }
@@ -13702,7 +13870,15 @@
       }
     },
     "Format:" : {
-      "comment" : "Label of the pop-up in the Export As… panel that picks the file format."
+      "comment" : "Label of the pop-up in the Export As… panel that picks the file format.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Formato:"
+          }
+        }
+      }
     },
     "Forward" : {
       "comment" : "Toolbar button and menu item: goes forward to the folder the person came back from, the opposite of Back.",
@@ -13898,6 +14074,12 @@
             "state" : "translated",
             "value" : "Google Docs"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Documentos de Google"
+          }
         }
       }
     },
@@ -13908,6 +14090,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Zeichnungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dibujos de Google"
           }
         }
       }
@@ -14002,6 +14190,12 @@
             "state" : "translated",
             "value" : "Google Sheets"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hojas de cálculo de Google"
+          }
         }
       }
     },
@@ -14012,6 +14206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Slides"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Presentaciones de Google"
           }
         }
       }
@@ -14024,6 +14224,12 @@
             "state" : "translated",
             "value" : "Google-Dokument"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Documento de Google"
+          }
         }
       }
     },
@@ -14035,11 +14241,25 @@
             "state" : "new",
             "value" : "Google doesn't offer %1$@ for “%2$@”. Choose another format."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Google no ofrece el formato %@ para “%@”. Elige otro formato."
+          }
         }
       }
     },
     "Google doesn't offer a file export for “%@”. You can open it in Google Drive instead." : {
-      "comment" : "Error when Export As… is used on a Google document that has no export formats, such as a Form. The placeholder is the document's name."
+      "comment" : "Error when Export As… is used on a Google document that has no export formats, such as a Form. The placeholder is the document's name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Google no permite exportar “%@” como archivo. Puedes abrirlo en Google Drive."
+          }
+        }
+      }
     },
     "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes." : {
       "comment" : "Home suggestion text. It is the shared Google sign-in a cloud uses.",
@@ -14841,7 +15061,15 @@
       }
     },
     "JPEG (.jpg)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "JPEG (.jpg)"
+          }
+        }
+      }
     },
     "Job failed" : {
       "comment" : "Error text: a task rclone was doing (a copy, a sync or the like) failed, and it gave no reason.",
@@ -15798,7 +16026,15 @@
       }
     },
     "Markdown (.md)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Markdown (.md)"
+          }
+        }
+      }
     },
     "Measuring Finder change records" : {
       "localizations" : {
@@ -16987,6 +17223,12 @@
             "state" : "translated",
             "value" : "Nimbus ist nicht der File Provider für diesen Ort"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nimbus no es el proveedor de archivos de esta ubicación"
+          }
         }
       }
     },
@@ -17627,6 +17869,12 @@
             "state" : "translated",
             "value" : "Nicht synchronisiert"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin sincronizar"
+          }
         }
       }
     },
@@ -18249,6 +18497,12 @@
             "state" : "translated",
             "value" : "Datenschutzeinstellungen öffnen"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir ajustes de privacidad"
+          }
         }
       }
     },
@@ -18473,13 +18727,37 @@
       }
     },
     "OpenDocument Presentation (.odp)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Presentación de OpenDocument (.odp)"
+          }
+        }
+      }
     },
     "OpenDocument Spreadsheet (.ods)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hoja de cálculo de OpenDocument (.ods)"
+          }
+        }
+      }
     },
     "OpenDocument Text (.odt)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto de OpenDocument (.odt)"
+          }
+        }
+      }
     },
     "Opening Nimbus or a drive in Finder connects again. Transfers, backups and network drives keep it connected." : {
       "comment" : "Under the Disconnect when idle menu in Settings.",
@@ -18505,6 +18783,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird geöffnet …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abriendo…"
           }
         }
       }
@@ -18576,10 +18860,26 @@
       }
     },
     "PDF (.pdf)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PDF (.pdf)"
+          }
+        }
+      }
     },
     "PNG (.png)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PNG (.png)"
+          }
+        }
+      }
     },
     "Password" : {
       "localizations" : {
@@ -18739,7 +19039,15 @@
       }
     },
     "Plain Text (.txt)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto sin formato (.txt)"
+          }
+        }
+      }
     },
     "Popular" : {
       "comment" : "Heading above the tiles of the most-used services when adding a cloud.",
@@ -18783,10 +19091,26 @@
       }
     },
     "PowerPoint (.pptx)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PowerPoint (.pptx)"
+          }
+        }
+      }
     },
     "Preparing export…" : {
-      "comment" : "Shown at the bottom of the browser while Export As… checks a Google document in the cloud, before its save panel opens."
+      "comment" : "Shown at the bottom of the browser while Export As… checks a Google document in the cloud, before its save panel opens.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preparando la exportación…"
+          }
+        }
+      }
     },
     "Preview" : {
       "comment" : "Title of the sheet that shows what a backup, copy or sync would change. A noun.",
@@ -19327,6 +19651,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geöffnete Finder-Ordner aktuell halten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizar las carpetas abiertas en el Finder"
           }
         }
       }
@@ -20292,7 +20622,15 @@
       }
     },
     "Rich Text (.rtf)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto enriquecido (.rtf)"
+          }
+        }
+      }
     },
     "Right now it signs in through an ID shared by everyone who uses rclone, the engine Nimbus runs on. Google limits that ID, so folders can be slow to open or time out, and it stops working during 2026. Your own is free and only you use it." : {
       "comment" : "Explanation under a title that names a cloud. It is that cloud; your own is your own ID.",
@@ -20430,7 +20768,15 @@
       }
     },
     "SVG (.svg)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SVG (.svg)"
+          }
+        }
+      }
     },
     "Safety" : {
       "comment" : "Heading in the backup editor above the limit on how many files a run may remove.",
@@ -22587,7 +22933,15 @@
       }
     },
     "Sort Order" : {
-      "comment" : "VoiceOver label of the sort menu's choice between ascending and descending order."
+      "comment" : "VoiceOver label of the sort menu's choice between ascending and descending order.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orden de clasificación"
+          }
+        }
+      }
     },
     "Sort items" : {
       "localizations" : {
@@ -23571,7 +23925,15 @@
       }
     },
     "TSV, First Sheet (.tsv)" : {
-      "comment" : "A file format in the Export As… menu. Only the first sheet is exported."
+      "comment" : "A file format in the Export As… menu. Only the first sheet is exported.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "TSV, primera hoja (.tsv)"
+          }
+        }
+      }
     },
     "Target" : {
       "comment" : "Row in the question before a copy: the cloud and folder the files are copied to. The row above it is Source.",
@@ -23681,6 +24043,12 @@
             "state" : "translated",
             "value" : "Das Cloud-Konto ist nicht angemeldet"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No has iniciado sesión en la cuenta de la nube"
+          }
         }
       }
     },
@@ -23691,6 +24059,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Cloud konnte dieses Objekt nicht synchronisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La nube no ha podido sincronizar este ítem"
           }
         }
       }
@@ -23703,6 +24077,12 @@
             "state" : "translated",
             "value" : "Die Cloud ist nicht erreichbar"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se puede acceder a la nube"
+          }
         }
       }
     },
@@ -23714,6 +24094,12 @@
             "state" : "translated",
             "value" : "Die Cloud hat das Löschen dieses Objekts abgelehnt"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La nube ha rechazado la eliminación de este ítem"
+          }
         }
       }
     },
@@ -23724,6 +24110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Cloud-Speicher ist voll"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El almacenamiento en la nube está lleno"
           }
         }
       }
@@ -24022,6 +24414,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Objekt existiert nicht mehr in der Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El ítem ya no existe en la nube"
           }
         }
       }
@@ -26513,7 +26911,15 @@
       }
     },
     "Web Page (.zip)" : {
-      "comment" : "A file format in the Export As… menu."
+      "comment" : "A file format in the Export As… menu.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Página web (.zip)"
+          }
+        }
+      }
     },
     "Website" : {
       "localizations" : {
@@ -26649,7 +27055,15 @@
       }
     },
     "Word (.docx)" : {
-      "comment" : "A file format in the Export As… menu. The product name is usually left as is."
+      "comment" : "A file format in the Export As… menu. The product name is usually left as is.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Word (.docx)"
+          }
+        }
+      }
     },
     "Working in the background" : {
       "comment" : "Beside the counts on the Transfers screen while transfers run: Nimbus is working in the background.",
@@ -28048,7 +28462,15 @@
       }
     },
     "“%@” is no longer in the cloud. Reload the folder and try again." : {
-      "comment" : "Error when Export As… finds that the Google document was deleted or renamed since the folder was listed. The placeholder is the document's name."
+      "comment" : "Error when Export As… finds that the Google document was deleted or renamed since the folder was listed. The placeholder is the document's name.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” ya no está en la nube. Vuelve a cargar la carpeta e inténtalo de nuevo."
+          }
+        }
+      }
     },
     "“%@” is replaced with this version. The current file is kept as an earlier version." : {
       "comment" : "Question before restoring an earlier version of a file. The text is the file's name.",

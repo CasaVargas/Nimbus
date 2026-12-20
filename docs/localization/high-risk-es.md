@@ -45,6 +45,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Copy | Copiar | Copy |  |
 | Couldn't Delete | No se pudo eliminar | Could not delete |  |
 | Couldn't Remove “%&#64;” | No se ha podido quitar “%&#64;” | “%&#64;” could not be removed |  |
+| Couldn't delete %1\$&#64; in %2\$&#64; | No se ha podido eliminar %&#64; en %&#64; | Could not delete %&#64; in %&#64; |  |
 | Couldn't stop sharing: %&#64; | No se pudo dejar de compartir: %&#64; | Could not stop sharing: %&#64; |  |
 | Delete | Eliminar | Delete |  |
 | Delete Backup | Eliminar copia de seguridad | Delete backup |  |
@@ -53,7 +54,9 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Delete the backup “%&#64;”? | ¿Eliminar la copia de seguridad “%&#64;”? | Delete the backup “%&#64;”? |  |
 | Delete this mount? | ¿Eliminar este montaje? | Delete this mount? |  |
 | Delete “%&#64;”? | ¿Eliminar “%&#64;”? | (not checked) |  |
+| Deleted %1\$&#64; from %2\$&#64; | Se ha eliminado %&#64; de %&#64; | %&#64; was deleted from %&#64; |  |
 | Delete… | Eliminar… | Delete… |  |
+| one: Deleting %1\$lld item from %2\$&#64;<br>other: Deleting %1\$lld items from %2\$&#64; | many: Eliminando %1\$lld de ítems de %2\$&#64;<br>one: Eliminando %1\$lld ítem de %2\$&#64;<br>other: Eliminando %1\$lld ítems de %2\$&#64; | (not checked) |  |
 | Destination | Destino | Destination |  |
 | Discard &amp; Remove | Descartar y quitar | Discard and remove |  |
 | Discard &amp; Save | Descartar y guardar | Discard and save |  |
@@ -113,6 +116,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Nimbus lost track of this run when its connection engine restarted. It may not have finished. | Nimbus perdió el rastro de esta ejecución cuando se reinició su motor de conexión. Es posible que no haya terminado. | Nimbus lost track of this run when its connection engine restarted. It may not have finished. |  |
 | Nimbus remembers what Finder has already seen so it only shows changes. Resetting makes Finder check every folder again. Your files aren't touched. | Nimbus recuerda lo que el Finder ya ha visto para mostrar solo los cambios. Al restablecer, el Finder vuelve a comprobar todas las carpetas. Tus archivos no se tocan. | Nimbus remembers what the Finder has already seen in order to show only the changes. When resetting, the Finder checks all the folders again. Your files are not touched. |  |
 | No earlier versions. The service may not keep them for this bucket: turn on versioning there to start keeping them. | No hay versiones anteriores. Es posible que el servicio no las conserve para este bucket: activa ahí el control de versiones para empezar a conservarlas. | There are no previous versions. The service may not keep them for this bucket: enable version control there to start keeping them. |  |
+| Not synced | Sin sincronizar | Unsynced |  |
 | Nothing | Nada | Nothing |  |
 | Overwrite | Sobrescribir | Overwrite |  |
 | Password | Contraseña | Password |  |
@@ -174,6 +178,8 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 | Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want. | La sincronización se detuvo: habría eliminado más de %lld archivos del destino. No se eliminó nada más allá del límite. Previsualiza la sincronización para comprobar qué eliminaría y, si eso es lo que quieres, aumenta o desactiva el límite de eliminación. | Sync stopped: it would have deleted more than %lld files from the destination. Nothing was deleted beyond the limit. Preview the sync to check what it would delete and, if that is what you want, raise or turn off the deletion limit. |  |
 | Sync will make the destination identical to the source. Files in the destination not in the source will be deleted. | Sincronizar hará que el destino sea idéntico al origen. Los archivos del destino que no estén en el origen se eliminarán. | Synchronizing will make the destination identical to the source. Files in the destination that are not in the source will be deleted. |  |
 | Target | Destino | Destination |  |
+| The cloud could not sync this item | La nube no ha podido sincronizar este ítem | The cloud was unable to sync this item |  |
+| The cloud refused to delete this item | La nube ha rechazado la eliminación de este ítem | The cloud rejected deletion of this item |  |
 | The destination becomes an exact mirror of the source. | El destino se convertirá en un espejo exacto del origen. | The destination will become an exact mirror of the source. |  |
 | The destination matches the source. Files you delete here are moved to versions there. | El destino coincide con el origen. Los archivos que elimines aquí se trasladan a versiones allí. | The destination matches the source. Files you delete here are moved to versions there. |  |
 | The destination matches the source. Files you delete here are removed there too. | El destino coincide con el origen. Los archivos que elimines aquí también se eliminan allí. | The destination matches the source. Files you delete here are also deleted there. |  |
@@ -224,3 +230,7 @@ Written by `python3 -m localize.localize`. A held string stays in English; its r
 |---|---|---|---|
 | Allow Removing Download | Permitir eliminar descarga | Allow deleting download |  |
 | Keep Downloaded | Conservar en dispositivo | Keep on device |  |
+| Not synced | Sin sincronizar | Unsynced |  |
+| Sync stopped: it would have removed more than %lld files from the destination. Nothing beyond the limit was removed. Preview the sync to check what it would remove, then raise or turn off the removal limit if that is what you want. | La sincronización se detuvo: habría eliminado más de %lld archivos del destino. No se eliminó nada más allá del límite. Previsualiza la sincronización para comprobar qué eliminaría y, si eso es lo que quieres, aumenta o desactiva el límite de eliminación. | Sync stopped because it would have deleted more than %lld files from the destination. Nothing past the limit was deleted. Preview sync to check what it would delete and, if that is what you want, increase or disable the deletion limit. |  |
+| The cloud could not sync this item | La nube no ha podido sincronizar este ítem | The cloud was unable to sync this item |  |
+| The cloud refused to delete this item | La nube ha rechazado la eliminación de este ítem | The cloud rejected deletion of this item |  |
