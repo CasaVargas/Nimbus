@@ -92,3 +92,21 @@ extension DesignSystem.Stratosphere {
         }
     }
 }
+
+extension DesignSystem.Stratosphere {
+    /// The first ink is for dark glass, the second for light glass.
+    static func browserSymbol(for name: String) -> (name: String, color: CloudColor)? {
+        switch (name as NSString).pathExtension.lowercased() {
+        case "pdf": ("doc.richtext.fill", .init(0xFF8585, 0xC22B39))
+        case "xls", "xlsx", "numbers", "csv", "tsv", "ods": ("tablecells.fill", .init(0x51DC99, 0x08754C))
+        case "key", "ppt", "pptx", "odp": ("chart.bar.fill", .init(0xFFBC66, 0xAC530B))
+        case "heic", "jpg", "jpeg", "gif", "png", "webp", "tiff", "avif": ("photo.fill", .init(0xDFA2FF, 0x8B39B7))
+        case "mov", "mp4", "mkv", "avi", "m4v": ("play.rectangle.fill", .init(0xABA7FF, 0x5946CC))
+        case "wav", "mp3", "aac", "flac", "m4a": ("waveform", .init(0xFF90C5, 0xBE2669))
+        case "zip", "rar", "gz", "7z", "tar": ("doc.zipper", .init(0xFFBC66, 0xAC530B))
+        case "doc", "docx", "pages", "odt", "rtf", "txt", "md": ("doc.text.fill", .init(0x75B8FF, 0x1662C7))
+        case "json", "swift", "js", "ts", "py", "rs", "html": ("curlybraces", .init(0x65E0EB, 0x04717E))
+        default: nil
+        }
+    }
+}

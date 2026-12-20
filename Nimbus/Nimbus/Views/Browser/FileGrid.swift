@@ -57,6 +57,7 @@ struct FileGrid: View {
             .padding(.horizontal, DesignSystem.Spacing.l)
             .padding(.vertical, DesignSystem.Spacing.m)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusable()
         .focusEffectDisabled()
         .focused($hasFocus)
@@ -91,26 +92,9 @@ struct FileGrid: View {
 
     @ViewBuilder
     private func tilePreview(for file: FileItem) -> some View {
-        Image(nsImage: FileIcon.image(for: file, document: serviceDocument(file)))
-            .resizable()
-            .interpolation(.high)
-            .frame(width: Layout.iconSize, height: Layout.iconSize)
+        BrowserFileIcon(file: file, document: serviceDocument(file), size: Layout.iconSize)
             .padding()
     }
-
-    static func iconName(for filename: String) -> String {
-        let ext = (filename as NSString).pathExtension.lowercased()
-        switch ext {
-        case "pdf": return "doc.fill"
-        case "jpg", "jpeg", "png", "gif", "heic": return "photo"
-        case "mp4", "mov", "avi": return "film"
-        case "mp3", "wav", "aac": return "music.note"
-        case "zip", "tar", "gz": return "archivebox"
-        case "txt", "md": return "doc.text"
-        default: return "doc"
-        }
-    }
-
 }
 
 struct FileGridTile: View {
@@ -121,16 +105,13 @@ struct FileGridTile: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(nsImage: FileIcon.image(for: file, document: serviceDocument))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: FileGrid.Layout.iconSize, height: FileGrid.Layout.iconSize)
-                .accessibilityHidden(true)
+            BrowserFileIcon(file: file, document: serviceDocument, size: FileGrid.Layout.iconSize)
                 .frame(height: 54)
 
             Text(file.displayName(serviceDocument))
                 .font(DesignSystem.Typography.caption)
                 .lineLimit(2)
+                .truncationMode(.middle)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: 30, alignment: .top)
@@ -143,6 +124,13 @@ struct FileGridTile: View {
                       ? DesignSystem.Color.semantic.selection.opacity(0.22)
                       : (isHovered ? DesignSystem.Color.semantic.surfaceSubtle : .clear))
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.pill, style: .continuous)
+                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 1.5)
+                .allowsHitTesting(false)
+        }
+        .help(Text(verbatim: file.displayName(serviceDocument)))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             withAnimation(DesignSystem.Motion.snappy) {
                 isHovered = hovering
@@ -150,3 +138,16 @@ struct FileGridTile: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("File grid") {
+    @Previewable @State var selection = Selection<String>()
+    let files = DemoWindow<EmptyView>.files
+    FileGrid(files: files, remote: "Personal", selection: selection, onOpen: { _ in }, onContextAction: { _, _ in })
+        .onAppear { selection.select(files[3].id, in: files.map(\.id)) }
+        .glassContentSurface()
+        .padding()
+        .background { StratosphereBackdrop() }
+        .frame(width: 780, height: 360)
+}
+#endif

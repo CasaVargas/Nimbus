@@ -16,6 +16,17 @@ struct FileIconTests {
         #expect(FileIcon.image(for: kind.symbol) !== FileIcon.image(for: kind.symbol, onSelection: true))
     }
 
+    @Test(arguments: ["PDF", "xlsx", "key", "heic", "mov", "flac", "zip", "docx", "json"])
+    func browserSymbolsExist(ext: String) throws {
+        let symbol = try #require(DesignSystem.Stratosphere.browserSymbol(for: "report.final." + ext))
+        #expect(NSImage(systemSymbolName: symbol.name, accessibilityDescription: nil) != nil)
+    }
+
+    @Test func browserLeavesUnknownTypesToFinder() {
+        #expect(DesignSystem.Stratosphere.browserSymbol(for: "README") == nil)
+        #expect(DesignSystem.Stratosphere.browserSymbol(for: "project.nimbusUnknown") == nil)
+    }
+
     @Test func anOrdinaryFileKeepsItsTypeIcon() {
         let file = FileItem(path: "a.pdf", name: "a.pdf", size: 5, mimeType: "application/pdf", modTime: nil,
                             isDir: false, fileID: nil, qualifiedRemotePath: "r:a.pdf")
