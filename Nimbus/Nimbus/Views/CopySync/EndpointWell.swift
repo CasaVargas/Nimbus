@@ -35,6 +35,7 @@ struct EndpointWell: View {
                         .font(S.Typography.sectionTitle)
                         .foregroundStyle(palette.textPrimary.color)
                         .lineLimit(1)
+                        .truncationMode(.middle)
                     Text(verbatim: place.detail)
                         .font(S.Typography.detail)
                         .foregroundStyle(palette.textSecondary.color)
@@ -42,6 +43,7 @@ struct EndpointWell: View {
                         .lineLimit(endpoint == nil ? 2 : 1)
                         .truncationMode(.middle)
                         .fixedSize(horizontal: false, vertical: true)
+                        .help(Text(verbatim: place.detail))
                 }
             }
             LocationPicker(
@@ -84,7 +86,7 @@ struct EndpointWell: View {
                 title = String(localized: "Choose a place", comment: "Shown where a cloud or a folder on this Mac is still to be chosen.")
                 detail = String(localized: "A cloud, or a folder on this Mac")
                 provider = nil
-                symbol = "questionmark"
+                symbol = "folder.badge.plus"
                 cloud = nil
             }
         }

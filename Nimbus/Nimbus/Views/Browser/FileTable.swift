@@ -84,7 +84,8 @@ struct FileTableHeader: View {
                 .frame(width: FileRowView.statusColumnWidth, alignment: .leading)
         }
         .padding(.horizontal, DesignSystem.Spacing.s + Self.insetStyleMargin)
-        .frame(height: 30)
+        .frame(height: 34)
+        .background(.primary.opacity(0.045))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Column headers")
     }
@@ -123,8 +124,8 @@ struct FileTableHeader: View {
         Image(systemName: sortAscending ? "chevron.up" : "chevron.down")
             .resizable()
             .scaledToFit()
-            .frame(width: 7, height: 7)
+            .frame(width: 9, height: 9)
             .fontWeight(.bold)
-            .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
+            .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
     }
 }

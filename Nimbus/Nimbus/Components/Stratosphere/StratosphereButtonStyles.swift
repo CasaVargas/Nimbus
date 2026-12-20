@@ -36,6 +36,8 @@ private struct FilledPillBody: View {
     let configuration: ButtonStyleConfiguration
     let size: PrimaryPillButtonStyle.Size
     let role: Role
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered = false
     @Environment(\.stratosphere) private var palette
     @Environment(\.isEnabled) private var isEnabled
 
@@ -73,10 +75,11 @@ private struct FilledPillBody: View {
                     lineWidth: 1
                 )
             }
-            .brightness(configuration.isPressed ? -0.06 : 0)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .brightness(configuration.isPressed ? -0.06 : (hovered && isEnabled ? 0.05 : 0))
+            .onHover { hovered = $0 }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .opacity(isEnabled ? 1 : 0.5)
-            .animation(DesignSystem.Motion.snappy, value: configuration.isPressed)
+            .animation(reduceMotion ? nil : DesignSystem.Motion.snappy, value: configuration.isPressed)
             .contentShape(Capsule())
     }
 }
@@ -88,6 +91,7 @@ struct GlassCapsuleButtonStyle: ButtonStyle {
     }
 
     private struct CapsuleBody: View {
+        @State private var hovered = false
         let configuration: ButtonStyleConfiguration
         @Environment(\.stratosphere) private var palette
         @Environment(\.isEnabled) private var isEnabled
@@ -102,6 +106,11 @@ struct GlassCapsuleButtonStyle: ButtonStyle {
                 .padding(.horizontal, 14)
                 .frame(minWidth: 32, minHeight: 32)
                 .glassSurface(radius: 16)
+                .overlay {
+                    Capsule().strokeBorder(palette.textPrimary.color.opacity(hovered && isEnabled ? 0.28 : 0))
+                        .allowsHitTesting(false)
+                }
+                .onHover { hovered = $0 }
                 .brightness(configuration.isPressed ? -0.05 : 0)
                 .opacity(isEnabled ? 1 : 0.5)
                 .contentShape(Capsule())

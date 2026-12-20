@@ -55,6 +55,8 @@ extension CloudSummary.Row {
 struct HomeHero: View {
     let summary: CloudSummary
     let isWide: Bool
+    let addCloud: () -> Void
+    let copyBetweenClouds: () -> Void
 
     @Environment(\.stratosphere) private var palette
     @Environment(\.cloudColors) private var cloudColors
@@ -107,6 +109,8 @@ struct HomeHero: View {
                     .frame(maxWidth: 400, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
+            HomeQuickActions(addCloud: addCloud, copyBetweenClouds: copyBetweenClouds,
+                             canCopy: summary.rows.count > 1)
         }
     }
 
@@ -290,6 +294,7 @@ struct AttentionBanner: View {
 /// One cloud on Home: its logo, name, a sentence on how it's doing, and how
 /// full it is. The whole card opens the cloud.
 struct HomeCloudCard: View {
+    @State private var isHovered = false
     let row: CloudSummary.Row
 
     @Environment(\.stratosphere) private var palette
@@ -387,7 +392,7 @@ struct HomeCloudCard: View {
         .background(alignment: .topLeading) {
             // The cloud's colour, as a glow behind its logo.
             Circle()
-                .fill(RadialGradient(colors: [color.start.color.opacity(0.55), color.start.color.opacity(0)],
+                .fill(RadialGradient(colors: [color.start.color.opacity(0.32), color.start.color.opacity(0)],
                                      center: .center, startRadius: 0, endRadius: 80))
                 .frame(width: 160, height: 160)
                 .offset(x: -50, y: -60)
@@ -396,7 +401,12 @@ struct HomeCloudCard: View {
         .clipShape(RoundedRectangle(cornerRadius: S.Radius.card, style: .continuous))
         .glassSurface(radius: S.Radius.card)
         .contentShape(RoundedRectangle(cornerRadius: S.Radius.card, style: .continuous))
-        .opacity(row.health == .unreachable ? 0.75 : 1)
+        .overlay {
+            RoundedRectangle(cornerRadius: S.Radius.card, style: .continuous)
+                .strokeBorder(color.start.color.opacity(isHovered ? 0.85 : 0), lineWidth: 1.5)
+                .allowsHitTesting(false)
+        }
+        .onHover { isHovered = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: accessibilityText))
         .accessibilityAddTraits(.isButton)
@@ -494,13 +504,14 @@ struct SuggestionView: View {
 }
 
 struct ActivityRow: View {
+    @State private var isHovered = false
     let line: ActivityLine
 
     @Environment(\.stratosphere) private var palette
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.s) {
-            Image(systemName: line.isFailure ? "exclamationmark.triangle" : "checkmark")
+            Image(systemName: line.isFailure ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                 .fontWeight(.semibold)
                 .foregroundStyle(line.isFailure ? palette.error.color : palette.ok.color)
                 .frame(width: 18)
@@ -510,13 +521,48 @@ struct ActivityRow: View {
                 .lineLimit(2)
             Spacer(minLength: DesignSystem.Spacing.s)
             Text(line.date, format: .relative(presentation: .named))
-                .foregroundStyle(palette.textTertiary.color)
-                .lineLimit(1)
+                .foregroundStyle(palette.textSecondary.color)
+                .fixedSize(horizontal: true, vertical: false)
+            Image(systemName: "chevron.forward")
+                .fontWeight(.semibold)
+                .foregroundStyle(isHovered ? palette.textPrimary.color : palette.textTertiary.color)
+                .accessibilityHidden(true)
         }
         .font(S.Typography.detail)
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(palette.textPrimary.color.opacity(isHovered ? 0.07 : 0))
+                .padding(3)
+        }
+        .onHover { isHovered = $0 }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct HomeQuickActions: View {
+    let addCloud: () -> Void
+    let copyBetweenClouds: () -> Void
+    let canCopy: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DesignSystem.Spacing.s) { buttons }
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) { buttons }
+        }
+        .buttonStyle(.glassCapsule)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button(action: addCloud) {
+            Label("Add Cloud", systemImage: "plus")
+        }
+        if canCopy {
+            Button(action: copyBetweenClouds) {
+                Label("Copy Between Clouds", systemImage: "arrow.left.arrow.right")
+            }
+        }
     }
 }

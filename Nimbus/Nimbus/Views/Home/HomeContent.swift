@@ -55,7 +55,9 @@ struct HomeContent: View {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
                 HomeHero(
                     summary: summary,
-                    isWide: width >= 820
+                    isWide: width >= 820,
+                    addCloud: actions.addCloud,
+                    copyBetweenClouds: actions.copyBetweenClouds
                 )
                 if let row = summary.attention {
                     AttentionBanner(row: row, onFix: { actions.fix(row) })

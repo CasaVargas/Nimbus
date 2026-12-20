@@ -45,6 +45,7 @@ struct FileGallery: View {
             preview
             Divider()
             filmstrip
+                .background(.primary.opacity(0.045))
         }
         .focusable()
         .focusEffectDisabled()
@@ -147,6 +148,7 @@ struct FileGallery: View {
             fills: true
         )
         .frame(width: Layout.cellSize, height: Layout.cellSize)
+        .background(.primary.opacity(isSelected ? 0.12 : 0.055))
         .clipShape(RoundedRectangle(cornerRadius: DesignSystem.Radius.pill, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: DesignSystem.Radius.pill, style: .continuous)
@@ -227,11 +229,7 @@ private struct GalleryThumbnail: View {
                     .interpolation(.high)
                     .aspectRatio(contentMode: fills ? .fill : .fit)
             } else {
-                Image(nsImage: FileIcon.image(for: file, document: serviceDocument))
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: iconSize, height: iconSize)
-                    .accessibilityHidden(true)
+                BrowserFileIcon(file: file, document: serviceDocument, size: iconSize)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -245,3 +243,16 @@ private struct GalleryThumbnail: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Gallery", traits: .fixedLayout(width: 800, height: 480)) {
+    @Previewable @State var selection = Selection<String>()
+    let files = DemoWindow<EmptyView>.files
+    FileGallery(files: files, remote: "Personal", selection: selection, thumbnails: nil,
+                onOpen: { _ in }, onContextAction: { _, _ in }, onQuickLook: { _ in })
+        .onAppear { selection.select(files[5].id, in: files.map(\.id)) }
+        .glassContentSurface()
+        .padding()
+        .background { StratosphereBackdrop() }
+}
+#endif

@@ -26,27 +26,38 @@ struct SidebarRemoteRow: View {
         return cloudColors[remote.name] ?? DesignSystem.Stratosphere.CloudColors.color(forProvider: provider)
     }
 
+    private var storageDescription: String {
+        guard let quota, quota.fraction != nil, let used = quota.usedText, let total = quota.totalText else { return "" }
+        return String(localized: "Storage: \(used) used of \(total)")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: DesignSystem.Spacing.s) {
-                LogoTile(provider: provider, size: .small)
-
-                Text(remote.name)
-                    .font(DesignSystem.Stratosphere.Typography.control)
-                    .lineLimit(1)
-
-                Spacer(minLength: DesignSystem.Spacing.s)
-
-                StatusDot(status: status.stratosphere)
-            }
-            if let fraction = quota?.fraction {
-                UsageBar(fraction: fraction, color: barColor, height: 3)
-                    .padding(.leading, 32)
-                    .padding(.trailing, 16)
+        HStack(spacing: DesignSystem.Spacing.s) {
+            LogoTile(provider: provider, size: .small)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    Text(verbatim: remote.name)
+                        .font(DesignSystem.Stratosphere.Typography.control)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    SidebarConnectionMark(status: status)
+                }
+                if let fraction = quota?.fraction {
+                    HStack(spacing: DesignSystem.Spacing.s) {
+                        UsageBar(fraction: fraction, color: barColor, height: 4)
+                        Text(fraction, format: .percent.precision(.fractionLength(0)))
+                            .font(DesignSystem.Typography.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(.primary.opacity(0.8))
+                            .fixedSize()
+                    }
+                }
             }
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
+        .help(Text(verbatim: remote.name + " · " + status.shortText))
         .contextMenu {
             Button("Edit…", action: onEdit)
             if case .authNeeded = status {
@@ -58,6 +69,7 @@ struct SidebarRemoteRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(remote.name), \(status.accessibilityLabel)")
+        .accessibilityValue(Text(verbatim: storageDescription))
         .accessibilityActions {
             Button("Edit", action: onEdit)
             if case .authNeeded = status {
@@ -66,6 +78,30 @@ struct SidebarRemoteRow: View {
             if !isRemoving {
                 Button(String(localized: "Remove", comment: "Button that makes Nimbus forget a cloud. No files in the cloud are deleted."), action: onDelete)
             }
+        }
+    }
+}
+
+private struct SidebarConnectionMark: View {
+    let status: RemoteStatus
+
+    private var symbol: String? {
+        switch status {
+        case .authNeeded: "key.fill"
+        case .error: "exclamationmark.triangle.fill"
+        case .unreachable: "icloud.slash"
+        case .connected, .unknown: nil
+        }
+    }
+
+    var body: some View {
+        if let symbol {
+            Image(systemName: symbol)
+                .font(DesignSystem.Typography.caption)
+                .foregroundStyle(status.tintColor)
+                .accessibilityHidden(true)
+        } else {
+            StatusDot(status: status.stratosphere)
         }
     }
 }

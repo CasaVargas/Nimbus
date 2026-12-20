@@ -19,8 +19,8 @@ struct FileRowView: View {
     /// (inactive window) selection keeps normal label colors over gray.
     var isEmphasized: Bool = true
 
-    static let rowHeight: CGFloat = 30
-    static let iconSize: CGFloat = 16
+    static let rowHeight: CGFloat = 35
+    static let iconSize: CGFloat = 21
     static let statusColumnWidth: CGFloat = 150
     static let dateColumnWidth: CGFloat = 120
     static let sizeColumnWidth: CGFloat = 80
@@ -29,15 +29,13 @@ struct FileRowView: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.s) {
-            Image(nsImage: FileIcon.image(for: file, document: serviceDocument, onSelection: invertsText))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: Self.iconSize, height: Self.iconSize)
-                .accessibilityHidden(true)
+            BrowserFileIcon(file: file, document: serviceDocument, size: Self.iconSize, inverted: invertsText)
 
             Text(file.displayName(serviceDocument))
-                .font(DesignSystem.Typography.body)
+                .font(file.isDir ? DesignSystem.Typography.bodyEmphasized : DesignSystem.Typography.body)
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .help(Text(verbatim: file.displayName(serviceDocument)))
                 .foregroundStyle(invertsText
                                  ? Color.white
                                  : DesignSystem.Color.semantic.textPrimary)
@@ -66,6 +64,7 @@ struct FileRowView: View {
                 .foregroundStyle(invertsText
                                  ? Color.white.opacity(0.85)
                                  : DesignSystem.Color.semantic.textSecondary)
+                .monospacedDigit()
                 .frame(width: Self.sizeColumnWidth, alignment: .trailing)
 
             // "On this Mac": the state as a glyph and words, last so the
@@ -81,17 +80,36 @@ struct FileRowView: View {
         .contentShape(Rectangle())
     }
 
-    static func iconName(for filename: String) -> String {
-        let ext = (filename as NSString).pathExtension.lowercased()
-        switch ext {
-        case "pdf": return "doc.fill"
-        case "jpg", "jpeg", "png", "gif", "heic": return "photo"
-        case "mp4", "mov", "avi": return "film"
-        case "mp3", "wav", "aac": return "music.note"
-        case "zip", "tar", "gz": return "archivebox"
-        case "txt", "md": return "doc.text"
-        default: return "doc"
+}
+
+/// Keep the native folder and service-document artwork. Common file types
+/// get the same silhouette in the list, grid, drag preview and filmstrip.
+struct BrowserFileIcon: View {
+    let file: FileItem
+    let document: ServiceDocument?
+    let size: CGFloat
+    var inverted = false
+
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Group {
+            if document == nil, !file.isDir, let symbol = DesignSystem.Stratosphere.browserSymbol(for: file.name) {
+                let ink = scheme == .dark ? symbol.color.start : symbol.color.end
+                Image(systemName: symbol.name)
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.medium)
+                    .foregroundStyle(inverted ? Color.white : ink.color)
+                    .padding(size * 0.12)
+            } else {
+                Image(nsImage: FileIcon.image(for: file, document: document, onSelection: inverted))
+                    .resizable()
+                    .interpolation(.high)
+            }
         }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
