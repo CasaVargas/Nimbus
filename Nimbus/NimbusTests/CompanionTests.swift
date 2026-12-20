@@ -90,7 +90,7 @@ struct CloudMonitorTests {
             return MockRcloneClient.emptyAbout()
         }
 
-        func listFiles(fs: String, remote: String) async throws -> [FileItem] { [] }
+        func probeRoot(fs: String) async throws {}
 
         func release() {
             let pending: [CheckedContinuation<Void, Never>] = lock.withLock {

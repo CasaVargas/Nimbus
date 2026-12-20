@@ -286,6 +286,40 @@ struct RemoteStatusServiceTests {
         #expect(client.listCalls.isEmpty)
     }
 
+    @Test func iCloudChecksAnEmptyRootWithoutQuotaAndStaysReadyDuringRefresh() async {
+        let client = MockRcloneClient()
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+        let apple = Remote(name: "Personal", type: "iclouddrive", config: [:])
+        await service.probeAll(remotes: [apple])
+        await service.refreshQuota(apple.name)
+        service.markUnknown(apple.name)
+        #expect(service.statuses[apple.name] == .connected)
+        #expect(service.lastConnected[apple.name] != nil)
+        #expect(service.quotas[apple.name] == nil)
+        #expect(client.calls.isEmpty)
+        #expect(client.listCalls == ["Personal:"])
+    }
+
+    @Test func iCloudTimeoutAllowsRetryAndExpiredTrustStillBlocksBrowsing() async {
+        let client = MockRcloneClient()
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+        client.listResults["Personal:"] = .failure(URLError(.timedOut))
+        await service.probeAll(remotes: [Remote(name: "Personal", type: "iclouddrive", config: [:])])
+        guard case .unreachable = service.statuses["Personal"] else {
+            Issue.record("A timed-out root listing must leave Checking")
+            return
+        }
+        #expect(service.lastConnected["Personal"] == nil)
+        client.listResults["Personal:"] = .failure(
+            RcloneError.requestFailed(status: 500, message: "trust token expired, please reauth"))
+        await service.probe("Personal")
+        #expect(service.statuses["Personal"] == .authNeeded)
+        client.setExpired(["Personal"])
+        service.listingSucceeded("Personal")
+        #expect(service.statuses["Personal"] == .authNeeded)
+        #expect(service.lastConnected["Personal"] == nil)
+    }
+
     // MARK: - Combine root probing
 
     @Test func probeAllRemotesListsCombineAndCombineRootAliasInsteadOfAbout() async {

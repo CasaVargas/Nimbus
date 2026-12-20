@@ -110,6 +110,31 @@ struct BrowserViewModelTests {
         return #"{"list":[\#(entries.joined(separator: ","))]}"#
     }
 
+    @Test func freshICloudListingSupersedesASlowFailedProbe() async throws {
+        let vm = makeViewModel(remote: "Personal") { endpoint, body in
+            guard endpoint == "operations/list" else { return (200, #"{"type":"iclouddrive"}"#) }
+            if String(decoding: body, as: UTF8.self).contains("Documents") {
+                return (200, Self.listJSON([]))
+            }
+            return (500, #"{"error":"connection refused"}"#)
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BrowserMockURLProtocol.self]
+        let status = RemoteStatusService(client: RcloneClient(session: URLSession(configuration: config)),
+                                         defaults: ScratchDefaults.make("iCloudReady"))
+        status.updateTopology(remotes: [Remote(name: "Personal", type: "iclouddrive", config: [:])])
+        vm.statusService = status
+        BrowserMockURLProtocol.hold { endpoint, _ in endpoint == "operations/list" }
+        let probe = Task { await status.probe("Personal") }
+        try await waitForListings(1)
+        await vm.navigateTo(path: "Documents")
+        #expect(status.statuses["Personal"] == .connected)
+        BrowserMockURLProtocol.releaseHeld()
+        await probe.value
+        #expect(status.statuses["Personal"] == .connected)
+        #expect(status.quotas["Personal"] == nil)
+    }
+
     @Test func protectsTopLevelOnlyAtRoot() async {
         let vm = makeViewModel { endpoint, _ in
             switch endpoint {
