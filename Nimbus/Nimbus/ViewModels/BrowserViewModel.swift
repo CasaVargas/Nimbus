@@ -145,6 +145,7 @@ final class BrowserViewModel {
     private(set) var pathHistory: [String] = [""]
     private(set) var historyIndex: Int = 0
 
+    @ObservationIgnored weak var statusService: RemoteStatusService?
     private let client: RcloneClient
     /// Keeps the view mode and sort order, shared by every cloud and window.
     private let settings: AppSettings
@@ -340,6 +341,7 @@ final class BrowserViewModel {
             let result = try await client.listFiles(
                 fs: "\(remote):", remote: path, hashTypes: hashTypes, timeout: Self.listTimeout)
             guard generation == loadGeneration else { return }
+            statusService?.listingSucceeded(remote)
             // rclone returns each item's Path from the root of the remote
             // (`dir/name`), which is what delete, rename and copy take. Stamp
             // each item with `remote:dir/name` as well: it names the item

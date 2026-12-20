@@ -18,8 +18,8 @@ final class RemoteStatusService {
     /// When each remote last answered a probe. Persisted so Home can say
     /// "Last connected Friday" for a NAS that is only reachable at home.
     private(set) var lastConnected: [String: Date]
-    /// Remotes probed by listing their root instead of `operations/about`
-    /// (combines and wrappers over a combine root).
+    @ObservationIgnored private var activeProbes: [String: UUID] = [:]
+    /// iCloud has no quota API. Combine roots get quotas from their members.
     private(set) var listProbed: Set<String> = []
 
     private let client: RemoteProbeClient
@@ -50,61 +50,71 @@ final class RemoteStatusService {
         return true
     }
 
-    /// Pre-flight marker — sets statuses[name] = .unknown synchronously
-    /// before any await, so the row shows the "Checking…" pill the moment
-    /// `probeAll` is called rather than waiting for the first response.
     func markUnknown(_ name: String) {
         guard !name.isEmpty, !paused(name) else { return }
+        // A routine refresh shouldn't hide a confirmed connection.
+        if listProbed.contains(name), statuses[name] == .connected { return }
         statuses[name] = .unknown
     }
 
-    /// Record which remotes are combine roots so `probe` and `refreshQuota`
-    /// use a root listing instead of `operations/about`.
     func updateTopology(remotes: [Remote]) {
-        listProbed = Set(
-            remotes.filter { CloudTopology.isCombineRoot($0, in: remotes) }.map(\.name)
-        )
+        listProbed = Set(remotes.filter {
+            $0.type == "iclouddrive" || CloudTopology.isCombineRoot($0, in: remotes)
+        }.map(\.name))
     }
 
-    /// Probe a single remote. Used by the Reconnect button and from
-    /// `probeAll`. Replaces any prior status for `name`.
+    /// A fresh browser response is stronger evidence than an older probe
+    /// still waiting on the root. Never infer connectivity from cached rows.
+    func listingSucceeded(_ name: String) {
+        guard listProbed.contains(name), !paused(name) else { return }
+        activeProbes[name] = nil
+        quotas[name] = nil
+        statuses[name] = .connected
+        recordConnected(name)
+    }
+
     func probe(_ name: String) async {
         guard !name.isEmpty, !paused(name) else { return }
-        statuses[name] = .unknown
-        if listProbed.contains(name) {
-            // Listing the root doesn't need every member's storage call
-            // (unlike `about`, which fails when any member lacks `about` or
-            // is offline). Quota is summed from members in `CloudTopology`.
-            quotas.removeValue(forKey: name)
-            do {
-                _ = try await client.listFiles(fs: "\(name):", remote: "")
-                statuses[name] = .connected
-                recordConnected(name)
-            } catch {
-                statuses[name] = Self.classify(error)
-            }
-            return
+        markUnknown(name)
+        let id = UUID()
+        activeProbes[name] = id
+        defer {
+            if activeProbes[name] == id { activeProbes[name] = nil }
         }
-        do {
-            let about = try await client.about(fs: "\(name):")
-            statuses[name] = .connected
-            quotas[name] = StorageQuota(about: about)
-            recordConnected(name)
-        } catch where Self.isUnsupportedAbout(error) {
-            // Backblaze B2 and other bucket stores have no `about` at all.
-            // That says nothing about the connection, so ask for the top
-            // level instead: it needs working credentials just the same.
-            quotas.removeValue(forKey: name)
+
+        if !listProbed.contains(name) {
             do {
-                _ = try await client.listFiles(fs: "\(name):", remote: "")
+                let about = try await client.about(fs: "\(name):")
+                guard activeProbes[name] == id, !paused(name) else { return }
+                quotas[name] = StorageQuota(about: about)
                 statuses[name] = .connected
                 recordConnected(name)
+                return
             } catch {
+                guard activeProbes[name] == id, !paused(name) else { return }
+                guard Self.isUnsupportedAbout(error) else {
+                    quotas[name] = nil
+                    statuses[name] = Self.classify(error)
+                    return
+                }
+            }
+        }
+
+        quotas[name] = nil
+        do {
+            try await client.probeRoot(fs: "\(name):")
+            guard activeProbes[name] == id, !paused(name) else { return }
+            statuses[name] = .connected
+            recordConnected(name)
+        } catch {
+            guard activeProbes[name] == id, !paused(name) else { return }
+            // A slow quota calculation is inconclusive, but a timed-out
+            // listing is a failed connectivity check. Let Home offer retry.
+            if (error as? URLError)?.code == .timedOut {
+                statuses[name] = .unreachable(reason: UserFacingError.text(error))
+            } else {
                 statuses[name] = Self.classify(error)
             }
-        } catch {
-            statuses[name] = Self.classify(error)
-            quotas.removeValue(forKey: name)
         }
     }
 
@@ -152,6 +162,7 @@ final class RemoteStatusService {
 
     /// Drop the cached status for `name` (e.g., on remote deletion).
     func clear(_ name: String) {
+        activeProbes[name] = nil
         statuses.removeValue(forKey: name)
         quotas.removeValue(forKey: name)
         listProbed.remove(name)
@@ -208,11 +219,15 @@ final class RemoteStatusService {
 protocol RemoteProbeClient: Sendable {
     func needsSignIn(_ name: String) -> Bool
     func about(fs: String) async throws -> AboutResponse
-    func listFiles(fs: String, remote: String) async throws -> [FileItem]
+    func probeRoot(fs: String) async throws
 }
 
 extension RemoteProbeClient {
     func needsSignIn(_ name: String) -> Bool { false }
 }
 
-extension RcloneClient: RemoteProbeClient {}
+extension RcloneClient: RemoteProbeClient {
+    func probeRoot(fs: String) async throws {
+        _ = try await listFiles(fs: fs, remote: "", timeout: DomainFS.listTimeout)
+    }
+}

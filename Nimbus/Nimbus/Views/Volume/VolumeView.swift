@@ -104,6 +104,7 @@ struct VolumeView: View {
                     client: daemon.client,
                     settings: settings,
                     capabilityEntries: BrowserViewModel.capabilityEntries(from: allRemotes))
+                model.statusService = statusService
                 model.remote = remote.name
                 model.path = browseTarget?.remote == remote.name ? (browseTarget?.path ?? "") : ""
                 model.pendingSelection = browseTarget?.remote == remote.name ? browseTarget?.select : nil

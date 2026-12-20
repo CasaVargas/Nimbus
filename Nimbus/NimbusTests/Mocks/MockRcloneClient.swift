@@ -37,12 +37,12 @@ final class MockRcloneClient: RemoteProbeClient, @unchecked Sendable {
 
     var listCalls: [String] { lock.withLock { _listCalls } }
 
-    func listFiles(fs: String, remote: String) async throws -> [FileItem] {
+    func probeRoot(fs: String) async throws {
         let result: Result<[FileItem], Error>? = lock.withLock {
             _listCalls.append(fs)
             return _listResults[fs]
         }
-        return try result?.get() ?? []
+        _ = try result?.get()
     }
 
     func about(fs: String) async throws -> AboutResponse {
