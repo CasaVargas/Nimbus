@@ -13,9 +13,14 @@ struct ProgressMeter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ProgressView(value: clampedProgress)
-                .progressViewStyle(.linear)
-                .tint(DesignSystem.Color.semantic.accent)
+            HStack(spacing: DesignSystem.Spacing.s) {
+                UsageBar(fraction: clampedProgress, color: DesignSystem.Stratosphere.CloudColors.home, height: 5)
+                    .accessibilityHidden(true)
+                Text(clampedProgress, format: .percent.precision(.fractionLength(0)))
+                    .font(DesignSystem.Typography.caption)
+                    .monospacedDigit()
+                    .fixedSize()
+            }
 
             if speed != nil || eta != nil {
                 HStack(spacing: DesignSystem.Spacing.s) {
@@ -27,7 +32,8 @@ struct ProgressMeter: View {
                     }
                 }
                 .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                .monospacedDigit()
+                .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
             }
         }
         .accessibilityElement()

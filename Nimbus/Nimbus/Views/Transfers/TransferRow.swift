@@ -8,12 +8,7 @@ struct TransferRow: View {
 
     var body: some View {
         HStack(spacing: DesignSystem.Spacing.m) {
-            Image(systemName: iconName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
-                .frame(width: 28)
+            IconTile(systemImage: iconName, color: operationColor, size: 28)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: displayName)
@@ -22,10 +17,12 @@ struct TransferRow: View {
                     .truncationMode(.middle)
                 Text(verbatim: subtitleText)
                     .font(DesignSystem.Typography.caption)
-                    .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                    .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+
+            .help(Text(verbatim: subtitleText))
 
             Spacer()
 
@@ -130,6 +127,18 @@ struct TransferRow: View {
             .foregroundStyle(tint)
     }
 
+    private var operationColor: DesignSystem.Stratosphere.CloudColor {
+        typealias Colors = DesignSystem.Stratosphere.CloudColors
+        if transfer.backup != nil { return Colors.backups }
+        switch transfer.operation {
+        case .copy, .move, .rename: return Colors.copy
+        case .upload, .download: return Colors.home
+        case .sync: return Colors.compare
+        case .delete: return Colors.nearlyFull
+        case .createFolder: return Colors.settings
+        }
+    }
+
     private var iconName: String {
         if transfer.backup != nil { return "clock.arrow.circlepath" }
         switch transfer.operation {
@@ -153,4 +162,17 @@ struct TransferRow: View {
     private var subtitleText: String {
         "\(transfer.srcFs) → \(transfer.dstFs)"
     }
+}
+
+#Preview("Transfer activity") {
+    VStack(spacing: 8) {
+        ForEach([TransferOperation.copy, .download, .sync], id: \.self) { operation in
+            TransferRow(transfer: Transfer(jobID: 100, operation: operation,
+                srcFs: "Personal:/Projects/Budget.xlsx", dstFs: "Work:/Archive/Budget.xlsx",
+                startedAt: .now, completedAt: nil, status: .active,
+                origin: .crossRemoteDrop, nimbusUUID: UUID(), progress: 0.47))
+        }
+    }
+    .padding()
+    .frame(width: 600)
 }
