@@ -51,3 +51,12 @@ model), no "sandboxed", no "bundles rclone", no performance numbers, no Mac App
 Store, no roadmap item described as if it shipped, no em dashes. The page names no
 version: every download link goes to `releases/latest`, so publish the page only
 once the latest release has what the page shows.
+
+## Screenshot tour
+
+The hero uses native radios. Keep each input, label and full-size link adjacent
+so the checked selector shows one window even without JavaScript. Use the
+window-grid and window-transfers previews in SiteScreenshots.swift in addition
+to Home, Files, Gallery and Backups. Check arrow keys, full-size links and the
+two rows of controls at phone widths. Refresh the Home image in the share card
+and the CasaVargas homepage, and the Files image in its Nimbus case study.

@@ -48,7 +48,7 @@
       <li><a href="#setup">Add Cloud</a></li>
       <li><a href="#backups">Backups</a></li>
       <li><a href="#safety">Safety</a></li>
-      <li><a href="#more">More</a></li>
+      <li><a href="#browse">Files</a></li>
       <li><a href="#menubar">Menu Bar</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#specs">Tech Specs</a></li>
@@ -65,7 +65,7 @@
   <div class="hero__copy">
     <img class="hero__icon" src="assets/app-icon.png" width="84" height="84" alt="Nimbus app icon: two layered clouds on a blue sky">
     <h1>Every cloud you use.<br>One window.</h1>
-    <p class="hero__sub">Google Drive, OneDrive, Dropbox, S3, your NAS and fifty more services, side by side on your Mac. See what’s free, open anything in Finder, copy from one cloud to another.</p>
+    <p class="hero__sub">Browse Google Drive, OneDrive, Dropbox, S3 and your NAS in one Mac app. Check free space in the sidebar, open files in Finder and copy between clouds.</p>
     <div class="actions">
       <a class="btn plausible-event-name=Nimbus+Download plausible-event-position=hero" href="https://github.com/CasaVargas/Nimbus/releases/latest">Download for Mac</a>
       <a class="more" href="https://github.com/CasaVargas/Nimbus">View the source</a>
@@ -74,11 +74,39 @@
     <p class="hero__fine hero__stats" id="stats" data-min-downloads="1000" hidden></p>
     <p class="hero__fine">Free, from the studio behind <a href="https://beltr.app/?utm_source=nimbus-site&amp;utm_medium=referral&amp;utm_campaign=nimbus-hero">Beltr</a> and <a href="https://apps.apple.com/us/app/onescribe-ai-note-scanner/id6756506734">OneScribe</a>.</p>
   </div>
-  <figure class="hero__shot">
-    <div class="win win--lights">
-      <img src="assets/window-home.webp" width="1500" height="937" alt="The Nimbus window on Home. A sidebar lists five clouds with capacity bars. The pane reads 3.25 TB free, with a ring showing how much each cloud uses, a banner offering to sign in to OneDrive again, a card per cloud and recent activity. Demo data." fetchpriority="high">
-    </div>
-  </figure>
+  <div class="tour" role="radiogroup" aria-label="Explore Nimbus screenshots">
+    <input type="radio" name="screen" id="show-home" checked>
+    <label for="show-home">Home</label>
+    <a class="win win--lights" href="assets/window-home.webp">
+      <img src="assets/window-home.webp" width="1500" height="937" alt="Home shows 3.25 TB free across five clouds, storage by provider and a prompt to reconnect Work. Open full size." fetchpriority="high">
+    </a>
+    <input type="radio" name="screen" id="show-files">
+    <label for="show-files">Files</label>
+    <a class="win win--lights" href="assets/window-files.webp">
+      <img src="assets/window-files.webp" width="1500" height="937" alt="The Personal drive shows a selected PDF, file sizes, dates and which files are on this Mac. Open full size." loading="lazy">
+    </a>
+    <input type="radio" name="screen" id="show-grid">
+    <label for="show-grid">Grid</label>
+    <a class="win win--lights" href="assets/window-grid.webp">
+      <img src="assets/window-grid.webp" width="1500" height="937" alt="Folders, photos, spreadsheets and PDFs have distinct colours in icon view. Open full size." loading="lazy">
+    </a>
+    <input type="radio" name="screen" id="show-gallery">
+    <label for="show-gallery">Gallery</label>
+    <a class="win win--lights" href="assets/window-gallery.webp">
+      <img src="assets/window-gallery.webp" width="1500" height="937" alt="A landscape fills the preview above a filmstrip of photos, documents and a video. Open full size." loading="lazy">
+    </a>
+    <input type="radio" name="screen" id="show-transfers">
+    <label for="show-transfers">Transfers</label>
+    <a class="win win--lights" href="assets/window-transfers.webp">
+      <img src="assets/window-transfers.webp" width="1500" height="937" alt="Three active transfers show source and destination paths and individual progress bars. Open full size." loading="lazy">
+    </a>
+    <input type="radio" name="screen" id="show-backups">
+    <label for="show-backups">Backups</label>
+    <a class="win win--lights" href="assets/window-backups.webp">
+      <img src="assets/window-backups.webp" width="1500" height="937" alt="Four backups include a running job and one waiting for preview approval. Open full size." loading="lazy">
+    </a>
+    <p>Demo data · Select the screenshot to open it full size</p>
+  </div>
 </header>
 
 <!-- ============ SERVICES ============ -->
@@ -246,7 +274,7 @@
   <div class="wrap">
     <header class="head">
       <h2>Is everything working? <span>One glance answers it.</span></h2>
-      <p class="lede">Nimbus opens on Home. One number says how much room you have left across every cloud. A ring shows who is using it. Each cloud gets a card with a status in plain words, and when something needs you, the button that fixes it is already there.</p>
+      <p class="lede">Home adds up your free space and shows what each cloud uses. Add a cloud, start a copy or reconnect an account right there. The sidebar keeps each drive’s capacity in view as you browse.</p>
     </header>
     <figure class="shot">
       <div class="win">
@@ -299,8 +327,8 @@
 <section id="browse" class="section section--black">
   <div class="wrap">
     <header class="head">
-      <h2>Every cloud gets a page. <span>It reads like Finder.</span></h2>
-      <p class="lede">Pick a cloud in the sidebar and you get its header in its own colour, how full it is, and four tabs: Files, Transfers, Finder and Settings. The file list behaves the way Finder’s does, because Finder was the bar.</p>
+      <h2>One sidebar. <span>Three ways to browse.</span></h2>
+      <p class="lede">Pick a cloud, then sort files by size in a list, scan a grid of icons or flip through photos in Gallery. Switch to Transfers to follow each copy without leaving that cloud.</p>
     </header>
     <figure class="shot">
       <div class="win win--lights">
@@ -310,7 +338,7 @@
     <div class="quad quad--on-dark">
       <div><h3>On this Mac</h3><p>A column says where each file lives: in the cloud, downloading, or already on this Mac. In words, with a glyph beside them.</p></div>
       <div><h3>Finder’s selection rules</h3><p>Click, shift‑click, ⌘‑click. Type a name to jump to it. Space for Quick Look. Column headers that sort.</p></div>
-      <div><h3>The icons macOS uses</h3><p>Files draw with the system’s own document icons and Finder’s folder, so a listing looks like one of Finder’s.</p></div>
+      <div><h3>File types at a glance</h3><p>Blue folders, green spreadsheets and red PDFs stand out in both the list and the grid.</p></div>
       <div><h3>Drag between clouds</h3><p>Drop files from one cloud onto another. Nimbus asks once how to treat duplicates, then shows the copy’s progress.</p></div>
     </div>
   </div>
