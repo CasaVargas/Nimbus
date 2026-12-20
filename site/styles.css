@@ -201,7 +201,7 @@ code { font-family: var(--mono); font-size: .9em; background: rgba(255,255,255,.
   box-shadow: 0 6px 18px -6px rgba(0,0,0,.6); }
 .services__row img { width: 30px; height: 30px; object-fit: contain; }
 .services__note { font-size: 15px; max-width: 560px; margin: 26px auto 0; }
-.services__note a { color: var(--link-dark); }
+.services__note a { color: var(--link-dark); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Bento ---------- */
 .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
@@ -447,6 +447,9 @@ code { font-family: var(--mono); font-size: .9em; background: rgba(255,255,255,.
 .privacy .table th, .privacy .table td { border-bottom-color: var(--rule-dark); }
 .privacy .table thead th, .privacy .fine { color: #8f93b0; }
 .privacy .table td { color: var(--on-dark); }
+@media (max-width: 480px) {
+  .privacy .table th, .privacy .table td { padding: 12px 5px; font-size: 14px; overflow-wrap: anywhere; }
+}
 @media (max-width: 600px) { .zeros { gap: 8px; } }
 
 /* ---------- Safety ---------- */
@@ -575,7 +578,7 @@ code { font-family: var(--mono); font-size: .9em; background: rgba(255,255,255,.
        sentences light in turn. Longer than that and it reads as a stuck page. */
     .manifesto { height: 230vh; padding: 0; view-timeline: --manifesto block; }
     .manifesto__pin { position: sticky; top: 0; height: 100vh; display: grid; align-content: center; }
-    .manifesto__text span { opacity: .14; animation: light linear both; animation-timeline: --manifesto; }
+    .manifesto__text span { opacity: .64; animation: light linear both; animation-timeline: --manifesto; }
     @keyframes light { to { opacity: 1; } }
     .manifesto__text span:nth-child(1) { animation-range: contain 0% contain 8%; }
     .manifesto__text span:nth-child(2) { animation-range: contain 8% contain 22%; }
