@@ -62,7 +62,8 @@ struct CompareView: View {
     }
 
     private var pageHeader: some View {
-        HStack(alignment: .bottom, spacing: DesignSystem.Spacing.l) {
+        HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
+            IconTile(systemImage: "rectangle.on.rectangle", color: S.CloudColors.compare, size: 42)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Compare two folders")
                     .font(S.Typography.pageTitle)

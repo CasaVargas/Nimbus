@@ -95,7 +95,8 @@ struct CopySyncView: View {
     }
 
     private var pageHeader: some View {
-        HStack(alignment: .bottom, spacing: DesignSystem.Spacing.l) {
+        HStack(alignment: .center, spacing: DesignSystem.Spacing.m) {
+            IconTile(systemImage: "arrow.left.arrow.right", color: S.CloudColors.copy, size: 42)
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: operation == .copy
                      ? String(localized: "Copy between clouds", comment: "Title of the Copy Between Clouds screen when it copies. Copy is a verb.")
@@ -137,7 +138,7 @@ struct CopySyncView: View {
 
     /// The same choice, wording and default as Settings and a drag and drop.
     private var existingFilesSection: some View {
-        FormSection(title: LocalizedStringResource("If a file already exists", comment: "Heading above the choice of what a copy does when a file with the same name is already at the destination."), footer: nil) {
+        TransferOptionsSection(title: LocalizedStringResource("If a file already exists", comment: "Heading above the choice of what a copy does when a file with the same name is already at the destination.")) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                 GlassSegmented(
                     options: [
@@ -153,7 +154,7 @@ struct CopySyncView: View {
                 .accessibilityLabel(String(localized: "If a file already exists"))
                 Text(existingFilesHelp)
                     .font(DesignSystem.Typography.caption)
-                    .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                    .foregroundStyle(palette.textSecondary.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -172,7 +173,7 @@ struct CopySyncView: View {
     }
 
     private var versionsSection: some View {
-        FormSection(title: "Versions", footer: nil) {
+        TransferOptionsSection(title: "Versions") {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                 Toggle("Keep replaced and removed files", isOn: $versionsEnabled)
                 if versionsEnabled {
@@ -201,7 +202,7 @@ struct CopySyncView: View {
     }
 
     private var safetySection: some View {
-        FormSection(title: LocalizedStringResource("Safety", comment: "Heading in the backup editor above the limit on how many files a run may remove."), footer: nil) {
+        TransferOptionsSection(title: LocalizedStringResource("Safety", comment: "Heading in the backup editor above the limit on how many files a run may remove.")) {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
                 HStack(spacing: DesignSystem.Spacing.s) {
                     Toggle(String(localized: "Stop a run that would remove more than", comment: "Switch in the backup editor, followed by a number field and the word files. A run is one time the backup runs."), isOn: $limitEnabled)
@@ -214,7 +215,7 @@ struct CopySyncView: View {
                 }
                 Text("A run that reaches the limit stops after removing that many files. With versions on, those files are kept in versions.")
                     .font(DesignSystem.Typography.caption)
-                    .foregroundStyle(DesignSystem.Color.semantic.textTertiary)
+                    .foregroundStyle(palette.textSecondary.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,10 +290,29 @@ struct CopySyncView: View {
     }
 }
 
+private struct TransferOptionsSection<Content: View>: View {
+    let title: LocalizedStringResource
+    @ViewBuilder let content: () -> Content
+    @Environment(\.stratosphere) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+            Text(title)
+                .font(DesignSystem.Stratosphere.Typography.sectionTitle)
+                .foregroundStyle(palette.textPrimary.color)
+                .accessibilityAddTraits(.isHeader)
+            content()
+                .padding(DesignSystem.Spacing.l)
+                .glassSurface()
+        }
+    }
+}
+
 #Preview {
     CopySyncView()
         .environment(RcloneDaemon())
         .environment(TransferStore())
+        .environment(AppSettings(defaults: UserDefaults(suiteName: "CopySyncPreview")!))
         .frame(width: 820, height: 540)
         .background { StratosphereBackdrop() }
         .preferredColorScheme(.dark)

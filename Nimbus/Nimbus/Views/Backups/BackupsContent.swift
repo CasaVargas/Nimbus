@@ -235,6 +235,7 @@ struct BackupRow: View {
                     .foregroundStyle(palette.textPrimary.color)
                     .lineLimit(1)
                 Text(verbatim: Self.route(row.job))
+                    .help(Text(verbatim: Self.route(row.job)))
                     .font(S.Typography.detail)
                     .foregroundStyle(palette.textSecondary.color)
                     .lineLimit(1)
@@ -261,6 +262,7 @@ struct BackupRow: View {
                 } icon: {
                     Image(systemName: "clock")
                 }
+                .monospacedDigit()
                 .font(S.Typography.detail)
                 .foregroundStyle(palette.textSecondary.color)
                 .lineLimit(1)
@@ -273,7 +275,9 @@ struct BackupRow: View {
                         menuItems
                     } label: {
                         Image(systemName: "ellipsis")
-                            .frame(width: 18, height: 18)
+                            .frame(width: 30, height: 30)
+                            .background(palette.textPrimary.color.opacity(0.075), in: Circle())
+                            .contentShape(Circle())
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)

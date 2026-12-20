@@ -18,6 +18,7 @@ struct GlassSegmented<Value: Hashable>: View {
     @Environment(\.stratosphere) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
+    @State private var hovered: Value?
 
     var body: some View {
         HStack(spacing: 2) {
@@ -28,7 +29,7 @@ struct GlassSegmented<Value: Hashable>: View {
                 } label: {
                     HStack(spacing: 6) {
                         if let systemImage = option.systemImage {
-                            Image(systemName: systemImage)
+                            Image(systemName: systemImage).accessibilityHidden(true)
                         }
                         Text(verbatim: option.title)
                     }
@@ -42,12 +43,19 @@ struct GlassSegmented<Value: Hashable>: View {
                         if isSelected {
                             Capsule()
                                 .fill(palette.selection.color)
+                                .overlay { Capsule().strokeBorder(palette.textPrimary.color.opacity(0.16)) }
                                 .matchedGeometryEffect(id: "selection", in: highlight)
+                        } else if hovered == option.value {
+                            Capsule().fill(palette.textPrimary.color.opacity(0.07))
                         }
                     }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .onHover { inside in
+                    if inside { hovered = option.value }
+                    else if hovered == option.value { hovered = nil }
+                }
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             }
         }
