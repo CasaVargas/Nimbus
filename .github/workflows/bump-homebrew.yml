@@ -64,12 +64,13 @@ jobs:
             echo "::error::HOMEBREW_TAP_TOKEN cannot read CasaVargas/homebrew-tap (missing, expired or revoked). Set it: gh secret set HOMEBREW_TAP_TOKEN --repo $GITHUB_REPOSITORY"
             exit 1
           fi
-          state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')"
-          if [ "$state" != "false false" ]; then
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")"
+          if ! jq -e '.draft == false and .prerelease == false' <<<"$release" >/dev/null; then
             echo "::notice::$TAG is a draft or pre-release; the cask's URL would not resolve. Publish it, then re-run."
             echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          sha="$(gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$dmg.sha256" --output - | cut -d' ' -f1)"
+          asset="$(jq -er --arg name "$dmg.sha256" '.assets[] | select(.name == $name) | .id' <<<"$release")"
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' | cut -d' ' -f1)"
           if ! [[ "$sha" =~ ^[0-9a-f]{64}$ ]]; then
             echo "::error::$dmg.sha256 on $TAG does not hold a sha256"
             exit 1
@@ -78,8 +79,7 @@ jobs:
           # each asset's own digest, so check the DMG really is the one the
           # file names before the cask pins it (issue #123: the DMG was
           # replaced after a bump). No download needed.
-          digest="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
-            --jq ".assets[] | select(.name == \"$dmg\") | .digest // empty")"
+          digest="$(jq -r --arg name "$dmg" '.assets[] | select(.name == $name) | .digest // empty' <<<"$release")"
           if [ -z "$digest" ]; then
             echo "::error::$TAG has no $dmg asset (or GitHub reports no digest for it)"
             exit 1
@@ -140,42 +140,68 @@ jobs:
           set -euo pipefail
           tap=CasaVargas/homebrew-tap
           branch="bump-nimbus-$VERSION"
-          base="$(gh repo view "$tap" --json defaultBranchRef --jq .defaultBranchRef.name)"
+          base="$(gh api "repos/$tap" --jq .default_branch)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git commit -am "nimbus $VERSION"
           git push --force origin "$branch"
-          if [ -n "$(gh pr list --repo "$tap" --head "$branch" --state open --json number --jq '.[].number')" ]; then
-            echo "A PR for $branch is already open; branch updated."
-          else
-            # The backticks in the body are literal Markdown, not substitutions.
-            # shellcheck disable=SC2016
-            gh pr create --repo "$tap" --base "$base" --head "$branch" \
-              --title "nimbus $VERSION" \
-              --body "$(printf 'Bumps `nimbus` to [%s](https://github.com/%s/releases/tag/%s).\n\n- sha256: `%s`\n\nOpened by `bump-homebrew.yml` in %s, which merges it once the audit passes.' "$VERSION" "$GITHUB_REPOSITORY" "$TAG" "$SHA" "$GITHUB_REPOSITORY")"
-          fi
-
-          # The audit takes a few seconds to register on the new head commit.
-          # `gh pr checks` exits non-zero while none are reported, so poll
-          # until one is, and never merge unaudited.
           head_sha="$(git rev-parse HEAD)"
-          n=0
-          for _ in $(seq 1 30); do
-            n="$(gh api "repos/$tap/commits/$head_sha/check-runs" --jq '.total_count')"
-            [ "$n" -gt 0 ] && break
+
+          # Only this read uses GraphQL. Never replay a write or treat a
+          # failed lookup as an empty result (Nimbus 1.10.2).
+          errors="$RUNNER_TEMP/nimbus-pr-list.err"
+          if ! pr="$(gh pr list --repo "$tap" --state open --base "$base" --head "$branch" --json number --jq '.[].number' 2>"$errors")"; then
+            if ! grep -Eiq 'graphql.*(rate[ _-]?limit|RATE_LIMITED)' "$errors"; then
+              cat "$errors" >&2
+              exit 1
+            fi
+            echo "::notice::GraphQL rate limited. Looking up the tap PR via REST."
+            pr="$(gh api --method GET "repos/$tap/pulls" -f state=open -f base="$base" \
+              -f head="CasaVargas:$branch" --jq '.[].number')"
+          fi
+          if [ -z "$pr" ]; then
+            # shellcheck disable=SC2016
+            body="$(printf 'Bumps `nimbus` to [%s](https://github.com/%s/releases/tag/%s).\n\n- sha256: `%s`' "$VERSION" "$GITHUB_REPOSITORY" "$TAG" "$SHA")"
+            pr="$(gh api --method POST "repos/$tap/pulls" -f base="$base" -f head="$branch" \
+              -f title="nimbus $VERSION" -f body="$body" --jq .number)"
+          fi
+          [[ "$pr" =~ ^[0-9]+$ ]] || { echo "::error::Expected one tap PR"; exit 1; }
+          echo "Waiting for https://github.com/$tap/pull/$pr at $head_sha"
+
+          # Check the pushed commit, never a previous run on the same branch.
+          # Give the audit five minutes to appear, then the job timeout applies.
+          for ((attempt=1; ; attempt++)); do
+            checks="$(gh api --paginate --slurp "repos/$tap/commits/$head_sha/check-runs?per_page=100" | jq 'map(.check_runs[])')"
+            audit="$(jq -r '[.[] | select(.name == "audit" and .app.slug == "github-actions")] |
+              if length == 0 then "missing" elif length > 1 then "ambiguous"
+              else .[0].conclusion // "pending" end' <<<"$checks")"
+            case "$audit" in
+              missing)
+                if [ "$attempt" -ge 30 ]; then
+                  echo "::error::No audit appeared on $head_sha. Leaving PR #$pr open."
+                  exit 1
+                fi ;;
+              pending) ;;
+              success)
+                statuses="$(gh api "repos/$tap/commits/$head_sha/status" --jq 'if .total_count == 0 then "success" else .state end')"
+                if [[ "$statuses" == failure || "$statuses" == error ]] || jq -e \
+                  'any(.[]; .status == "completed" and (.conclusion | IN("success","neutral","skipped") | not))' <<<"$checks" >/dev/null; then
+                  echo "::error::A check failed on $head_sha. Leaving PR #$pr open."
+                  exit 1
+                fi
+                if [ "$statuses" = success ] && jq -e 'all(.[]; .status == "completed")' <<<"$checks" >/dev/null; then
+                  break
+                fi ;;
+              *) echo "::error::Audit result: $audit. Leaving PR #$pr open."; exit 1 ;;
+            esac
             sleep 10
           done
-          if [ "$n" -eq 0 ]; then
-            echo "::error::No checks appeared on the tap PR after 5 minutes; it is left open for a manual merge."
-            exit 1
-          fi
-          if ! gh pr checks "$branch" --repo "$tap" --watch --interval 20; then
-            echo "::error::The tap audit failed on nimbus $VERSION; the PR is left open."
-            exit 1
-          fi
-          gh pr merge "$branch" --repo "$tap" --squash --match-head-commit "$head_sha"
-          # Remote only: gh's --delete-branch also tries to delete the local
-          # branch this checkout is sitting on.
+
+          gh api "repos/$tap/pulls/$pr" | jq -e --arg tap "$tap" --arg branch "$branch" \
+            --arg base "$base" --arg sha "$head_sha" '.state == "open" and .draft == false and
+            .head.repo.full_name == $tap and .head.ref == $branch and .base.ref == $base and .head.sha == $sha' >/dev/null
+          gh api --method PUT "repos/$tap/pulls/$pr/merge" -f merge_method=squash -f sha="$head_sha" |
+            jq -e '.merged == true' >/dev/null
           git push origin --delete "$branch"
           echo "Merged nimbus $VERSION into $tap."
