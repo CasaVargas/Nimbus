@@ -5,14 +5,16 @@
 <h1 align="center">Nimbus</h1>
 
 <p align="center">
-  <strong>All your cloud storage in one Mac app, and in Finder.</strong><br>
-  Browse, back up and sync 50+ providers through rclone. Free and open source.
+  <strong>Every cloud you use. One window.</strong><br>
+  Browse files in Nimbus or Finder, copy between clouds and schedule backups on your Mac.
 </p>
 
 <p align="center">
   <a href="https://github.com/CasaVargas/Nimbus/releases/latest"><strong>Download for macOS</strong></a>
   &nbsp;·&nbsp;
   <a href="#install">Homebrew</a>
+  &nbsp;·&nbsp;
+  <a href="#what-it-does">Screenshots</a>
   &nbsp;·&nbsp;
   <a href="https://casavargas.app/nimbus/">Website</a>
   &nbsp;·&nbsp;
@@ -28,31 +30,55 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/window-home.png" width="900" alt="The Nimbus window on Home: a sidebar of clouds with capacity bars, how much is free across all of them, a storage ring, and a card per cloud with its status in plain words. Demo data.">
+  <img src="site/assets/window-home.webp" width="900" alt="The Nimbus window on Home: a sidebar of clouds with capacity bars, how much is free across all of them, a storage ring, and a card per cloud with its status in plain words. Demo data.">
 </p>
 
 <p align="center">
-  From the studio behind <a href="https://beltr.app/?utm_source=github&utm_medium=readme&utm_campaign=nimbus">Beltr</a> and <a href="https://apps.apple.com/us/app/onescribe-ai-note-scanner/id6756506734">OneScribe</a>, which <a href="#support-development">pay for it</a>.
+  Free and open source. From the studio behind <a href="https://beltr.app/?utm_source=github&utm_medium=readme&utm_campaign=nimbus">Beltr</a> and <a href="https://apps.apple.com/us/app/onescribe-ai-note-scanner/id6756506734">OneScribe</a>, which <a href="#support-development">pay for it</a>.
 </p>
 
 ## What it does
 
 ### Every cloud in one window
 
-Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, WebDAV and anything else [rclone](https://rclone.org) supports, side by side. Home shows how much is free across all of them and says in plain words when one needs you to sign in again. Search finds a file name across every cloud at once.
+Connect Google Drive, OneDrive, Dropbox, S3, your NAS and [more than 50 providers through rclone](https://rclone.org). Home adds up your free space and shows which accounts need attention. The sidebar keeps each cloud’s capacity and connection status visible as you browse.
+
+[Browse files](#a-browser-that-behaves-like-finder) · [Follow transfers](#copy-between-clouds) · [Open in Finder](#your-clouds-in-finder) · [Preview a backup](#backups-you-can-check-first)
+
+**Forgot where you saved a file?** Search once to see matches grouped by cloud.
 
 <p align="center">
-  <img src="docs/screenshots/search.png" width="760" alt="Search results grouped by cloud: two files named Lease in Personal, one in Dropbox, Photo Archive still searching, and Work asking for a sign-in before it can be searched. Demo data.">
+  <img src="site/assets/search.webp" width="760" alt="Search results grouped by cloud: two files named Lease in Personal, one in Dropbox, Photo Archive still searching, and Work asking for a sign-in before it can be searched. Demo data.">
 </p>
 
 ### A browser that behaves like Finder
 
-List, icon and Gallery views, multi-select, column sorting, type-to-select, Quick Look, and drag and drop within and across clouds. It is SwiftUI and AppKit, not a web view, so it works the way the rest of your Mac does.
+Sort by name, modification date or size. The **On this Mac** column tells you which files are already local. Type to jump to a file, press Space for Quick Look or drag a selection onto another cloud in the sidebar.
 
 <p align="center">
-  <img src="docs/screenshots/window-files.png" width="900" alt="Files in list view with the cloud sidebar, capacity and local availability. Demo data.">
-  <img src="docs/screenshots/window-grid.png" width="900" alt="A grid of colour-coded files and folders. Demo data.">
-  <img src="docs/screenshots/window-gallery.png" width="900" alt="A folder of photos open in Gallery view: one large picture of hills at dusk over a filmstrip of the folder, with two documents and a video among the photos. Demo data, drawn pictures.">
+  <img src="site/assets/window-files.webp" width="900" alt="Personal at 64% capacity in the sidebar, with a PDF selected in Files and its cloud status visible. Demo data.">
+</p>
+
+<details>
+<summary><strong>Grid</strong> · Find a file by its icon</summary>
+
+<img src="site/assets/window-grid.webp" width="900" alt="Blue folders, green spreadsheets, red PDFs and purple photos in a grid. Demo data.">
+
+</details>
+
+<details>
+<summary><strong>Gallery</strong> · Flip through a folder of photos</summary>
+
+<img src="site/assets/window-gallery.webp" width="900" alt="A landscape preview above a filmstrip of images, documents and a video. Demo data.">
+
+</details>
+
+### Copy between clouds
+
+Choose **Copy To** on a cloud or start **Copy Between Clouds** from Home. Open **Transfers** to follow each job by source, destination and progress while you keep browsing.
+
+<p align="center">
+  <img src="site/assets/window-transfers.webp" width="900" alt="A photo folder copying to Photo Archive, a presentation uploading and a video downloading. Each transfer has its own progress bar. Demo data.">
 </p>
 
 ### Your clouds in Finder
@@ -72,11 +98,11 @@ Each cloud can appear in Finder's sidebar, or all of them under one All Clouds l
 Back up a folder or a cloud to another cloud on a schedule. Before the first run, a preview lists what will be copied, replaced and removed. A versions folder keeps what a backup replaces, and a removal limit stops a run that would delete more than you expect.
 
 <p align="center">
-  <img src="docs/screenshots/window-backups.png" width="900" alt="The Backups screen: four backups, one running at 45 percent, two finished, and one waiting for its preview to be approved. Demo data.">
+  <img src="site/assets/window-backups.webp" width="900" alt="The Backups screen: four backups, one running at 45 percent, two finished, and one waiting for its preview to be approved. Demo data.">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/backup-preview.png" width="560" alt="A backup's preview before its first run: 12 files will be copied, 2 replaced and 1 removed, with the list of files and buttons to approve. Demo data.">
+  <img src="site/assets/backup-preview.webp" width="560" alt="A backup's preview before its first run: 12 files will be copied, 2 replaced and 1 removed, with the list of files and buttons to approve. Demo data.">
 </p>
 
 ### Add a cloud without reading rclone's docs
@@ -84,8 +110,8 @@ Back up a folder or a cloud to another cloud on a schedule. Before the first run
 Pick a service, answer the questions rclone asks, sign in. Nimbus drives rclone's own setup, so a backend that rclone adds works without an app update. Guided setups cover an encrypted folder inside any cloud, combining clouds into one, and your own Google sign-in for Google Drive.
 
 <p align="center">
-  <img src="docs/screenshots/add-cloud.png" width="400" alt="The Add Cloud sheet: three steps, a search field over 73 services, Popular tiles for Google Drive, OneDrive, Dropbox, iCloud Drive, Box, pCloud, Proton Drive and MEGA, then S3, Backblaze B2, SFTP and WebDAV, above the full list.">
-  <img src="docs/screenshots/encrypted-folder.png" width="378" alt="The New Encrypted Folder sheet: a cloud and folder to encrypt, a name, a password entered twice, and a warning that nobody can recover the files if the password is forgotten. Demo data.">
+  <img src="site/assets/add-cloud.webp" width="400" alt="The Add Cloud sheet: three steps, a search field over 73 services, Popular tiles for Google Drive, OneDrive, Dropbox, iCloud Drive, Box, pCloud, Proton Drive and MEGA, then S3, Backblaze B2, SFTP and WebDAV, above the full list.">
+  <img src="site/assets/encrypted-folder.webp" width="378" alt="The New Encrypted Folder sheet: a cloud and folder to encrypt, a name, a password entered twice, and a warning that nobody can recover the files if the password is forgotten. Demo data.">
 </p>
 
 ### Private by design
