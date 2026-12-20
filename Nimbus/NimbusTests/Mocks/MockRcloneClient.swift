@@ -11,6 +11,10 @@ import Foundation
 /// flaky on CI.
 final class MockRcloneClient: RemoteProbeClient, @unchecked Sendable {
     private let lock = NSLock()
+    private var expired: Set<String> = []
+
+    func setExpired(_ names: Set<String>) { lock.withLock { expired = names } }
+    func needsSignIn(_ name: String) -> Bool { lock.withLock { expired.contains(name) } }
     private var _aboutResults: [String: Result<AboutResponse, Error>] = [:]
     private var _calls: [String] = []
 

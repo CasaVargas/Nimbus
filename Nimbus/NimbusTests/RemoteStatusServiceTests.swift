@@ -15,6 +15,22 @@ struct RemoteStatusServiceTests {
         return defaults
     }
 
+    @Test func expiredTrustKeepsSignInVisibleWithoutPolling() async {
+        let client = MockRcloneClient()
+        client.setExpired(["Apple"])
+        client.aboutResults["Apple:"] = .success(MockRcloneClient.emptyAbout())
+        client.aboutResults["Other:"] = .success(MockRcloneClient.emptyAbout())
+        let service = RemoteStatusService(client: client, defaults: Self.isolatedDefaults())
+        await service.probeAll(["Apple", "Other"])
+        await service.refreshQuota("Apple")
+        service.markUnknown("Apple")
+        #expect(service.statuses["Apple"] == .authNeeded)
+        #expect(client.calls == ["Other:"])
+        client.setExpired([])
+        await service.probe("Apple")
+        #expect(service.statuses["Apple"] == .connected)
+    }
+
     @Test func probeSetsConnectedOnSuccess() async {
         let client = MockRcloneClient()
         client.aboutResults["gdrive:"] = .success(MockRcloneClient.emptyAbout())

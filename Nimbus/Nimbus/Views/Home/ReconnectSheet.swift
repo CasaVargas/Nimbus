@@ -12,6 +12,11 @@ struct ReconnectSheet: View {
     @Environment(RcloneDaemon.self) private var daemon
     @Environment(\.dismiss) private var dismiss
     @State private var flow: ReconnectFlow?
+    @State private var code = ""
+
+    private var isApple: Bool {
+        ["iclouddrive", "icloudphotos"].contains(row.providerType)
+    }
 
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.l) {
@@ -32,14 +37,35 @@ struct ReconnectSheet: View {
     private var content: some View {
         switch flow?.phase ?? .ready {
         case .ready:
-            message(String(localized: "\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password.",
+            if isApple {
+                message(String(localized: "\(row.name) is paused. Sign in again to resume syncing. Apple may send a verification code to your trusted device.",
+                               comment: "Explains why an iCloud remote is paused before signing in again."))
+            } else {
+                message(String(localized: "\(row.name) was signed out by \(row.providerName). Your browser opens \(row.providerName)'s sign-in page; come back here when you're done. Nimbus never sees your password.",
                            comment: "Explanation in the sign-in-again sheet. First: the name of the cloud. Second and third: the name of its service, such as Google Drive."))
+            }
             actions {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(String(localized: "Open \(row.providerName) Sign-In", comment: "Button that opens a service's sign-in page in the browser. The text is the name of the service, such as Google Drive.")) { start() }
+                Button(isApple ? String(localized: "Sign In") : String(localized: "Open \(row.providerName) Sign-In", comment: "Button that opens a service's sign-in page in the browser. The text is the name of the service, such as Google Drive.")) { start() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.primaryPill(.small))
+            }
+        case .verification(let question):
+            message(ConfigQuestionCopy.copy(for: question.option).title)
+            SecureField("Verification code", text: $code)
+                .textFieldStyle(.roundedBorder)
+            actions {
+                Button("Cancel") { code = ""; flow?.cancel(); dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Verify") {
+                    let answer = code
+                    code = ""
+                    Task { await flow?.verify(answer) }
+                }
+                .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.primaryPill(.small))
             }
         case .preparing, .waitingForBrowser:
             ProgressView().controlSize(.small)
@@ -109,6 +135,13 @@ struct ReconnectSheet: View {
 }
 
 #if DEBUG
+#Preview("iCloud sign-in") {
+    ReconnectSheet(row: HomePreviewData.row("Personal", "iclouddrive", "iCloud Drive", .needsSignIn,
+                                           "Needs sign-in", used: nil, total: nil, tint: 0),
+                   onFinished: {}, onOpenCloud: {})
+        .environment(RcloneDaemon())
+}
+
 #Preview("Sign in again") {
     ReconnectSheet(row: HomePreviewData.work, onFinished: {}, onOpenCloud: {})
         .environment(RcloneDaemon())

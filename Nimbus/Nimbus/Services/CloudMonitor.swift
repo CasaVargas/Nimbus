@@ -128,7 +128,9 @@ final class CloudMonitor {
         var fixedTopLevel: [String: Bool] = [:]
         for remote in remotes {
             let fs = "\(remote.name):"
-            shareLinks[remote.name] = (try? await client.features(fs: fs))?.publicLink ?? false
+            if !client.needsSignIn(remote.name) {
+                shareLinks[remote.name] = (try? await client.features(fs: fs))?.publicLink ?? false
+            }
             fixedTopLevel[remote.name] = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
         }
         try? store.replace(with: CloudCapabilities.entries(from: remotes, shareLinks: shareLinks, fixedTopLevel: fixedTopLevel))

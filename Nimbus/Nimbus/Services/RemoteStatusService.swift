@@ -41,11 +41,20 @@ final class RemoteStatusService {
         defaults.set(lastConnected, forKey: Self.lastConnectedKey)
     }
 
+    // Finder or the capability lookup may have seen expiry before this
+    // monitor did. Keep the sign-in action visible throughout refreshes.
+    private func paused(_ name: String) -> Bool {
+        guard client.needsSignIn(name) else { return false }
+        statuses[name] = .authNeeded
+        quotas.removeValue(forKey: name)
+        return true
+    }
+
     /// Pre-flight marker — sets statuses[name] = .unknown synchronously
     /// before any await, so the row shows the "Checking…" pill the moment
     /// `probeAll` is called rather than waiting for the first response.
     func markUnknown(_ name: String) {
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, !paused(name) else { return }
         statuses[name] = .unknown
     }
 
@@ -60,7 +69,7 @@ final class RemoteStatusService {
     /// Probe a single remote. Used by the Reconnect button and from
     /// `probeAll`. Replaces any prior status for `name`.
     func probe(_ name: String) async {
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, !paused(name) else { return }
         statuses[name] = .unknown
         if listProbed.contains(name) {
             // Listing the root doesn't need every member's storage call
@@ -110,12 +119,13 @@ final class RemoteStatusService {
     /// Refresh only the capacity numbers, leaving the status dot alone. A
     /// failure here is not a connectivity verdict; it just clears the gauge.
     func refreshQuota(_ name: String) async {
-        guard !name.isEmpty, !listProbed.contains(name) else { return }
+        guard !name.isEmpty, !paused(name), !listProbed.contains(name) else { return }
         do {
             let about = try await client.about(fs: "\(name):")
             quotas[name] = StorageQuota(about: about)
         } catch {
             quotas.removeValue(forKey: name)
+            if client.needsSignIn(name) { statuses[name] = .authNeeded }
         }
     }
 
@@ -196,8 +206,13 @@ final class RemoteStatusService {
 /// Protocol for the rclone RC methods `RemoteStatusService` needs.
 /// Lets tests inject a mock without depending on URLSession.
 protocol RemoteProbeClient: Sendable {
+    func needsSignIn(_ name: String) -> Bool
     func about(fs: String) async throws -> AboutResponse
     func listFiles(fs: String, remote: String) async throws -> [FileItem]
+}
+
+extension RemoteProbeClient {
+    func needsSignIn(_ name: String) -> Bool { false }
 }
 
 extension RcloneClient: RemoteProbeClient {}

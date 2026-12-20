@@ -42,7 +42,7 @@ struct RemotesSidebarSection: View {
                             guard !monitor.isRemoving else { return }
                             removalRequest = CloudRemovalRequest(remote: remote)
                         },
-                        onReconnect: { Task { await statusService.probe(remote.name) } }
+                        onReconnect: { router.pending = .signIn(remote.name) }
                     )
                     .tag(SidebarSelection.remote(remote.name))
                 }

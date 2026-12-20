@@ -53,5 +53,6 @@ extension RcloneClient {
 
     public func deleteRemote(name: String) async throws {
         try await call("config/delete", params: ["name": name])
+        resumeAfterSignIn(name)
     }
 }

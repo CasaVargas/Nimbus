@@ -30,6 +30,7 @@ final class ReconnectFlow {
         case ready
         case preparing
         case waitingForBrowser
+        case verification(ConfigQuestion)
         case finished
         case needsSettings
         case failed(String)
@@ -64,16 +65,32 @@ final class ReconnectFlow {
         await task.value
     }
 
+    func verify(_ code: String) async {
+        guard case .verification(let question) = phase else { return }
+        let answer = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !answer.isEmpty else { return }
+        phase = .preparing
+        let task = Task { await performWalk(answering: question, answer: answer) }
+        walk = task
+        await task.value
+    }
+
     func cancel() {
         walk?.cancel()
         walk = nil
         phase = .ready
     }
 
-    private func performWalk() async {
+    private func performWalk(answering previous: ConfigQuestion? = nil, answer: String = "") async {
         phase = .preparing
         do {
-            var step = try await client.startUpdate(name: remoteName)
+            try Task.checkCancellation()
+            var step: ConfigStep
+            if let previous {
+                step = try await client.continueUpdate(name: remoteName, state: previous.state, result: answer)
+            } else {
+                step = try await client.startUpdate(name: remoteName)
+            }
             for _ in 0..<Self.maxSteps {
                 try Task.checkCancellation()
                 let question: ConfigQuestion
@@ -83,6 +100,10 @@ final class ReconnectFlow {
                     return
                 case .question(let q), .oauth(let q), .advancedGate(let q):
                     question = q
+                }
+                if ["config_2fa", "config_2fa_sms"].contains(question.option.name) {
+                    phase = .verification(question)
+                    return
                 }
                 guard let answer = Self.automaticAnswer(for: question) else {
                     phase = .needsSettings

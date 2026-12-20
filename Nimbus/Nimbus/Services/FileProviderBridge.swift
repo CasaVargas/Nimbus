@@ -674,7 +674,8 @@ final class FileProviderBridge {
         do {
             let domains = try await FinderDomains.own()
             for domain in domains where remote == nil || domain.remoteName == remote {
-                guard let manager = NSFileProviderManager(for: domain) else { continue }
+                guard !RcloneClient.needsSignIn(domain.remoteName, in: AppGroup.defaults ?? .standard),
+                      let manager = NSFileProviderManager(for: domain) else { continue }
                 if fullScan { FullScanRequest.request(remote: domain.remoteName) }
                 do {
                     try await manager.signalEnumerator(for: .workingSet)

@@ -13,7 +13,46 @@ public final class RcloneClient: @unchecked Sendable {
         storedCredentials.withLock { $0 }
     }
 
-    public init(port: Int = 5572, credentials: RCCredentials? = nil, session: URLSession? = nil) {
+    // One key per remote so Finder and Nimbus never overwrite each other's
+    // pauses. Only the name is stored. Config calls must remain available.
+    private let authDefaults: UserDefaults?
+
+    public func needsSignIn(_ name: String) -> Bool {
+        Self.needsSignIn(name, in: authDefaults)
+    }
+
+    public static func needsSignIn(_ name: String, in defaults: UserDefaults?) -> Bool {
+        defaults?.bool(forKey: "expiredTrust.\(name)") == true
+    }
+
+    func resumeAfterSignIn(_ name: String) {
+        authDefaults?.removeObject(forKey: "expiredTrust.\(name)")
+    }
+
+    private func checkAccess(_ filesystems: [String]) throws -> Set<String> {
+        guard authDefaults != nil else { return [] }
+        let names = Set(filesystems.compactMap { fs -> String? in
+            guard let colon = fs.firstIndex(of: ":"), colon != fs.startIndex,
+                  !fs[..<colon].contains("/") else { return nil }
+            return String(fs[..<colon])
+        })
+        if names.contains(where: needsSignIn) {
+            throw RcloneError.requestFailed(status: 403, message: "Trust token expired, please reauth")
+        }
+        return names
+    }
+
+    private func recordExpiry(_ error: RcloneError, names: Set<String>) {
+        // A transfer between two clouds doesn't say which side expired.
+        guard names.count == 1, let name = names.first,
+              case .requestFailed(_, let message) = error,
+              message.localizedCaseInsensitiveContains("trust token expired") else { return }
+        authDefaults?.set(true, forKey: "expiredTrust.\(name)")
+    }
+
+    public init(port: Int = 5572, credentials: RCCredentials? = nil, session: URLSession? = nil,
+                authDefaults: UserDefaults? = nil) {
+        self.authDefaults = authDefaults
         self.port = port
         self.storedCredentials = Mutex(credentials)
         self.session = session ?? {
@@ -66,7 +105,13 @@ public final class RcloneClient: @unchecked Sendable {
         } else {
             body = "{}".data(using: .utf8)!
         }
-        return try await post(endpoint, body: body, timeout: timeout)
+        let names = try checkAccess(["fs", "srcFs", "dstFs"].compactMap { params[$0] as? String })
+        do {
+            return try await post(endpoint, body: body, timeout: timeout)
+        } catch let error as RcloneError {
+            recordExpiry(error, names: names)
+            throw error
+        }
     }
 
     public func call<T: Decodable & Sendable, Parameters: Encodable & Sendable>(
@@ -152,6 +197,7 @@ public final class RcloneClient: @unchecked Sendable {
     /// callers. The response is written to disk as it arrives, never held
     /// in memory.
     public func downloadFile(fs: String, remote: String, to destination: URL) async throws {
+        let names = try checkAccess([fs])
         // rclone's RC API has NO download method — operations/cat does not
         // exist (404 "couldn't find method"). File content is served over
         // plain HTTP when rcd runs with --rc-serve (RcloneDaemon passes it):
@@ -176,7 +222,9 @@ public final class RcloneClient: @unchecked Sendable {
         guard (200...299).contains(httpResponse.statusCode) else {
             // On an error status the "file" is rclone's short error text.
             let body = (try? String(contentsOf: temporary, encoding: .utf8)) ?? "unknown"
-            throw RcloneError.requestFailed(status: httpResponse.statusCode, message: body)
+            let error = RcloneError.requestFailed(status: httpResponse.statusCode, message: body)
+            recordExpiry(error, names: names)
+            throw error
         }
 
         try? FileManager.default.removeItem(at: destination)
@@ -202,6 +250,7 @@ public final class RcloneClient: @unchecked Sendable {
     /// Uploads `data` as the file `filename` in the directory `remote`, via
     /// the same `operations/uploadfile` endpoint as `uploadFile`.
     public func uploadData(_ fileData: Data, fs: String, remote: String, filename: String) async throws {
+        let names = try checkAccess([fs])
         // rclone reads `fs`/`remote` from the URL query ONLY — multipart
         // form fields for them come back 400 "Didn't find key \"remote\""
         // (verified against rclone rcd). The body carries just the file part.
@@ -230,7 +279,9 @@ public final class RcloneClient: @unchecked Sendable {
         }
         guard (200...299).contains(httpResponse.statusCode) else {
             let responseBody = String(data: data, encoding: .utf8) ?? "unknown"
-            throw RcloneError.requestFailed(status: httpResponse.statusCode, message: responseBody)
+            let error = RcloneError.requestFailed(status: httpResponse.statusCode, message: responseBody)
+            recordExpiry(error, names: names)
+            throw error
         }
     }
 
