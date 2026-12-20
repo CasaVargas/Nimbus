@@ -523,4 +523,49 @@ private enum SiteGallery {
     }
     .preferredColorScheme(.dark)
 }
+
+private struct SiteBrowserWindow<Content: View>: View {
+    let tab: VolumeTab
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        SiteShot(width: 1280, height: 800) {
+            DemoWindow(title: "Personal", selection: .remote("Personal")) {
+                VolumePaneLayout {
+                    VolumeHeader(remote: Remote(name: "Personal", type: "drive", config: [:]), providerName: "Google Drive",
+                                 quota: StorageQuota(used: 1_280_000_000_000, total: 2_000_000_000_000), status: .connected,
+                                 isInFinder: true, onPrimary: {}, onSync: {}, onEdit: {})
+                    VolumeTabBar(selection: .constant(tab))
+                    content().glassContentSurface()
+                }
+            }
+        }
+    }
+}
+
+#Preview("window-grid", traits: .fixedLayout(width: 2560, height: 1600)) {
+    let files = DemoWindow<EmptyView>.files + SiteGallery.files
+    let selection = Selection<String>()
+    selection.select(files[3].id, in: files.map(\.id))
+    return SiteBrowserWindow(tab: .files) {
+        FileGrid(files: files, remote: "Personal", selection: selection,
+                 onOpen: { _ in }, onContextAction: { _, _ in })
+    }
+}
+
+#Preview("window-transfers", traits: .fixedLayout(width: 2560, height: 1600)) {
+    let store = TransferStore(beginActivity: { _ in NSObject() }, endActivity: { _ in })
+    store.addTransfer(jobId: 1, operation: .copy, srcFs: "Personal:Photos/Yosemite", dstFs: "Photo Archive:Trips/Yosemite")
+    store.setProgress(0.72, forJobId: 1)
+    store.addTransfer(jobId: 2, operation: .upload, srcFs: "/Users/demo/Documents/Deck.key", dstFs: "Personal:Projects/Deck.key")
+    store.setProgress(0.46, forJobId: 2)
+    store.addTransfer(jobId: 3, operation: .download, srcFs: "Personal:Photos/Campfire.mov", dstFs: "/Users/demo/Movies/Campfire.mov")
+    store.setProgress(0.31, forJobId: 3)
+    return SiteBrowserWindow(tab: .transfers) {
+        TransfersView(remoteFilter: "Personal")
+            .scrollContentBackground(.hidden)
+            .environment(store)
+            .environment(AppRouter())
+    }
+}
 #endif

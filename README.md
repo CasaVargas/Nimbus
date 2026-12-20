@@ -50,6 +50,8 @@ Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, WebDAV and anything els
 List, icon and Gallery views, multi-select, column sorting, type-to-select, Quick Look, and drag and drop within and across clouds. It is SwiftUI and AppKit, not a web view, so it works the way the rest of your Mac does.
 
 <p align="center">
+  <img src="docs/screenshots/window-files.png" width="900" alt="Files in list view with the cloud sidebar, capacity and local availability. Demo data.">
+  <img src="docs/screenshots/window-grid.png" width="900" alt="A grid of colour-coded files and folders. Demo data.">
   <img src="docs/screenshots/window-gallery.png" width="900" alt="A folder of photos open in Gallery view: one large picture of hills at dusk over a filmstrip of the folder, with two documents and a video among the photos. Demo data, drawn pictures.">
 </p>
 
