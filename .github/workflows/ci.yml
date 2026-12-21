@@ -89,20 +89,6 @@ jobs:
       - name: Check for text outside the String Catalogs
         run: python3 scripts/lint-unlocalized.py
 
-      # Release drops #if DEBUG code; a preview that still uses it compiled in
-      # Debug and crashed the Release compiler (CompareView, before 1.0).
-      - name: Build (Release, unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project Nimbus/Nimbus.xcodeproj \
-            -scheme Nimbus \
-            -configuration Release \
-            -destination 'platform=macOS' \
-            -derivedDataPath DerivedData-Release \
-            build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-
       # The skip below is a known, pre-existing failure that does not
       # indicate a regression:
       #   - RcloneConfigMachineTests: pins the question order of an older
@@ -149,6 +135,53 @@ jobs:
           name: snapshot-failures
           path: snapshot-failures
           if-no-files-found: ignore
+
+  # Beside the Debug build and tests rather than after them: neither uses the other's output, and
+  # one after the other they were most of a run's time.
+  release-build:
+    name: Release build
+    # The same image as the app job, for the reason given there.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select newest Xcode 27
+        run: |
+          xcode="$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -n 1)"
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: Nimbus
+        run: |
+          xcodegen generate
+          # xcodegen rewrites the extension's Info.plist with literal version
+          # numbers in place of $(MARKETING_VERSION)/$(CURRENT_PROJECT_VERSION).
+          # Restore the committed one so the extension version tracks the app.
+          git checkout -- FileProviderExtension/Info.plist
+
+      # Release drops #if DEBUG code; a preview that still uses it compiled in
+      # Debug and crashed the Release compiler (CompareView, before 1.0).
+      - name: Build (Release, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Nimbus/Nimbus.xcodeproj \
+            -scheme Nimbus \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath DerivedData-Release \
+            build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
   rclonekit:
     name: RcloneKit swift test
