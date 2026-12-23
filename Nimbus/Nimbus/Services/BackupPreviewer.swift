@@ -156,11 +156,15 @@ final class BackupPreviewer {
             state = .failed(Self.noReportMessage)
             return
         }
+        let willRemove = isMirror ? (report.missingOnSrc ?? []) : []
+        // Past the removal limit rclone reports every file it wouldn't remove
+        // as an error. Those can be read; the limit is what stopped them.
+        let refused = limitHit ? Set(willRemove) : []
         state = .finished(BackupPreview(
             willCopy: report.missingOnDst ?? [],
             willReplace: report.differ ?? [],
-            willRemove: isMirror ? (report.missingOnSrc ?? []) : [],
-            errors: report.error ?? [],
+            willRemove: willRemove,
+            errors: (report.error ?? []).filter { !refused.contains($0) },
             approxBytes: stats?.totalBytes ?? 0,
             limitHit: limitHit,
             removalLimit: removalLimit,
