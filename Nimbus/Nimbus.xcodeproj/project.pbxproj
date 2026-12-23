@@ -240,6 +240,7 @@
 		6B93B1C31081429C57FD484C /* LaunchContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE270D71E00F3313379D69C1 /* LaunchContextTests.swift */; };
 		6BB157AE4D568A4FE3DB7318 /* NimbusWake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC7EE1CD45CC36C54DFC54D0 /* NimbusWake.swift */; };
 		6C4B9BDD10DD374F6E56276E /* FinderModeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E1ADE39D3A5C939E5F27CF /* FinderModeStore.swift */; };
+		6C919E966A6FFEC0614529D4 /* RemoteNameRulesImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E119F1F2DBD8DB68FAE39A /* RemoteNameRulesImportTests.swift */; };
 		6D0277350535EBC0C79CF592 /* RemoteChangeDiffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947DFA6CFCD3941E73EC2740 /* RemoteChangeDiffTests.swift */; };
 		6D4DDDDADB39B80A7A5F1570 /* ConfigEncryptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0977A39F0057F452FE665760 /* ConfigEncryptionTests.swift */; };
 		6DE9C3F629816C5A3941E8AB /* EnumerationPageSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E333D13B4155381EF983AE9 /* EnumerationPageSize.swift */; };
@@ -1054,6 +1055,7 @@
 		C331B2168788C9FA6178D061 /* SettingsEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEnvironment.swift; sourceTree = "<group>"; };
 		C4107D99DDFEA871CBD8E8D1 /* ExternalStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalStorageTests.swift; sourceTree = "<group>"; };
 		C4AE29A0EF80E8CA98294495 /* CloudTopologyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudTopologyTests.swift; sourceTree = "<group>"; };
+		C4E119F1F2DBD8DB68FAE39A /* RemoteNameRulesImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteNameRulesImportTests.swift; sourceTree = "<group>"; };
 		C589DD67D25C72205DB4E566 /* CombineRemoval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombineRemoval.swift; sourceTree = "<group>"; };
 		C59D2ED20596903528EE7EB1 /* MountManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountManager.swift; sourceTree = "<group>"; };
 		C5F2E044820C22A348CCD328 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -1980,6 +1982,7 @@
 				BCF0019E90B7A307ABD46CE0 /* ReconnectFlowTests.swift */,
 				A44CF693539E4505E2EDD05E /* RemoteChangeCadenceTests.swift */,
 				947DFA6CFCD3941E73EC2740 /* RemoteChangeDiffTests.swift */,
+				C4E119F1F2DBD8DB68FAE39A /* RemoteNameRulesImportTests.swift */,
 				F49337EE8003B1CBE6A0A96C /* RemoteSetupFlowTests.swift */,
 				91C86CE92CC40814A0659DB4 /* RemoteStatusServiceTests.swift */,
 				6052A3C25B5C756013C016A9 /* RetryPolicyTests.swift */,
@@ -2823,6 +2826,7 @@
 				933E316208189861F98CE71D /* ReconnectFlowTests.swift in Sources */,
 				D08E7DDABBA219D8EE6F3B2F /* RemoteChangeCadenceTests.swift in Sources */,
 				6D0277350535EBC0C79CF592 /* RemoteChangeDiffTests.swift in Sources */,
+				6C919E966A6FFEC0614529D4 /* RemoteNameRulesImportTests.swift in Sources */,
 				775AC50C7F80C02365EFEF33 /* RemoteSetupFlowTests.swift in Sources */,
 				4F25A60A8EA3357E42B51874 /* RemoteStatusServiceTests.swift in Sources */,
 				BC42B9B3C78B9EACE2C2DD36 /* RetryPolicyTests.swift in Sources */,

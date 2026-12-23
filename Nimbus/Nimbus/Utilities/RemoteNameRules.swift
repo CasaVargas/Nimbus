@@ -43,6 +43,23 @@ enum RemoteNameRules {
         existingName(matching: name, in: existingNames) != nil
     }
 
+    /// Why each chosen cloud can't be imported under its target name, by the
+    /// name it has in the file: a cloud here already has that name, two chosen
+    /// clouds would get the same one, or rclone doesn't allow it.
+    /// `config/create` silently replaces a remote of the same name.
+    static func importProblems(_ targets: [String: String], existingNames: Set<String>) -> [String: String] {
+        var problems: [String: String] = [:]
+        for (name, target) in targets {
+            let others = targets.filter { $0.key != name }.values
+            if let problem = problem(for: target, existingNames: existingNames) {
+                problems[name] = problem
+            } else if isTaken(target, in: Set(others)) {
+                problems[name] = String(localized: "Another cloud you chose gets this name too.", comment: "Problem next to a cloud in the import list: two of the chosen clouds would be added under the same name.")
+            }
+        }
+        return problems
+    }
+
     /// `"<base>"`, or `"<base> 2"`, `"<base> 3"`, … past names already in
     /// `taken` (compared ignoring case).
     static func uniqueName(base: String, taken: Set<String>) -> String {

@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// One row in the Import Config preview list. Shows the parsed remote with a
-/// checkbox, type pill, and an inline rename field only when both selected
-/// and in conflict with an existing remote name.
+/// checkbox, type pill, and, once its name clashes or a new one was typed,
+/// an inline rename field.
 struct ImportRemoteRow: View {
     let remote: ParsedRemote
     let isSelected: Bool
-    let isConflict: Bool
+    let problem: String?
     @Binding var rename: String
     let onToggle: () -> Void
 
@@ -22,14 +22,15 @@ struct ImportRemoteRow: View {
                         .font(DesignSystem.Typography.body)
                         .foregroundStyle(DesignSystem.Color.semantic.textPrimary)
                     typePill
-                    if isConflict {
-                        Label("Name conflict", systemImage: "exclamationmark.triangle.fill")
+                    if let problem {
+                        Label { Text(verbatim: problem) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                             .font(DesignSystem.Typography.caption)
                             .foregroundStyle(DesignSystem.Color.semantic.statusWarning)
                     }
                 }
 
-                if isConflict && isSelected {
+                // Stays while a name is typed, also when it is free by then.
+                if isSelected && (problem != nil || !rename.isEmpty) {
                     HStack(spacing: DesignSystem.Spacing.s) {
                         Text("Rename to:")
                             .font(DesignSystem.Typography.caption)
