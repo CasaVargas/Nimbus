@@ -88,6 +88,17 @@ struct SyncTests {
         #expect(body["combined"] == nil)
     }
 
+    /// rclone keeps at most 1000 stats groups and drops the oldest. A
+    /// synchronous call must not open a group of its own, or a running copy
+    /// loses its stats after a few minutes of polling.
+    @Test func synchronousCallSharesOneStatsGroup() async throws {
+        let client = capturingClient()
+        try await client.call("operations/mkdir", params: ["fs": "a:", "remote": "x"])
+        let body = try #require(SyncCaptureURLProtocol.capturedBody)
+        #expect(body["_group"] as? String == RcloneClient.synchronousCallsGroup)
+        #expect(body["fs"] as? String == "a:")
+    }
+
     @Test func plainCopyBodyHasNoConfigOrFilter() async throws {
         let client = capturingClient()
         _ = try await client.startSync(SyncRequest(operation: .copy, srcFs: "a:", dstFs: "b:"))

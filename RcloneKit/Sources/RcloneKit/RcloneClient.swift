@@ -90,6 +90,9 @@ public final class RcloneClient: @unchecked Sendable {
         "http://127.0.0.1:\(port)"
     }
 
+    /// The stats group every synchronous rc call shares (see `call`).
+    public static let synchronousCallsGroup = "nimbus-synchronous-calls"
+
     /// - Parameter timeout: Per-request override for the session's default
     ///   30s request timeout. Pass a larger value for endpoints that are
     ///   inherently slow on big accounts (e.g. `operations/about` computing
@@ -99,12 +102,17 @@ public final class RcloneClient: @unchecked Sendable {
         params: [String: any Sendable] = [:],
         timeout: TimeInterval? = nil
     ) async throws -> T {
-        let body: Data
-        if !params.isEmpty {
-            body = try JSONSerialization.data(withJSONObject: params)
-        } else {
-            body = "{}".data(using: .utf8)!
+        var params = params
+        // rclone runs every rc call as a job with its own stats
+        // group and keeps at most 1000 groups (--max-stats-groups), dropping
+        // the oldest. Nimbus can make hundreds of calls a minute, so a long copy
+        // lost its stats after a few minutes and its progress showed 0 KB
+        // while it kept running. Synchronous calls share one group instead;
+        // `_async` jobs keep their own, which the progress polls read.
+        if params["_async"] == nil, params["_group"] == nil {
+            params["_group"] = Self.synchronousCallsGroup
         }
+        let body = try JSONSerialization.data(withJSONObject: params)
         let names = try checkAccess(["fs", "srcFs", "dstFs"].compactMap { params[$0] as? String })
         do {
             return try await post(endpoint, body: body, timeout: timeout)
