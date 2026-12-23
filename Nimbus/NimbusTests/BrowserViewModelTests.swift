@@ -355,11 +355,14 @@ struct BrowserViewModelTests {
 
         vm.cancelDelete()
         #expect(vm.pendingDelete == nil)
-        try await vm.confirmDelete()
         #expect(deletes() == 0)
 
+        // SwiftUI closes the alert, and with it the request, before the
+        // button's task runs. The delete still happens.
         vm.requestDelete(note)
-        try await vm.confirmDelete()
+        let asked = try #require(vm.pendingDelete)
+        vm.cancelDelete()
+        try await vm.confirmDelete(asked)
         #expect(vm.pendingDelete == nil)
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/deletefile" })
     }

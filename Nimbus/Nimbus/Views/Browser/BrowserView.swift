@@ -348,12 +348,12 @@ struct BrowserView: View {
                 set: { if !$0 { viewModel?.cancelDelete() } }
             ),
             presenting: viewModel?.pendingDelete
-        ) { _ in
+        ) { pending in
             Button("Delete", role: .destructive) {
                 guard let viewModel else { return }
                 Task {
                     do {
-                        try await viewModel.confirmDelete()
+                        try await viewModel.confirmDelete(pending)
                     } catch {
                         actionError = ActionError(title: String(localized: "Couldn't Delete"), message: NimbusError.classify(error).message)
                     }
