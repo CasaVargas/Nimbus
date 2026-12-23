@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// Pure-presentation list of parsed remotes for the Import Config sheet.
-/// Caller owns selection set, rename map, and conflict predicate.
+/// Caller owns selection set, rename map, and the name problems.
 struct ImportPreviewList: View {
     let remotes: [ParsedRemote]
     @Binding var selected: Set<UUID>
     @Binding var renames: [UUID: String]
-    let isConflict: (ParsedRemote) -> Bool
+    /// What is wrong with a cloud's target name, by its name in the file.
+    let problems: [String: String]
 
     var body: some View {
         ScrollView {
@@ -15,7 +16,7 @@ struct ImportPreviewList: View {
                     ImportRemoteRow(
                         remote: remote,
                         isSelected: selected.contains(remote.id),
-                        isConflict: isConflict(remote),
+                        problem: problems[remote.name],
                         rename: renameBinding(for: remote),
                         onToggle: { toggle(remote) }
                     )

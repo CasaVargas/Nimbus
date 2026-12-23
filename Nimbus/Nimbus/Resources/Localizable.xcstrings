@@ -6591,6 +6591,17 @@
         }
       }
     },
+    "Another cloud you chose gets this name too." : {
+      "comment" : "Problem next to a cloud in the import list: two of the chosen clouds would be added under the same name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere ausgewählte Cloud bekommt denselben Namen."
+          }
+        }
+      }
+    },
     "Anyone with the link can open it." : {
       "localizations" : {
         "de" : {
@@ -16602,22 +16613,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nombre"
-          }
-        }
-      }
-    },
-    "Name conflict" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Namenskonflikt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Conflicto de nombres"
           }
         }
       }
