@@ -419,14 +419,21 @@ final class BrowserViewModel {
         if paths.contains(where: FixedTopLevelPolicy.isTopLevelPath), try await client.hasFixedTopLevel(fs: fs) {
             throw BrowserActionError.fixedTopLevelDelete
         }
-        for itemPath in paths {
-            if let file = files.first(where: { $0.path == itemPath }) {
-                if file.isDir {
-                    try await client.purge(fs: fs, remote: itemPath)
-                } else {
-                    try await client.deleteFile(fs: fs, remote: itemPath)
+        do {
+            for itemPath in paths {
+                if let file = files.first(where: { $0.path == itemPath }) {
+                    if file.isDir {
+                        // As a job: a large folder takes longer than one request may.
+                        try await client.purgeAndWait(fs: fs, remote: itemPath)
+                    } else {
+                        try await client.deleteFile(fs: fs, remote: itemPath)
+                    }
                 }
             }
+        } catch {
+            // Part of it may be gone already.
+            await loadFiles()
+            throw error
         }
         selection.clear()
         await loadFiles()
@@ -479,10 +486,21 @@ final class BrowserViewModel {
            try await client.exists(fs: fs, remote: newPath) {
             throw BrowserActionError.nameTaken(newName)
         }
-        try await client.moveFile(
-            srcFs: fs, srcRemote: oldPath,
-            dstFs: fs, dstRemote: newPath
-        )
+        if files.first(where: { $0.path == oldPath })?.isDir == true {
+            // movefile moves single files only. `Immutable` never replaces.
+            try await client.runJobAndWait("sync/move", params: [
+                "srcFs": "\(fs)\(oldPath)",
+                "dstFs": "\(fs)\(newPath)",
+                "deleteEmptySrcDirs": true,
+                "createEmptySrcDirs": true,
+                "_config": ["Immutable": true],
+            ])
+        } else {
+            try await client.moveFile(
+                srcFs: fs, srcRemote: oldPath,
+                dstFs: fs, dstRemote: newPath
+            )
+        }
         await loadFiles()
     }
 }

@@ -224,6 +224,52 @@ struct BrowserViewModelTests {
         #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
     }
 
+    /// `operations/movefile` moves single files only.
+    @Test func renamingAFolderMovesItAsAJob() async throws {
+        let vm = makeViewModel { endpoint, _ in
+            switch endpoint {
+            case "config/get": (200, #"{"type":"drive"}"#)
+            case "operations/list": (200, Self.listJSON([("docs/old", "old", true)]))
+            case "operations/stat": (200, #"{"item":null}"#)
+            case "sync/move": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
+            default: (200, "{}")
+            }
+        }
+        await vm.loadFiles()
+
+        try await vm.renameItem(oldPath: "docs/old", newName: "new")
+        let moves = BrowserMockURLProtocol.requests.filter { $0.endpoint == "sync/move" }
+        #expect(moves.count == 1)
+        let body = try #require(moves.first.flatMap { try JSONSerialization.jsonObject(with: $0.body) as? [String: Any] })
+        #expect((body["srcFs"] as? String)?.hasSuffix("docs/old") == true)
+        #expect((body["dstFs"] as? String)?.hasSuffix("docs/new") == true)
+        #expect(body["_async"] as? Bool == true)
+        #expect(!BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
+    }
+
+    @Test func aFolderIsDeletedAsAJobAndTheListReloadsWhenItFails() async throws {
+        let vm = makeViewModel { endpoint, _ in
+            switch endpoint {
+            case "config/get": (200, #"{"type":"drive"}"#)
+            case "operations/list": (200, Self.listJSON([("docs", "docs", true)]))
+            case "operations/purge": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":false,"error":"no permission","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
+            default: (200, "{}")
+            }
+        }
+        await vm.loadFiles()
+        let lists = { BrowserMockURLProtocol.requests.count { $0.endpoint == "operations/list" } }
+        let before = lists()
+
+        await #expect(throws: (any Error).self) { try await vm.deleteItems(paths: ["docs"]) }
+        let purge = try #require(BrowserMockURLProtocol.requests.first { $0.endpoint == "operations/purge" })
+        #expect(String(decoding: purge.body, as: UTF8.self).contains("_async"))
+        #expect(lists() == before + 1)
+    }
+
     @Test func renameItemRefusesANameThatIsTaken() async throws {
         let vm = makeViewModel { endpoint, body in
             switch endpoint {
