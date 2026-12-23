@@ -65,7 +65,7 @@ enum DropIntent: Sendable {
 /// Responsibilities:
 /// - Classify a set of dropped `NimbusFileRef`s onto a target into a `DropIntent`.
 /// - Translate the intent into rclone RC API calls (`operations/copyfile`,
-///   `operations/movefile`, or batched `sync/copy`).
+///   `operations/movefile`, or `sync/copy` for a folder).
 /// - Register each enqueued job with `TransferStore` tagged by `TransferOrigin`.
 @MainActor
 @Observable
@@ -82,10 +82,6 @@ final class DragDropCoordinator {
         ) async throws -> Int
         func syncCopy(_ request: SyncRequest) async throws -> Int
     }
-
-    /// Above this many items, a cross-remote drop is batched into a single
-    /// `sync/copy` job over the items' common prefix instead of N per-file jobs.
-    static let batchThreshold = 5
 
     private let transferStore: TransferStore
     private let rclone: RcloneInterface
@@ -164,75 +160,50 @@ final class DragDropCoordinator {
             }
 
         case .crossRemote(let items, let sourceRemote, let target):
-            let prefix = commonPrefix(items: items)
-            let canBatch = items.count > Self.batchThreshold && prefix != "/" && !prefix.isEmpty
-
-            if !canBatch {
-                // Either ≤ batchThreshold items, OR mixed parents that would produce an
-                // ambiguous root sync. Issue per-file copyfile jobs.
-                for item in items {
-                    let dstPath = "\(target.path)/\(item.name)"
-                    // Generate one UUID per job so the user-visible `_conflict-<8hex>`
-                    // suffix is traceable back to the matching TransferStore row.
-                    let nimbusUUID = UUID()
-                    let copy = CopyFileRequest(
-                        srcFs: "\(sourceRemote):",
-                        srcRemote: item.path,
-                        dstFs: "\(target.remote):",
-                        dstRemote: dstPath,
-                        suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
-                        ignoreExisting: conflictPolicy.ignoresExisting
-                    )
-                    let jobId = try await rclone.operationsCopyFile(copy)
+            // One job per item, as Paste does. A single `sync/copy` of the
+            // items' folder would bring everything else in it along, and
+            // Replace would overwrite files nobody chose.
+            var firstError: (any Error)?
+            for item in items {
+                let copy = BrowserPaste.Copy(
+                    source: NimbusFileRef(remoteName: sourceRemote, path: item.path, size: item.size, isDir: item.isDir),
+                    folder: target,
+                    name: item.name
+                )
+                // One UUID per job, so the user-visible `_conflict-<8hex>`
+                // suffix is traceable back to the matching TransferStore row.
+                let nimbusUUID = UUID()
+                do {
+                    let jobId: Int
+                    let started: TransferRequest
+                    switch BrowserPaste.request(for: copy, policy: conflictPolicy, nimbusUUID: nimbusUUID) {
+                    case .file(let request):
+                        jobId = try await rclone.operationsCopyFile(request)
+                        started = .copyFile(request)
+                    case .folder(let request):
+                        jobId = try await rclone.syncCopy(request)
+                        started = .sync(request)
+                    }
                     transferStore.addTransfer(
                         jobId: jobId,
                         operation: .copy,
                         srcFs: "\(sourceRemote):\(item.path)",
-                        dstFs: "\(target.remote):\(dstPath)",
+                        dstFs: "\(target.remote):\(copy.destinationPath)",
                         origin: .crossRemoteDrop,
                         nimbusUUID: nimbusUUID,
-                        request: .copyFile(copy)
+                        request: started
                     )
+                } catch {
+                    // The other items still get their copy; the caller shows the error.
+                    firstError = firstError ?? error
                 }
-            } else {
-                // Batched sync of a common parent directory.
-                // Generate one UUID for the job so the rename suffix and
-                // TransferStore row share an identifier.
-                let nimbusUUID = UUID()
-                let batch = SyncRequest(
-                    operation: .copy,
-                    srcFs: "\(sourceRemote):\(prefix)",
-                    dstFs: "\(target.remote):\(target.path)",
-                    suffix: conflictPolicy.suffix(nimbusUUID: nimbusUUID),
-                    ignoreExisting: conflictPolicy.ignoresExisting,
-                    // Empty folders come along, as in Finder.
-                    createEmptySrcDirs: true
-                )
-                let jobId = try await rclone.syncCopy(batch)
-                transferStore.addTransfer(
-                    jobId: jobId,
-                    operation: .sync,
-                    srcFs: "\(sourceRemote):\(prefix)",
-                    dstFs: "\(target.remote):\(target.path)",
-                    origin: .crossRemoteDrop,
-                    nimbusUUID: nimbusUUID,
-                    request: .sync(batch)
-                )
             }
+            if let firstError { throw firstError }
 
         case .toFinder:
             // SwiftUI's `Transferable` URL representation materializes bytes
             // for Finder drops; there's nothing to enqueue via the RC API.
             break
         }
-    }
-
-    /// Returns the deepest directory all items share, or "/" if they diverge.
-    /// Used to scope a batched `sync/copy` over only the relevant subtree.
-    private func commonPrefix(items: [DropIntent.Item]) -> String {
-        guard let first = items.first else { return "" }
-        let firstDir = (first.path as NSString).deletingLastPathComponent
-        let allShared = items.allSatisfy { ($0.path as NSString).deletingLastPathComponent == firstDir }
-        return allShared ? firstDir : "/"
     }
 }
