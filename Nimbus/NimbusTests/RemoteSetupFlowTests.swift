@@ -30,10 +30,17 @@ private final class ScriptedConfigClient: RemoteConfigDriving {
     /// observe the suspension abort (throwing) rather than needing an
     /// explicit release.
     var gate: (() async throws -> Void)?
+    /// Clouds that exist before the flow starts; nil when the list can't be read.
+    var existing: [String]? = []
     private(set) var calls: [String] = []
     private(set) var deletedRemotes: [String] = []
     private var cursorFalse = 0
     private var cursorTrue = 0
+
+    func listRemotes() async throws -> [String] {
+        guard let existing else { throw RcloneError.requestFailed(status: 500, message: "config is locked") }
+        return existing
+    }
 
     func startConfig(name: String, type: String, askAll: Bool) async throws -> ConfigStep {
         calls.append("start(all:\(askAll))")
@@ -185,6 +192,21 @@ struct RemoteSetupFlowTests {
         }
         #expect(page.questions.map(\.option.name) == ["host", "user", "port"])
         #expect(page.boundary == .advancedGate(question("config_fs_advanced", state: "*s3")))
+    }
+
+    /// `config/create` replaces a cloud of the same name, and cleaning up
+    /// deletes it, so neither may run for a name that isn't known to be free.
+    @Test(arguments: [["GDrive"], nil] as [[String]?])
+    func aTakenOrUncheckableNameStartsAndDeletesNothing(existing: [String]?) async throws {
+        let client = ScriptedConfigClient()
+        client.existing = existing
+        let flow = RemoteSetupFlow(provider: provider("drive"), client: client)
+        flow.name = "gdrive"
+        await flow.begin()
+
+        guard case .failed = flow.phase else { Issue.record("expected .failed, got \(flow.phase)"); return }
+        await flow.cancel()
+        #expect(client.calls.isEmpty)
     }
 
     @Test func oauthBackendSkipsStraightToSignIn() async throws {
