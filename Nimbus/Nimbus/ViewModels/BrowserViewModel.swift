@@ -488,15 +488,10 @@ final class BrowserViewModel {
         }
         if files.first(where: { $0.path == oldPath })?.isDir == true {
             // movefile moves single files only. `Immutable` never replaces.
-            try await client.runJobAndWait("sync/move", params: [
-                "srcFs": "\(fs)\(oldPath)",
-                "dstFs": "\(fs)\(newPath)",
-                "deleteEmptySrcDirs": true,
-                "createEmptySrcDirs": true,
-                "_config": ["Immutable": true],
-            ])
+            try await client.moveDirectoryAndWait(
+                srcFs: "\(fs)\(oldPath)", dstFs: "\(fs)\(newPath)", immutable: true)
         } else {
-            try await client.moveFile(
+            try await client.moveFileAndWait(
                 srcFs: fs, srcRemote: oldPath,
                 dstFs: fs, dstRemote: newPath
             )

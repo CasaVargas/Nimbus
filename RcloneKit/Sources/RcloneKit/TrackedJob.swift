@@ -159,22 +159,50 @@ extension RcloneClient {
         pollInterval: Duration = .milliseconds(500),
         onProgress: (@Sendable (StatsResponse) -> Void)? = nil
     ) async throws {
-        var params: [String: any Sendable] = [
-            "srcFs": srcFs,
-            "srcRemote": srcRemote,
-            "dstFs": dstFs,
-            "dstRemote": dstRemote,
-        ]
-        if immutable {
-            params["_config"] = ["Immutable": true]
+        func move(_ fromFs: String, _ from: String, _ toFs: String, _ to: String, immutable: Bool) async throws {
+            var params: [String: any Sendable] = [
+                "srcFs": fromFs,
+                "srcRemote": from,
+                "dstFs": toFs,
+                "dstRemote": to,
+            ]
+            if immutable {
+                params["_config"] = ["Immutable": true]
+            }
+            try await runJobAndWait(
+                "operations/movefile", params: params, pollInterval: pollInterval, onProgress: onProgress)
         }
-        try await runJobAndWait(
-            "operations/movefile",
-            params: params,
-            pollInterval: pollInterval,
-            onProgress: onProgress
-        )
+        guard Self.differOnlyInCase("\(srcFs)/\(srcRemote)", "\(dstFs)/\(dstRemote)") else {
+            try await move(srcFs, srcRemote, dstFs, dstRemote, immutable: immutable)
+            return
+        }
+        // In front of the name: some services only move a file whose
+        // extension stays.
+        let folder = dstRemote.lastIndex(of: "/").map { dstRemote[...$0] } ?? ""
+        let between = "\(folder)\(Self.betweenMark())-\(dstRemote.dropFirst(folder.count))"
+        do {
+            try await move(srcFs, srcRemote, dstFs, between, immutable: true)
+            // Whatever has the new name now is another file: never replaced.
+            try await move(dstFs, between, dstFs, dstRemote, immutable: true)
+        } catch {
+            // Back to the old name, also when the caller was cancelled.
+            await Task.detached {
+                try? await move(dstFs, between, srcFs, srcRemote, immutable: true)
+            }.value
+            throw error
+        }
     }
+
+    /// Whether two paths are one and the same on a service that ignores case.
+    /// A direct move between them can lose everything: rclone knows only some
+    /// services as ignoring case, and over SFTP or WebDAV to a Mac it finds an
+    /// identical copy under the new name and deletes the old one, which is the
+    /// same file. So such a move always goes through a name of its own.
+    private static func differOnlyInCase(_ one: String, _ other: String) -> Bool {
+        !one.utf8.elementsEqual(other.utf8) && one.lowercased() == other.lowercased()
+    }
+
+    private static func betweenMark() -> String { "renaming-\(UUID().uuidString.prefix(8).lowercased())" }
 
     /// Moves a directory (`sync/move` with `deleteEmptySrcDirs: true`) as an
     /// rclone job. rclone's `MoveDir` uses a server-side directory move when
@@ -185,6 +213,9 @@ extension RcloneClient {
     /// same-named files that already exist and differ fail with status 409
     /// (`RcloneError.isDestinationConflict`) and identical ones are skipped,
     /// but non-colliding files still merge into an existing destination folder.
+    ///
+    /// A change of case only goes through a name of its own, see
+    /// `differOnlyInCase`.
     public func moveDirectoryAndWait(
         srcFs: String,
         dstFs: String,
@@ -192,20 +223,36 @@ extension RcloneClient {
         pollInterval: Duration = .milliseconds(500),
         onProgress: (@Sendable (StatsResponse) -> Void)? = nil
     ) async throws {
-        var params: [String: any Sendable] = [
-            "srcFs": srcFs,
-            "dstFs": dstFs,
-            "deleteEmptySrcDirs": true,
-        ]
-        if immutable {
-            params["_config"] = ["Immutable": true]
+        func move(_ from: String, _ to: String, immutable: Bool) async throws {
+            var params: [String: any Sendable] = [
+                "srcFs": from,
+                "dstFs": to,
+                "deleteEmptySrcDirs": true,
+                "createEmptySrcDirs": true,
+            ]
+            if immutable {
+                params["_config"] = ["Immutable": true]
+            }
+            try await runJobAndWait("sync/move", params: params, pollInterval: pollInterval, onProgress: onProgress)
         }
-        try await runJobAndWait(
-            "sync/move",
-            params: params,
-            pollInterval: pollInterval,
-            onProgress: onProgress
-        )
+
+        guard Self.differOnlyInCase(srcFs, dstFs) else {
+            try await move(srcFs, dstFs, immutable: immutable)
+            return
+        }
+        let between = "\(dstFs).\(Self.betweenMark())"
+        do {
+            try await move(srcFs, between, immutable: immutable)
+            try await move(between, dstFs, immutable: immutable)
+        } catch {
+            // Back to the old name, also when the caller was cancelled.
+            await Task.detached {
+                try? await move(between, srcFs, immutable: true)
+            }.value
+            throw error
+        }
+        // Left behind empty where rclone moved file by file.
+        try? await call("operations/rmdir", params: ["fs": between, "remote": ""])
     }
 
     /// Purges a directory (`operations/purge`) as an rclone job and returns
