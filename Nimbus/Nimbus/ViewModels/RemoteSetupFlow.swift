@@ -2,10 +2,11 @@ import Foundation
 import Observation
 import RcloneKit
 
-/// The three config-machine calls the flow needs, abstracted so tests can
+/// The config calls the flow needs, abstracted so tests can
 /// script a walk without a live rclone daemon.
 @MainActor
 protocol RemoteConfigDriving {
+    func listRemotes() async throws -> [String]
     func startConfig(name: String, type: String, askAll: Bool) async throws -> ConfigStep
     func continueConfig(
         name: String, type: String, state: String, result: String, askAll: Bool
@@ -55,6 +56,13 @@ struct StuckWalkError: LocalizedError {
     }
 }
 
+/// The name chosen for a new cloud already belongs to another one.
+struct NameTakenError: LocalizedError {
+    let name: String
+    let clash: String
+    var errorDescription: String? { RemoteNameRules.problem(for: name, existingNames: [clash]) }
+}
+
 /// Drives rclone's interactive config machine for one new remote.
 ///
 /// Every walk restarts from `startConfig` and replays `answers`, so the walk
@@ -94,6 +102,8 @@ final class RemoteSetupFlow {
     var includeAdvanced = false
 
     private let client: any RemoteConfigDriving
+    /// The name this flow found free. From then on a remote of that name is its own.
+    private var checkedName: String?
     /// Nil until the first probe tells us which kind of backend this is.
     private(set) var isOAuthBackend: Bool?
     /// The name a `config/create` call actually used the moment it wrote
@@ -397,6 +407,16 @@ final class RemoteSetupFlow {
         // afterward — deleting a remote that was never created is a
         // harmless no-op, leaking or mistargeting a delete is not.
         let currentName = name
+        // `config/create` replaces a remote of the same name, and cleaning
+        // up would then delete it. So the name is checked right here, and
+        // when the names can't be read, nothing is started.
+        if currentName != checkedName {
+            let existing = Set(try await client.listRemotes())
+            if let clash = RemoteNameRules.existingName(matching: currentName, in: existing) {
+                throw NameTakenError(name: currentName, clash: clash)
+            }
+            checkedName = currentName
+        }
         // Don't record an empty name as the cleanup target — the previous
         // `partialRemoteExists: Bool` shape guarded this with `!name.isEmpty`
         // at cleanup time; restoring the equivalent here (at record time)

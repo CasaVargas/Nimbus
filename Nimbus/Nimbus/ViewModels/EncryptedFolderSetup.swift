@@ -5,6 +5,7 @@ import RcloneKit
 /// The rclone calls "New Encrypted Folder" makes. `RcloneClient` provides
 /// them; tests use a fake.
 protocol EncryptedFolderClient: Sendable {
+    func listRemotes() async throws -> [String]
     /// Names of the direct children of `fs` (`operations/list`).
     func entryNames(fs: String) async throws -> [String]
     func mkdir(fs: String, remote: String) async throws
@@ -112,6 +113,13 @@ final class EncryptedFolderSetup {
         let name = trimmedName
         phase = .creating
         do {
+            // `config/create` replaces a remote of the same name, so check
+            // again now: the list may be old, or couldn't be read before.
+            let names = Set(try await client.listRemotes())
+            if let problem = RemoteNameRules.problem(for: name, existingNames: names) {
+                phase = .failed(problem)
+                return
+            }
             let existing = try await entries(of: folder.fs)
             if existing == nil {
                 try await client.mkdir(fs: folder.fs, remote: "")

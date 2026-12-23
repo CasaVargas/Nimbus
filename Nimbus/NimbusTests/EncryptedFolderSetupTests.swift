@@ -25,6 +25,14 @@ final class FakeEncryptedFolderClient: EncryptedFolderClient, @unchecked Sendabl
     private(set) var created: [Created] = []
     private(set) var deleted: [String] = []
 
+    /// Clouds that exist; nil when the list can't be read.
+    var remotes: [String]? = []
+
+    func listRemotes() async throws -> [String] {
+        guard let remotes else { throw RcloneError.requestFailed(status: 500, message: "config is locked") }
+        return remotes
+    }
+
     func entryNames(fs: String) async throws -> [String] {
         try lock.withLock {
             if created.contains(where: { "\($0.name):" == fs }) { return decrypted }
@@ -61,6 +69,16 @@ struct EncryptedFolderSetupTests {
         setup.confirmation = "correct horse"
         setup.acknowledged = true
         return setup
+    }
+
+    @Test(arguments: [["vault encrypted"], nil] as [[String]?])
+    func aTakenOrUncheckableNameCreatesAndDeletesNothing(remotes: [String]?) async {
+        let client = FakeEncryptedFolderClient()
+        client.remotes = remotes
+        let setup = filled(client)
+        await setup.create()
+        guard case .failed = setup.phase else { Issue.record("Expected .failed, got \(setup.phase)"); return }
+        #expect(client.created.isEmpty && client.deleted.isEmpty && client.made.isEmpty)
     }
 
     // MARK: Names
