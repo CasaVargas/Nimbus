@@ -15,6 +15,12 @@ enum RemoteChangeCadence {
     static let hotLifetime: TimeInterval = 30 * 60
     /// Most hot folders scanned per cloud per pass.
     static let maxHotFolders = 50
+    /// Most folders whose activity is kept. Only `maxHotFolders` are ever
+    /// scanned; the rest is room for folders without a snapshot.
+    static let maxActivity = 100
+    /// `maxActivity` folders listed inside this window are macOS walking the
+    /// cloud, not a person opening folders.
+    static let crawlWindow: TimeInterval = 60
     /// An open-folders request older than this is no longer about what's on screen.
     static let openRequestLifetime: TimeInterval = 60
 
@@ -43,10 +49,25 @@ enum RemoteChangeCadence {
             if let lastScan, t > lastScan { hotInterval = RemoteChangeCadence.baseHotInterval }
         }
 
-        /// Drops activity older than `hotLifetime`.
+        /// Drops activity older than `hotLifetime`, and all but the most
+        /// recent `maxActivity` folders. The whole state is written on every
+        /// touch, so an uncapped one made a walk over a big cloud write
+        /// gigabytes.
         mutating func expire(at now: Date) {
             let cutoff = now.timeIntervalSince1970 - RemoteChangeCadence.hotLifetime
             activity = activity.filter { $0.value >= cutoff }
+            guard activity.count > RemoteChangeCadence.maxActivity else { return }
+            let kept = activity
+                .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                .prefix(RemoteChangeCadence.maxActivity)
+            activity = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+        }
+
+        /// Whether so many folders were listed just now that one more says
+        /// nothing about what the person is looking at.
+        func isBeingCrawled(at now: Date) -> Bool {
+            let since = now.timeIntervalSince1970 - RemoteChangeCadence.crawlWindow
+            return activity.values.filter { $0 > since }.count >= RemoteChangeCadence.maxActivity
         }
 
         /// Hot folders, pinned first, then most recent, capped. `isKnown`

@@ -12,8 +12,9 @@ enum HotFolderStore {
     /// since, doesn't rewrite the file.
     private static let touchThrottle: TimeInterval = 60
 
-    /// Marks `container` active (listed, opened from, written to).
-    static func touch(remoteName: String, container: NSFileProviderItemIdentifier, now: Date = Date()) {
+    /// Marks `container` active (listed, opened from, written to). A folder
+    /// that was only `listed` doesn't count while macOS walks the cloud.
+    static func touch(remoteName: String, container: NSFileProviderItemIdentifier, listed: Bool = false, now: Date = Date()) {
         lock.lock()
         defer { lock.unlock() }
         var state = load(remoteName: remoteName)
@@ -22,6 +23,7 @@ enum HotFolderStore {
         if let last = state.activity[key], (t - last) < touchThrottle, last > (state.lastScan ?? 0) {
             return
         }
+        if listed, state.isBeingCrawled(at: now) { return }
         state.touch(key, at: now)
         state.expire(at: now)
         save(state, remoteName: remoteName)
