@@ -41,7 +41,7 @@ final class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         let pageSize = EnumerationPageSize.size(suggested: suggestedPageSize)
         let boxedDomain = UncheckedBox(value: self.domain)
         // The system listing a folder makes it hot (#76).
-        HotFolderStore.touch(remoteName: remoteName, container: parentId)
+        HotFolderStore.touch(remoteName: remoteName, container: parentId, listed: true)
 
         let boxedObserver = UncheckedBox(value: observer)
         Task { @Sendable in

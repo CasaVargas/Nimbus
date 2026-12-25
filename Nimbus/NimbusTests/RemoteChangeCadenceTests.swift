@@ -153,6 +153,32 @@ struct RemoteChangeCadenceTests {
         #expect(Array(state.activity.keys) == ["s3:b"])
     }
 
+    /// macOS walking a cloud of thousands of folders wrote the growing list
+    /// again for each one: 8.6 GB in six minutes on 2026-12-24.
+    @Test func aWalkOverThousandsOfFoldersKeepsTheStateSmall() {
+        var state = Cadence.State()
+        var writes = 0
+        for i in 0..<5_000 {
+            let now = at(TimeInterval(i) * 0.01)
+            if state.isBeingCrawled(at: now) { continue }
+            state.touch("s3:f\(i)", at: now)
+            state.expire(at: now)
+            writes += 1
+        }
+        #expect(writes == Cadence.maxActivity)
+        #expect(state.activity.count == Cadence.maxActivity)
+        #expect(!state.isBeingCrawled(at: at(50 + Cadence.crawlWindow)))
+    }
+
+    @Test func expireKeepsTheMostRecentFolders() {
+        var state = Cadence.State()
+        for i in 0..<(Cadence.maxActivity + 20) { state.touch("s3:f\(i)", at: at(TimeInterval(i))) }
+        state.expire(at: at(200))
+        #expect(state.activity.count == Cadence.maxActivity)
+        #expect(state.activity["s3:f19"] == nil)
+        #expect(state.activity["s3:f20"] != nil)
+    }
+
     @Test func pinnedFoldersNeverExpireAndComeFirst() {
         var state = Cadence.State()
         state.touch("s3:recent", at: t0)
