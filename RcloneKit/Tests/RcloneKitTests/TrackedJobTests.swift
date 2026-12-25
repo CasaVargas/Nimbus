@@ -204,6 +204,7 @@ struct TrackedJobTests {
         #expect(body["srcFs"] as? String == "s3:bucket/old")
         #expect(body["dstFs"] as? String == "s3:bucket/new")
         #expect(body["deleteEmptySrcDirs"] as? Bool == true)
+        #expect(body["createEmptySrcDirs"] as? Bool == true)
         #expect(body["_async"] as? Bool == true)
         #expect(body["_config"] == nil)
     }
@@ -218,6 +219,67 @@ struct TrackedJobTests {
         let body = try #require(JobURLProtocol.bodies(for: "sync/move").first)
         let config = try #require(body["_config"] as? [String: Any])
         #expect(config["Immutable"] as? Bool == true)
+    }
+
+    /// Over SFTP to a Mac a direct move deleted every file (rclone 1.76.0).
+    @Test func aFolderNeverChangesCaseInOneMove() async throws {
+        JobURLProtocol.reset(statusReplies: [succeeded, succeeded])
+        try await makeJobClient().moveDirectoryAndWait(
+            srcFs: "nas:Docs", dstFs: "nas:DOCS", immutable: true, pollInterval: .milliseconds(1)
+        )
+
+        let moves = JobURLProtocol.bodies(for: "sync/move").map { [$0["srcFs"] as? String, $0["dstFs"] as? String] }
+        #expect(moves.count == 2)
+        let between = try #require(moves[0][1])
+        #expect(between.hasPrefix("nas:DOCS.renaming-"))
+        #expect(moves == [["nas:Docs", between], [between, "nas:DOCS"]])
+        // Never the old name: it is the renamed folder, and it may be empty.
+        #expect(JobURLProtocol.bodies(for: "operations/rmdir").map { $0["fs"] as? String } == [between])
+    }
+
+    @Test func aFolderThatCannotChangeCaseGetsItsOldNameBack() async throws {
+        JobURLProtocol.reset(statusReplies: [succeeded, failedJob("quota exceeded"), succeeded])
+        await #expect(throws: RcloneError.self) {
+            try await makeJobClient().moveDirectoryAndWait(
+                srcFs: "nas:Docs", dstFs: "nas:DOCS", immutable: true, pollInterval: .milliseconds(1)
+            )
+        }
+        let moves = JobURLProtocol.bodies(for: "sync/move")
+        #expect(moves.count == 3)
+        #expect(moves.last?["srcFs"] as? String == moves[0]["dstFs"] as? String)
+        #expect(moves.last?["dstFs"] as? String == "nas:Docs")
+        #expect(JobURLProtocol.bodies(for: "operations/rmdir").isEmpty)
+    }
+
+    @Test func aFileNeverChangesCaseInOneMove() async throws {
+        JobURLProtocol.reset(statusReplies: [succeeded, succeeded])
+        try await makeJobClient().moveFileAndWait(
+            srcFs: "nas:", srcRemote: "a/brief.txt", dstFs: "nas:", dstRemote: "a/Brief.txt",
+            pollInterval: .milliseconds(1)
+        )
+
+        let bodies = JobURLProtocol.bodies(for: "operations/movefile")
+        let moves = bodies.map { [$0["srcRemote"] as? String, $0["dstRemote"] as? String] }
+        #expect(moves.count == 2)
+        let between = try #require(moves[0][1])
+        #expect(between.hasPrefix("a/renaming-") && between.hasSuffix("-Brief.txt"))
+        #expect(moves == [["a/brief.txt", between], [between, "a/Brief.txt"]])
+        // Another file under the new name is never replaced.
+        #expect(bodies.allSatisfy { ($0["_config"] as? [String: Any])?["Immutable"] as? Bool == true })
+    }
+
+    @Test func aFileThatCannotChangeCaseGetsItsOldNameBack() async throws {
+        JobURLProtocol.reset(statusReplies: [succeeded, failedJob("quota exceeded"), succeeded])
+        await #expect(throws: RcloneError.self) {
+            try await makeJobClient().moveFileAndWait(
+                srcFs: "nas:", srcRemote: "brief.txt", dstFs: "nas:", dstRemote: "Brief.txt",
+                pollInterval: .milliseconds(1)
+            )
+        }
+        let moves = JobURLProtocol.bodies(for: "operations/movefile")
+        #expect(moves.count == 3)
+        #expect(moves.last?["srcRemote"] as? String == moves[0]["dstRemote"] as? String)
+        #expect(moves.last?["dstRemote"] as? String == "brief.txt")
     }
 
     @Test func purgeStartsAnAsyncPurge() async throws {

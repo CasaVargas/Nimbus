@@ -211,6 +211,9 @@ struct BrowserViewModelTests {
             switch endpoint {
             case "config/get": (200, #"{"type":"combine"}"#)
             case "operations/list": (200, #"{"list":[]}"#)
+            case "operations/movefile": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
             default: (200, "{}")
             }
         }
@@ -279,6 +282,9 @@ struct BrowserViewModelTests {
                     ? (200, #"{"item":{"Path":"docs/taken.txt","Name":"taken.txt","Size":1,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
                     : (200, #"{"item":null}"#)
             case "operations/list": (200, #"{"list":[]}"#)
+            case "operations/movefile": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
             default: (200, "{}")
             }
         }
@@ -298,6 +304,9 @@ struct BrowserViewModelTests {
             case "config/get": (200, #"{"type":"drive"}"#)
             case "operations/stat": (200, #"{"item":{"Path":"docs/report.pdf","Name":"report.pdf","Size":1,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
             case "operations/list": (200, #"{"list":[]}"#)
+            case "operations/movefile": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
             default: (200, "{}")
             }
         }
@@ -306,7 +315,9 @@ struct BrowserViewModelTests {
 
         try await vm.renameItem(oldPath: "docs/report.pdf", newName: "Report.pdf")
         #expect(!BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/stat" })
-        #expect(BrowserMockURLProtocol.requests.contains { $0.endpoint == "operations/movefile" })
+        // Through a name in between: moved directly, the file is lost where
+        // the server takes both names for the same file.
+        #expect(BrowserMockURLProtocol.requests.count { $0.endpoint == "operations/movefile" } == 2)
     }
 
     @Test func eachRenameStartsFromTheFilesNameInANewField() {
@@ -841,6 +852,9 @@ extension BrowserViewModelTests {
                 String(decoding: body, as: UTF8.self).contains("taken.")
                     ? (200, #"{"item":{"Path":"taken","Name":"taken","Size":5,"MimeType":"","ModTime":"2026-01-01T00:00:00Z","IsDir":false}}"#)
                     : (200, #"{"item":null}"#)
+            case "operations/movefile": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
             default: (200, "{}")
             }
         }
@@ -863,9 +877,14 @@ extension BrowserViewModelTests {
 
     @Test func aPlainWeblocWithAnMD5RenamesToAnyExtension() async throws {
         let vm = makeDocumentViewModel(remote: "gdrive") { endpoint, _ in
-            endpoint == "operations/list"
-                ? (200, #"{"list":[{"Path":"Link.webloc","Name":"Link.webloc","Size":120,"MimeType":"application/x-link-webloc","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC","Hashes":{"md5":"d41d8cd98f00b204"}}]}"#)
-                : (200, #"{"item":null}"#)
+            switch endpoint {
+            case "operations/list":
+                (200, #"{"list":[{"Path":"Link.webloc","Name":"Link.webloc","Size":120,"MimeType":"application/x-link-webloc","ModTime":"2026-01-01T00:00:00Z","IsDir":false,"ID":"1AbC","Hashes":{"md5":"d41d8cd98f00b204"}}]}"#)
+            case "operations/movefile": (200, #"{"jobid":1}"#)
+            case "job/status":
+                (200, #"{"id":1,"finished":true,"success":true,"error":"","duration":0,"startTime":"","endTime":"","group":"job/1"}"#)
+            default: (200, #"{"item":null}"#)
+            }
         }
         await vm.loadFiles()
         try await vm.renameItem(oldPath: "Link.webloc", newName: "Link.txt")
