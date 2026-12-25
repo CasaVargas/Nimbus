@@ -139,7 +139,7 @@ final class BrowserViewModel {
     /// one that starts from `renameText`.
     private(set) var renameAttempt = 0
     /// Set while the browser asks whether to delete; nothing is deleted
-    /// until `confirmDelete()`.
+    /// until `confirmDelete(_:)`.
     var pendingDelete: DeleteConfirmation?
 
     private(set) var pathHistory: [String] = [""]
@@ -447,8 +447,9 @@ final class BrowserViewModel {
         pendingDelete = nil
     }
 
-    func confirmDelete() async throws {
-        guard let pending = pendingDelete else { return }
+    /// Takes what the alert asked about: SwiftUI closes the alert, which
+    /// calls `cancelDelete()`, before a task its button starts gets to run.
+    func confirmDelete(_ pending: DeleteConfirmation) async throws {
         pendingDelete = nil
         try await deleteItems(paths: [pending.path])
     }
