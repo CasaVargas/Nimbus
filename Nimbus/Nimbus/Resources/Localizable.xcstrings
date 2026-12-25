@@ -23923,6 +23923,47 @@
         }
       }
     },
+    "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit." : {
+      "comment" : "Warning in the preview of a one-off sync. The number is the removal limit, as a count of files.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dabei würde mehr als %lld Datei entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dabei würden mehr als %lld Dateien entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld file, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "TSV, First Sheet (.tsv)" : {
       "comment" : "A file format in the Export As… menu. Only the first sheet is exported.",
       "localizations" : {

@@ -151,6 +151,8 @@ struct BackupsHeadlineTests {
         #expect(BackupPreviewContent.limitWarning(0) == "This would remove more than 0 files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.")
         #expect(BackupPreviewContent.limitWarning(1).hasPrefix("This would remove more than 1 file, so"))
         #expect(BackupPreviewContent.limitWarning(2).hasPrefix("This would remove more than 2 files, so"))
+        // A one-off sync is no backup, and there is nothing to edit.
+        #expect(BackupPreviewContent.limitWarning(100, isBackup: false) == "This would remove more than 100 files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit.")
     }
 
     @Test func editorWarnsAboutDeletingForGood() {

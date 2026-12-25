@@ -191,7 +191,7 @@ struct BackupPreviewContent: View {
         .accessibilityElement(children: .combine)
 
         if preview.limitHit {
-            DestructiveCallout(verbatim: Self.limitWarning(context.removalLimit ?? 0))
+            DestructiveCallout(verbatim: Self.limitWarning(context.removalLimit ?? 0, isBackup: context.isBackup))
         }
         if !preview.errors.isEmpty {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
@@ -267,7 +267,8 @@ struct BackupPreviewContent: View {
             Button(context.startLabel ?? String(localized: "Start", comment: "Button: starts the connection engine, or the copy or sync being previewed."), action: actions.start)
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.primaryPill(.small))
-                .disabled(preview == nil)
+                // Past the limit it would remove that many files and then stop.
+                .disabled(preview?.limitHit != false)
         }
     }
 
@@ -302,8 +303,12 @@ struct BackupPreviewContent: View {
                comment: "Progress while a backup, copy or sync is previewed. The number is how many items have been checked so far.")
     }
 
-    static func limitWarning(_ limit: Int) -> String {
-        String(localized: "This would remove more than \(limit) files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.",
+    static func limitWarning(_ limit: Int, isBackup: Bool = true) -> String {
+        guard isBackup else {
+            return String(localized: "This would remove more than \(limit) files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit.",
+                          comment: "Warning in the preview of a one-off sync. The number is the removal limit, as a count of files.")
+        }
+        return String(localized: "This would remove more than \(limit) files, so the removal limit would stop it. Check the list, then edit the backup to raise or turn off the limit.",
                comment: "Warning in a backup's preview. The number is the backup's removal limit, as a count of files.")
     }
 

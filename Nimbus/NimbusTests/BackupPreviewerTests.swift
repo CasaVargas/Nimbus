@@ -76,7 +76,7 @@ struct BackupPreviewerTests {
                                                                lastError: "--max-delete threshold reached"))
         client.script(jobID: 100, [BackupFixtures.job(
             id: 100, finished: true, success: false, error: "failed to delete 4 files",
-            output: #"{"missingOnDst": [], "differ": [], "missingOnSrc": ["a", "b", "c", "d", "e", "f"], "error": []}"#
+            output: #"{"missingOnDst": [], "differ": [], "missingOnSrc": ["a", "b", "c", "d", "e", "f"], "error": ["c", "d", "e", "f", "locked.db"]}"#
         )])
         let previewer = previewer(client)
         await previewer.run(job: job { $0.removalLimit = 2 })
@@ -85,6 +85,8 @@ struct BackupPreviewerTests {
             return
         }
         #expect(preview.limitHit)
+        // Files the limit kept from being removed aren't unreadable.
+        #expect(preview.errors == ["locked.db"])
         // The real run would stop at the same limit, so approving is pointless:
         // the sheet sends the user to Edit instead.
         #expect(preview.canApprove == false)
