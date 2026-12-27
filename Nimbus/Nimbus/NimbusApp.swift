@@ -456,7 +456,8 @@ struct NimbusApp: App {
         }
         // Every (re)connect reloads the cloud list and probes each cloud, so
         // Home, the sidebar and the menu bar start from fresh status.
-        Task { await cloudMonitor.refresh() }
+        // `syncAfterDaemonConnect` below asks for the full scan.
+        Task { await cloudMonitor.refresh(fullScan: false) }
 
         mountManager.configs = mountConfigs.configs
         Task { await providerDirectory.load(client: daemon.client) }

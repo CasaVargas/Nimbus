@@ -42,11 +42,12 @@ enum HotFolderStore {
     }
 
     /// Records a finished scan (and drops expired activity).
-    static func recordScan(remoteName: String, scope: RemoteChangeCadence.Scope, foundChanges: Bool, now: Date = Date()) {
+    static func recordScan(remoteName: String, scope: RemoteChangeCadence.Scope, foundChanges: Bool,
+                           startedAt: Date, now: Date = Date()) {
         lock.lock()
         defer { lock.unlock() }
         var state = load(remoteName: remoteName)
-        state.recordScan(scope, foundChanges: foundChanges, at: now)
+        state.recordScan(scope, foundChanges: foundChanges, startedAt: startedAt, at: now)
         state.expire(at: now)
         save(state, remoteName: remoteName)
     }

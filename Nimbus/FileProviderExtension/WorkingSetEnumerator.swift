@@ -206,7 +206,8 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
                 return
             }
 
-            let scope = Self.scope(remoteName: remoteName, now: Date())
+            let startedAt = Date()
+            let scope = Self.scope(remoteName: remoteName, now: startedAt)
             let outcome: RemoteChangeScanner.Outcome
             switch scope {
             case .full:
@@ -222,7 +223,8 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
                 box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
                 return
             }
-            HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges)
+            HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges,
+                                      startedAt: startedAt)
             // Folders listed for the first time since the last pass: report
             // their entries so Spotlight indexes them.
             var reported = Set(outcome.updated.map(\.itemIdentifier))

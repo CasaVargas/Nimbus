@@ -51,6 +51,41 @@ struct CloudMonitorTests {
         #expect(loads == 2)
     }
 
+    @Test func onlyRequestedRefreshesAskForAFullScan() async {
+        var fullScans: [Bool] = []
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorFullScan"))
+        let monitor = CloudMonitor(loadRemotes: { [] }, status: status,
+                                   signalWorkingSets: { fullScans.append($0) })
+        await monitor.refreshIfStale()
+        await monitor.refresh()
+        await monitor.refresh(fullScan: false)
+        await monitor.reloadAfterWrite()
+        #expect(fullScans == [false, true, false, true])
+    }
+
+    /// A routine load still recording its list must not use up the request of
+    /// a config write or of a refresh that joins it.
+    @Test func aRoutineLoadLeavesOthersTheirFullScan() async {
+        var release: CheckedContinuation<Void, Never>?
+        var fullScans: [Bool] = []
+        let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitorOverlap"))
+        let monitor = CloudMonitor(loadRemotes: { [] }, status: status, afterLoad: { _ in
+            if fullScans.isEmpty, release == nil { await withCheckedContinuation { release = $0 } }
+        }, signalWorkingSets: { fullScans.append($0) })
+
+        let routine = Task { await monitor.refresh(fullScan: false) }
+        while release == nil { await Task.yield() }
+        let joined = Task { await monitor.refresh() }
+        let write = Task { await monitor.reloadAfterWrite() }
+        for _ in 0..<20 { await Task.yield() }
+        release?.resume()
+        await routine.value
+        await joined.value
+        await write.value
+        #expect(fullScans.first == false)
+        #expect(fullScans.dropFirst() == [true, true])
+    }
+
     @Test func concurrentRefreshesShareOneRun() async {
         var loads = 0
         let status = RemoteStatusService(client: MockRcloneClient(), defaults: ScratchDefaults.make("CloudMonitor"))

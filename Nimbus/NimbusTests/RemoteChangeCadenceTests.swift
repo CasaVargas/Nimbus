@@ -34,6 +34,15 @@ struct RemoteChangeCadenceTests {
         #expect(Cadence.decide(state: state, hotFolders: [], fullRequestedAt: at(5), now: at(10)) == .full)
     }
 
+    @Test func aRequestDuringAFullScanRunsNext() {
+        var state = Cadence.State()
+        state.recordScan(.full, foundChanges: false, startedAt: t0, at: at(700))
+        #expect(Cadence.decide(state: state, hotFolders: [], fullRequestedAt: at(-5), now: at(710)) == .none)
+        #expect(Cadence.decide(state: state, hotFolders: [], fullRequestedAt: at(60), now: at(710)) == .full)
+        // The regular interval still counts from the end of the scan.
+        #expect(Cadence.decide(state: state, hotFolders: [], fullRequestedAt: nil, now: at(1299)) == .none)
+    }
+
     @Test func noHotFoldersMeansNoListing() {
         let state = scanned()
         #expect(Cadence.decide(state: state, hotFolders: [], fullRequestedAt: nil, now: at(300)) == .none)
@@ -213,7 +222,8 @@ struct RemoteChangeCadenceTests {
     }
 
     @Test func stateRoundTripsThroughJSON() throws {
-        var state = scanned()
+        var state = Cadence.State()
+        state.recordScan(.full, foundChanges: false, startedAt: at(-60), at: t0)
         state.touch("s3:a", at: at(5))
         let decoded = try JSONDecoder().decode(Cadence.State.self, from: JSONEncoder().encode(state))
         #expect(decoded == state)

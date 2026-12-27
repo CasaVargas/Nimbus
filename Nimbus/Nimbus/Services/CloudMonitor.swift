@@ -11,7 +11,8 @@ import RcloneKit
 /// working sets (server-side changes reach Finder), then probe every cloud. It runs
 /// on daemon connect, every `periodicInterval`, when anything posts
 /// `.nimbusRemotesChanged`, when a drive is mounted that a cloud waits for,
-/// and when the companion opens with stale data.
+/// and when the companion opens with stale data. The periodic, stale-data and
+/// connect refreshes don't ask Finder for a full scan (`refresh(fullScan:)`).
 /// Concurrent callers share one run instead of stacking probes.
 @Observable
 @MainActor
@@ -62,6 +63,8 @@ final class CloudMonitor {
     /// uses it to record what each cloud supports (share links, fixed top
     /// level) for the File Provider extension.
     private let afterLoad: @MainActor ([Remote]) async -> Void
+    /// Runs after `afterLoad`, with whether a full scan was asked for.
+    private let signalWorkingSets: @MainActor (_ fullScan: Bool) async -> Void
     /// Runs after a cloud was deleted here, before the list reloads.
     private let afterRemove: @MainActor (String) -> Void
     /// The order the person dragged the clouds into; see `CloudOrder`.
@@ -72,13 +75,15 @@ final class CloudMonitor {
          order: CloudOrder = CloudOrder(),
          now: @escaping () -> Date = { Date() },
          afterLoad: @escaping @MainActor ([Remote]) async -> Void = { _ in },
-         afterRemove: @escaping @MainActor (String) -> Void = { _ in }) {
+         afterRemove: @escaping @MainActor (String) -> Void = { _ in },
+         signalWorkingSets: @escaping @MainActor (_ fullScan: Bool) async -> Void = { _ in }) {
         self.loadRemotes = loadRemotes
         self.status = status
         self.order = order
         self.now = now
         self.afterLoad = afterLoad
         self.afterRemove = afterRemove
+        self.signalWorkingSets = signalWorkingSets
     }
 
     /// Production wiring: list via `RemotesViewModel`, refresh on change notices.
@@ -96,11 +101,12 @@ final class CloudMonitor {
         }, status: status, afterLoad: { remotes in
             await recordCapabilities(of: remotes, client: client)
             await onRemotesLoaded(remotes)
+        }, afterRemove: onRemoved, signalWorkingSets: { fullScan in
             // Every refresh is also Finder's chance to pick up server-side
             // changes: the working-set signal makes the extension re-list
-            // the folders it knows about.
-            await FileProviderBridge.signalWorkingSets()
-        }, afterRemove: onRemoved)
+            // the folders it knows about, or only those due for a look.
+            await FileProviderBridge.signalWorkingSets(fullScan: fullScan)
+        })
         monitor.observer = NotificationCenter.default.addObserver(
             forName: .nimbusRemotesChanged, object: nil, queue: .main
         ) { [weak monitor] _ in
@@ -143,9 +149,14 @@ final class CloudMonitor {
         order.save(remotes.map(\.name))
     }
 
-    func refresh() async {
+    /// A refresh nobody asked for passes `fullScan: false`. The extension runs
+    /// a full scan every ten minutes by itself, and one asked for during a
+    /// long scan would run right after it, again and again.
+    func refresh(fullScan: Bool = true) async {
         if let inFlight {
             await inFlight.value
+            // The load it joined may not have asked.
+            if fullScan { await signalWorkingSets(true) }
             return
         }
         let task = Task { @MainActor in
@@ -154,7 +165,7 @@ final class CloudMonitor {
                 markSettled(generation: generation)
                 return
             }
-            guard await apply(list, generation: generation), !list.isEmpty else { return }
+            guard await apply(list, generation: generation, fullScan: fullScan), !list.isEmpty else { return }
             await status.probeAll(remotes: list)
         }
         inFlight = task
@@ -175,7 +186,7 @@ final class CloudMonitor {
             await waitUntilApplied(generation: generation)
             return
         }
-        let applied = await apply(list, generation: generation)
+        let applied = await apply(list, generation: generation, fullScan: true)
         if !applied {
             await waitUntilApplied(generation: generation)
             return
@@ -188,7 +199,7 @@ final class CloudMonitor {
         }
     }
 
-    private func apply(_ list: [Remote], generation: Int) async -> Bool {
+    private func apply(_ list: [Remote], generation: Int, fullScan: Bool) async -> Bool {
         guard generation == loadGeneration else { return false }
         remotes = CloudOrder.sorted(list, by: order.names)
         listGeneration = generation
@@ -204,6 +215,7 @@ final class CloudMonitor {
             ran = true
             await self.afterLoad(list)
             self.capabilitiesRevision += 1
+            await self.signalWorkingSets(fullScan)
         }
         afterLoadTask = task
         await task.value
@@ -262,7 +274,7 @@ final class CloudMonitor {
 
     func refreshIfStale(maxAge: TimeInterval = CloudMonitor.staleAfter) async {
         if let lastRefresh, now().timeIntervalSince(lastRefresh) < maxAge { return }
-        await refresh()
+        await refresh(fullScan: false)
     }
 
     /// Starts the background cadence once; later calls are no-ops.
@@ -275,7 +287,7 @@ final class CloudMonitor {
                 // An idle-stopped engine stays stopped: the periodic
                 // refresh isn't a use (IdleDisconnectController).
                 if self.skipsPeriodicRefresh() { continue }
-                await self.refresh()
+                await self.refresh(fullScan: false)
             }
         }
     }
