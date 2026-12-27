@@ -10,13 +10,15 @@ import os
 /// - Keep Downloaded: a pin changes nothing on the server, so `PinStore`
 ///   keeps a change log and each changed item is reported with its new
 ///   content policy.
+/// - Items the app asked to have checked (`RecheckStore`): the ones gone from
+///   the cloud are reported deleted.
 /// - Server-side changes: `RemoteChangeScanner` re-lists every folder the
 ///   system already knows about and diffs it against its snapshot.
 ///   Folders open in Finder are listed first (`OpenFoldersRequest`).
 ///
 /// The sync anchor is `WorkingSetAnchor`: (pin log sequence, remote
-/// generation). Pin changes are reported on their own with
-/// `moreComing: true`, so Keep Downloaded doesn't wait on a scan; the
+/// generation). Pin changes, then rechecked items, are reported on their own
+/// with `moreComing: true`, so Keep Downloaded doesn't wait on a scan; the
 /// system then asks again and the scan runs.
 ///
 /// Listing the working set returns every item in every folder the system
@@ -209,7 +211,7 @@ private struct ChangesPass: @unchecked Sendable {
         }
         if !pins.identifiers.isEmpty {
             await reportPinChanges(pins.identifiers, latestPin: pins.latest)
-        } else {
+        } else if await !reportRechecks(latestPin: pins.latest) {
             await reportRemoteChanges(latestPin: pins.latest)
         }
     }
@@ -252,6 +254,38 @@ private struct ChangesPass: @unchecked Sendable {
         guard !Task.isCancelled else { return cancel() }
         if !updated.isEmpty { observer.didUpdate(updated) }
         finish(latestPin: latestPin, generation: SyncSnapshotStore.remoteGeneration(remoteName: remoteName), moreComing: true)
+    }
+
+    // MARK: Rechecks
+
+    /// Checks the items the app asked about, takes the answered ones off the
+    /// list and reports the gone ones. False when the scan should run instead:
+    /// nothing was answered, or the list can't be changed and the same items
+    /// would come up again at once, without end.
+    private func reportRechecks(latestPin: Int) async -> Bool {
+        guard let store = RecheckStore.shared else { return false }
+        let items = store.items(domain: remoteName)
+        guard !items.isEmpty else { return false }
+        let outcome = await Recheck.run(items, domain: remoteName, list: { try await listFiles($0).files }, uploads: unfinishedUploads)
+        guard !Task.isCancelled else {
+            cancel()
+            return true
+        }
+        // Once off the list, the items must be reported, cancelled or not.
+        guard !outcome.settled.isEmpty, (try? store.remove(outcome.settled, domain: remoteName)) != nil else { return false }
+        logger.info("working set \(remoteName, privacy: .public): rechecked \(outcome.settled.count) items, \(outcome.gone.count) gone")
+        if !outcome.gone.isEmpty {
+            try? DownloadedSizeStore.shared?.removed(Array(outcome.gone), domain: remoteName)
+            observer.didDeleteItems(withIdentifiers: outcome.gone.map { NSFileProviderItemIdentifier($0) })
+        }
+        finish(latestPin: latestPin, generation: SyncSnapshotStore.bumpRemoteGeneration(remoteName: remoteName), moreComing: true)
+        return true
+    }
+
+    /// Items with an upload running or failed.
+    private func unfinishedUploads() -> Set<String> {
+        let running = AppGroup.containerURL.map { UploadsInProgress.running(domain: remoteName, in: $0) } ?? []
+        return running.union(UploadFailureStore.shared?.failures(domain: remoteName) ?? [])
     }
 
     // MARK: Server-side changes
