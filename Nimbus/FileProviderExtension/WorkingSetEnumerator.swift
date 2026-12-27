@@ -144,142 +144,16 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
     }
 
     func enumerateChanges(for observer: any NSFileProviderChangeObserver, from syncAnchor: NSFileProviderSyncAnchor) {
-        let remoteName = domain.remoteName
-        let displayName = domain.displayName
         let anchorData = syncAnchor.rawValue
-        let fetchItem = self.fetchItem
-        let listFiles = self.listFiles
-        let session = self.session
-        let box = ObserverBox(observer: observer)
-        let logger = self.logger
-
-        session.runChangesTask(onCancelled: {
-            box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
-        }, onNotReady: {
-            let message = CapabilitiesMarker.waitingMessage(remoteName: remoteName)
-            logger.error("\(message, privacy: .public)")
-            box.observer.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
-        }, onReady: {
-            let decoded = WorkingSetAnchor.decode(anchorData)
-            guard decoded.format >= WorkingSetAnchor.currentFormat else {
-                // Anchored by an older format (see `WorkingSetAnchor`): re-list so
-                // every known item reaches the system with its current metadata.
-                logger.info("working set \(remoteName, privacy: .public): anchor format \(decoded.format) is out of date, expiring it")
-                box.observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
-                return
-            }
-            let since = decoded.pinSequence
-            guard let store = PinStore.shared, let changes = store.changes(domain: remoteName, after: since) else {
-                box.observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
-                return
-            }
-
-            if !changes.identifiers.isEmpty {
-                var updated: [NSFileProviderItem] = []
-                for raw in changes.identifiers {
-                    if Task.isCancelled {
-                        box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
-                        return
-                    }
-                    if raw == NSFileProviderItemIdentifier.rootContainer.rawValue {
-                        updated.append(FileProviderItem.rootContainer(remoteName: remoteName, displayName: displayName))
-                        continue
-                    }
-                    do {
-                        updated.append(try await fetchItem(NSFileProviderItemIdentifier(raw)))
-                    } catch {
-                        // Gone since it was pinned (deleted or moved): nothing to update.
-                        logger.info("working set: skipped a changed pin that no longer resolves")
-                    }
-                }
-                guard !Task.isCancelled else {
-                    box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
-                    return
-                }
-                if !updated.isEmpty { box.observer.didUpdate(updated) }
-                let generation = SyncSnapshotStore.remoteGeneration(remoteName: remoteName)
-                // moreComing: the system asks again from this anchor, and
-                // that call (no pin changes left) runs the remote scan.
-                box.observer.finishEnumeratingChanges(
-                    upTo: Self.anchor(pins: changes.latest, generation: generation), moreComing: true
-                )
-                return
-            }
-
-            let startedAt = Date()
-            let scope = Self.scope(remoteName: remoteName, now: startedAt)
-            let outcome: RemoteChangeScanner.Outcome
-            switch scope {
-            case .full:
-                outcome = await RemoteChangeScanner.scan(remoteName: remoteName, list: listFiles)
-            case .hot(let containers), .open(let containers, _):
-                outcome = await RemoteChangeScanner.scan(containers: containers, remoteName: remoteName, list: listFiles)
-            case .none:
-                outcome = RemoteChangeScanner.Outcome()
-            }
-            // After `invalidate()` the system ignores any reply, so the changes
-            // the scan already saved are lost either way.
-            guard !Task.isCancelled else {
-                box.observer.finishEnumeratingWithError(CocoaError(.userCancelled))
-                return
-            }
-            HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges,
-                                      startedAt: startedAt)
-            // Folders listed for the first time since the last pass: report
-            // their entries so Spotlight indexes them.
-            var reported = Set(outcome.updated.map(\.itemIdentifier))
-            var firstListed: [NSFileProviderItem] = []
-            var backendCache = ParentBackendCache<NSFileProviderItemIdentifier>()
-            for container in SyncSnapshotStore.takeNewlyListed(remoteName: remoteName) {
-                let containerBackend = session.backendType(for: container, cache: &backendCache)
-                for record in SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: container) ?? []
-                where reported.insert(NSFileProviderItemIdentifier(record.identifier)).inserted {
-                    firstListed.append(FileProviderItem(
-                        record: record,
-                        parentIdentifier: container,
-                        remoteName: remoteName,
-                        backendType: containerBackend
-                    ))
-                }
-            }
-            // The system keeps the root item it fetched first and never asks
-            // again, so a fixed-top-level transition must re-report both the
-            // root and its cached top-level folders using the flag read here.
-            let hasFixedTopLevel = CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)
-            let lastReported = SyncSnapshotStore.reportedFixedTopLevel(remoteName: remoteName)
-            let rootChanged = FixedTopLevelPolicy.shouldReportRootChange(current: hasFixedTopLevel, lastReported: lastReported)
-            var generation = SyncSnapshotStore.remoteGeneration(remoteName: remoteName)
-            if outcome.hasChanges || !firstListed.isEmpty || rootChanged {
-                generation = SyncSnapshotStore.bumpRemoteGeneration(remoteName: remoteName)
-                if !outcome.updated.isEmpty { box.observer.didUpdate(outcome.updated) }
-                if !firstListed.isEmpty { box.observer.didUpdate(firstListed) }
-                if !outcome.deleted.isEmpty { box.observer.didDeleteItems(withIdentifiers: outcome.deleted) }
-                if rootChanged {
-                    let rootItem = FileProviderItem.rootContainer(
-                        remoteName: remoteName, displayName: displayName, hasFixedTopLevel: hasFixedTopLevel
-                    )
-                    let rootBackend = session.backendType(for: .rootContainer, cache: &backendCache)
-                    let topLevelFolders = (SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: .rootContainer) ?? [])
-                        .filter(\.isDir)
-                        .map {
-                            FileProviderItem(
-                                record: $0, parentIdentifier: .rootContainer,
-                                remoteName: remoteName, backendType: rootBackend,
-                                hasFixedTopLevel: hasFixedTopLevel
-                            )
-                        }
-                    logger.info("working set \(remoteName, privacy: .public): root is \(rootItem.fileSystemFlags.contains(.userWritable) ? "writable" : "read-only", privacy: .public) now")
-                    box.observer.didUpdate([rootItem] + topLevelFolders)
-                }
-            }
-            logger.info("working set \(remoteName, privacy: .public): \(Self.describe(scope), privacy: .public) scan, \(outcome.listedContainers) folders, \(outcome.updated.count) updated, \(outcome.deleted.count) deleted, \(firstListed.count) from first listings")
-            if rootChanged {
-                SyncSnapshotStore.recordReportedFixedTopLevel(hasFixedTopLevel, remoteName: remoteName)
-            }
-            box.observer.finishEnumeratingChanges(
-                upTo: Self.anchor(pins: changes.latest, generation: generation), moreComing: false
-            )
-        })
+        let pass = ChangesPass(
+            remoteName: domain.remoteName, displayName: domain.displayName, observer: observer,
+            session: session, logger: logger, fetchItem: fetchItem, listFiles: listFiles
+        )
+        session.runChangesTask(
+            onCancelled: { pass.cancel() },
+            onNotReady: { pass.failNotReady() },
+            onReady: { await pass.run(from: anchorData) }
+        )
     }
 
     /// Which folders this pass re-lists (#76): the ones open in Finder when
@@ -304,6 +178,169 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         )
     }
 
+    static func anchor(pins: Int, generation: Int) -> NSFileProviderSyncAnchor {
+        NSFileProviderSyncAnchor(WorkingSetAnchor.encode(pinSequence: pins, remoteGeneration: generation))
+    }
+}
+
+/// One answer to `enumerateChanges`. Every path finishes the observer exactly
+/// once; the system calls one enumeration at a time per enumerator.
+private struct ChangesPass: @unchecked Sendable {
+    let remoteName: String
+    let displayName: String
+    let observer: any NSFileProviderChangeObserver
+    let session: WorkingSetSession
+    let logger: Logger
+    let fetchItem: @Sendable (NSFileProviderItemIdentifier) async throws -> FileProviderItem
+    let listFiles: @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
+
+    func run(from anchorData: Data) async {
+        let anchor = WorkingSetAnchor.decode(anchorData)
+        guard anchor.format >= WorkingSetAnchor.currentFormat else {
+            // Anchored by an older format (see `WorkingSetAnchor`): re-list so
+            // every known item reaches the system with its current metadata.
+            logger.info("working set \(remoteName, privacy: .public): anchor format \(anchor.format) is out of date, expiring it")
+            observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
+            return
+        }
+        guard let pins = PinStore.shared?.changes(domain: remoteName, after: anchor.pinSequence) else {
+            observer.finishEnumeratingWithError(NSFileProviderError(.syncAnchorExpired))
+            return
+        }
+        if !pins.identifiers.isEmpty {
+            await reportPinChanges(pins.identifiers, latestPin: pins.latest)
+        } else {
+            await reportRemoteChanges(latestPin: pins.latest)
+        }
+    }
+
+    func cancel() {
+        observer.finishEnumeratingWithError(CocoaError(.userCancelled))
+    }
+
+    func failNotReady() {
+        let message = CapabilitiesMarker.waitingMessage(remoteName: remoteName)
+        logger.error("\(message, privacy: .public)")
+        observer.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
+    }
+
+    /// `moreComing`: the system asks again from this anchor, and that call
+    /// takes the next step.
+    private func finish(latestPin: Int, generation: Int, moreComing: Bool) {
+        observer.finishEnumeratingChanges(
+            upTo: WorkingSetEnumerator.anchor(pins: latestPin, generation: generation), moreComing: moreComing
+        )
+    }
+
+    // MARK: Keep Downloaded
+
+    private func reportPinChanges(_ identifiers: [String], latestPin: Int) async {
+        var updated: [NSFileProviderItem] = []
+        for raw in identifiers {
+            guard !Task.isCancelled else { return cancel() }
+            if raw == NSFileProviderItemIdentifier.rootContainer.rawValue {
+                updated.append(FileProviderItem.rootContainer(remoteName: remoteName, displayName: displayName))
+                continue
+            }
+            do {
+                updated.append(try await fetchItem(NSFileProviderItemIdentifier(raw)))
+            } catch {
+                // Gone since it was pinned (deleted or moved): nothing to update.
+                logger.info("working set: skipped a changed pin that no longer resolves")
+            }
+        }
+        guard !Task.isCancelled else { return cancel() }
+        if !updated.isEmpty { observer.didUpdate(updated) }
+        finish(latestPin: latestPin, generation: SyncSnapshotStore.remoteGeneration(remoteName: remoteName), moreComing: true)
+    }
+
+    // MARK: Server-side changes
+
+    private func reportRemoteChanges(latestPin: Int) async {
+        let startedAt = Date()
+        let scope = WorkingSetEnumerator.scope(remoteName: remoteName, now: startedAt)
+        let outcome = await scan(scope)
+        // After `invalidate()` the system ignores any reply, so the changes
+        // the scan already saved are lost either way.
+        guard !Task.isCancelled else { return cancel() }
+        HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges,
+                                  startedAt: startedAt)
+        var backendCache = ParentBackendCache<NSFileProviderItemIdentifier>()
+        let firstListed = takeFirstListed(excluding: outcome.updated, backendCache: &backendCache)
+        // The system keeps the root item it fetched first and never asks
+        // again, so a fixed-top-level transition must re-report both the
+        // root and its cached top-level folders using the flag read here.
+        let hasFixedTopLevel = CloudCapabilities.sharedHasFixedTopLevel(cloud: remoteName)
+        let rootChanged = FixedTopLevelPolicy.shouldReportRootChange(
+            current: hasFixedTopLevel, lastReported: SyncSnapshotStore.reportedFixedTopLevel(remoteName: remoteName)
+        )
+        var generation = SyncSnapshotStore.remoteGeneration(remoteName: remoteName)
+        if outcome.hasChanges || !firstListed.isEmpty || rootChanged {
+            generation = SyncSnapshotStore.bumpRemoteGeneration(remoteName: remoteName)
+        }
+        if !outcome.updated.isEmpty { observer.didUpdate(outcome.updated) }
+        if !firstListed.isEmpty { observer.didUpdate(firstListed) }
+        if !outcome.deleted.isEmpty { observer.didDeleteItems(withIdentifiers: outcome.deleted) }
+        if rootChanged {
+            observer.didUpdate(rootAndTopLevelFolders(hasFixedTopLevel: hasFixedTopLevel, backendCache: &backendCache))
+        }
+        logger.info("working set \(remoteName, privacy: .public): \(Self.describe(scope), privacy: .public) scan, \(outcome.listedContainers) folders, \(outcome.updated.count) updated, \(outcome.deleted.count) deleted, \(firstListed.count) from first listings")
+        if rootChanged {
+            SyncSnapshotStore.recordReportedFixedTopLevel(hasFixedTopLevel, remoteName: remoteName)
+        }
+        finish(latestPin: latestPin, generation: generation, moreComing: false)
+    }
+
+    private func scan(_ scope: RemoteChangeCadence.Scope) async -> RemoteChangeScanner.Outcome {
+        switch scope {
+        case .full:
+            await RemoteChangeScanner.scan(remoteName: remoteName, list: listFiles)
+        case .hot(let containers), .open(let containers, _):
+            await RemoteChangeScanner.scan(containers: containers, remoteName: remoteName, list: listFiles)
+        case .none:
+            RemoteChangeScanner.Outcome()
+        }
+    }
+
+    /// The entries of folders listed for the first time since the last pass,
+    /// reported so Spotlight indexes them.
+    private func takeFirstListed(
+        excluding updated: [NSFileProviderItem],
+        backendCache: inout ParentBackendCache<NSFileProviderItemIdentifier>
+    ) -> [NSFileProviderItem] {
+        var reported = Set(updated.map(\.itemIdentifier))
+        var items: [NSFileProviderItem] = []
+        for container in SyncSnapshotStore.takeNewlyListed(remoteName: remoteName) {
+            let backendType = session.backendType(for: container, cache: &backendCache)
+            for record in SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: container) ?? []
+            where reported.insert(NSFileProviderItemIdentifier(record.identifier)).inserted {
+                items.append(FileProviderItem(
+                    record: record, parentIdentifier: container, remoteName: remoteName, backendType: backendType
+                ))
+            }
+        }
+        return items
+    }
+
+    private func rootAndTopLevelFolders(
+        hasFixedTopLevel: Bool, backendCache: inout ParentBackendCache<NSFileProviderItemIdentifier>
+    ) -> [NSFileProviderItem] {
+        let root = FileProviderItem.rootContainer(
+            remoteName: remoteName, displayName: displayName, hasFixedTopLevel: hasFixedTopLevel
+        )
+        logger.info("working set \(remoteName, privacy: .public): root is \(root.fileSystemFlags.contains(.userWritable) ? "writable" : "read-only", privacy: .public) now")
+        let backendType = session.backendType(for: .rootContainer, cache: &backendCache)
+        let folders = (SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: .rootContainer) ?? [])
+            .filter(\.isDir)
+            .map {
+                FileProviderItem(
+                    record: $0, parentIdentifier: .rootContainer, remoteName: remoteName,
+                    backendType: backendType, hasFixedTopLevel: hasFixedTopLevel
+                )
+            }
+        return [root] + folders
+    }
+
     private static func describe(_ scope: RemoteChangeCadence.Scope) -> String {
         switch scope {
         case .full: "full"
@@ -312,14 +349,6 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
         case .none: "no"
         }
     }
-
-    static func anchor(pins: Int, generation: Int) -> NSFileProviderSyncAnchor {
-        NSFileProviderSyncAnchor(WorkingSetAnchor.encode(pinSequence: pins, remoteGeneration: generation))
-    }
-}
-
-private struct ObserverBox: @unchecked Sendable {
-    let observer: any NSFileProviderChangeObserver
 }
 
 /// The observer and enumerator, carried into the task that fetches kept
