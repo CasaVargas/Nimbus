@@ -62,6 +62,17 @@ Why not a Nimbus-owned client ID after all: the `drive` scope is restricted, so 
 needs a paid yearly security assessment; `drive.file` is free but only sees files the app
 created; an unverified client is free but capped at about 100 users.
 
+## Own ID while adding the cloud (added 2026-12-27, #363)
+
+When the shared ID is over its sign-in limit, Google refuses the very first sign-in, so there is
+no cloud for the Home suggestion to appear on. Google Drive's Sign In step in Add Cloud therefore
+has a collapsed section, "Use your own Google Cloud credentials", with the sheet's steps, fields
+and file drop. Left blank, adding Drive is still one click on the shared ID (decision 5).
+
+Filled in, Sign In restarts the walk with the pair in `config/create`'s `parameters`. Verified on
+rclone 1.76.1: the pair is saved before the first question, `config_shared_client_id` is not
+asked, and the walk starts at `*oauth-islocal`.
+
 ## Approaches considered
 
 | | What | Trade-off |

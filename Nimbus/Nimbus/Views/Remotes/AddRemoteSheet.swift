@@ -37,6 +37,10 @@ struct AddRemoteSheet: View {
     /// Reset every time a fresh flow is created so a later attempt never
     /// inherits a previous attempt's waiting state.
     @State private var oauthWaiting = false
+    /// The user's own Google client ID for the Drive cloud being added.
+    /// Blank signs in through rclone's shared one.
+    @State private var googleClient = GoogleClientIDDraft()
+    @State private var showsGoogleClient = false
     /// Finder integration failures for the remote just created. Non-empty
     /// keeps the sheet open on `.finished` so the user can retry or close
     /// instead of silently losing the "add to Finder" step.
@@ -150,6 +154,8 @@ struct AddRemoteSheet: View {
                 providers: providers,
                 onPick: { provider in
                     oauthWaiting = false
+                    googleClient = GoogleClientIDDraft()
+                    showsGoogleClient = false
                     finderFailures = []
                     integrationStarted = false
                     self.flow = RemoteSetupFlow(provider: provider, client: client)
@@ -216,12 +222,13 @@ struct AddRemoteSheet: View {
                 OAuthStep(
                     provider: flow.provider,
                     isWaiting: oauthWaiting,
-                    onSignIn: {
-                        oauthWaiting = true
-                        Task { await flow.signIn() }
-                    },
+                    onSignIn: { signIn(flow) },
                     onCancel: { Task { await flow.cancel(); self.flow = nil } }
-                )
+                ) {
+                    if flow.provider.prefix == "drive" {
+                        OwnGoogleCredentialsSection(draft: $googleClient, isExpanded: $showsGoogleClient)
+                    }
+                }
             case .finished:
                 if finderFailures.isEmpty {
                     ProgressView()
@@ -254,6 +261,23 @@ struct AddRemoteSheet: View {
         .onChange(of: flow.phase) { _, newPhase in
             if case .signingIn = newPhase { } else { oauthWaiting = false }
         }
+    }
+
+    /// Opens the browser, through the user's own Google client ID when they
+    /// entered one. A half-filled or mistyped pair stops here, before
+    /// anything is sent to rclone.
+    private func signIn(_ flow: RemoteSetupFlow) {
+        guard flow.provider.prefix == "drive", !googleClient.isBlank else {
+            oauthWaiting = true
+            Task { await flow.signIn() }
+            return
+        }
+        guard let pair = googleClient.validate() else {
+            showsGoogleClient = true
+            return
+        }
+        oauthWaiting = true
+        Task { await flow.signIn(clientID: pair.id, clientSecret: pair.secret) }
     }
 
     private func identityHeader(_ provider: Provider) -> some View {

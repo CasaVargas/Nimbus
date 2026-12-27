@@ -58,12 +58,17 @@ extension RcloneClient {
     /// backends (s3, sftp, b2, webdav): they ask nothing at all and rclone
     /// writes a stub remote with no host and no credentials. Callers detect
     /// the difference by whether this returns `.oauth`.
+    ///
+    /// `parameters` are saved on the remote before rclone asks anything
+    /// (verified on 1.76: a Drive walk given `client_id` and `client_secret`
+    /// here skips `config_shared_client_id` and starts at `*oauth-islocal`).
     public func startConfig(
         name: String,
         type: String,
-        askAll: Bool
+        askAll: Bool,
+        parameters: [String: String] = [:]
     ) async throws -> ConfigStep {
-        try await configCall(name: name, type: type, opt: [
+        try await configCall(name: name, type: type, parameters: parameters, opt: [
             "nonInteractive": true,
             "all": askAll,
         ])

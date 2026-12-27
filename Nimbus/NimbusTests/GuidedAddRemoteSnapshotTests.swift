@@ -94,6 +94,29 @@ struct GuidedAddRemoteSnapshotTests {
         )
     }
 
+    /// Google Drive's sign-in step (#363): the user's own credentials are
+    /// one collapsed line above Sign In, and open to the steps and fields.
+    @Test(arguments: [false, true])
+    func driveSignInOffersOwnCredentials(isExpanded: Bool) throws {
+        let view = OAuthStep(
+            provider: provider("drive", "Google Drive"),
+            isWaiting: false,
+            onSignIn: {},
+            onCancel: {}
+        ) {
+            OwnGoogleCredentialsSection(
+                draft: .constant(GoogleClientIDDraft()), isExpanded: .constant(isExpanded)
+            )
+        }
+        .frame(width: 520)
+        .padding()
+        .background(DesignSystem.Color.semantic.surface)
+        try SnapshotHelpers.assertHostedSnapshot(
+            view, size: CGSize(width: 552, height: isExpanded ? 860 : 400),
+            named: "AddRemote-drive-own-credentials-\(isExpanded ? "open" : "closed")"
+        )
+    }
+
     @Test func credentialBasicShape() throws {
         let page = ConfigPage(
             questions: [

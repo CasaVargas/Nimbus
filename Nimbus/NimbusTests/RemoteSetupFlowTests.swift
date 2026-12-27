@@ -34,6 +34,8 @@ private final class ScriptedConfigClient: RemoteConfigDriving {
     var existing: [String]? = []
     private(set) var calls: [String] = []
     private(set) var deletedRemotes: [String] = []
+    /// The parameters of every `startConfig` call, in order.
+    private(set) var startParameters: [[String: String]] = []
     private var cursorFalse = 0
     private var cursorTrue = 0
 
@@ -42,8 +44,11 @@ private final class ScriptedConfigClient: RemoteConfigDriving {
         return existing
     }
 
-    func startConfig(name: String, type: String, askAll: Bool) async throws -> ConfigStep {
+    func startConfig(
+        name: String, type: String, askAll: Bool, parameters: [String: String]
+    ) async throws -> ConfigStep {
         calls.append("start(all:\(askAll))")
+        startParameters.append(parameters)
         if let failNextStart {
             self.failNextStart = nil
             throw failNextStart
@@ -241,6 +246,55 @@ struct RemoteSetupFlowTests {
 
         #expect(client.calls.contains("continue(*oauth-islocal,,,=true)"))
         #expect(flow.phase == .finished)
+    }
+
+    /// #363: the walk reached Sign In on the shared ID, so signing in with
+    /// the user's own restarts it with the pair, and rclone then has no
+    /// reason to ask about the shared one.
+    @Test func signingInWithOwnGoogleClientRestartsTheWalkWithIt() async throws {
+        let client = ScriptedConfigClient()
+        let oauthQuestion = question("config_is_local", state: "*oauth-islocal,teamdrive,oauth,")
+        client.scriptFalse = [
+            .question(question("config_shared_client_id", state: "client_id_warning")),
+            .oauth(oauthQuestion),
+        ]
+        let flow = RemoteSetupFlow(provider: provider("drive"), client: client)
+        flow.name = "gdrive"
+        await flow.begin()
+        #expect(flow.phase == .signingIn(oauthQuestion, askAll: false))
+
+        client.scriptFalse = [.oauth(oauthQuestion), .done]
+        await flow.signIn(clientID: "x.apps.googleusercontent.com", clientSecret: "shh")
+
+        #expect(client.startParameters == [
+            [:],
+            ["client_id": "x.apps.googleusercontent.com", "client_secret": "shh"],
+        ])
+        #expect(client.calls == [
+            "start(all:false)", "continue(client_id_warning=true)",
+            "delete(gdrive)",
+            "start(all:false)", "continue(*oauth-islocal,teamdrive,oauth,=true)",
+        ])
+        #expect(flow.phase == .finished)
+
+        // The finished remote is the user's: a late cancel must not delete it.
+        await flow.cancel()
+        #expect(client.deletedRemotes == ["gdrive"])
+    }
+
+    @Test func signingInWithOwnGoogleClientThatFailsToRestartEndsFailed() async throws {
+        let client = ScriptedConfigClient()
+        client.scriptFalse = [.oauth(question("config_is_local", state: "*oauth-islocal,,,"))]
+        let flow = RemoteSetupFlow(provider: provider("drive"), client: client)
+        flow.name = "gdrive"
+        await flow.begin()
+
+        client.failNextStart = RcloneError.requestFailed(status: 500, message: "boom")
+        await flow.signIn(clientID: "x.apps.googleusercontent.com", clientSecret: "shh")
+
+        guard case .failed = flow.phase else { Issue.record("expected .failed, got \(flow.phase)"); return }
+        #expect(!client.calls.contains { $0.hasPrefix("continue(") })
+        #expect(client.deletedRemotes == ["gdrive", "gdrive"])
     }
 
     @Test func driveSharedClientIdWarningIsAnsweredAndStillReachesSignIn() async throws {

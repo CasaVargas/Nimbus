@@ -7,7 +7,9 @@ import RcloneKit
 @MainActor
 protocol RemoteConfigDriving {
     func listRemotes() async throws -> [String]
-    func startConfig(name: String, type: String, askAll: Bool) async throws -> ConfigStep
+    func startConfig(
+        name: String, type: String, askAll: Bool, parameters: [String: String]
+    ) async throws -> ConfigStep
     func continueConfig(
         name: String, type: String, state: String, result: String, askAll: Bool
     ) async throws -> ConfigStep
@@ -174,6 +176,16 @@ final class RemoteSetupFlow {
         await enqueue { await self.performSignIn() }
     }
 
+    /// Signs in through the user's own OAuth client instead of rclone's
+    /// shared one (#363). The remote waiting at `.signingIn` was started
+    /// without it, so the walk restarts with the pair and then goes straight
+    /// to the browser.
+    func signIn(clientID: String, clientSecret: String) async {
+        await enqueue {
+            await self.performSignIn(clientID: clientID, clientSecret: clientSecret)
+        }
+    }
+
     /// Records an answer. Answers to `Exclusive` options branch the remaining
     /// question set, so the current page is stale and the walk restarts;
     /// everything else just updates the dictionary in place.
@@ -327,6 +339,26 @@ final class RemoteSetupFlow {
         }
     }
 
+    private func performSignIn(clientID: String, clientSecret: String) async {
+        guard case .signingIn(_, let signInAskAll) = phase else { return }
+        answers["client_id"] = clientID
+        answers["client_secret"] = clientSecret
+        // `phase` stays `.signingIn` during the restart, so the sheet keeps
+        // its waiting state and Cancel instead of flashing a spinner.
+        do {
+            let step = try await replayAnsweringBoundary(askAll: signInAskAll)
+            guard case .oauth(let question) = step else {
+                await advance(from: step, askAll: signInAskAll)
+                return
+            }
+            phase = .signingIn(question, askAll: signInAskAll)
+        } catch {
+            await fail(error)
+            return
+        }
+        await performSignIn()
+    }
+
     private func performCancel() async {
         // A remote the machine already reported `.done` on is the user's
         // data, not walk-in-progress scaffolding — never delete it, even if
@@ -398,6 +430,12 @@ final class RemoteSetupFlow {
         !question.state.hasPrefix("*")
     }
 
+    /// The answers an `all:false` walk never asks for, so they have to be
+    /// handed over when it starts. An `all:true` walk asks for them itself.
+    private var upfrontParameters: [String: String] {
+        answers.filter { ["client_id", "client_secret"].contains($0.key) && !$0.value.isEmpty }
+    }
+
     private func start(askAll: Bool) async throws -> ConfigStep {
         // Capture the name this call actually uses, and record it BEFORE
         // calling the client: rclone writes the partial remote on the first
@@ -426,7 +464,8 @@ final class RemoteSetupFlow {
             partialRemoteName = currentName
         }
         let first = try await client.startConfig(
-            name: currentName, type: provider.name, askAll: askAll
+            name: currentName, type: provider.name, askAll: askAll,
+            parameters: askAll ? [:] : upfrontParameters
         )
         return try await skippingAutomaticAnswers(first, askAll: askAll)
     }
