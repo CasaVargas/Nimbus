@@ -1,3 +1,4 @@
+import FileProvider
 import Foundation
 import Testing
 @testable import Nimbus
@@ -179,6 +180,35 @@ struct OneLocationShowTests {
         #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: theirs))
         #expect(!FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .none))
         #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: .unknown))
+    }
+
+    /// A new file has the system's identifier until its upload finishes, so
+    /// it could be any member's, whatever else is waiting.
+    @Test func aNewFileHoldsEveryMember() {
+        let waiting: FinderModeSwitch.Waiting = .items([
+            "__fp/fs/docID(42)", OneLocation.identifier(remote: "s3", path: "b.txt"),
+        ])
+        #expect(FinderModeSwitch.editsWaiting(in: "gdrive", oneLocation: waiting))
+        #expect(FinderModeSwitch.cloudsWithWaitingEdits(
+            retiring: [OneLocation.domain], waiting: [OneLocation.domain: waiting], members: ["box", "gdrive"]
+        ) == ["box", "gdrive", "s3"])
+    }
+}
+
+private final class FailingEnumerator: NSObject, NSFileProviderEnumerator {
+    func invalidate() {}
+    func enumerateItems(for observer: any NSFileProviderEnumerationObserver, startingAt page: NSFileProviderPage) {
+        observer.finishEnumeratingWithError(NSFileProviderError(.serverUnreachable))
+    }
+}
+
+@Suite("Finder enumeration")
+struct FinderEnumerationTests {
+    @Test @MainActor func aFailedPageIsNotAnEmptyOne() async {
+        let page = await FileProviderBridge().enumeratePage(
+            enumerator: FailingEnumerator(), startingAt: NSFileProviderPage(rawValue: Data()))
+        #expect(page.entries.isEmpty && page.nextPage == nil)
+        #expect(page.error != nil)
     }
 }
 

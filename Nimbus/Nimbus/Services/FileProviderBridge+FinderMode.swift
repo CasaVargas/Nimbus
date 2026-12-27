@@ -78,13 +78,15 @@ extension FileProviderBridge: FinderModeHost {
 
     /// Uploads running now (`UploadsInProgress`), uploads that failed
     /// (`UploadFailureStore`), and items in the system's pending set. The
-    /// pending set alone misses new files (#269).
+    /// pending set alone misses new files (#269). `.unknown` when macOS can't
+    /// say, except when listing a disconnected domain fails: it can't upload.
     func waitingEdits(in key: String) async -> FinderModeSwitch.Waiting {
         var ids = UploadFailureStore.shared?.failures(domain: key) ?? []
         if let container = AppGroup.containerURL {
             ids.formUnion(UploadsInProgress.running(domain: key, in: container))
         }
-        guard let domain = await FinderDomains.domain(for: key) else {
+        guard let domains = try? await FinderDomains.own() else { return .unknown }
+        guard let domain = domains.first(where: { $0.remoteName == key }) else {
             return ids.isEmpty ? .none : .items(ids)
         }
         guard let manager = NSFileProviderManager(for: domain) else { return .unknown }
@@ -94,7 +96,8 @@ extension FileProviderBridge: FinderModeHost {
         var pages = 0
         while let current = page {
             guard pages < 200 else { return .unknown }
-            let (entries, next) = await enumeratePage(enumerator: enumerator, startingAt: current)
+            let (entries, next, error) = await enumeratePage(enumerator: enumerator, startingAt: current)
+            if error != nil, !domain.isDisconnected { return .unknown }
             ids.formUnion(entries.map(\.identifier))
             page = next
             pages += 1

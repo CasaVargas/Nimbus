@@ -50,6 +50,14 @@ struct HidingCloudTests {
         #expect(outcome == .editsWaiting)
     }
 
+    /// The drive is gone, so its pending set may never be readable.
+    @Test func lettingGoOfADriveSkipsTheCheck() async throws {
+        let host = FakeHidingHost()
+        host.waiting["gdrive"] = .unknown
+        let outcome = try await HidingCloud.remove("gdrive", lettingGo: true, keepingEdits: false, host: host)
+        #expect(outcome == .removed(keptAt: nil))
+    }
+
     @Test func keepingRemovesWithTheKeepModeAndReturnsTheFolder() async throws {
         let host = FakeHidingHost()
         host.waiting["gdrive"] = edits

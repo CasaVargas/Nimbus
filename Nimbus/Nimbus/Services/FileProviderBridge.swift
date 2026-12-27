@@ -828,7 +828,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         var nextPage: NSFileProviderPage? = NSFileProviderPage(rawValue: Data())
         var pagesWalked = 0
         while let current = nextPage, pagesWalked < maxPages {
-            let (names, next) = await enumeratePage(enumerator: enumerator, startingAt: current)
+            let (names, next, _) = await enumeratePage(enumerator: enumerator, startingAt: current)
             collected.append(contentsOf: names)
             nextPage = next
             pagesWalked += 1
@@ -886,13 +886,15 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         return refused
     }
 
+    /// One page of `enumerator`. When it fails, the entries it gave until
+    /// then, no next page, and the error.
     func enumeratePage(
         enumerator: any NSFileProviderEnumerator,
         startingAt page: NSFileProviderPage
-    ) async -> ([MaterializedEntry], NSFileProviderPage?) {
+    ) async -> (entries: [MaterializedEntry], nextPage: NSFileProviderPage?, error: (any Error)?) {
         await withCheckedContinuation { continuation in
-            let observer = MaterializationObserver { names, next in
-                continuation.resume(returning: (names, next))
+            let observer = MaterializationObserver { names, next, error in
+                continuation.resume(returning: (names, next, error))
             }
             enumerator.enumerateItems(for: observer, startingAt: page)
         }
@@ -927,14 +929,13 @@ struct MaterializedEntry: Equatable, Sendable {
 /// The framework invokes `didEnumerate` zero or more times then exactly
 /// one of `finishEnumerating(upTo:)` or `finishEnumeratingWithError`.
 /// We resume the continuation on whichever terminal callback fires —
-/// errors are treated as an empty result with no next page so the
-/// cache doesn't hold a broken state forever and the page loop stops.
+/// an error comes with no next page, so the page loop stops.
 private final class MaterializationObserver: NSObject, NSFileProviderEnumerationObserver, @unchecked Sendable {
-    private let completion: ([MaterializedEntry], NSFileProviderPage?) -> Void
+    private let completion: ([MaterializedEntry], NSFileProviderPage?, (any Error)?) -> Void
     private var collected: [MaterializedEntry] = []
     private var finished = false
 
-    init(completion: @escaping ([MaterializedEntry], NSFileProviderPage?) -> Void) {
+    init(completion: @escaping ([MaterializedEntry], NSFileProviderPage?, (any Error)?) -> Void) {
         self.completion = completion
     }
 
@@ -952,13 +953,13 @@ private final class MaterializationObserver: NSObject, NSFileProviderEnumeration
     func finishEnumerating(upTo nextPage: NSFileProviderPage?) {
         guard !finished else { return }
         finished = true
-        completion(collected, nextPage)
+        completion(collected, nextPage, nil)
     }
 
-    func finishEnumeratingWithError(_: any Error) {
+    func finishEnumeratingWithError(_ error: any Error) {
         guard !finished else { return }
         finished = true
-        completion(collected, nil)
+        completion(collected, nil, error)
     }
 }
 
