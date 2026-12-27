@@ -14,6 +14,7 @@ struct SidebarRemoteRow: View {
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onReconnect: () -> Void
+    var onOpenRestic: () -> Void = {}
 
     @Environment(\.cloudColors) private var cloudColors
 
@@ -63,6 +64,7 @@ struct SidebarRemoteRow: View {
             if case .authNeeded = status {
                 Button("Sign In", action: onReconnect)
             }
+            Button("Open as Restic Repository…", action: onOpenRestic)
             Divider()
             Button(String(localized: "Remove…", comment: "Menu item that asks before making Nimbus forget a cloud. No files in the cloud are deleted."), role: .destructive, action: onDelete)
                 .disabled(isRemoving)

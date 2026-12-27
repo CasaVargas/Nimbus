@@ -18,6 +18,7 @@ struct RemotesSidebarSection: View {
     @State private var editingRemote: Remote?
     @State private var editingCombine: (remote: Remote, members: [CombineClouds.Member])?
     @State private var pendingRawEdit: Remote?
+    @State private var resticCloud: String?
     @State private var removalRequest: CloudRemovalRequest?
 
     var body: some View {
@@ -42,7 +43,8 @@ struct RemotesSidebarSection: View {
                             guard !monitor.isRemoving else { return }
                             removalRequest = CloudRemovalRequest(remote: remote)
                         },
-                        onReconnect: { router.pending = .signIn(remote.name) }
+                        onReconnect: { router.pending = .signIn(remote.name) },
+                        onOpenRestic: { resticCloud = remote.name }
                     )
                     .tag(SidebarSelection.remote(remote.name))
                 }
@@ -113,6 +115,15 @@ struct RemotesSidebarSection: View {
                     if let remote = editingRemote {
                         EditRemoteSheet(client: daemon.client, remote: remote,
                                         onDismiss: { Task { await monitor.refresh() } })
+                    }
+                }
+                .sheet(isPresented: Binding(
+                    get: { resticCloud != nil },
+                    set: { if !$0 { resticCloud = nil } }
+                )) {
+                    if let resticCloud {
+                        ResticSheet(cloud: resticCloud, remoteNames: monitor.remotes.map(\.name),
+                                    client: daemon.client, settings: settings)
                     }
                 }
                 .cloudRemovalConfirmation(request: $removalRequest)

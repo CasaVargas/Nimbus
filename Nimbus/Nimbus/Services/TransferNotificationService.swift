@@ -115,8 +115,16 @@ struct TransferNotificationService: TransferNotifying, Sendable {
         return TransferNotificationRequest(
             identifier: record.id.uuidString,
             title: isFailure ? String(localized: "Transfer Failed") : String(localized: "Transfer Complete"),
-            body: Self.transferBody(operation: record.operation, failed: isFailure)
+            body: record.origin == .restic
+                ? Self.restoreBody(failed: isFailure)
+                : Self.transferBody(operation: record.operation, failed: isFailure)
         )
+    }
+
+    static func restoreBody(failed: Bool) -> String {
+        failed
+            ? String(localized: "Restoring from a restic backup failed.", comment: "Notification text. restic is the name of a backup program.")
+            : String(localized: "Files were restored from a restic backup.", comment: "Notification text. restic is the name of a backup program.")
     }
 
     /// One whole sentence per operation and outcome; the operation's raw

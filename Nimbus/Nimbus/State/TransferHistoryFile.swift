@@ -82,9 +82,9 @@ struct TransferHistoryFile: TransferHistoryPersisting {
 
     /// Version 2 adds the backup fields and the `.backup` origin. Version 3
     /// adds the Finder origin and its operation cases (upload, download,
-    /// delete, rename, createFolder). A file with nothing new in it keeps the
+    /// delete, rename, createFolder). Version 4 adds the restic origin. A file with nothing new in it keeps the
     /// lowest version that can represent it, so older builds keep reading it.
-    private static let readableVersions: Set<Int> = [1, 2, 3]
+    private static let readableVersions: Set<Int> = [1, 2, 3, 4]
     private let url: URL
 
     init(url: URL = Self.defaultURL) {
@@ -138,6 +138,7 @@ struct TransferHistoryFile: TransferHistoryPersisting {
     }
 
     private static func schemaVersion(for records: [TransferRecord]) -> Int {
+        if records.contains(where: { $0.origin == .restic }) { return 4 }
         let hasFinder = records.contains { record in
             if record.origin == .finder { return true }
             switch record.operation {

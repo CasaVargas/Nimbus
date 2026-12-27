@@ -105,7 +105,7 @@ File Provider extension (Nimbus/FileProviderExtension/) ────────
 
 ### ResticKit (`ResticKit/`)
 
-- Reads existing restic repositories on rclone remotes (#360): snapshots, folder contents, restore. Not linked into the app yet.
+- Reads existing restic repositories on rclone remotes (#360): snapshots, folder contents, restore. Linked into the app only, never the Finder extension; the screen is `Views/Restic/ResticSheet.swift` over `ResticBrowserModel`, and restores run as `.restic` transfers in `TransferStore`.
 - Runs the user's `restic` (0.17+), which starts rclone itself. Every command gets `--no-lock`; nothing writes to a repository.
 - The repository password goes to restic on stdin only, never in arguments or the environment.
 

@@ -6602,6 +6602,9 @@
         }
       }
     },
+    "Another program is using this repository. Try again when it has finished." : {
+      "comment" : "Error. A repository is a folder of backups made with restic."
+    },
     "Anyone with the link can open it." : {
       "localizations" : {
         "de" : {
@@ -7333,6 +7336,9 @@
           }
         }
       }
+    },
+    "Browse backups made with restic and restore files from them. The repository is never changed." : {
+
     },
     "Browse cloud files beside iCloud Drive. macOS downloads them on demand." : {
       "localizations" : {
@@ -8181,6 +8187,9 @@
           }
         }
       }
+    },
+    "Choose a folder for the restored files. Files already there are kept." : {
+
     },
     "Choose a folder for this version of “%@”." : {
       "comment" : "Message of the panel for saving an earlier version of a file. The text is the file's name.",
@@ -9132,6 +9141,9 @@
         }
       }
     },
+    "Computer" : {
+      "comment" : "Groups backups by the computer they came from."
+    },
     "Configuration" : {
       "localizations" : {
         "de" : {
@@ -9569,6 +9581,9 @@
           }
         }
       }
+    },
+    "Copy Command" : {
+      "comment" : "Button that puts a Terminal command on the clipboard. A verb."
     },
     "Copy Nimbus Link" : {
       "comment" : "Menu item: puts a link on the clipboard that shows the file in Nimbus. A verb. \"Nimbus\" is the app's name and stays as it is.",
@@ -10262,6 +10277,9 @@
           }
         }
       }
+    },
+    "Couldn't Open the Folder" : {
+      "comment" : "Title when a folder in a backup can't be listed."
     },
     "Couldn't Open “%@”" : {
       "comment" : "Title of the alert when a file from the cloud couldn't be opened in an app on this Mac. The text is the file's name.",
@@ -11296,6 +11314,9 @@
           }
         }
       }
+    },
+    "Date" : {
+      "comment" : "Groups backups by the day they were made."
     },
     "Date Modified" : {
       "localizations" : {
@@ -13437,6 +13458,9 @@
         }
       }
     },
+    "Files were restored from a restic backup." : {
+      "comment" : "Notification text. restic is the name of a backup program."
+    },
     "Files you downloaded are downloaded again when you open them. Files set to Keep Downloaded stay downloaded." : {
       "comment" : "In the question before turning Combine clouds into one Finder location on or off.",
       "localizations" : {
@@ -13884,6 +13908,9 @@
         }
       }
     },
+    "Forget Password" : {
+      "comment" : "Button that removes a repository's saved password from the Keychain and closes the repository."
+    },
     "Format:" : {
       "comment" : "Label of the pop-up in the Export As… panel that picks the file format.",
       "localizations" : {
@@ -14292,6 +14319,9 @@
           }
         }
       }
+    },
+    "Group snapshots by" : {
+      "comment" : "VoiceOver label of a choice between date, computer and folder."
     },
     "Help improve this translation" : {
       "comment" : "Link in About, shown only when Nimbus runs in a language other than English. Opens a form on GitHub to report a translation that reads wrong.",
@@ -14739,6 +14769,9 @@
           }
         }
       }
+    },
+    "Install restic first" : {
+      "comment" : "Heading. restic is the name of a backup program."
     },
     "Installed it with Homebrew? Check again" : {
       "comment" : "Button. It is rclone; Check again looks for it on this Mac again.",
@@ -15923,6 +15956,9 @@
           }
         }
       }
+    },
+    "Look Again" : {
+      "comment" : "Button that checks again whether a program is installed."
     },
     "Looking for earlier versions…" : {
       "localizations" : {
@@ -17279,6 +17315,9 @@
         }
       }
     },
+    "Nimbus needs restic %@ or later. Update restic and try again." : {
+      "comment" : "Error. restic is the name of a backup program. The text is a version number, such as 0.17.0."
+    },
     "Nimbus opens the service in your browser. It never sees your password." : {
       "localizations" : {
         "de" : {
@@ -17425,6 +17464,9 @@
         }
       }
     },
+    "Nimbus uses the restic program to read these backups, and it isn't on this Mac. With Homebrew, run this in Terminal:" : {
+      "comment" : "Followed by a command to copy."
+    },
     "Nimbus's Finder change records are in an unexpected format." : {
       "localizations" : {
         "de" : {
@@ -17505,6 +17547,9 @@
           }
         }
       }
+    },
+    "No Snapshots" : {
+      "comment" : "Title when a restic repository holds no backups."
     },
     "No Transfers" : {
       "localizations" : {
@@ -18505,6 +18550,12 @@
         }
       }
     },
+    "Open Repository" : {
+      "comment" : "Button that opens a restic repository. A verb."
+    },
+    "Open Restic Repository" : {
+
+    },
     "Open System Settings" : {
       "comment" : "Button",
       "localizations" : {
@@ -18521,6 +18572,9 @@
           }
         }
       }
+    },
+    "Open as Restic Repository…" : {
+
     },
     "Open at Login" : {
       "comment" : "Setting: Nimbus opens when the person logs in to the Mac.",
@@ -19545,6 +19599,9 @@
         }
       }
     },
+    "Reading the snapshots…" : {
+      "comment" : "Shown while a restic repository is opened. A snapshot is one backup, as it was at one time."
+    },
     "Ready on %@." : {
       "comment" : "Settings > Storage: new Finder drives can be kept on the chosen drive. The text is the name of the drive.",
       "localizations" : {
@@ -19683,6 +19740,12 @@
           }
         }
       }
+    },
+    "Reload Folder" : {
+      "comment" : "Button that lists a folder again. A verb."
+    },
+    "Remember in Keychain" : {
+      "comment" : "Checkbox: saves the password in the macOS Keychain."
     },
     "Remote" : {
       "comment" : "Label of the cloud shown in Finder or connected as a network drive. Remote is rclone's word for a cloud.",
@@ -20348,6 +20411,9 @@
         }
       }
     },
+    "Repository folder" : {
+      "comment" : "Heading above the folder that holds a restic repository."
+    },
     "Request failed (%lld): %@" : {
       "comment" : "Error text. First: the HTTP status number, such as 500. Second: the message from rclone, shown as it is.",
       "localizations" : {
@@ -20487,6 +20553,9 @@
         }
       }
     },
+    "Restic Repository" : {
+      "comment" : "Title of the window that shows the backups in a restic repository."
+    },
     "Restore" : {
       "comment" : "Button that confirms making an earlier version of a file the current one.",
       "localizations" : {
@@ -20503,6 +20572,9 @@
           }
         }
       }
+    },
+    "Restore Here" : {
+      "comment" : "Button of the panel that chooses a folder for restored files. A verb."
     },
     "Restore the version saved %@?" : {
       "comment" : "Question before restoring an earlier copy of a file. The text is the date and time it was saved.",
@@ -20521,6 +20593,12 @@
         }
       }
     },
+    "Restore to Mac…" : {
+      "comment" : "Button and menu item that saves files from a backup on this Mac, after asking where. A verb."
+    },
+    "Restored" : {
+      "comment" : "Name of a folder for restored files, followed by the backup's date and time."
+    },
     "Restore…" : {
       "comment" : "Button that asks before making an earlier version of a file the current one.",
       "localizations" : {
@@ -20537,6 +20615,9 @@
           }
         }
       }
+    },
+    "Restoring from a restic backup failed." : {
+      "comment" : "Notification text. restic is the name of a backup program."
     },
     "Restoring. Follow it in Transfers." : {
       "localizations" : {
@@ -21349,6 +21430,9 @@
           }
         }
       }
+    },
+    "Select files or folders to restore. Double-click a folder to open it." : {
+
     },
     "Select rclone Config File" : {
       "comment" : "Title of the open panel for choosing an rclone configuration file (rclone.conf).",
@@ -22898,6 +22982,9 @@
         }
       }
     },
+    "Some files couldn't be restored: %@" : {
+      "comment" : "Error after restoring files from a backup. The text after the colon is what the restic program said."
+    },
     "Sort" : {
       "comment" : "Toolbar button that opens a menu of ways to sort the files. A verb.",
       "localizations" : {
@@ -23923,47 +24010,6 @@
         }
       }
     },
-    "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit." : {
-      "comment" : "Warning in the preview of a one-off sync. The number is the removal limit, as a count of files.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Dabei würde mehr als %lld Datei entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Dabei würden mehr als %lld Dateien entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This would remove more than %lld file, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "TSV, First Sheet (.tsv)" : {
       "comment" : "A file format in the Export As… menu. Only the first sheet is exported.",
       "localizations" : {
@@ -24480,6 +24526,9 @@
         }
       }
     },
+    "The password doesn't open this repository." : {
+      "comment" : "Error. A repository is a folder of backups made with restic."
+    },
     "The password is saved in rclone.conf, scrambled but not encrypted. Turn on **Settings › Advanced › Lock with Keychain** to encrypt it." : {
       "localizations" : {
         "de" : {
@@ -24593,6 +24642,9 @@
           }
         }
       }
+    },
+    "The repository's password" : {
+      "comment" : "Placeholder of a password field."
     },
     "The rest of %@ leaves Finder too." : {
       "comment" : "Warning when the switch that shows a cloud in Finder is turned off and only a folder of it is in the combine. The text is the cloud's name. Its files stay in the cloud.",
@@ -24723,6 +24775,9 @@
           }
         }
       }
+    },
+    "There is no restic repository in this folder." : {
+      "comment" : "Error. A repository is a folder of backups made with restic."
     },
     "There were no files to send." : {
       "comment" : "Shown by macOS when Send to Nimbus is chosen from the Services menu with nothing to send.",
@@ -25165,6 +25220,12 @@
         }
       }
     },
+    "This folder is empty." : {
+
+    },
+    "This repository has no backups in it yet." : {
+
+    },
     "This service doesn't make share links." : {
       "localizations" : {
         "de" : {
@@ -25193,6 +25254,47 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Esta versión de rclone no puede enumerar lo que cambiaría una copia de seguridad. Actualiza rclone y vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit." : {
+      "comment" : "Warning in the preview of a one-off sync. The number is the removal limit, as a count of files.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dabei würde mehr als %lld Datei entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dabei würden mehr als %lld Dateien entfernt. Die Grenze für das Entfernen würde die Synchronisierung mittendrin stoppen. Prüfe die Liste. Wenn du alles entfernen willst, brich ab und erhöhe die Grenze oder schalte sie aus."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld file, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit."
+                }
+              }
+            }
           }
         }
       }
@@ -25377,6 +25479,9 @@
           }
         }
       }
+    },
+    "Top of the snapshot" : {
+      "comment" : "VoiceOver label of the button that shows a backup's outermost folder."
     },
     "Top-level folders in this cloud are fixed by its configuration, so Nimbus doesn't allow renaming them." : {
       "localizations" : {
@@ -28208,6 +28313,21 @@
         }
       }
     },
+    "restic can't use rclone from its current folder. Move rclone to a folder without quotation marks in its name." : {
+      "comment" : "Error. restic and rclone are names of programs."
+    },
+    "restic can't use this password. It may be empty or contain a line break." : {
+      "comment" : "Error. restic is the name of a backup program."
+    },
+    "restic couldn't be started: %@" : {
+      "comment" : "Error. restic is the name of a backup program. The text after the colon is the reason the system gave."
+    },
+    "restic gave an answer Nimbus doesn't understand. A newer or older restic may help." : {
+      "comment" : "Error. restic is the name of a backup program."
+    },
+    "restic stopped: %@" : {
+      "comment" : "Error. restic is the name of a backup program. The text after the colon is what the program said."
+    },
     "size not reported" : {
       "comment" : "Legend of the storage ring, beside a cloud that doesn't say how much it holds",
       "localizations" : {
@@ -28557,6 +28677,9 @@
           }
         }
       }
+    },
+    "“%@” isn't in this snapshot." : {
+      "comment" : "Error. The text is a file or folder path. A snapshot is one backup, as it was at one time."
     },
     "“%@” starts after the backup that's running." : {
       "comment" : "Shown by the Run Backup action. The text is the name of the backup.",

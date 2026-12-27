@@ -160,6 +160,7 @@ Nimbus speaks English, Spanish and German, and follows your Mac's language.
 - Backups that keep running while Nimbus is closed (opt-in)
 - On an iPhone hotspot or in Low Data Mode, scheduled backups and kept-downloaded folders wait for a regular network
 - Copy and sync between any two clouds or local folders, with a transfer queue, history, bandwidth limit and notifications; transfers say whether rclone verified them by checksum or only by size
+- Open restic repositories on any of your clouds: browse snapshots by date, computer or folder and restore files from them. Read-only, and needs [restic](https://restic.net) 0.17 or later (`brew install restic`)
 - Sync stops before removing more than 100 files unless you raise the limit, and follows your choice for existing files: Keep Both, Skip or Replace
 
 **On your Mac**

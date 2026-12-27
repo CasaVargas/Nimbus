@@ -129,6 +129,12 @@ public struct ResticRestoreProgress: Equatable, Sendable {
     public let fraction: Double
     public let bytesRestored: Int64
     public let totalBytes: Int64
+
+    public init(fraction: Double, bytesRestored: Int64, totalBytes: Int64) {
+        self.fraction = fraction
+        self.bytesRestored = bytesRestored
+        self.totalBytes = totalBytes
+    }
 }
 
 public struct ResticRestoreSummary: Equatable, Sendable {
@@ -137,6 +143,12 @@ public struct ResticRestoreSummary: Equatable, Sendable {
     /// Files left alone because one of the same name was already there.
     public let filesSkipped: Int
     public let bytesRestored: Int64
+
+    public init(itemsRestored: Int, filesSkipped: Int, bytesRestored: Int64) {
+        self.itemsRestored = itemsRestored
+        self.filesSkipped = filesSkipped
+        self.bytesRestored = bytesRestored
+    }
 }
 
 enum ResticTime {
