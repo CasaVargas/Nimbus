@@ -196,3 +196,27 @@ jobs:
       - name: swift test
         working-directory: RcloneKit
         run: swift test
+
+  restickit:
+    name: ResticKit swift test
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install restic and rclone
+        run: brew install restic rclone
+
+      - name: Toolchain versions
+        run: |
+          swift --version
+          restic version
+          rclone version | head -n 1
+
+      # RESTICKIT_REQUIRE_LIVE: the tests against a real repository fail,
+      # rather than skip, when restic or rclone is missing.
+      - name: swift test
+        working-directory: ResticKit
+        env:
+          RESTICKIT_REQUIRE_LIVE: "1"
+        run: swift test

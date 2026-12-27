@@ -40,6 +40,9 @@ xcodebuild -project Nimbus/Nimbus.xcodeproj -scheme Nimbus -destination 'platfor
 
 # RcloneKit package tests
 cd RcloneKit && swift test
+
+# ResticKit package tests (the live ones need restic and rclone installed)
+cd ResticKit && swift test
 ```
 
 - **`xcodegen generate` rewrites `Nimbus/FileProviderExtension/Info.plist`** with literal version numbers. Always follow it with `git checkout -- Nimbus/FileProviderExtension/Info.plist` (CI does), or the extension's version stops tracking the app's.
@@ -75,6 +78,7 @@ File Provider extension (Nimbus/FileProviderExtension/) ────────
 |-------|----------|------|
 | SwiftUI app | `Nimbus/Nimbus/` | Swift 6, SwiftUI, `@Observable`, macOS 15.0 |
 | RcloneKit | `RcloneKit/` | Local Swift package — typed HTTP client for rclone RC API |
+| ResticKit | `ResticKit/` | Local Swift package — reads restic repositories by running `restic` |
 | File Provider | `Nimbus/FileProviderExtension/` | Swift 6 — `NSFileProviderReplicatedExtension`, uses RcloneKit |
 | Xcode project | `Nimbus/project.yml` | XcodeGen → `Nimbus.xcodeproj` |
 | Build scripts | `scripts/` | Shell — orchestrate XcodeGen + xcodebuild |
@@ -98,6 +102,12 @@ File Provider extension (Nimbus/FileProviderExtension/) ────────
 - `ContentTransfer.swift` — File downloads and uploads. The file is staged in the app group container (`Shared/TransferStaging.swift`) and the daemon copies it itself (`RcloneClient.copyFileAndWait`); pushing the bytes over the daemon's HTTP API is the fallback
 - `RetrySupport.swift` — Shared retry helper; re-reads the daemon port (app group UserDefaults → group container JSON → extension container JSON) each attempt
 - Talks to the rclone daemon via RcloneKit
+
+### ResticKit (`ResticKit/`)
+
+- Reads existing restic repositories on rclone remotes (#360): snapshots, folder contents, restore. Not linked into the app yet.
+- Runs the user's `restic` (0.17+), which starts rclone itself. Every command gets `--no-lock`; nothing writes to a repository.
+- The repository password goes to restic on stdin only, never in arguments or the environment.
 
 ### RcloneKit (`RcloneKit/`)
 

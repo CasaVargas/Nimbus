@@ -60,6 +60,9 @@ xcodebuild -project Nimbus/Nimbus.xcodeproj -scheme Nimbus \
 
 # RcloneKit (plain Swift package)
 cd RcloneKit && swift test
+
+# ResticKit (the live tests need restic and rclone installed)
+cd ResticKit && swift test
 ```
 
 Snapshot fixtures under `Nimbus/NimbusTests/Fixtures` were recorded on a
@@ -179,6 +182,7 @@ a spec. Just open the pull request.
 | `Nimbus/FileProviderExtension/` | `NSFileProviderReplicatedExtension` that exposes remotes in Finder |
 | `Nimbus/NimbusTests/` | Swift Testing suites, snapshot fixtures and mocks |
 | `RcloneKit/` | Local Swift package: typed HTTP client for the rclone RC API |
+| `ResticKit/` | Local Swift package: reads restic repositories by running `restic` |
 | `Nimbus/project.yml` | XcodeGen definition; the `.xcodeproj` is generated from it |
 | `scripts/` | Build, lint and packaging scripts |
 | `docs/superpowers/specs/` | Design specs and phase exit-gate records |
