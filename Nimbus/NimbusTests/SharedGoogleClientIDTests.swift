@@ -101,11 +101,13 @@ struct SharedGoogleClientIDTests {
 
     @Test func aDraftSaysWhatToFixThenClearsIt() throws {
         var draft = GoogleClientIDDraft(id: "my-client", secret: "s")
-        #expect(draft.validate() == nil)
+        let rejected = draft.validate()
+        #expect(rejected == nil)
         #expect(draft.problem == SharedGoogleClientID.InputProblem.notAGoogleID.message)
 
         draft.id = " x.apps.googleusercontent.com "
-        let pair = try #require(draft.validate())
+        let accepted = draft.validate()
+        let pair = try #require(accepted)
         #expect(pair.id == "x.apps.googleusercontent.com")
         #expect(draft.problem == nil)
     }
