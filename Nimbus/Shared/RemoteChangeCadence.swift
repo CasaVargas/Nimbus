@@ -36,6 +36,8 @@ enum RemoteChangeCadence {
         /// Container identifier → last activity (seconds since 1970).
         var activity: [String: TimeInterval] = [:]
         var lastFullScan: TimeInterval?
+        /// When that scan began. Nil in state written by older builds.
+        var lastFullScanStart: TimeInterval?
         var lastScan: TimeInterval?
         /// `requestedAt` of the last open-folders request that was read.
         var lastOpenScan: TimeInterval?
@@ -88,7 +90,7 @@ enum RemoteChangeCadence {
         /// Records a finished scan. Changes reset the wait; a quiet hot
         /// scan doubles it up to `maxHotInterval`. An open-folders scan only
         /// keeps its folders hot.
-        mutating func recordScan(_ scope: Scope, foundChanges: Bool, at now: Date) {
+        mutating func recordScan(_ scope: Scope, foundChanges: Bool, startedAt: Date? = nil, at now: Date) {
             let t = now.timeIntervalSince1970
             switch scope {
             case .none: return
@@ -96,7 +98,9 @@ enum RemoteChangeCadence {
                 lastOpenScan = requestedAt
                 for container in containers { activity[container] = t }
                 return
-            case .full: lastFullScan = t
+            case .full:
+                lastFullScan = t
+                lastFullScanStart = startedAt?.timeIntervalSince1970
             case .hot: break
             }
             if foundChanges {
@@ -109,8 +113,10 @@ enum RemoteChangeCadence {
     }
 
     /// The scope of this pass. `fullRequestedAt` is the app's last request
-    /// (`FullScanRequest`). An unread `openRequest` comes first: it's what
-    /// the person is looking at, and the next pass runs whatever else is due.
+    /// (`FullScanRequest`); one made while a full scan ran is still due, since
+    /// that scan may have passed the folder already. An unread `openRequest`
+    /// comes first: it's what the person is looking at, and the next pass runs
+    /// whatever else is due.
     static func decide(
         state: State,
         hotFolders: [String],
@@ -126,7 +132,8 @@ enum RemoteChangeCadence {
         }
         guard let lastFull = state.lastFullScan else { return .full }
         if t - lastFull >= fullInterval { return .full }
-        if let requested = fullRequestedAt?.timeIntervalSince1970, requested > lastFull { return .full }
+        if let requested = fullRequestedAt?.timeIntervalSince1970,
+           requested > (state.lastFullScanStart ?? lastFull) { return .full }
         guard !hotFolders.isEmpty else { return .none }
         let due = (state.lastScan ?? 0) + state.hotInterval
         return t >= due ? .hot(hotFolders) : .none
@@ -146,8 +153,8 @@ enum RemoteChangeCadence {
 
 /// The app's "re-list everything on the next pass" request, a timestamp
 /// file next to the cloud's snapshots. The app writes it before signalling
-/// the working set (refresh, ⌘R); the extension compares it with its last
-/// full scan.
+/// the working set (refresh, ⌘R); the extension compares it with the
+/// start of its last full scan.
 enum FullScanRequest {
     static func url(remote: String, base: URL? = AppGroup.containerURL) -> URL? {
         base?
