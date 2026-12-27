@@ -61,7 +61,8 @@ enum FinderModeSwitch {
 
     /// The clouds whose edits would be lost with `retiring`, sorted. In the
     /// one location, by member; an unreadable pending set there names every
-    /// member, since any of them may have edits.
+    /// member, since any of them may have edits. So does a new file: it has
+    /// the system's identifier, not a member's, until its upload finishes.
     static func cloudsWithWaitingEdits(retiring: [String], waiting: [String: Waiting], members: [String]) -> [String] {
         var clouds: Set<String> = []
         for domain in retiring {
@@ -73,8 +74,9 @@ enum FinderModeSwitch {
             case .items(let ids):
                 guard !ids.isEmpty else { continue }
                 if domain == OneLocation.domain {
-                    let named = ids.compactMap { OneLocation.member(of: $0)?.remote }
-                    clouds.formUnion(named.isEmpty ? members : named)
+                    let owners = ids.map { OneLocation.member(of: $0)?.remote }
+                    clouds.formUnion(owners.compactMap { $0 })
+                    if owners.contains(nil) { clouds.formUnion(members) }
                 } else {
                     clouds.insert(domain)
                 }
