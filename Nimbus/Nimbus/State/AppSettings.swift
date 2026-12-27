@@ -48,6 +48,7 @@ final class AppSettings {
         refreshesOpenFinderFolders = defaults.bool(forKey: "refreshesOpenFinderFolders")
         holdsBackgroundWorkOnMeteredNetworks = defaults.object(forKey: "holdsBackgroundWorkOnMeteredNetworks") as? Bool ?? true
         externalStoragePath = defaults.string(forKey: ExternalStorage.settingKey) ?? ""
+        resticRepositoryPaths = defaults.dictionary(forKey: "resticRepositoryPaths") as? [String: String] ?? [:]
         autoFreeRules = defaults.data(forKey: "autoFreeRules")
             .flatMap { try? JSONDecoder().decode([String: AutoFreeRule].self, from: $0) } ?? [:]
     }
@@ -56,6 +57,11 @@ final class AppSettings {
     /// (#207). A remote without a rule, or with both parts off, frees nothing.
     var autoFreeRules: [String: AutoFreeRule] {
         didSet { defaults.set(try? JSONEncoder().encode(autoFreeRules), forKey: "autoFreeRules") }
+    }
+
+    /// The restic repository folder last opened on each cloud, by remote name.
+    var resticRepositoryPaths: [String: String] {
+        didSet { defaults.set(resticRepositoryPaths, forKey: "resticRepositoryPaths") }
     }
 
     /// Off: Nimbus lives in the menu bar only (`DockPolicy`).
@@ -142,6 +148,11 @@ final class AppSettings {
             RcloneInstaller.managedBinaryPath,
         ]
         return candidates.first(where: isExecutable)
+    }
+
+    /// The restic to run: Homebrew's, one installed by hand, or MacPorts'.
+    static func locateRestic(isExecutable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:)) -> String? {
+        ["/opt/homebrew/bin/restic", "/usr/local/bin/restic", "/opt/local/bin/restic"].first(where: isExecutable)
     }
 
     var bandwidthLimit: String {

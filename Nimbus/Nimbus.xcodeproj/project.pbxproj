@@ -28,6 +28,7 @@
 		082C875DF2FDFBB0DEBBCBAA /* BrowserPasteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 710C368FC285CAAE5E6E7451 /* BrowserPasteTests.swift */; };
 		084AFC20FB7FB3264DC5DF27 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B847CE58BCE9CC1DCCEB68F4 /* LocalizationTests.swift */; };
 		086C5C5AE17887A1D3641725 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 821678525863DE70BCEE8141 /* Assets.xcassets */; };
+		08999D52ECAD6DCFA53245D1 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D1D8CB96C84487786A59B91 /* Sparkle */; };
 		08A6D701187E832C9F3B093A /* PendingFolderMoveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACDB566758019DC3D7DE1DE0 /* PendingFolderMoveStore.swift */; };
 		08B2FBD8AD3AC7A7FFEDDE61 /* ConfigQuestionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B6FD3ABEC0046306599EA4 /* ConfigQuestionCopyTests.swift */; };
 		08D2E1AF5E61992E3DBBDAA7 /* RunBackupIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50802C46386AEF8582D7A019 /* RunBackupIntent.swift */; };
@@ -48,6 +49,7 @@
 		12E92BCE7BB2CFDE897ACE66 /* FinderDomains.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E88AC2C1F9851D2AC060F9 /* FinderDomains.swift */; };
 		12FADF129EBFB2A4EE1FDE91 /* ProviderLogos.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2402BED8CC66F92772AC9E4 /* ProviderLogos.xcassets */; };
 		13847A4076B6665A7D7772B5 /* TransferStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DD44EF54342043F83BC0D1B /* TransferStore.swift */; };
+		1390DA187F68686B17892258 /* ResticBrowserModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B63860E0A27C8C9CD7EE9B7 /* ResticBrowserModel.swift */; };
 		141CC1966D08058E6091F821 /* FilePromiseWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B8D1C02CC31A2BF050BAE5D /* FilePromiseWriter.swift */; };
 		147D7EED8CC0868621F6EE59 /* StratosphereMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4942A81625BEACCDCC03BAD /* StratosphereMetrics.swift */; };
 		14DB1E7B4926EACA9CC57A4D /* CombineCloudsSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEB3B12650B27EBCA94C127 /* CombineCloudsSetup.swift */; };
@@ -196,7 +198,7 @@
 		553B5E65D594DBA2431307C7 /* CloudTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8706E538B1B2D7C603B0CA48 /* CloudTopology.swift */; };
 		56974151CBC86D846471EBBF /* FetchHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E578E691122501215F0045DD /* FetchHoldTests.swift */; };
 		5751D98FD7CA56EB05E12EAE /* StorageQuota.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22841085C3D66CD88DB46B46 /* StorageQuota.swift */; };
-		5788B71E4454498F08D8F107 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D1D8CB96C84487786A59B91 /* Sparkle */; };
+		5788B71E4454498F08D8F107 /* ResticKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1875ECFEB6D2660B64D47B23 /* ResticKit */; };
 		5815AA81C0AA183509CAC587 /* CloudSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE9A52C43C01A3C9210BDE5 /* CloudSummary.swift */; };
 		584B5A2FBAC2DAE0FCC6D42C /* FinderAddFailures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380AA3C6F7D96F512D7C3C08 /* FinderAddFailures.swift */; };
 		586B5A02008AFF90430A860A /* DiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79B11737630756DEDF2D35E /* DiagnosticsService.swift */; };
@@ -383,6 +385,7 @@
 		AA414D67029557108C6E3E4D /* FolderBrowserPathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D42FBCF57B5C9C095242E12 /* FolderBrowserPathTests.swift */; };
 		AAB2773DD8816BB582370CEB /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246BE2376A48EF376CA0FCC /* AppSettingsTests.swift */; };
 		AAD9034AC3F34E238EBFD415 /* NimbusLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD60B1C0FB8B730A7F938D4 /* NimbusLinkTests.swift */; };
+		AAFB74BD79B30C750DD03983 /* ResticKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7C3ABDACE19D71DD1A0E50AA /* ResticKit */; };
 		AB0E456B0817D20FB52F51F2 /* EncryptedFolderSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4941C4E1A5484F7CE08EDA6 /* EncryptedFolderSheet.swift */; };
 		AB20C0CB023FD652051E66B7 /* MaterializedLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235968A5C1DB3E79E89E9299 /* MaterializedLookup.swift */; };
 		AB8C3F55FD0B71927091C5C1 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23444BC642B0E08F0415B05D /* ThumbnailProvider.swift */; };
@@ -436,6 +439,7 @@
 		BE6537C6C363C7DF3E8198D2 /* StorageSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01E5E67558EF8947426316E2 /* StorageSettingsView.swift */; };
 		BE70DE5C160FAD508D2F4898 /* FinderLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27841165760F206B5C6CA7D0 /* FinderLocationTests.swift */; };
 		BE8C6C074950A2D2D6AC3C39 /* ThumbnailBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6425220736D76424FB4F1CAD /* ThumbnailBatchTests.swift */; };
+		BEA5A47B2CB888F3BE4747D0 /* ResticSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF923E6445D0EC005FA0DAE /* ResticSheet.swift */; };
 		BEB2919E1DEAAD9383F9C900 /* RcloneClientProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCE75373125F37CCBC0B6AB /* RcloneClientProtocol.swift */; };
 		BF222F17FBC7FA8954F4134C /* DomainFSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68780566C95F41CA1CAAC216 /* DomainFSTests.swift */; };
 		BF4C4ECA5AB41E4A398192F1 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1423413A41E02A06F8E47AF3 /* AppRouter.swift */; };
@@ -549,11 +553,13 @@
 		EA6EF1292A476763C2BCB945 /* FinderModeSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E6E02471D7D410128CCECA9 /* FinderModeSwitchTests.swift */; };
 		EBC50EFF50D52BB11B702437 /* FileProviderErrorText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCA28ACC2C4FB749024BB2A /* FileProviderErrorText.swift */; };
 		EE47A89B6A10C75B2D84B26C /* WorkingSetEnumerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC064C2976CC5B4538C0712A /* WorkingSetEnumerator.swift */; };
+		EE4EBEEC4F26DD284972BA0B /* ResticBrowserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA646CD3D8B8D943C52FA0B /* ResticBrowserTests.swift */; };
 		EE5019E8D9B1D58231DA2324 /* RemoteChangeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92DB2DA947E8E6A02DDDD519 /* RemoteChangeScanner.swift */; };
 		EEEB3DF978DDD79855B06CD3 /* StratosphereTextStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40F7A388157A4288A52A2F5 /* StratosphereTextStyle.swift */; };
 		EFC756493F1E84629834B37A /* DownloadedSizeStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D66800C78A77C99B6A4DFF4 /* DownloadedSizeStoreTests.swift */; };
 		F00D57B1B55149EF5149A025 /* TransferStorePersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCD67F8F5D2E0A876CC4C72 /* TransferStorePersistenceTests.swift */; };
 		F0F4A75D1B29B6DF7A215EFB /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DECF7995C720D6A071047D2 /* Motion.swift */; };
+		F1F484351A2E232B756A3ACB /* ResticErrorText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7D8E94EE6DB58900733F53 /* ResticErrorText.swift */; };
 		F1FC1846F7E5AC993465A38F /* LettingGoAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F5EB1D4D0B09C9306C30EF /* LettingGoAlert.swift */; };
 		F20DB2663D873557E1F2B280 /* BrowserMenuStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6EA33A009C82D4DF2CF6344 /* BrowserMenuStateTests.swift */; };
 		F20DC020AE748305501AE6DC /* CopySyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10A3816E1EC55E5657611B64 /* CopySyncView.swift */; };
@@ -585,6 +591,7 @@
 		FCB5BC55EC3D969EF55436DF /* UserFacingError.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF122B7C8CC8C34206790A7 /* UserFacingError.swift */; };
 		FCDFC52B49C11083A42E739D /* UpdaterServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60099BC78B00EBF0447287E8 /* UpdaterServiceTests.swift */; };
 		FCF4F526454B3DE04ADAF5CF /* RcloneInstallerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7529A335F2DAE51FEFE5E9D /* RcloneInstallerTests.swift */; };
+		FD0AC11E6D023179966D6F42 /* ResticPasswordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EDD2A521FED6DEE4C017AF /* ResticPasswordStore.swift */; };
 		FD293C01379A1A28A0EFCA38 /* DomainFS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 429A3E954F431C66F8A28EFB /* DomainFS.swift */; };
 		FE2227352150E7F1FEEA6087 /* MacJunk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D47A7CD2A450F34A0AD4DEE /* MacJunk.swift */; };
 		FE579F57493F2B61667E0B88 /* FinderTransferLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05657196C78C7EE12E462C50 /* FinderTransferLedger.swift */; };
@@ -672,6 +679,7 @@
 		0AD95F732BD6BF829DA96E59 /* BackupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsView.swift; sourceTree = "<group>"; };
 		0B02BA9D6DA1AAB68DBB6626 /* DockPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockPolicy.swift; sourceTree = "<group>"; };
 		0BF0936F20DCF42A8B019C13 /* FinderIntegrationWarning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderIntegrationWarning.swift; sourceTree = "<group>"; };
+		0BF923E6445D0EC005FA0DAE /* ResticSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResticSheet.swift; sourceTree = "<group>"; };
 		0C67320068644DCE2B4CEC7C /* BackupLiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupLiveTests.swift; sourceTree = "<group>"; };
 		0D6672817A705472989CD40D /* TransfersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransfersView.swift; sourceTree = "<group>"; };
 		0DC9150CFA4799141AFE8FCC /* RcloneClientAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneClientAdapter.swift; sourceTree = "<group>"; };
@@ -704,7 +712,9 @@
 		1A1CAF59AEE652F952B3F63C /* TokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokensTests.swift; sourceTree = "<group>"; };
 		1A65E95E3A964C6BB33215EF /* RcloneDaemonSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneDaemonSettingsTests.swift; sourceTree = "<group>"; };
 		1A6CE439BDA533B0EF4FB1FA /* VolumeSettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeSettingsTab.swift; sourceTree = "<group>"; };
+		1A7D8E94EE6DB58900733F53 /* ResticErrorText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResticErrorText.swift; sourceTree = "<group>"; };
 		1B53A2FB6F6D1F468A9F6811 /* UserFacingErrorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserFacingErrorTests.swift; sourceTree = "<group>"; };
+		1B63860E0A27C8C9CD7EE9B7 /* ResticBrowserModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResticBrowserModel.swift; sourceTree = "<group>"; };
 		1C15D5570D47DF438E9A1F44 /* ServiceDocumentReplaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceDocumentReplaceTests.swift; sourceTree = "<group>"; };
 		1C1C9540E39ED23E36F3CD3A /* NewRemoteIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRemoteIntegration.swift; sourceTree = "<group>"; };
 		1C3F72A7EE386CA83552F0D5 /* BackupRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRequest.swift; sourceTree = "<group>"; };
@@ -819,6 +829,7 @@
 		5302F1C84940E5790AC1C522 /* DestructiveCallout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestructiveCallout.swift; sourceTree = "<group>"; };
 		531BD04CF958D886FF614251 /* CompareLiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareLiveTests.swift; sourceTree = "<group>"; };
 		5322BA5BF672E9A04097F109 /* MountConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountConfiguration.swift; sourceTree = "<group>"; };
+		537426AF5445D10C51AABAFD /* ResticKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ResticKit; path = ../ResticKit; sourceTree = SOURCE_ROOT; };
 		54F3EC94BCBDBE29E2675590 /* LocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPicker.swift; sourceTree = "<group>"; };
 		55A205DF8C867C4D59917A09 /* BackupRcloneClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRcloneClient.swift; sourceTree = "<group>"; };
 		560B22EB8F2669EAF59DD4DD /* WaitingCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitingCloud.swift; sourceTree = "<group>"; };
@@ -1050,6 +1061,7 @@
 		BD49CE6296F76DABC4D5EF42 /* SearchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSupport.swift; sourceTree = "<group>"; };
 		BD7376A5101C0586DF6E6E2F /* FormSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormSection.swift; sourceTree = "<group>"; };
 		C06199216B4621FDF613D936 /* SettingsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewTests.swift; sourceTree = "<group>"; };
+		C0EDD2A521FED6DEE4C017AF /* ResticPasswordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResticPasswordStore.swift; sourceTree = "<group>"; };
 		C1831B15DC6C099EA077D755 /* BrowserOpenRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserOpenRoute.swift; sourceTree = "<group>"; };
 		C22B03B9E3CC9B0306F8411C /* VersionsPrunerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionsPrunerTests.swift; sourceTree = "<group>"; };
 		C331B2168788C9FA6178D061 /* SettingsEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEnvironment.swift; sourceTree = "<group>"; };
@@ -1177,6 +1189,7 @@
 		FC064C2976CC5B4538C0712A /* WorkingSetEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkingSetEnumerator.swift; sourceTree = "<group>"; };
 		FC429C15479FA55A4F70DA21 /* TimedCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimedCacheTests.swift; sourceTree = "<group>"; };
 		FC6B8FB8CB7436DC140EB4AE /* GuidedAddRemoteSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedAddRemoteSnapshotTests.swift; sourceTree = "<group>"; };
+		FCA646CD3D8B8D943C52FA0B /* ResticBrowserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResticBrowserTests.swift; sourceTree = "<group>"; };
 		FD91BF0CC242AE2E6590C1F0 /* FileProviderDomainReconciler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileProviderDomainReconciler.swift; sourceTree = "<group>"; };
 		FE5FF90C5E122BD145512F9E /* ErrorSignalsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorSignalsTests.swift; sourceTree = "<group>"; };
 		FED89D07ACF0B87B67F97523 /* BrowserOpener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserOpener.swift; sourceTree = "<group>"; };
@@ -1192,6 +1205,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				833FC20DDC68505108B49A43 /* RcloneKit in Frameworks */,
+				AAFB74BD79B30C750DD03983 /* ResticKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1208,7 +1222,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				1D3E03BCC64A52A469FF1729 /* RcloneKit in Frameworks */,
-				5788B71E4454498F08D8F107 /* Sparkle in Frameworks */,
+				5788B71E4454498F08D8F107 /* ResticKit in Frameworks */,
+				08999D52ECAD6DCFA53245D1 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1359,6 +1374,8 @@
 				2F0C59BF504B76DD771D5732 /* RcloneInstaller.swift */,
 				282159597C072003006FCEA0 /* RemoteChangeTicker.swift */,
 				3664099969BCEF740DAB5F4B /* RemoteStatusService.swift */,
+				1A7D8E94EE6DB58900733F53 /* ResticErrorText.swift */,
+				C0EDD2A521FED6DEE4C017AF /* ResticPasswordStore.swift */,
 				61896DF6FE0687E004E081A6 /* RunningAdds.swift */,
 				DA5860F785C5911347E26342 /* ShareLinkNotifier.swift */,
 				7B390FCDFD80A6D1AB88F696 /* ShareLinkSupport.swift */,
@@ -1403,6 +1420,7 @@
 				1552D06ACA794AA7B6594C59 /* Mounts */,
 				8FE45C2A6DEAD2EC22034E9A /* Onboarding */,
 				1ABC6F14FDB5C42096789963 /* Remotes */,
+				B49544B1BB1950B785F735AE /* Restic */,
 				047775BB0098C069A31AEB7A /* Search */,
 				8BCE48D957141588106F1B8A /* Send */,
 				A46065A0F665B2A5E0DA7ADD /* Settings */,
@@ -1477,6 +1495,7 @@
 			isa = PBXGroup;
 			children = (
 				F7E4E12153E5352F56AF3756 /* RcloneKit */,
+				537426AF5445D10C51AABAFD /* ResticKit */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -1792,6 +1811,14 @@
 			path = Companion;
 			sourceTree = "<group>";
 		};
+		B49544B1BB1950B785F735AE /* Restic */ = {
+			isa = PBXGroup;
+			children = (
+				0BF923E6445D0EC005FA0DAE /* ResticSheet.swift */,
+			);
+			path = Restic;
+			sourceTree = "<group>";
+		};
 		B5CB6ACE25673044AA2DDBF9 /* Stratosphere */ = {
 			isa = PBXGroup;
 			children = (
@@ -1985,6 +2012,7 @@
 				C4E119F1F2DBD8DB68FAE39A /* RemoteNameRulesImportTests.swift */,
 				F49337EE8003B1CBE6A0A96C /* RemoteSetupFlowTests.swift */,
 				91C86CE92CC40814A0659DB4 /* RemoteStatusServiceTests.swift */,
+				FCA646CD3D8B8D943C52FA0B /* ResticBrowserTests.swift */,
 				6052A3C25B5C756013C016A9 /* RetryPolicyTests.swift */,
 				9F0F6BF46BE31CBA8DE2313C /* SearchViewModelTests.swift */,
 				EFDFD6B91C6E9C08C1FFDE89 /* SelectionIntentTests.swift */,
@@ -2073,6 +2101,7 @@
 				935AFEF6AB23E3B484903E25 /* ReconnectFlow.swift */,
 				34DF6C9B19D75151DA05A33D /* RemoteSetupFlow.swift */,
 				E054B9B81CE216542BE82F5F /* RemotesViewModel.swift */,
+				1B63860E0A27C8C9CD7EE9B7 /* ResticBrowserModel.swift */,
 				BB2F0645425C0453DF3F2573 /* SearchViewModel.swift */,
 				8D955EC7E87BA0C14CFAC16A /* SendViewModel.swift */,
 				AF52B9DC296C503D4A7B920E /* ServiceDocument.swift */,
@@ -2105,6 +2134,7 @@
 			name = Nimbus;
 			packageProductDependencies = (
 				DCD4DDB2F588D5DB4E9F558F /* RcloneKit */,
+				1875ECFEB6D2660B64D47B23 /* ResticKit */,
 				4D1D8CB96C84487786A59B91 /* Sparkle */,
 			);
 			productName = Nimbus;
@@ -2126,6 +2156,7 @@
 			name = NimbusTests;
 			packageProductDependencies = (
 				11AF8C8943FA319B962BF492 /* RcloneKit */,
+				7C3ABDACE19D71DD1A0E50AA /* ResticKit */,
 			);
 			productName = NimbusTests;
 			productReference = 574E6F3F62AE7BD0B43201D5 /* NimbusTests.xctest */;
@@ -2203,6 +2234,7 @@
 			packageReferences = (
 				7DC88AEA1D6B8F8360055B41 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				BD5EDF3F3D8A9C42167BF1BE /* XCLocalSwiftPackageReference "../RcloneKit" */,
+				9FCF93D7B72F4D344AAF13F4 /* XCLocalSwiftPackageReference "../ResticKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9DE01C3D2CB286C245E4BC98 /* Products */;
@@ -2521,6 +2553,10 @@
 				E7562F57E1C4EBDF92B4CC8D /* RemotesSidebarSection.swift in Sources */,
 				04EC499A7C0DF8F96188864B /* RemotesViewModel.swift in Sources */,
 				8A2091FF803B84C754C74415 /* RemoveCloudConfirmation.swift in Sources */,
+				1390DA187F68686B17892258 /* ResticBrowserModel.swift in Sources */,
+				F1F484351A2E232B756A3ACB /* ResticErrorText.swift in Sources */,
+				FD0AC11E6D023179966D6F42 /* ResticPasswordStore.swift in Sources */,
+				BEA5A47B2CB888F3BE4747D0 /* ResticSheet.swift in Sources */,
 				C033DBD5935FB54400442E71 /* RetryPolicy.swift in Sources */,
 				08D2E1AF5E61992E3DBBDAA7 /* RunBackupIntent.swift in Sources */,
 				B403A227BA16123B6ED9F7BA /* RunningAdds.swift in Sources */,
@@ -2829,6 +2865,7 @@
 				6C919E966A6FFEC0614529D4 /* RemoteNameRulesImportTests.swift in Sources */,
 				775AC50C7F80C02365EFEF33 /* RemoteSetupFlowTests.swift in Sources */,
 				4F25A60A8EA3357E42B51874 /* RemoteStatusServiceTests.swift in Sources */,
+				EE4EBEEC4F26DD284972BA0B /* ResticBrowserTests.swift in Sources */,
 				BC42B9B3C78B9EACE2C2DD36 /* RetryPolicyTests.swift in Sources */,
 				0472B4C23FC67A313EFF63D7 /* ScratchDefaults.swift in Sources */,
 				F4C61692908EE42B423E26E5 /* SearchViewModelTests.swift in Sources */,
@@ -3248,6 +3285,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		9FCF93D7B72F4D344AAF13F4 /* XCLocalSwiftPackageReference "../ResticKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../ResticKit;
+		};
 		BD5EDF3F3D8A9C42167BF1BE /* XCLocalSwiftPackageReference "../RcloneKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../RcloneKit;
@@ -3270,10 +3311,18 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = RcloneKit;
 		};
+		1875ECFEB6D2660B64D47B23 /* ResticKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ResticKit;
+		};
 		4D1D8CB96C84487786A59B91 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7DC88AEA1D6B8F8360055B41 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		7C3ABDACE19D71DD1A0E50AA /* ResticKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ResticKit;
 		};
 		DCD4DDB2F588D5DB4E9F558F /* RcloneKit */ = {
 			isa = XCSwiftPackageProductDependency;

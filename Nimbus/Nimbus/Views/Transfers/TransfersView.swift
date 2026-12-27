@@ -131,14 +131,14 @@ struct TransfersView: View {
                             .contextMenu {
                                 Button("Cancel Transfer", systemImage: "xmark.circle") {
                                     Task {
-                                        if transfer.origin == .finder {
+                                        if transfer.origin == .finder || transfer.origin == .restic {
                                             await transferStore.cancel(id: transfer.id)
                                         } else if let jobID = transfer.jobID {
                                             await transferStore.stop(jobId: jobID, client: daemon.client)
                                         }
                                     }
                                 }
-                                .disabled(transfer.origin != .finder && transfer.jobID == nil)
+                                .disabled(transfer.origin != .finder && transfer.origin != .restic && transfer.jobID == nil)
                             }
                     }
                 } header: {

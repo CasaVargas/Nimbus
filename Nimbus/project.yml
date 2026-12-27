@@ -30,6 +30,8 @@ settings:
 packages:
   RcloneKit:
     path: ../RcloneKit
+  ResticKit:
+    path: ../ResticKit
   # The only remote package (#100); scripts/lint-package-resolved.sh allows
   # no other. App target only: the File Provider extension must not link it.
   Sparkle:
@@ -73,6 +75,7 @@ targets:
             subpath: Contents/Library/LaunchAgents
     dependencies:
       - package: RcloneKit
+      - package: ResticKit
       - package: Sparkle
       - target: FileProviderExtension
         embed: true
@@ -225,6 +228,7 @@ targets:
     dependencies:
       - target: Nimbus
       - package: RcloneKit
+      - package: ResticKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(NIMBUS_BUNDLE_ID).tests

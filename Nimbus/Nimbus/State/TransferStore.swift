@@ -41,6 +41,9 @@ enum TransferOrigin: String, Codable, Sendable {
     case sendToNimbus
     /// An operation the File Provider extension ran for a Finder location.
     case finder
+    /// Files restored from a restic repository. restic does the work, so
+    /// there is no rclone job behind it.
+    case restic
 }
 
 extension Transfer {
@@ -52,9 +55,10 @@ extension Transfer {
     }
 
     /// The remote fs this transfer operates on. Finder downloads and deletes
-    /// have the cloud as their source; every other transfer has it as their
+    /// and restic restores have the cloud as their source; every other transfer has it as their
     /// destination.
     var cloudFs: String {
+        if origin == .restic { return srcFs }
         if origin == .finder, operation == .download || operation == .delete {
             return srcFs
         }
@@ -244,6 +248,8 @@ final class TransferStore {
     /// Shared ledger for operations the File Provider extension runs from
     /// Finder. nil in tests and previews; the app passes `.live`.
     @ObservationIgnored private let finderLedgerIO: FinderLedgerIO?
+    /// How to stop each running restic restore, by transfer id.
+    @ObservationIgnored private var restoreCancellers: [UUID: @MainActor () -> Void] = [:]
     /// Notification deliveries in flight.
     @ObservationIgnored private var deliveries: [UUID: Task<Void, Never>] = [:]
     private let logger = Logger(subsystem: "app.casavargas.nimbus", category: "transfer-store")
@@ -343,6 +349,47 @@ final class TransferStore {
         )
         transfers.append(transfer)
         updateSleepActivity()
+    }
+
+    // MARK: - Restic restores
+
+    /// Lists a restore restic is running. `cancel` stops it; the caller then
+    /// reports the end through `finishRestore`, as for any other outcome.
+    func addRestore(id: UUID, srcFs: String, dstFs: String, cancel: @escaping @MainActor () -> Void) {
+        restoreCancellers[id] = cancel
+        transfers.append(Transfer(
+            jobID: nil,
+            operation: .download,
+            srcFs: srcFs,
+            dstFs: dstFs,
+            startedAt: Date(),
+            status: .active,
+            origin: .restic,
+            nimbusUUID: id
+        ))
+        updateSleepActivity()
+    }
+
+    func setRestoreProgress(_ progress: Double, id: UUID) {
+        guard let index = transfers.firstIndex(where: { $0.id == id && $0.status.isActive }) else { return }
+        // Messages can arrive out of order; the meter never goes back.
+        transfers[index].progress = max(transfers[index].progress, min(1, progress))
+    }
+
+    func finishRestore(id: UUID, status: TransferStatus) async {
+        restoreCancellers[id] = nil
+        guard let index = transfers.firstIndex(where: { $0.id == id && $0.status.isActive }) else { return }
+        if case .completed = status { transfers[index].progress = 1 }
+        transfers[index].status = status
+        transfers[index].completedAt = Date()
+        updateSleepActivity()
+        deliverNotification(for: transfers[index].record)
+        await persistRetainedHistory()
+    }
+
+    private func cancelRestore(id: UUID) async {
+        restoreCancellers[id]?()
+        await finishRestore(id: id, status: .cancelled)
     }
 
     /// Starts a failed or cancelled transfer again with the request it was
@@ -480,7 +527,8 @@ final class TransferStore {
     func abandonActiveTransfers(now: Date = Date()) async {
         // Finder transfers belong to the extension's own rclone wait; their
         // ledger marks them failed if the extension dies.
-        let stale = Set(activeTransfers.filter { $0.origin != .finder }.map(\.id))
+        // restic runs its own rclone, which a new daemon doesn't touch.
+        let stale = Set(activeTransfers.filter { $0.origin != .finder && $0.origin != .restic }.map(\.id))
         for id in stale {
             guard let index = transfers.firstIndex(where: { $0.id == id && $0.status.isActive }) else { continue }
             await finish(at: index, status: .failed(Self.lostRunMessage), outcome: .failed(Self.lostRunMessage),
@@ -598,6 +646,9 @@ final class TransferStore {
         for id in activeNonBackupTransfers.filter({ $0.origin == .finder }).map(\.id) {
             await finderLedgerIO?.requestCancel(id: id)
         }
+        for id in activeNonBackupTransfers.filter({ $0.origin == .restic }).map(\.id) {
+            await cancelRestore(id: id)
+        }
         for jobID in activeNonBackupTransfers.compactMap(\.jobID) {
             try? await stopJob(jobID)
             await cancelTransfer(jobId: jobID)
@@ -679,12 +730,15 @@ final class TransferStore {
         }
     }
 
-    /// Cancels an active Finder transfer by asking the extension to stop it.
+    /// Cancels an active transfer that isn't an rclone job of this app: a
+    /// Finder transfer, by asking the extension to stop it, or a restore.
     func cancel(id: UUID) async {
-        guard let index = transfers.firstIndex(where: { $0.id == id }),
-              transfers[index].origin == .finder,
-              transfers[index].status.isActive else { return }
-        await finderLedgerIO?.requestCancel(id: id)
+        guard let transfer = transfers.first(where: { $0.id == id }), transfer.status.isActive else { return }
+        switch transfer.origin {
+        case .finder: await finderLedgerIO?.requestCancel(id: id)
+        case .restic: await cancelRestore(id: id)
+        default: break
+        }
     }
 
     func applyRetention(_ retention: TransferHistoryRetention) async {
@@ -727,7 +781,7 @@ final class TransferStore {
 
     private func pollActiveJobs(client: RcloneClient) async {
         for transfer in activeTransfers {
-            guard transfer.origin != .finder else { continue }
+            guard transfer.origin != .finder, transfer.origin != .restic else { continue }
             guard let jobID = transfer.jobID else {
                 logger.error("Active transfer \(transfer.id) has no rclone job ID")
                 continue
