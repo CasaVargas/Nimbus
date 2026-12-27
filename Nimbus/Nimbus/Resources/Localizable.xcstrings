@@ -25226,6 +25226,38 @@
     "This repository has no backups in it yet." : {
 
     },
+    "This service doesn't make share links." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Dienst erstellt keine Freigabelinks."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este servicio no crea enlaces compartidos."
+          }
+        }
+      }
+    },
+    "This version of rclone can't list what a backup would change. Update rclone, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version von rclone kann nicht auflisten, was ein Backup ändern würde. Aktualisiere rclone und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta versión de rclone no puede enumerar lo que cambiaría una copia de seguridad. Actualiza rclone y vuelve a intentarlo."
+          }
+        }
+      }
+    },
     "This would remove more than %lld files, so the removal limit would stop it partway. Check the list. To go ahead, cancel and raise or turn off the limit." : {
       "comment" : "Warning in the preview of a one-off sync. The number is the removal limit, as a count of files.",
       "localizations" : {
@@ -25263,38 +25295,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "This service doesn't make share links." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Dienst erstellt keine Freigabelinks."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Este servicio no crea enlaces compartidos."
-          }
-        }
-      }
-    },
-    "This version of rclone can't list what a backup would change. Update rclone, then try again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Version von rclone kann nicht auflisten, was ein Backup ändern würde. Aktualisiere rclone und versuche es dann erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Esta versión de rclone no puede enumerar lo que cambiaría una copia de seguridad. Actualiza rclone y vuelve a intentarlo."
           }
         }
       }
