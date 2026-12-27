@@ -52,8 +52,11 @@ private struct ResticOpenForm: View {
         SheetChrome(title: "Open Restic Repository",
                     subtitle: "Browse backups made with restic and restore files from them. The repository is never changed.") {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
-                if model.isResticMissing { missing }
-                form.disabled(model.phase == .opening || model.isResticMissing)
+                if model.isResticMissing {
+                    missing
+                } else {
+                    form.disabled(model.phase == .opening)
+                }
             }
         } actions: {
             if model.phase == .opening {
