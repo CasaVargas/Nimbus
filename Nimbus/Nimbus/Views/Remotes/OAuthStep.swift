@@ -5,19 +5,15 @@ import RcloneKit
 /// binds 127.0.0.1:53682 and opens the user's browser itself, which works
 /// because Nimbus is not sandboxed. The RC call blocks until the callback
 /// arrives, so this view is mostly a waiting state with a working Cancel.
-struct OAuthStep: View {
+struct OAuthStep<Options: View>: View {
     let provider: Provider
     let isWaiting: Bool
     let onSignIn: () -> Void
     let onCancel: () -> Void
+    /// Optional choices above Sign In, hidden once the browser is open.
+    @ViewBuilder let options: () -> Options
 
     @Environment(\.stratosphere) private var palette
-
-    /// The step's heading, and its VoiceOver label.
-    static func title(service: String) -> String {
-        String(localized: "Sign in to \(service)",
-               comment: "Heading of the step where a cloud is signed in through the browser. The text is the name of the service, such as Google Drive.")
-    }
 
     var body: some View {
         VStack(spacing: DesignSystem.Spacing.l) {
@@ -34,7 +30,7 @@ struct OAuthStep: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 6) {
-                Text(verbatim: Self.title(service: PickerCatalog.title(forPrefix: provider.prefix) ?? provider.description))
+                Text(verbatim: OAuthStep<EmptyView>.title(service: PickerCatalog.title(forPrefix: provider.prefix) ?? provider.description))
                     .font(DesignSystem.Stratosphere.Typography.sheetTitle)
                     .foregroundStyle(palette.textPrimary.color)
                     .multilineTextAlignment(.center)
@@ -57,6 +53,7 @@ struct OAuthStep: View {
                     .buttonStyle(.glassCapsule)
                     .accessibilityHint(String(localized: "Stops waiting and discards the partial remote.", comment: "VoiceOver hint of the Cancel button while signing in: the half-added cloud is dropped. Remote is rclone's word for a cloud."))
             } else {
+                options()
                 Button("Sign In", action: onSignIn)
                     .buttonStyle(.primaryPill)
             }
@@ -64,7 +61,19 @@ struct OAuthStep: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, DesignSystem.Spacing.l)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: Self.title(service: provider.description)))
+        .accessibilityLabel(Text(verbatim: OAuthStep<EmptyView>.title(service: provider.description)))
+    }
+}
+
+extension OAuthStep where Options == EmptyView {
+    init(provider: Provider, isWaiting: Bool, onSignIn: @escaping () -> Void, onCancel: @escaping () -> Void) {
+        self.init(provider: provider, isWaiting: isWaiting, onSignIn: onSignIn, onCancel: onCancel) { EmptyView() }
+    }
+
+    /// The step's heading, and its VoiceOver label.
+    static func title(service: String) -> String {
+        String(localized: "Sign in to \(service)",
+               comment: "Heading of the step where a cloud is signed in through the browser. The text is the name of the service, such as Google Drive.")
     }
 }
 

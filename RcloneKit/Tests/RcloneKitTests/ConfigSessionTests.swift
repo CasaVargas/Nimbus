@@ -61,6 +61,23 @@ struct ConfigSessionTests {
         }
     }
 
+    @Test func startSendsParametersBesideOpt() async throws {
+        MockURLProtocol.reset(endpoint: "config/create")
+        MockURLProtocol.enqueue(
+            endpoint: "config/create",
+            json: machineJSON(state: "*oauth-islocal,,,", option: optionJSON(name: "config_is_local"))
+        )
+        _ = try await makeTestClient().startConfig(
+            name: "r", type: "drive", askAll: false, parameters: ["client_id": "x", "client_secret": "s"]
+        )
+        let body = try #require(MockURLProtocol.lastRequestBodies["config/create"])
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["parameters"] as? [String: String] == ["client_id": "x", "client_secret": "s"])
+        let opt = try #require(json["opt"] as? [String: Any])
+        #expect(opt["all"] as? Bool == false)
+        #expect(opt["continue"] == nil)
+    }
+
     @Test func configFsAdvancedBecomesAdvancedGate() async throws {
         MockURLProtocol.reset(endpoint: "config/create")
         MockURLProtocol.enqueue(

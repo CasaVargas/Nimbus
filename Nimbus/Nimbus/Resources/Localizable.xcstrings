@@ -26503,6 +26503,9 @@
         }
       }
     },
+    "Use your own Google Cloud credentials" : {
+      "comment" : "Title of an optional section that opens when clicked, on Google Drive's sign-in step. Credentials are a client ID and a client secret."
+    },
     "Use your own Google sign-in for %@" : {
       "comment" : "Title of a sheet. The text is the name of a cloud.",
       "localizations" : {
@@ -27099,6 +27102,9 @@
           }
         }
       }
+    },
+    "Without your own, Nimbus signs in through an ID shared by everyone who uses rclone, and Google limits how often it can be used. Your own is free and only you use it." : {
+      "comment" : "Explanation under “Use your own Google Cloud credentials” when adding Google Drive. Your own is your own client ID."
     },
     "Word (.docx)" : {
       "comment" : "A file format in the Export As… menu. The product name is usually left as is.",

@@ -90,17 +90,51 @@ struct SharedGoogleClientIDTests {
         #expect(problem(#"{"installed":{"client_id":"not-google","client_secret":"s"}}"#) == .unreadable)
     }
 
+    // MARK: The fields
+
+    @Test func aDraftIsBlankUntilSomethingIsEntered() {
+        #expect(GoogleClientIDDraft().isBlank)
+        #expect(GoogleClientIDDraft(id: "  ", secret: "\n").isBlank)
+        #expect(!GoogleClientIDDraft(id: "x").isBlank)
+        #expect(!GoogleClientIDDraft(secret: "s").isBlank)
+    }
+
+    @Test func aDraftSaysWhatToFixThenClearsIt() throws {
+        var draft = GoogleClientIDDraft(id: "my-client", secret: "s")
+        #expect(draft.validate() == nil)
+        #expect(draft.problem == SharedGoogleClientID.InputProblem.notAGoogleID.message)
+
+        draft.id = " x.apps.googleusercontent.com "
+        let pair = try #require(draft.validate())
+        #expect(pair.id == "x.apps.googleusercontent.com")
+        #expect(draft.problem == nil)
+    }
+
+    @Test func aDraftIsFilledFromTheDownloadedFile() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nimbus-client-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"installed":{"client_id":"1.apps.googleusercontent.com","client_secret":"s"}}"#.utf8).write(to: url)
+        var draft = GoogleClientIDDraft()
+        draft.load(url)
+        #expect(draft == GoogleClientIDDraft(id: "1.apps.googleusercontent.com", secret: "s"))
+
+        draft.load(url.appendingPathExtension("missing"))
+        #expect(draft.problem == SharedGoogleClientID.FileProblem.unreadable.message)
+        #expect(draft.id == "1.apps.googleusercontent.com")
+    }
+
     // MARK: Sheet content
 
     @Test func everyConsoleStepLinksToItsOwnPage() {
-        let steps = OwnClientIDSheet.steps
+        let steps = GoogleClientIDSteps.steps
         #expect(steps.count == 5)
         let urls = steps.compactMap(\.url)
         #expect(urls.count == 4)
         #expect(Set(urls).count == 4)
         #expect(urls.allSatisfy { $0.scheme == "https" && $0.host == "console.cloud.google.com" })
         #expect(steps.last?.url == nil)
-        #expect(OwnClientIDSheet.accessBlockedHint.contains("Access blocked"))
+        #expect(GoogleClientIDSteps.accessBlockedHint.contains("Access blocked"))
     }
 
     @Test func signInNoteCountsTheClouds() {

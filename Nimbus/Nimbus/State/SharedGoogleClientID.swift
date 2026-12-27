@@ -85,3 +85,46 @@ extension SharedGoogleClientID {
         return .success(pair)
     }
 }
+
+/// The client ID and secret as they are being typed, and what's wrong with
+/// them. Shared by the sheet for an existing cloud and by Add Cloud.
+struct GoogleClientIDDraft: Equatable {
+    var id = ""
+    var secret = ""
+    var problem: String?
+
+    /// Nothing entered: Add Cloud then signs in through the shared ID.
+    var isBlank: Bool {
+        (id + secret).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The trimmed pair, or nil with `problem` saying what to fix.
+    mutating func validate() -> (id: String, secret: String)? {
+        switch SharedGoogleClientID.validate(id: id, secret: secret) {
+        case .success(let pair):
+            problem = nil
+            return pair
+        case .failure(let issue):
+            problem = issue.message
+            return nil
+        }
+    }
+
+    /// Fills the fields from Google's downloaded file.
+    mutating func load(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else {
+            problem = SharedGoogleClientID.FileProblem.unreadable.message
+            return
+        }
+        switch SharedGoogleClientID.pair(fromDownloadedJSON: data) {
+        case .success(let pair):
+            id = pair.id
+            secret = pair.secret
+            problem = nil
+        case .failure(let issue):
+            problem = issue.message
+        }
+    }
+}

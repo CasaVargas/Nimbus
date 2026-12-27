@@ -24,46 +24,11 @@ struct OwnClientIDSheet: View {
     let onSaved: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var clientID = ""
-    @State private var clientSecret = ""
-    @State private var problem: String?
+    @State private var draft = GoogleClientIDDraft()
     @State private var isSaving = false
-    @State private var isChoosingFile = false
-    @State private var isDropTargeted = false
     @State private var skipped: Set<String> = []
     /// Clouds already saved by a pass that then failed on a later one.
     @State private var saved: [String] = []
-
-    struct Step: Equatable {
-        let text: String
-        let linkTitle: String?
-        let url: URL?
-
-        init(_ text: String, _ linkTitle: String? = nil, _ url: String? = nil) {
-            self.text = text
-            self.linkTitle = linkTitle
-            self.url = url.flatMap(URL.init(string:))
-        }
-    }
-
-    /// Computed, so each read uses the language the app is running in.
-    static var steps: [Step] {
-        [
-            Step(String(localized: "Create a project in Google Cloud Console. Any name will do."),
-                 String(localized: "Create project", comment: "Link to the page of the Google Cloud console where a project is created. A verb."), "https://console.cloud.google.com/projectcreate"),
-            Step(String(localized: "Enable the Google Drive API for it.", comment: "A setup step. It is the project made in the step before."),
-                 String(localized: "Open Drive API", comment: "Link to the Google Drive API's page in the Google Cloud console."), "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
-            Step(String(localized: "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week.", comment: "A setup step in the Google Cloud console. External and Testing are choices there."),
-                 String(localized: "Open consent screen", comment: "Link to the OAuth consent screen page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials/consent"),
-            Step(String(localized: "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON.", comment: "A setup step in the Google Cloud console. Create credentials, OAuth client ID, Desktop app and Download JSON are names there."),
-                 String(localized: "Open credentials", comment: "Link to the Credentials page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials"),
-            Step(String(localized: "Drop the downloaded file here, or paste the client ID and secret below.")),
-        ]
-    }
-    static let guideURL = URL(string: "https://rclone.org/drive/#making-your-own-client-id")!
-    static var accessBlockedHint: String {
-        String(localized: "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.", comment: "A hint under the setup steps. Access blocked, Testing and Test users are Google's words.")
-    }
 
     private var targets: [String] {
         [cloudName] + otherClouds.filter { !skipped.contains($0) }
@@ -72,28 +37,14 @@ struct OwnClientIDSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.l) {
             header
-            stepList
-            fields
+            GoogleClientIDSteps()
+            GoogleClientIDFields(draft: $draft)
             if !otherClouds.isEmpty { others }
             footer
         }
         .padding(DesignSystem.Spacing.xl)
         .frame(width: 560)
-        .overlay {
-            if isDropTargeted {
-                RoundedRectangle(cornerRadius: DesignSystem.Radius.sheet, style: .continuous)
-                    .strokeBorder(DesignSystem.Color.semantic.selection, lineWidth: 3)
-                    .allowsHitTesting(false)
-            }
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first else { return false }
-            load(url)
-            return true
-        } isTargeted: { isDropTargeted = $0 }
-        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.json]) { result in
-            if case .success(let url) = result { load(url) }
-        }
+        .googleClientFileDrop(into: $draft, cornerRadius: DesignSystem.Radius.sheet)
     }
 
     private var header: some View {
@@ -105,61 +56,6 @@ struct OwnClientIDSheet: View {
                 .font(DesignSystem.Typography.callout)
                 .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var stepList: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.s) {
-                    Text("\(index + 1).", comment: "The number of a step in a list, as in 1.")
-                        .font(DesignSystem.Typography.bodyEmphasized)
-                        .monospacedDigit()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(step.text)
-                            .font(DesignSystem.Typography.body)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let title = step.linkTitle, let url = step.url {
-                            Link(title, destination: url)
-                                .font(DesignSystem.Typography.callout)
-                        }
-                    }
-                }
-            }
-            Text(Self.accessBlockedHint)
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, DesignSystem.Spacing.xs)
-            Link("Step-by-step guide with pictures", destination: Self.guideURL)
-                .font(DesignSystem.Typography.caption)
-        }
-        .padding(DesignSystem.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
-                .fill(DesignSystem.Color.semantic.surfaceSubtle)
-        )
-    }
-
-    private var fields: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
-            HStack(spacing: DesignSystem.Spacing.s) {
-                TextField(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."), text: $clientID)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."))
-                Button("Choose File…") { isChoosingFile = true }
-                    .buttonStyle(.glassCapsule)
-            }
-            SecureField(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."), text: $clientSecret)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."))
-            if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
-                    .font(DesignSystem.Typography.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -214,41 +110,18 @@ struct OwnClientIDSheet: View {
                      comment: "Note beside the Save button when several clouds will get the client ID.")
     }
 
-    /// Fills the fields from Google's downloaded file.
-    private func load(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else {
-            problem = SharedGoogleClientID.FileProblem.unreadable.message
-            return
-        }
-        switch SharedGoogleClientID.pair(fromDownloadedJSON: data) {
-        case .success(let pair):
-            clientID = pair.id
-            clientSecret = pair.secret
-            problem = nil
-        case .failure(let issue):
-            problem = issue.message
-        }
-    }
-
     private func save() {
-        switch SharedGoogleClientID.validate(id: clientID, secret: clientSecret) {
-        case .failure(let issue):
-            problem = issue.message
-        case .success(let pair):
-            problem = nil
-            isSaving = true
-            let pending = targets.filter { !saved.contains($0) }
-            Task {
-                defer { isSaving = false }
-                let outcome = await Self.save(pair.id, pair.secret, on: pending, with: client)
-                saved += outcome.saved
-                if let failure = outcome.failure {
-                    problem = Self.saveFailureText(cloud: failure.cloud, error: failure.error)
-                } else {
-                    close()
-                }
+        guard let pair = draft.validate() else { return }
+        isSaving = true
+        let pending = targets.filter { !saved.contains($0) }
+        Task {
+            defer { isSaving = false }
+            let outcome = await Self.save(pair.id, pair.secret, on: pending, with: client)
+            saved += outcome.saved
+            if let failure = outcome.failure {
+                draft.problem = Self.saveFailureText(cloud: failure.cloud, error: failure.error)
+            } else {
+                close()
             }
         }
     }
@@ -277,5 +150,161 @@ struct OwnClientIDSheet: View {
             }
         }
         return (saved, nil)
+    }
+}
+
+/// The Google Cloud Console steps for making a client ID, with a link for each.
+struct GoogleClientIDSteps: View {
+    struct Step: Equatable {
+        let text: String
+        let linkTitle: String?
+        let url: URL?
+
+        init(_ text: String, _ linkTitle: String? = nil, _ url: String? = nil) {
+            self.text = text
+            self.linkTitle = linkTitle
+            self.url = url.flatMap(URL.init(string:))
+        }
+    }
+
+    /// Computed, so each read uses the language the app is running in.
+    static var steps: [Step] {
+        [
+            Step(String(localized: "Create a project in Google Cloud Console. Any name will do."),
+                 String(localized: "Create project", comment: "Link to the page of the Google Cloud console where a project is created. A verb."), "https://console.cloud.google.com/projectcreate"),
+            Step(String(localized: "Enable the Google Drive API for it.", comment: "A setup step. It is the project made in the step before."),
+                 String(localized: "Open Drive API", comment: "Link to the Google Drive API's page in the Google Cloud console."), "https://console.cloud.google.com/apis/library/drive.googleapis.com"),
+            Step(String(localized: "Set up the OAuth consent screen as External, then publish it. Left in Testing, Google signs you out every week.", comment: "A setup step in the Google Cloud console. External and Testing are choices there."),
+                 String(localized: "Open consent screen", comment: "Link to the OAuth consent screen page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials/consent"),
+            Step(String(localized: "Create credentials: OAuth client ID, application type Desktop app. Then click Download JSON.", comment: "A setup step in the Google Cloud console. Create credentials, OAuth client ID, Desktop app and Download JSON are names there."),
+                 String(localized: "Open credentials", comment: "Link to the Credentials page in the Google Cloud console. A verb."), "https://console.cloud.google.com/apis/credentials"),
+            Step(String(localized: "Drop the downloaded file here, or paste the client ID and secret below.")),
+        ]
+    }
+    static let guideURL = URL(string: "https://rclone.org/drive/#making-your-own-client-id")!
+    static var accessBlockedHint: String {
+        String(localized: "If Google says “Access blocked” when you sign in, the consent screen is still in Testing: publish it, or add your Google account under Test users.", comment: "A hint under the setup steps. Access blocked, Testing and Test users are Google's words.")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+            ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.s) {
+                    Text("\(index + 1).", comment: "The number of a step in a list, as in 1.")
+                        .font(DesignSystem.Typography.bodyEmphasized)
+                        .monospacedDigit()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.text)
+                            .font(DesignSystem.Typography.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let title = step.linkTitle, let url = step.url {
+                            Link(title, destination: url)
+                                .font(DesignSystem.Typography.callout)
+                        }
+                    }
+                }
+            }
+            Text(Self.accessBlockedHint)
+                .font(DesignSystem.Typography.caption)
+                .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, DesignSystem.Spacing.xs)
+            Link("Step-by-step guide with pictures", destination: Self.guideURL)
+                .font(DesignSystem.Typography.caption)
+        }
+        .padding(DesignSystem.Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
+                .fill(DesignSystem.Color.semantic.surfaceSubtle)
+        )
+    }
+}
+
+/// The client ID and secret, typed, pasted or read from Google's file.
+struct GoogleClientIDFields: View {
+    @Binding var draft: GoogleClientIDDraft
+    @State private var isChoosingFile = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.s) {
+            HStack(spacing: DesignSystem.Spacing.s) {
+                TextField(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."), text: $draft.id)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(String(localized: "Client ID", comment: "Field for the person's own Google OAuth client ID, as the Google Cloud console calls it."))
+                Button("Choose File…") { isChoosingFile = true }
+                    .buttonStyle(.glassCapsule)
+            }
+            SecureField(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."), text: $draft.secret)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(String(localized: "Client secret", comment: "Field for the person's own Google OAuth client secret, as the Google Cloud console calls it."))
+            if let problem = draft.problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill")
+                    .font(DesignSystem.Typography.callout)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.json]) { result in
+            if case .success(let url) = result { draft.load(url) }
+        }
+    }
+}
+
+/// Fills `draft` from Google's downloaded file when it is dropped on the view.
+private struct GoogleClientFileDrop: ViewModifier {
+    @Binding var draft: GoogleClientIDDraft
+    let cornerRadius: CGFloat
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isTargeted {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(DesignSystem.Color.semantic.selection, lineWidth: 3)
+                        .allowsHitTesting(false)
+                }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first else { return false }
+                draft.load(url)
+                return true
+            } isTargeted: { isTargeted = $0 }
+    }
+}
+
+extension View {
+    func googleClientFileDrop(into draft: Binding<GoogleClientIDDraft>, cornerRadius: CGFloat) -> some View {
+        modifier(GoogleClientFileDrop(draft: draft, cornerRadius: cornerRadius))
+    }
+}
+
+/// The optional part of Google Drive's sign-in step in Add Cloud: the same
+/// steps and fields, collapsed so signing in stays one click.
+struct OwnGoogleCredentialsSection: View {
+    @Binding var draft: GoogleClientIDDraft
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.m) {
+                Text("Without your own, Nimbus signs in through an ID shared by everyone who uses rclone, and Google limits how often it can be used. Your own is free and only you use it.", comment: "Explanation under “Use your own Google Cloud credentials” when adding Google Drive. Your own is your own client ID.")
+                    .font(DesignSystem.Typography.callout)
+                    .foregroundStyle(DesignSystem.Color.semantic.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                GoogleClientIDSteps()
+                GoogleClientIDFields(draft: $draft)
+            }
+            .padding(.top, DesignSystem.Spacing.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .googleClientFileDrop(into: $draft, cornerRadius: DesignSystem.Radius.card)
+        } label: {
+            // On macOS only the triangle toggles a DisclosureGroup by itself.
+            Text("Use your own Google Cloud credentials", comment: "Title of an optional section that opens when clicked, on Google Drive's sign-in step. Credentials are a client ID and a client secret.")
+                .font(DesignSystem.Typography.body)
+                .contentShape(Rectangle())
+                .onTapGesture { isExpanded.toggle() }
+        }
     }
 }
