@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// How a Finder location presents Google documents (Docs, Sheets, Slides,
 /// Drawings, Forms, Sites, My Maps).
@@ -46,11 +47,10 @@ struct GoogleDocumentModes: Equatable, Sendable {
 /// (`google-documents.json`) in the app-group container, mapping cloud name to
 /// `"copies"` or `"links"`.
 ///
-/// The app writes this file (starting in 2c) once capabilities are recorded;
-/// both the File Provider extension and the browser read it. Reads are cached
-/// against the file's modification date, mirroring `CloudCapabilities`, so
-/// repeated lookups cost a stat rather than a disk read while picking up edits
-/// immediately.
+/// Only the app writes this file; both the File Provider extension and the
+/// browser read it. Reads are cached against the file's modification date,
+/// mirroring `CloudCapabilities`, so repeated lookups cost a stat rather than a
+/// disk read while picking up edits immediately.
 ///
 /// Storage and upgrade rules:
 /// - A missing or undecodable file yields `.unrecorded`, which treats every
@@ -58,11 +58,23 @@ struct GoogleDocumentModes: Equatable, Sendable {
 /// - Once a valid file exists, an absent location defaults to `.links`, while
 ///   an unrecognized value for an entry falls back to `.copies` without
 ///   discarding the rest of the file.
+/// - Writes never create the file or replace one that can't be decoded, and
+///   keep values they don't recognize.
 final class GoogleDocumentModeStore: @unchecked Sendable {
+    /// What the mode file holds. `modes()` treats `missing` and `unreadable`
+    /// alike; the app must not take a damaged file for one not written yet.
+    enum State: Equatable, Sendable {
+        case missing
+        case unreadable
+        case loaded(GoogleDocumentModes)
+    }
+
+    private static let logger = Logger(subsystem: "app.casavargas.nimbus", category: "GoogleDocumentModes")
+
     private let url: URL
     private let lock = NSLock()
-    /// The decoded snapshot cached against the file's modification date.
-    private var cache: (modified: Date, modes: GoogleDocumentModes)?
+    /// The decoded state cached against the file's modification date.
+    private var cache: (modified: Date, state: State)?
 
     init(url: URL) {
         self.url = url
@@ -74,30 +86,64 @@ final class GoogleDocumentModeStore: @unchecked Sendable {
         GoogleDocumentModeStore(url: $0.appendingPathComponent("google-documents.json"))
     }
 
-    /// Returns the current modes snapshot, re-reading the file whenever its
-    /// modification date changes.
+    /// The current modes: `.unrecorded` unless the file is `loaded`.
     func modes() -> GoogleDocumentModes {
-        guard let modified = AppGroup.modificationDate(of: url) else {
-            lock.withLock { cache = nil }
-            return .unrecorded
-        }
-        if let cached = lock.withLock({ cache?.modified == modified ? cache?.modes : nil }) {
-            return cached
-        }
-        let decoded = Self.decode(try? Data(contentsOf: url))
-        lock.withLock { cache = (modified, decoded) }
-        return decoded
+        guard case .loaded(let modes) = state() else { return .unrecorded }
+        return modes
     }
 
-    /// Decodes a raw JSON object (`[String: String]`) into modes. Unknown mode
-    /// strings map to `.copies` so a damaged or future value never switches a
-    /// location to `.links` by accident while keeping the other entries intact.
-    private static func decode(_ data: Data?) -> GoogleDocumentModes {
-        guard let data,
-              let raw = try? JSONDecoder().decode([String: String].self, from: data) else {
-            return .unrecorded
+    /// Returns the file's current state, re-reading it whenever its
+    /// modification date changes.
+    func state() -> State {
+        guard let modified = AppGroup.modificationDate(of: url) else {
+            lock.withLock { cache = nil }
+            return .missing
         }
-        let mapped = raw.mapValues { GoogleDocumentMode(rawValue: $0) ?? .copies }
-        return GoogleDocumentModes(recorded: mapped)
+        if let cached = lock.withLock({ cache?.modified == modified ? cache?.state : nil }) {
+            return cached
+        }
+        let state = (try? rawModes()).map { State.loaded(Self.modes(from: $0)) } ?? .unreadable
+        lock.withLock { cache = (modified, state) }
+        return state
+    }
+
+    /// Records `mode` for `location`. Throws, changing nothing, when the file
+    /// is missing or can't be decoded.
+    func set(_ mode: GoogleDocumentMode, for location: String) throws {
+        try update { $0[location] = mode.rawValue }
+    }
+
+    /// Drops a deleted cloud's entry, so one added later under its name starts
+    /// with the default. Any failure but a missing file is logged.
+    func remove(_ location: String) {
+        do {
+            try update { $0[location] = nil }
+        } catch CocoaError.fileReadNoSuchFile {
+        } catch {
+            Self.logger.error("Couldn't drop a deleted cloud's mode: \(String(describing: error), privacy: .private)")
+        }
+    }
+
+    private func update(_ change: (inout [String: String]) -> Void) throws {
+        try lock.withLock {
+            let old = try rawModes()
+            var new = old
+            change(&new)
+            guard new != old else { return }
+            try JSONEncoder().encode(new).write(to: url, options: .atomic)
+            cache = nil
+        }
+    }
+
+    /// The file's entries as written, unrecognized values included.
+    private func rawModes() throws -> [String: String] {
+        try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+    }
+
+    /// The modes for the file's raw entries. Unknown mode strings map to
+    /// `.copies` so a damaged or future value never switches a location to
+    /// `.links` by accident while keeping the other entries intact.
+    private static func modes(from raw: [String: String]) -> GoogleDocumentModes {
+        GoogleDocumentModes(recorded: raw.mapValues { GoogleDocumentMode(rawValue: $0) ?? .copies })
     }
 }

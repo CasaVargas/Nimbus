@@ -64,13 +64,17 @@ struct DriveReconcile {
         }
     }
 
-    /// A confirmed deletion ends the wait for a drive.
-    func forget(after pass: Pass, failedRemovals: Set<String>, failures: inout FinderAddFailures) {
+    /// A confirmed deletion ends the wait for a drive. Returns the clouds
+    /// forgotten.
+    func forget(after pass: Pass, failedRemovals: Set<String>, failures: inout FinderAddFailures) -> Set<String> {
+        var forgotten: Set<String> = []
         for id in FileProviderDomainReconciler.forgotten(plan: pass.plan, failedRemovals: failedRemovals) {
             // Added again meanwhile, on a drive: that add stands.
             guard DriveAssignments.drive(for: id, defaults: defaults) == pass.assignments[id] else { continue }
             DriveAssignments.forget(id, defaults: defaults)
             failures.clear(id)
+            forgotten.insert(id)
         }
+        return forgotten
     }
 }

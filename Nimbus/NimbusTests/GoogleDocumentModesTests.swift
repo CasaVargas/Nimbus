@@ -92,4 +92,57 @@ final class GoogleDocumentModesTests {
         try FileManager.default.removeItem(at: url)
         #expect(store.modes() == .unrecorded)
     }
+
+    private func rawFile() throws -> [String: String] {
+        try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+    }
+
+    @Test func stateTellsMissingUnreadableAndLoadedApart() throws {
+        let store = GoogleDocumentModeStore(url: url)
+        #expect(store.state() == .missing)
+        try write("{")
+        #expect(store.state() == .unreadable)
+        try write(#"{"gdrive":"links"}"#)
+        #expect(store.state() == .loaded(GoogleDocumentModes(recorded: ["gdrive": .links])))
+    }
+
+    @Test func writesAreSeenAtOnceByEveryReader() throws {
+        try write("{}")
+        let app = GoogleDocumentModeStore(url: url)
+        let finder = GoogleDocumentModeStore(url: url)
+        for mode in [GoogleDocumentMode.copies, .links, .copies] {
+            try app.set(mode, for: "gdrive")
+            #expect(app.modes().recorded == ["gdrive": mode])
+            #expect(finder.modes().recorded == ["gdrive": mode])
+        }
+        app.remove("gdrive")
+        #expect(app.modes().recorded == [:])
+        #expect(finder.modes().recorded == [:])
+    }
+
+    @Test func writesKeepOtherEntriesAndUnknownValues() throws {
+        try write(#"{"gdrive":"copies","Work":"shortcuts","Home":"copies"}"#)
+        let store = GoogleDocumentModeStore(url: url)
+        try store.set(.links, for: "gdrive")
+        store.remove("Home")
+        #expect(try rawFile() == ["gdrive": "links", "Work": "shortcuts"])
+    }
+
+    @Test func writesNeverCreateTheFile() throws {
+        // The folder exists, so only the store's own rule prevents the write.
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = GoogleDocumentModeStore(url: url)
+        #expect(throws: (any Error).self) { try store.set(.links, for: "gdrive") }
+        store.remove("gdrive")
+        #expect(store.state() == .missing)
+    }
+
+    @Test func writesLeaveADamagedFileAlone() throws {
+        let damaged = #"{"gdrive":"#
+        try write(damaged)
+        let store = GoogleDocumentModeStore(url: url)
+        #expect(throws: (any Error).self) { try store.set(.links, for: "gdrive") }
+        store.remove("gdrive")
+        #expect(try String(contentsOf: url, encoding: .utf8) == damaged)
+    }
 }
