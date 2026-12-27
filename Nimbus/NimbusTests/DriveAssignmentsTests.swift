@@ -194,6 +194,8 @@ struct ForgetDeletedCloudTests {
         var mounted: [DriveAssignments.Drive] = []
         /// Runs between the two halves, where the bridge awaits macOS.
         var whileWaiting: () -> Void = {}
+        /// The clouds the last `sync` forgot.
+        var forgotten: Set<String> = []
 
         private var steps: DriveReconcile {
             DriveReconcile(defaults: defaults, mounted: { drive in
@@ -212,7 +214,7 @@ struct ForgetDeletedCloudTests {
                 pendingStale: pending, addNewRemotesToFinder: true, failures: &failures, now: now
             )
             whileWaiting()
-            steps.forget(after: pass, failedRemovals: failedRemovals, failures: &failures)
+            forgotten = steps.forget(after: pass, failedRemovals: failedRemovals, failures: &failures)
             let saved = FileProviderDomainReconciler.finalized(
                 plan: pass.plan, liveKnown: [], previousPendingStale: pending, failedRemovals: failedRemovals, now: now
             )
@@ -241,6 +243,15 @@ struct ForgetDeletedCloudTests {
         #expect(install.sync(["box", "gdrive"], at: start).toAdd == ["gdrive"])
     }
 
+    @Test func deletedInNimbusIsAnnounced() {
+        let bridge = FileProviderBridge()
+        var deleted: [String] = []
+        bridge.onCloudDeleted = { deleted.append($0) }
+        let name = "test-\(UUID().uuidString)"
+        bridge.forgetDrive(of: name)
+        #expect(deleted == [name])
+    }
+
     @Test func missingOnceIsKept() {
         let install = install()
         _ = install.sync(["box"], at: start)
@@ -248,6 +259,7 @@ struct ForgetDeletedCloudTests {
         // Two syncs right after each other read the same partial list.
         _ = install.sync(["box"], at: start.addingTimeInterval(1))
         #expect(install.waits("gdrive"))
+        #expect(install.forgotten.isEmpty)
         // Back again: the wait starts over.
         _ = install.sync(["box", "gdrive"], at: start.addingTimeInterval(70))
         _ = install.sync(["box"], at: start.addingTimeInterval(80))
@@ -260,6 +272,7 @@ struct ForgetDeletedCloudTests {
         let plan = install.sync(["box"], at: start.addingTimeInterval(61))
         #expect(plan.confirmedGone == ["gdrive"])
         #expect(!install.waits("gdrive"))
+        #expect(install.forgotten == ["gdrive"])
         #expect(install.pending.isEmpty)
         #expect(install.known == ["box"])
     }
@@ -290,6 +303,7 @@ struct ForgetDeletedCloudTests {
         _ = install.sync(["box", "gdrive"], disabled: ["gdrive"], at: start)
         _ = install.sync(["box", "gdrive"], disabled: ["gdrive"], at: start.addingTimeInterval(120))
         #expect(install.waits("gdrive"))
+        #expect(install.forgotten.isEmpty)
     }
 
     @Test func aDomainThatCouldNotBeRemovedKeepsItsDrive() {
@@ -299,6 +313,7 @@ struct ForgetDeletedCloudTests {
                                 at: start.addingTimeInterval(61))
         #expect(plan.toRemove == ["gdrive"])
         #expect(install.waits("gdrive"))
+        #expect(install.forgotten.isEmpty)
         _ = install.sync(["box"], registered: ["box", "gdrive"], at: start.addingTimeInterval(122))
         #expect(!install.waits("gdrive"))
     }

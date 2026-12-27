@@ -39,6 +39,10 @@ final class FileProviderBridge {
     /// the main window asks the user once to turn them on (`TurnedOffNotice`).
     var turnedOffNotice: [String] = []
 
+    /// Called for each cloud that is gone for good, however it was deleted,
+    /// so features can drop what they keep about it. Not for a hidden one.
+    @ObservationIgnored var onCloudDeleted: @MainActor (String) -> Void = { _ in }
+
     /// Bump whenever the extension's item-identifier scheme changes.
     /// v2: identifiers are "<remote>:<fullPathFromRemoteRoot>" (previously
     /// container-joined paths that double-prefixed subfolders). A mismatch
@@ -242,6 +246,7 @@ final class FileProviderBridge {
     func forgetDrive(of name: String) {
         DriveAssignments.forget(name)
         addFailures.clear(name)
+        onCloudDeleted(name)
     }
 
     /// Whether the volume just mounted there can bring a cloud back.
@@ -552,7 +557,8 @@ final class FileProviderBridge {
             }
         }
 
-        steps.forget(after: pass, failedRemovals: failedRemovals, failures: &addFailures)
+        let forgotten = steps.forget(after: pass, failedRemovals: failedRemovals, failures: &addFailures)
+        forgotten.forEach(onCloudDeleted)
 
         let saved = FileProviderDomainReconciler.finalized(
             plan: plan,
