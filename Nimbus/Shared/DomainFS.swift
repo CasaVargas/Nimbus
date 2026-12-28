@@ -254,6 +254,12 @@ struct DomainFS: Sendable {
         return (files.map { mapItem($0, location: loc) }, leaf)
     }
 
+    /// Whether a failed listing means there is no such folder (any more).
+    static func isMissingFolder(_ error: any Error) -> Bool {
+        error as? DomainFSRefusal == .unknownFolder
+            || ErrorSignals.isDirectoryNotFound(error) || ErrorSignals.isFile(error)
+    }
+
     func list(_ path: String) async throws -> [FileItem] {
         try await listWithLeaf(path).files
     }

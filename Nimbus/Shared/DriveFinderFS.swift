@@ -35,7 +35,7 @@ enum DriveFinderFS {
     private static let linkFormats: Set<String> = ["webloc", "url", "desktop", "link.html"]
     /// rclone's own defaults (`defaultExportExtensions`), written out so a
     /// link format added after them is only used for types none of them fits.
-    private static let defaultFormats = ["docx", "xlsx", "pptx", "svg"]
+    static let defaultFormats = ["docx", "xlsx", "pptx", "svg"]
 
     /// `leaf` with `options` applied: its own parameters and path kept, the
     /// injected ones set over them.

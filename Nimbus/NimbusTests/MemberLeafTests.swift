@@ -64,6 +64,24 @@ struct MemberLeafTests {
         .member(MemberLocation(fs: fs, remote: remote, prefix: prefix))
     }
 
+    @Test(arguments: [
+        ("gdrive", true), ("a2", true), ("combAlias", true), ("comb", true), ("outer", true), ("#clouds", true),
+        ("s3", false), ("crypt1", false), ("goneAlias", false), ("loopA", false), ("unrouted", false), ("missing", false),
+    ])
+    func reachesDrive(_ name: String, _ expected: Bool) {
+        #expect(Self.router(name).reachesDrive() == expected)
+    }
+
+    @Test func aDriveBehindAUnionOrAnAliasOfAWholeCombineIsNotReached() {
+        let entries = Self.entries.merging([
+            "union": Self.typed("union"), "combined": Self.combine(["u": "union:", "s": "s3:"]),
+            "wholeAlias": Self.typed("alias", alias: "comb:"),
+        ]) { $1 }
+        for name in ["union", "combined", "wholeAlias"] {
+            #expect(!MemberRouter(remoteName: name, entries: entries).reachesDrive())
+        }
+    }
+
     // MARK: Export only
 
     private static func exportOnlyRouter(_ name: String) -> MemberRouter {

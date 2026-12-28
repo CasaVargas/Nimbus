@@ -86,8 +86,7 @@ enum Recheck {
             do {
                 let present = Set(try await list(folder).map { prefix + $0.path })
                 outcome.gone.formUnion(Set(folderItems).subtracting(present))
-            } catch where error as? DomainFSRefusal == .unknownFolder
-                || ErrorSignals.isDirectoryNotFound(error) || ErrorSignals.isFile(error) {
+            } catch where DomainFS.isMissingFolder(error) {
                 // The folder itself is gone, which its parent's scan reports.
             } catch {
                 break
