@@ -435,7 +435,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 newPath = try await Self.uploadUnderFreeName(
                                     rclone: rclone, domainFS: domainFS, localURL: localURL,
                                     requestedPath: requestedPath, skipRequested: true,
-                                    progress: progress, logger: logger
+                                    progress: progress, logger: logger, run: transferRun
                                 )
                                 if newPath != requestedPath {
                                     transferRun?.resolveDestination(path: newPath)
@@ -457,14 +457,14 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                         try await ContentTransfer.upload(
                                             rclone: rclone, from: localURL, domainFS: domainFS,
                                             directory: parentPath, filename: filename,
-                                            progress: progress, logger: logger, immutable: true
+                                            progress: progress, logger: logger, immutable: true, run: transferRun
                                         )
                                     }
                                 } catch let error as RcloneError where error.isDestinationConflict {
                                     let conflictPath = try await Self.uploadConflictCopy(
                                         rclone: rclone, domainFS: domainFS, contents: localURL,
                                         directory: parentPath, filename: filename,
-                                        progress: progress, logger: logger
+                                        progress: progress, logger: logger, run: transferRun
                                     )
                                     transferRun?.resolveDestination(path: conflictPath)
                                     await Self.notifyConflictCopy(
@@ -477,7 +477,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                         } else {
                             newPath = try await Self.uploadUnderFreeName(
                                 rclone: rclone, domainFS: domainFS, localURL: localURL,
-                                requestedPath: requestedPath, progress: progress, logger: logger
+                                requestedPath: requestedPath, progress: progress, logger: logger, run: transferRun
                             )
                             if newPath != requestedPath {
                                 transferRun?.resolveDestination(path: newPath)
@@ -661,7 +661,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     let (item, shouldFetchContent) = try await Self.writeServiceDocumentContents(
                         request, contents: contents, systemIdentifier: systemIdentifier,
                         rclone: rclone, domainFS: domainFS, domain: domainBox,
-                        progress: progress, logger: logger
+                        progress: progress, logger: logger, run: transferRun
                     )
                     progress.completedUnitCount = progress.totalUnitCount
                     handler.value(item, [], shouldFetchContent, nil)
@@ -891,7 +891,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                             rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                             directory: (requestedPath as NSString).deletingLastPathComponent,
                                             filename: newFilename,
-                                            progress: progress, logger: logger, immutable: true
+                                            progress: progress, logger: logger, immutable: true, run: transferRun
                                         )
                                     }
                                     uploadedAtRequested = true
@@ -904,7 +904,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                             } else {
                                 destinationPath = try await Self.uploadUnderFreeName(
                                     rclone: rclone, domainFS: domainFS, localURL: contentsToUpload,
-                                    requestedPath: requestedPath, progress: progress, logger: logger
+                                    requestedPath: requestedPath, progress: progress, logger: logger, run: transferRun
                                 )
                             }
                         } catch {
@@ -948,7 +948,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                     try await ContentTransfer.upload(
                                         rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                         directory: uploadDir, filename: uploadFilename,
-                                        progress: progress, logger: logger
+                                        progress: progress, logger: logger, run: transferRun
                                     )
                                 }
                             case .uploadUnlessDifferent, .keepBoth:
@@ -961,7 +961,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                         try await ContentTransfer.upload(
                                             rclone: rclone, from: contentsToUpload, domainFS: domainFS,
                                             directory: uploadDir, filename: uploadFilename,
-                                            progress: progress, logger: logger, immutable: true
+                                            progress: progress, logger: logger, immutable: true, run: transferRun
                                         )
                                     }
                                 } catch let error as RcloneError where error.isDestinationConflict {
@@ -973,7 +973,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                                 let conflictPath = try await Self.uploadConflictCopy(
                                     rclone: rclone, domainFS: domainFS, contents: contentsToUpload,
                                     directory: uploadDir, filename: uploadFilename,
-                                    progress: progress, logger: logger
+                                    progress: progress, logger: logger, run: transferRun
                                 )
                                 transferRun?.resolveDestination(path: conflictPath)
                                 await Self.notifyConflictCopy(
@@ -1455,7 +1455,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         requestedPath: String,
         skipRequested: Bool = false,
         progress: Progress,
-        logger: Logger
+        logger: Logger,
+        run: FinderTransferRun?
     ) async throws -> String {
         let parentPath = (requestedPath as NSString).deletingLastPathComponent
         let filename = (requestedPath as NSString).lastPathComponent
@@ -1482,7 +1483,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     try await ContentTransfer.upload(
                         rclone: rclone, from: localURL, domainFS: domainFS,
                         directory: parentPath, filename: uploadFilename,
-                        progress: progress, logger: logger, immutable: true
+                        progress: progress, logger: logger, immutable: true, run: run
                     )
                 }
                 return chosenPath
@@ -1502,7 +1503,8 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         directory: String,
         filename: String,
         progress: Progress,
-        logger: Logger
+        logger: Logger,
+        run: FinderTransferRun?
     ) async throws -> String {
         let now = Date()
         for number in 1...maxConflictCopyAttempts {
@@ -1514,7 +1516,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
                     try await ContentTransfer.upload(
                         rclone: rclone, from: localURL, domainFS: domainFS,
                         directory: directory, filename: conflictName,
-                        progress: progress, logger: logger, immutable: true
+                        progress: progress, logger: logger, immutable: true, run: run
                     )
                 }
                 return directory.isEmpty ? conflictName : "\(directory)/\(conflictName)"

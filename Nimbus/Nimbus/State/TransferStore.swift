@@ -769,7 +769,7 @@ final class TransferStore {
                 // if CPU pressure shows up in profiling.
                 try? await Task.sleep(for: .milliseconds(250))
                 await self.pollActiveJobs(client: client)
-                await self.syncFinderTransfers()
+                await self.syncFinderTransfers { await self.hashTypes(for: $0, client: client) }
             }
         }
     }
@@ -890,16 +890,53 @@ final class TransferStore {
         }
     }
 
+    /// The check a finished Finder upload got; nil while unknown.
+    private func finderVerification(
+        for record: FinderTransferLedgerRecord, hashes: [String: [String]]
+    ) -> TransferVerification? {
+        if case .failed = record.state, record.uploadCheck == .hashesDiffer { return .mismatch }
+        guard let copy = record.checkedCopy,
+              let source = hashes[copy.source], let destination = hashes[copy.destination] else { return nil }
+        return TransferVerification.infer(sourceHashes: source, destinationHashes: destination)
+    }
+
     /// Merges the File Provider extension's ledger into the same list the
     /// app's own transfers use. Progress updates stay in memory; a terminal
     /// record is persisted with the rest of the history.
-    func syncFinderTransfers(now: Date = Date()) async {
+    ///
+    /// `hashTypes` answers for an fs string, as `operations/fsinfo` does. A
+    /// finished upload rclone checked waits in the ledger until a call that
+    /// has it, so an upload that ended before the daemon was up still gets
+    /// its check. A lookup that fails leaves plain "Done".
+    func syncFinderTransfers(
+        now: Date = Date(),
+        hashTypes: (@MainActor (String) async -> [String]?)? = nil
+    ) async {
         guard let finderLedgerIO else { return }
-        guard let records = await finderLedgerIO.loadResult() else { return }
+        guard var records = await finderLedgerIO.loadResult() else { return }
+
+        // The lookups come first and the ledger is read again after them: a
+        // row may be removed, or another upload finish, while they run.
+        var checkedHashes: [String: [String]] = [:]
+        if let hashTypes {
+            var asked: Set<String> = []
+            while true {
+                let wanted = Set(records.compactMap(\.checkedCopy).flatMap { [$0.source, $0.destination] })
+                    .subtracting(asked)
+                if wanted.isEmpty { break }
+                for fs in wanted { checkedHashes[fs] = await hashTypes(fs) }
+                asked.formUnion(wanted)
+                guard let reloaded = await finderLedgerIO.loadResult() else { return }
+                records = reloaded
+            }
+        }
+
         guard !records.isEmpty || hadActiveFinderRecords else { return }
         hadActiveFinderRecords = records.contains { $0.state == .active }
         let recordIDs = Set(records.map(\.id))
-        let finishedIDs = Set(records.lazy.filter { $0.state != .active }.map(\.id))
+        let finishedIDs = Set(records.lazy.filter {
+            $0.state != .active && (hashTypes != nil || $0.checkedCopy == nil)
+        }.map(\.id))
         var finishedChanged = false
 
         // A discarded record must not leave an active row keeping the Mac awake.
@@ -919,6 +956,7 @@ final class TransferStore {
             let stale = record.state == .active
                 && now.timeIntervalSince(record.updatedAt) > Self.finderStaleInterval
             let status = stale ? .failed(Self.lostRunMessage) : finderStatus(for: record)
+            let verification = finderVerification(for: record, hashes: checkedHashes)
 
             if let i = indices[record.id] {
                 guard transfers[i].origin == .finder else { continue }
@@ -944,12 +982,14 @@ final class TransferStore {
                         transfers[i].progress = record.progress
                     }
                 } else if !transfers[i].status.hasSameOutcome(as: status)
-                            || transfers[i].completedAt != record.completedAt {
+                            || transfers[i].completedAt != record.completedAt
+                            || (verification != nil && transfers[i].verification != verification) {
                     // Terminal ledger state is authoritative, including over
                     // an earlier app-side stale failure.
                     transfers[i].status = status
                     transfers[i].progress = record.progress
                     transfers[i].completedAt = record.completedAt
+                    if let verification { transfers[i].verification = verification }
                     finishedChanged = true
                 }
             } else {
@@ -963,7 +1003,8 @@ final class TransferStore {
                     status: status,
                     origin: .finder,
                     nimbusUUID: record.id,
-                    progress: record.progress
+                    progress: record.progress,
+                    verification: verification
                 ))
                 if !status.isActive { finishedChanged = true }
             }
@@ -987,6 +1028,14 @@ final class TransferStore {
             logger.error("Unable to save transfer history: \(error.localizedDescription)")
             return false
         }
+    }
+}
+
+private extension FinderTransferLedgerRecord {
+    /// Both sides of a finished upload that rclone copied itself.
+    var checkedCopy: (source: String, destination: String)? {
+        guard case .completed = state, case .copied(let fs)? = uploadCheck else { return nil }
+        return (source, fs)
     }
 }
 

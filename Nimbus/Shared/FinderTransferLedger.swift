@@ -21,6 +21,15 @@ struct FinderTransferLedgerRecord: Codable, Equatable, Sendable, Identifiable {
         case cancelled
     }
 
+    /// What is known about rclone's own check of an upload (#396).
+    enum UploadCheck: Codable, Equatable, Sendable {
+        /// rclone copied the file to this fs itself, and so compared the two
+        /// sides. Which check that was depends on the hash types they share.
+        case copied(toFs: String)
+        /// The upload failed because the checksums didn't match.
+        case hashesDiffer
+    }
+
     let id: UUID
     let kind: Kind
     let remote: String
@@ -33,6 +42,9 @@ struct FinderTransferLedgerRecord: Codable, Equatable, Sendable, Identifiable {
     var completedAt: Date?
     var state: State
     var progress: Double
+    /// nil when unknown: not an upload, sent over the HTTP API, or written by
+    /// a version of the extension that didn't record it.
+    var uploadCheck: UploadCheck?
 
     init(
         id: UUID = UUID(),
@@ -363,6 +375,16 @@ final class FinderTransferRun: @unchecked Sendable {
         ledger.save(record)
     }
 
+    /// The latest upload of this operation went through: `fs` is where rclone
+    /// copied the file, or nil when rclone can't be said to have checked it.
+    /// Saved with the outcome by `finish`.
+    func uploaded(copiedTo fs: String?) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !finished else { return }
+        record.uploadCheck = fs.map { .copied(toFs: $0) }
+    }
+
     /// Check the marker before finish clears it. Finder's own cancellation
     /// must not interfere with a new download requested by the system.
     func rememberCancelledDownload(in cancellations: FinderDownloadCancellations) {
@@ -384,12 +406,16 @@ final class FinderTransferRun: @unchecked Sendable {
         let cancelRequested = ledger.isCancelRequested(id: record.id)
         let now = Date()
         if let error {
+            record.uploadCheck = nil
             // A cancel marker that lands just as the operation succeeds must
             // not turn a finished cloud change into "Cancelled".
             if cancelRequested || taskCancelled {
                 record.state = .cancelled
             } else {
                 record.state = .failed(UserFacingError.text(error))
+                if record.kind == .upload, ErrorSignals.isHashMismatch(ErrorSignals.rcloneText(error)) {
+                    record.uploadCheck = .hashesDiffer
+                }
             }
             record.completedAt = now
         } else {

@@ -23,12 +23,9 @@ enum TransferVerification: Codable, Equatable, Sendable {
         return .sizeOnly
     }
 
-    /// True when a failure message is rclone's hash check failing
-    /// (`corrupted on transfer: md5 hashes differ src(…) … vs dst(…) …`).
-    /// A size mismatch ("sizes differ") is not a checksum mismatch.
+    /// True when a failure message is rclone's hash check failing.
     static func isMismatch(_ message: String?) -> Bool {
-        guard let message = message?.lowercased() else { return false }
-        return message.contains("hashes differ") || message.contains("hash differ")
+        ErrorSignals.isHashMismatch(message)
     }
 
     /// The remote part of an fs string that `operations/fsinfo` answers for:

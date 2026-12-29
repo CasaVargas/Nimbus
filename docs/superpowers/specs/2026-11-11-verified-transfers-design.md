@@ -86,3 +86,25 @@ CRC32, …); unknown names are shown upper-cased.
   the result to `handleFinished`. A failed job is checked for the mismatch
   text.
 - `TransferRow`: the three pills above, with `.help` tooltips.
+
+## Finder uploads (#396)
+
+Finder uploads run in the File Provider extension and reach Transfers through
+`FinderTransferLedger`, so they showed plain **Done** whatever rclone checked.
+Now the extension records what it knows in the ledger record's optional
+`uploadCheck`, and the app turns it into the same states as above:
+
+- `copied(toFs:)`: rclone copied the staged file itself, the normal way. The
+  fs is the real destination, also for a cloud inside the one location. The
+  app infers the state from both sides' hash types.
+- `hashesDiffer`: the upload failed on a checksum. Shows **Checksum mismatch**.
+- absent: sent over the HTTP API (the fallback), where rclone never sees the
+  original file, or recorded by an older version. Shows **Done**.
+
+A finished upload stays in the ledger until the app has asked the daemon for
+the hash types once, so one that ended before the daemon was up still gets its
+state. If the lookup fails, it keeps **Done**.
+
+One more case the inference can't see: when an upload is retried and an
+identical file is already there, rclone may skip it on size and modification
+time alone. Finder downloads still show **Done**.

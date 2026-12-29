@@ -72,6 +72,9 @@ enum ContentTransfer {
     ///
     /// The upload is marked as running (`UploadsInProgress`) while it runs, so
     /// the app won't switch Finder modes in the middle of it (#269).
+    ///
+    /// `run` is told how the file went up, so Transfers can say which check
+    /// rclone ran on it (#396).
     static func upload(
         rclone: RcloneClient,
         from localURL: URL,
@@ -80,18 +83,23 @@ enum ContentTransfer {
         filename: String,
         progress: Progress,
         logger: Logger,
-        immutable: Bool = false
+        immutable: Bool = false,
+        run: FinderTransferRun?
     ) async throws {
         let destination = directory.isEmpty ? filename : "\(directory)/\(filename)"
-        try await UploadsInProgress.marking(
+        let copiedTo = try await UploadsInProgress.marking(
             identifier: "\(domainFS.remoteName):\(destination)", domain: domainFS.remoteName,
             in: AppGroup.containerURL
         ) {
             try await send(rclone: rclone, from: localURL, domainFS: domainFS, destination: destination,
                            filename: filename, progress: progress, logger: logger, immutable: immutable)
         }
+        run?.uploaded(copiedTo: copiedTo)
     }
 
+    /// Returns the fs rclone copied the file to, or nil when the bytes went
+    /// through the HTTP API instead: that way rclone never sees the original
+    /// file, so Nimbus doesn't claim it was compared.
     private static func send(
         rclone: RcloneClient,
         from localURL: URL,
@@ -101,7 +109,7 @@ enum ContentTransfer {
         progress: Progress,
         logger: Logger,
         immutable: Bool
-    ) async throws {
+    ) async throws -> String? {
         let loc = try domainFS.location(destination)
         guard let container = await stagingContainer(rclone: rclone, logger: logger) else {
             if immutable {
@@ -116,7 +124,7 @@ enum ContentTransfer {
             let uploadDir = (loc.remote as NSString).deletingLastPathComponent
             let uploadName = (loc.remote as NSString).lastPathComponent
             try await rclone.uploadFile(from: localURL, fs: loc.fs, remote: uploadDir, filename: uploadName)
-            return
+            return nil
         }
         let folder = try TransferStaging.makeFolder(in: container)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -138,6 +146,7 @@ enum ContentTransfer {
             // a day-long upload is still alive.
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: folder.path)
         }
+        return loc.fs
     }
 
     // MARK: Direct path

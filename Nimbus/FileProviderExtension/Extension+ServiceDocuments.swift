@@ -13,6 +13,7 @@ struct FinderServiceDocumentWriter: ServiceDocumentWriter {
     let domain: SendableBox<NSFileProviderDomain>
     let progress: Progress
     let logger: Logger
+    let run: FinderTransferRun?
 
     private var remoteName: String { domainFS.remoteName }
 
@@ -41,7 +42,7 @@ struct FinderServiceDocumentWriter: ServiceDocumentWriter {
                 rclone: rclone, from: contents, domainFS: domainFS,
                 directory: (path as NSString).deletingLastPathComponent,
                 filename: (path as NSString).lastPathComponent,
-                progress: progress, logger: logger, immutable: true
+                progress: progress, logger: logger, immutable: true, run: run
             )
         }
     }
@@ -50,7 +51,7 @@ struct FinderServiceDocumentWriter: ServiceDocumentWriter {
         try await FileProviderExtension.uploadUnderFreeName(
             rclone: rclone, domainFS: domainFS, localURL: contents,
             requestedPath: requestedPath, skipRequested: skipRequested,
-            progress: progress, logger: logger
+            progress: progress, logger: logger, run: run
         )
     }
 
@@ -59,7 +60,7 @@ struct FinderServiceDocumentWriter: ServiceDocumentWriter {
             rclone: rclone, domainFS: domainFS, contents: contents,
             directory: (path as NSString).deletingLastPathComponent,
             filename: (path as NSString).lastPathComponent,
-            progress: progress, logger: logger
+            progress: progress, logger: logger, run: run
         )
     }
 
@@ -100,11 +101,12 @@ extension FileProviderExtension {
         domainFS: DomainFS,
         domain: SendableBox<NSFileProviderDomain>,
         progress: Progress,
-        logger: Logger
+        logger: Logger,
+        run: FinderTransferRun?
     ) async throws -> (item: FileProviderItem, shouldFetchContent: Bool) {
         let writer = FinderServiceDocumentWriter(
             rclone: rclone, domainFS: domainFS, contents: contents, systemIdentifier: systemIdentifier,
-            domain: domain, progress: progress, logger: logger)
+            domain: domain, progress: progress, logger: logger, run: run)
         let outcome = try await ServiceDocumentReplace.run(request, writer: writer)
         let file = try await FileProviderRetry.withReadRetry(rclone: rclone, logger: logger, operation: "modifyItem.stat") {
             try await statFile(domainFS: domainFS, remotePath: outcome.path)

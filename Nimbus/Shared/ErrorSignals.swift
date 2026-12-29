@@ -70,6 +70,13 @@ enum ErrorSignals {
         texts.contains { $0?.lowercased().contains("max-delete") ?? false }
     }
 
+    /// rclone's own (English) text for a copied file whose checksum didn't
+    /// match (`corrupted on transfer: md5 hashes differ src(…) … vs dst(…) …`).
+    /// A size mismatch ("sizes differ") is not a checksum mismatch.
+    static func isHashMismatch(_ text: String?) -> Bool {
+        contains(["hashes differ", "hash differ"], in: text)
+    }
+
     static func httpStatus(_ error: Error) -> Int? {
         if let rclone = error as? RcloneError, case .requestFailed(let status, _) = rclone {
             return status
