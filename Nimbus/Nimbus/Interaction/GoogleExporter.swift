@@ -40,8 +40,8 @@ enum GoogleExportError: LocalizedError, Equatable {
 /// path to the Drive leaf with that single format.
 @MainActor
 final class GoogleExporter {
-    /// Test seam: the rclone calls an export needs. Production conformance
-    /// lives on `RcloneClientAdapter`.
+    /// Test seam: the rclone calls an export needs. `RcloneClient` makes the
+    /// real ones.
     @MainActor
     protocol RcloneInterface: AnyObject {
         func itemWithMetadata(fs: String, remote: String) async throws -> FileItem?
@@ -154,3 +154,5 @@ final class GoogleExporter {
         throw GoogleExportError.notExportable(title: title)
     }
 }
+
+extension RcloneClient: GoogleExporter.RcloneInterface {}

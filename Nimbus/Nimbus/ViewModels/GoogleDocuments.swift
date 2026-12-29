@@ -2,6 +2,14 @@ import AppKit
 import Foundation
 import RcloneKit
 
+/// The colors of Google's apps, for the icons of their documents.
+private enum GoogleColor {
+    static let docs     = NSColor(srgbRed: 0x42 / 255, green: 0x85 / 255, blue: 0xF4 / 255, alpha: 1)
+    static let sheets   = NSColor(srgbRed: 0x0F / 255, green: 0x9D / 255, blue: 0x58 / 255, alpha: 1)
+    static let slides   = NSColor(srgbRed: 0xF4 / 255, green: 0xB4 / 255, blue: 0x00 / 255, alpha: 1)
+    static let drawings = NSColor(srgbRed: 0xDB / 255, green: 0x44 / 255, blue: 0x37 / 255, alpha: 1)
+}
+
 /// What a Google document is called in the inspector and how its icon is drawn.
 enum GoogleDocumentKind: Equatable, Sendable {
     case docs, sheets, slides, drawings, other
@@ -24,13 +32,13 @@ enum GoogleDocumentKind: Equatable, Sendable {
     var symbol: ServiceDocument.Symbol {
         switch self {
         case .docs:
-            ServiceDocument.Symbol(systemName: "doc.text.fill", color: DesignSystem.Color.google.docs)
+            ServiceDocument.Symbol(systemName: "doc.text.fill", color: GoogleColor.docs)
         case .sheets:
-            ServiceDocument.Symbol(systemName: "tablecells.fill", color: DesignSystem.Color.google.sheets)
+            ServiceDocument.Symbol(systemName: "tablecells.fill", color: GoogleColor.sheets)
         case .slides:
-            ServiceDocument.Symbol(systemName: "rectangle.on.rectangle.fill", color: DesignSystem.Color.google.slides)
+            ServiceDocument.Symbol(systemName: "rectangle.on.rectangle.fill", color: GoogleColor.slides)
         case .drawings:
-            ServiceDocument.Symbol(systemName: "scribble.variable", color: DesignSystem.Color.google.drawings)
+            ServiceDocument.Symbol(systemName: "scribble.variable", color: GoogleColor.drawings)
         // A mid gray: the image is cached and a rendering from the other
         // appearance may be kept, so it must read on light and dark alike.
         case .other:
@@ -63,5 +71,15 @@ extension ServiceDocument {
         }
         self.kindLabel = kind.label
         self.symbol = kind.symbol
+    }
+
+    /// The document's name in the Finder location `location` when that differs
+    /// from the listed one: `linkName` where Google documents show as links.
+    func finderName(
+        in location: String,
+        modes: @autoclosure () -> GoogleDocumentModes = GoogleDocumentModeStore.shared?.modes() ?? .unrecorded
+    ) -> String? {
+        guard let linkName, modes().mode(for: location) == .links else { return nil }
+        return linkName
     }
 }

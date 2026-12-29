@@ -164,42 +164,17 @@ extension FinderIntegration {
         select([url])
     }
 
-    /// The path Finder knows `file` by on `remote`. In a `.links` location a
-    /// Google document is listed as `<title>.webloc` instead of its browser
-    /// export name, so the last component is replaced with `document.linkName`.
-    /// The location is `remote`: a browsed cloud is either its own location or
-    /// a member folder named after it.
-    nonisolated static func finderPath(
-        of file: FileItem,
-        document: ServiceDocument?,
-        remote: String,
-        modes: GoogleDocumentModes
-    ) -> String {
-        guard modes.mode(for: remote) == .links,
-              let linkName = document?.linkName,
-              !file.path.isEmpty else {
-            return file.path
-        }
-        if let slash = file.path.lastIndex(of: "/") {
-            return String(file.path[...slash]) + linkName
-        }
-        return linkName
+    /// The path Finder knows `file` by on `remote`: a service document may
+    /// have another name there. The location is `remote`: a browsed cloud is
+    /// either its own location or a member folder named after it.
+    nonisolated static func finderPath(of file: FileItem, document: ServiceDocument?, remote: String) -> String {
+        finderPath(of: file, finderName: document?.finderName(in: remote))
     }
 
-    /// `finderPath(of:document:remote:modes:)` reading the shared mode store.
-    nonisolated static func finderPath(
-        of file: FileItem,
-        document: ServiceDocument?,
-        remote: String
-    ) -> String {
-        guard document?.linkName != nil, !file.path.isEmpty else {
-            return file.path
-        }
-        return finderPath(
-            of: file,
-            document: document,
-            remote: remote,
-            modes: GoogleDocumentModeStore.shared?.modes() ?? .unrecorded
-        )
+    /// `file`'s path with its last component replaced by `finderName`, if any.
+    nonisolated static func finderPath(of file: FileItem, finderName: String?) -> String {
+        guard let finderName, !file.path.isEmpty else { return file.path }
+        guard let slash = file.path.lastIndex(of: "/") else { return finderName }
+        return String(file.path[...slash]) + finderName
     }
 }
