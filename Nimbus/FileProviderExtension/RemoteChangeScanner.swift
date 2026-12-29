@@ -9,6 +9,9 @@ import os
 ///
 /// See `RemoteChangeWalk` (Shared) for the walk itself; this type supplies
 /// the rclone listing, the snapshot store and the `FileProviderItem`s.
+///
+/// New snapshots are saved once the whole scan is done, right before the
+/// caller reports. Saved earlier, a stopped scan's changes would be lost.
 enum RemoteChangeScanner {
     struct Outcome: Sendable {
         var updated: [FileProviderItem] = []
@@ -19,13 +22,13 @@ enum RemoteChangeScanner {
 
     private static let logger = Logger(subsystem: "app.casavargas.nimbus.FileProvider", category: "remote-scan")
 
-    /// Lists, diffs and re-snapshots each known container. `list` takes an
-    /// rclone path (`""` for the root) and returns its entries together with
-    /// the container's resolved leaf.
+    /// Scans each known container. `list` takes an rclone path (`""` for the
+    /// root) and returns its entries together with the container's resolved
+    /// leaf.
     static func scan(
         remoteName: String,
         list: @escaping @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
-    ) async -> Outcome {
+    ) async -> Outcome? {
         let root = NSFileProviderItemIdentifier.rootContainer.rawValue
         let visits = await RemoteChangeWalk.run(
             root: root,
@@ -34,30 +37,43 @@ enum RemoteChangeScanner {
             },
             visit: { raw in await visit(raw, remoteName: remoteName, list: list) }
         )
-        return outcome(of: visits)
+        return finish(visits, remoteName: remoteName)
     }
 
-    /// Lists, diffs and re-snapshots only `containers` (the hot folders,
-    /// #76), four at a time. Folders without a snapshot are skipped.
+    /// Scans only `containers` (the hot folders, #76), four at a time.
+    /// Folders without a snapshot are skipped.
     static func scan(
         containers: [String],
         remoteName: String,
         list: @escaping @Sendable (String) async throws -> (files: [FileItem], leaf: MemberLeaf)
-    ) async -> Outcome {
+    ) async -> Outcome? {
         let known = containers.filter {
             SyncSnapshotStore.hasSnapshot(remoteName: remoteName, containerIdentifier: NSFileProviderItemIdentifier($0))
         }
         let visits = await RemoteChangeWalk.visitAll(known) { raw in
             await visit(raw, remoteName: remoteName, list: list)
         }
-        return outcome(of: visits)
+        return finish(visits, remoteName: remoteName)
     }
 
-    private static func outcome(of visits: [RemoteChangeVisit<UncheckedItems>]) -> Outcome {
+    /// Saves the changed listings as the new snapshots and collects what to
+    /// report. A cancelled scan saves nothing and returns nil.
+    private static func finish(_ visits: [RemoteChangeVisit<UncheckedItems>], remoteName: String) -> Outcome? {
+        guard !Task.isCancelled else { return nil }
         var outcome = Outcome(listedContainers: visits.count)
-        for visit in visits {
-            outcome.updated.append(contentsOf: visit.payload.items)
-            outcome.deleted.append(contentsOf: visit.diff.deleted.map { NSFileProviderItemIdentifier($0) })
+        for visit in visits where visit.diff.hasChanges {
+            let container = NSFileProviderItemIdentifier(visit.container)
+            // Moved in Finder or found deleted since it was listed.
+            guard SyncSnapshotStore.hasSnapshot(remoteName: remoteName, containerIdentifier: container) else { continue }
+            SyncSnapshotStore.replace(remoteName: remoteName, containerIdentifier: container, records: visit.listing)
+            for folder in visit.diff.deletedFolders {
+                SyncSnapshotStore.removeSnapshot(remoteName: remoteName, containerIdentifier: NSFileProviderItemIdentifier(folder))
+            }
+            outcome.updated += visit.payload.items
+            outcome.deleted += visit.diff.deleted.map { NSFileProviderItemIdentifier($0) }
+        }
+        if !outcome.deleted.isEmpty {
+            try? DownloadedSizeStore.shared?.removed(outcome.deleted.map(\.rawValue), domain: remoteName)
         }
         return outcome
     }
@@ -83,26 +99,13 @@ enum RemoteChangeScanner {
             remoteName: remoteName,
             leaf: leaf
         )
-        let (diff, _) = SyncSnapshotStore.diffAndPersist(
-            remoteName: remoteName, containerIdentifier: container, current: records
+        let listing = records.map(\.record)
+        let diff = RemoteChangeDiff.diff(
+            old: SyncSnapshotStore.records(remoteName: remoteName, containerIdentifier: container), new: listing
         )
-        for folder in diff.deletedFolders {
-            SyncSnapshotStore.removeSnapshot(remoteName: remoteName, containerIdentifier: folder)
-        }
-        let deletedRaw = diff.deletedIdentifiers.map(\.rawValue)
-        if !deletedRaw.isEmpty {
-            try? DownloadedSizeStore.shared?.removed(deletedRaw, domain: remoteName)
-        }
-        return RemoteChangeVisit(
-            container: raw,
-            listing: records.map(\.record),
-            diff: RemoteChangeDiff.Result(
-                changed: diff.updated.map(\.itemIdentifier.rawValue),
-                deleted: deletedRaw,
-                deletedFolders: diff.deletedFolders.map(\.rawValue)
-            ),
-            payload: UncheckedItems(items: diff.updated)
-        )
+        var changed = Set(diff.changed)
+        let items = records.filter { changed.remove($0.record.identifier) != nil }.map(\.item)
+        return RemoteChangeVisit(container: raw, listing: listing, diff: diff, payload: UncheckedItems(items: items))
     }
 }
 

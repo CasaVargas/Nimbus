@@ -293,10 +293,9 @@ private struct ChangesPass: @unchecked Sendable {
     private func reportRemoteChanges(latestPin: Int) async {
         let startedAt = Date()
         let scope = WorkingSetEnumerator.scope(remoteName: remoteName, now: startedAt)
-        let outcome = await scan(scope)
-        // After `invalidate()` the system ignores any reply, so the changes
-        // the scan already saved are lost either way.
-        guard !Task.isCancelled else { return cancel() }
+        // After `invalidate()` the system ignores any reply. A cancelled scan
+        // saved nothing, so the next one finds its changes again.
+        guard let outcome = await scan(scope) else { return cancel() }
         HotFolderStore.recordScan(remoteName: remoteName, scope: scope, foundChanges: outcome.hasChanges,
                                   startedAt: startedAt)
         var backendCache = ParentBackendCache<NSFileProviderItemIdentifier>()
@@ -325,14 +324,14 @@ private struct ChangesPass: @unchecked Sendable {
         finish(latestPin: latestPin, generation: generation, moreComing: false)
     }
 
-    private func scan(_ scope: RemoteChangeCadence.Scope) async -> RemoteChangeScanner.Outcome {
+    private func scan(_ scope: RemoteChangeCadence.Scope) async -> RemoteChangeScanner.Outcome? {
         switch scope {
         case .full:
             await RemoteChangeScanner.scan(remoteName: remoteName, list: listFiles)
         case .hot(let containers), .open(let containers, _):
             await RemoteChangeScanner.scan(containers: containers, remoteName: remoteName, list: listFiles)
         case .none:
-            RemoteChangeScanner.Outcome()
+            Task.isCancelled ? nil : RemoteChangeScanner.Outcome()
         }
     }
 
