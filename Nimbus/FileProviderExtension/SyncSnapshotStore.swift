@@ -11,8 +11,6 @@ import os
 struct SnapshotDiff {
     let updated: [FileProviderItem]
     let deletedIdentifiers: [NSFileProviderItemIdentifier]
-    /// Deleted entries that were folders (their snapshots are stale).
-    var deletedFolders: [NSFileProviderItemIdentifier] = []
     var hasChanges: Bool { !updated.isEmpty || !deletedIdentifiers.isEmpty }
 }
 
@@ -102,8 +100,7 @@ enum SyncSnapshotStore {
 
         let diff = SnapshotDiff(
             updated: updated,
-            deletedIdentifiers: result.deleted.map { NSFileProviderItemIdentifier($0) },
-            deletedFolders: result.deletedFolders.map { NSFileProviderItemIdentifier($0) }
+            deletedIdentifiers: result.deleted.map { NSFileProviderItemIdentifier($0) }
         )
         let newVersion = diff.hasChanges ? (old?.version ?? 0) + 1 : (old?.version ?? 0)
 
@@ -113,6 +110,15 @@ enum SyncSnapshotStore {
         }
 
         return (diff, anchor(forVersion: newVersion))
+    }
+
+    /// Persists a changed listing as the new baseline, bumping `version`.
+    static func replace(
+        remoteName: String, containerIdentifier: NSFileProviderItemIdentifier, records: [SyncedItemRecord]
+    ) {
+        let version = load(remoteName: remoteName, containerIdentifier: containerIdentifier)?.version ?? 0
+        save(ContainerSnapshot(version: version + 1, items: records),
+             remoteName: remoteName, containerIdentifier: containerIdentifier)
     }
 
     /// Persists the baseline for a full `enumerateItems` listing without
