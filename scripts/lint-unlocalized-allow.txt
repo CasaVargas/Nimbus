@@ -74,6 +74,8 @@ Nimbus/Shared/ErrorSignals.swift:googleapi: error 404  # matched against rclone/
 Nimbus/Shared/ErrorSignals.swift:googleapi: error 429  # matched against rclone/network error text, never shown
 Nimbus/Shared/ErrorSignals.swift:googleapi: error 5  # matched against rclone/network error text, never shown
 Nimbus/Shared/ErrorSignals.swift:got http response code 5  # matched against rclone/network error text, never shown
+Nimbus/Shared/ErrorSignals.swift:hash differ  # matched against rclone/network error text, never shown
+Nimbus/Shared/ErrorSignals.swift:hashes differ  # matched against rclone/network error text, never shown
 Nimbus/Shared/ErrorSignals.swift:no such host  # matched against rclone/network error text, never shown
 Nimbus/Shared/ErrorSignals.swift:rate limit exceeded  # matched against rclone/network error text, never shown
 Nimbus/Shared/ErrorSignals.swift:sign in  # matched against rclone/network error text, never shown

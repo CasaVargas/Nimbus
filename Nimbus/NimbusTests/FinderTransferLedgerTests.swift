@@ -263,6 +263,48 @@ struct FinderTransferLedgerTests {
         #expect(ledger.record(id: excluded.id) == nil)
     }
 
+    /// What the extension records about rclone's check of an upload (#396).
+    @Test func uploadCheckFollowsTheLastUploadAndTheOutcome() {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func check(_ body: (FinderTransferRun) -> Void) -> FinderTransferLedgerRecord.UploadCheck? {
+            let run = FinderTransferRun.upload(ledger: ledger, remote: "Drive", name: "a.mov", path: "a.mov")
+            body(run)
+            return ledger.record(id: run.id)?.uploadCheck
+        }
+        func failure(_ message: String) -> RcloneError { .requestFailed(status: 500, message: message) }
+
+        #expect(check { $0.uploaded(copiedTo: "Drive:"); $0.finish(error: nil, taskCancelled: false) }
+            == .copied(toFs: "Drive:"))
+        // Sent over the HTTP API, also after an earlier direct copy.
+        #expect(check { $0.uploaded(copiedTo: nil); $0.finish(error: nil, taskCancelled: false) } == nil)
+        #expect(check {
+            $0.uploaded(copiedTo: "Drive:")
+            $0.uploaded(copiedTo: nil)
+            $0.finish(error: nil, taskCancelled: false)
+        } == nil)
+        // Copied, but the operation failed afterwards.
+        #expect(check { $0.uploaded(copiedTo: "Drive:"); $0.finish(error: failure("boom"), taskCancelled: false) } == nil)
+        #expect(check { $0.finish(error: failure("corrupted on transfer: md5 hashes differ"), taskCancelled: false) }
+            == .hashesDiffer)
+        #expect(check { $0.finish(error: failure("corrupted on transfer: sizes differ 10 vs 12"), taskCancelled: false) } == nil)
+        #expect(check { $0.finish(error: failure("md5 hashes differ"), taskCancelled: true) } == nil)
+    }
+
+    @Test func recordWithoutUploadCheckDecodes() throws {
+        var record = FinderTransferLedgerRecord(
+            kind: .upload, remote: "Drive", source: "/Finder/a.mov", destination: "Drive:a.mov"
+        )
+        record.uploadCheck = .copied(toFs: "Drive:")
+        let data = try JSONEncoder().encode(record)
+        #expect(try JSONDecoder().decode(FinderTransferLedgerRecord.self, from: data) == record)
+
+        var old = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old.removeValue(forKey: "uploadCheck")
+        let oldData = try JSONSerialization.data(withJSONObject: old)
+        #expect(try JSONDecoder().decode(FinderTransferLedgerRecord.self, from: oldData).uploadCheck == nil)
+    }
+
     @Test func watchAfterFinishDoesNotCancelTask() {
         let (ledger, directory) = temporaryLedger()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -345,6 +387,85 @@ struct FinderTransferStoreTests {
 
         let saved = await history.saved
         #expect(saved.last?.contains { $0.id == done.id } == true)
+    }
+
+    private func uploadedRecord(copiedTo fs: String? = "Drive:") -> FinderTransferLedgerRecord {
+        var record = FinderTransferLedgerRecord(
+            kind: .upload, remote: "Drive", source: "/Finder/a.mov", destination: "Drive:a.mov"
+        )
+        record.state = .completed
+        record.completedAt = Date()
+        record.progress = 1
+        record.uploadCheck = fs.map { .copied(toFs: $0) }
+        return record
+    }
+
+    /// Finder uploads say which check they got, like Nimbus's own (#396).
+    @Test func finishedUploadShowsTheCheckRcloneRan() async {
+        let cases: [(cloud: [String]?, copiedTo: String?, expected: TransferVerification?)] = [
+            (["md5"], "Drive:", .verified(hash: "md5")),
+            ([], "Drive:", .sizeOnly),
+            (nil, "Drive:", nil),
+            (["md5"], nil, nil),
+        ]
+        for item in cases {
+            let (ledger, directory) = temporaryLedger()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let record = uploadedRecord(copiedTo: item.copiedTo)
+            ledger.save(record)
+            let history = InMemoryTransferHistory()
+            let store = TransferStore(history: history, retention: .forever, finderLedger: ledger)
+            await store.syncFinderTransfers { fs in fs == "Drive:" ? item.cloud : ["sha1", "md5"] }
+
+            #expect(store.transfers.first?.verification == item.expected)
+            #expect(await history.saved.last?.first?.verification == item.expected)
+            #expect(ledger.load().isEmpty)
+        }
+    }
+
+    @Test func uploadFinishedBeforeTheDaemonGetsItsCheckLater() async {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let record = uploadedRecord()
+        ledger.save(record)
+        let history = InMemoryTransferHistory()
+        let store = TransferStore(history: history, retention: .forever, finderLedger: ledger)
+
+        await store.syncFinderTransfers()
+        #expect(store.completedTransfers.map(\.id) == [record.id])
+        #expect(store.transfers.first?.verification == nil)
+        #expect(ledger.load().map(\.id) == [record.id])
+
+        await store.syncFinderTransfers { _ in ["md5"] }
+        #expect(store.transfers.map(\.verification) == [.verified(hash: "md5")])
+        #expect(await history.saved.last?.first?.verification == .verified(hash: "md5"))
+        #expect(ledger.load().isEmpty)
+    }
+
+    @Test func uploadFinishingDuringALookupIsCheckedToo() async {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        ledger.save(uploadedRecord())
+        let late = uploadedRecord(copiedTo: "Box:")
+        let store = TransferStore(history: InMemoryTransferHistory(), retention: .forever, finderLedger: ledger)
+        await store.syncFinderTransfers { fs in
+            if fs == "Drive:" { ledger.save(late) }
+            return fs == "Box:" ? ["sha1"] : ["md5", "sha1"]
+        }
+        #expect(store.transfers.count == 2)
+        #expect(store.transfers.first { $0.id == late.id }?.verification == .verified(hash: "sha1"))
+    }
+
+    @Test func uploadWithDifferingHashesIsAMismatch() async {
+        let (ledger, directory) = temporaryLedger()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let run = FinderTransferRun.upload(ledger: ledger, remote: "Drive", name: "a.mov", path: "a.mov")
+        run.finish(error: RcloneError.requestFailed(status: 500, message: "corrupted on transfer: md5 hashes differ"),
+                   taskCancelled: false)
+        let store = TransferStore(history: InMemoryTransferHistory(), retention: .forever, finderLedger: ledger)
+        await store.syncFinderTransfers()
+        #expect(store.transfers.first?.verification == .mismatch)
+        #expect(ledger.load().isEmpty)
     }
 
     @Test func collisionUpdatesActiveRowAndSavedHistory() async {
