@@ -47,11 +47,7 @@ struct BrowserView: View {
     /// once, so a promise in flight keeps its writer across re-renders.
     @State private var promiseWriter: FilePromiseWriter?
     @State private var actionError: ActionError?
-    /// An Export As… is under way, from checking the document until its transfer
-    /// starts; another one meanwhile is ignored.
-    @State private var isExporting = false
-    /// True while Export As… asks the cloud about the document, before its panel.
-    @State private var isPreparingExport = false
+    @State private var documentExport = DocumentExport()
     /// A Download… whose folder already has some of the names, waiting on
     /// the existing-files question.
     @State private var pendingDownload: PendingDownload?
@@ -158,7 +154,7 @@ struct BrowserView: View {
                         busyCapsule {
                             Label("Getting ready to share…", systemImage: "square.and.arrow.up")
                         }
-                    } else if isPreparingExport {
+                    } else if documentExport.isPreparing {
                         busyCapsule {
                             Label {
                                 Text("Preparing export…", comment: "Shown at the bottom of the browser while Export As… checks a Google document in the cloud, before its save panel opens.")
@@ -684,7 +680,7 @@ struct BrowserView: View {
                 || viewModel.pendingDelete != nil || viewModel.error != nil
                 || actionError != nil || pendingDownload != nil
                 || pendingCopy != nil || pendingPaste != nil || pendingSend != nil
-                || isExporting,
+                || documentExport.isRunning,
             serviceOpenKind: document?.target.kind,
             exportsSelection: document?.offersExport == true
         )
@@ -733,27 +729,15 @@ struct BrowserView: View {
         }
     }
 
-    /// Export As…: checks the document, asks where to save it and in which
-    /// format, then starts the export as a transfer.
     private func exportAs(_ file: FileItem, viewModel: BrowserViewModel) {
-        guard !isExporting, let document = viewModel.serviceDocuments.document(for: file) else { return }
-        isExporting = true
-        isPreparingExport = true
-        let exporter = GoogleExporter(
-            transferStore: transferStore,
-            rclone: RcloneClientAdapter(client: daemon.client),
-            router: viewModel.serviceDocuments.router)
+        guard let document = viewModel.serviceDocuments.document(for: file) else { return }
+        let router = viewModel.serviceDocuments.router
         let window = NSApp.keyWindow
         Task {
-            defer {
-                isExporting = false
-                isPreparingExport = false
-            }
             do {
-                let prepared = try await exporter.prepare(file: file, document: document)
-                isPreparingExport = false
-                guard let (format, url) = await ExportSavePanel.run(prepared: prepared, window: window) else { return }
-                try await exporter.export(prepared, as: format, to: url)
+                try await documentExport.run(
+                    file, document: document, router: router,
+                    transferStore: transferStore, client: daemon.client, window: window)
             } catch {
                 actionError = ActionError(title: Self.exportFailureTitle, message: NimbusError.classify(error).message)
             }

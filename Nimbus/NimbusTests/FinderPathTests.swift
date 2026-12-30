@@ -26,34 +26,40 @@ struct FinderPathTests {
         return (file, document)
     }
 
+    private static func finderPath(
+        of file: FileItem, document: ServiceDocument?, remote: String, modes: GoogleDocumentModes
+    ) -> String {
+        FinderIntegration.finderPath(of: file, finderName: document?.finderName(in: remote, modes: modes))
+    }
+
     @Test func copiesKeepTheListedPath() throws {
         let (file, document) = try Self.docItem(path: "Work/Report.docx")
         let modes = GoogleDocumentModes(recorded: ["gdrive": .copies])
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
                 == "Work/Report.docx")
     }
 
     @Test func unrecordedKeepsTheListedPath() throws {
         let (file, document) = try Self.docItem(path: "Work/Report.docx")
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "gdrive", modes: .unrecorded)
+        #expect(Self.finderPath(of: file, document: document, remote: "gdrive", modes: .unrecorded)
                 == "Work/Report.docx")
     }
 
     @Test func linksMapTheName() throws {
         let modes = GoogleDocumentModes(recorded: ["gdrive": .links])
         let (nested, nestedDoc) = try Self.docItem(path: "Work/Report.docx")
-        #expect(FinderIntegration.finderPath(of: nested, document: nestedDoc, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: nested, document: nestedDoc, remote: "gdrive", modes: modes)
                 == "Work/Report.webloc")
 
         let (root, rootDoc) = try Self.docItem(path: "Report.docx")
-        #expect(FinderIntegration.finderPath(of: root, document: rootDoc, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: root, document: rootDoc, remote: "gdrive", modes: modes)
                 == "Report.webloc")
     }
 
     @Test func otherLocationsModeDoesntApply() throws {
         let (file, document) = try Self.docItem(path: "Work/Report.docx")
         let modes = GoogleDocumentModes(recorded: ["Work": .links, "gdrive": .copies])
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
                 == "Work/Report.docx")
     }
 
@@ -81,30 +87,30 @@ struct FinderPathTests {
             qualifiedRemotePath: "gdrive:Work/Sub",
             hashes: nil
         )
-        #expect(FinderIntegration.finderPath(of: plain, document: nil, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: plain, document: nil, remote: "gdrive", modes: modes)
                 == "Work/Notes.txt")
-        #expect(FinderIntegration.finderPath(of: folder, document: nil, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: folder, document: nil, remote: "gdrive", modes: modes)
                 == "Work/Sub")
     }
 
     @Test func titleWithDotsKeepsDotsBeforeWebloc() throws {
         let modes = GoogleDocumentModes(recorded: ["gdrive": .links])
         let (file, document) = try Self.docItem(path: "Work/Q1.2026 plan.xlsx", mimeType: Self.xlsx)
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
                 == "Work/Q1.2026 plan.webloc")
     }
 
     @Test func combineLocationUsesItsOwnMode() throws {
         let modes = GoogleDocumentModes(recorded: ["comb": .links, "gdrive": .copies])
         let (file, document) = try Self.docItem(path: "docs/Report.docx")
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "comb", modes: modes)
+        #expect(Self.finderPath(of: file, document: document, remote: "comb", modes: modes)
                 == "docs/Report.webloc")
     }
 
     @Test func absentEntryInRecordedFileMapsToLinks() throws {
         let modes = GoogleDocumentModes(recorded: ["Work": .copies])
         let (file, document) = try Self.docItem(path: "Work/Report.docx")
-        #expect(FinderIntegration.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
+        #expect(Self.finderPath(of: file, document: document, remote: "gdrive", modes: modes)
                 == "Work/Report.webloc")
     }
 }
