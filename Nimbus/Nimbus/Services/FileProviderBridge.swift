@@ -346,25 +346,18 @@ final class FileProviderBridge {
     func reconcileDomains(
         remotes: [String], port: Int, credentials: RCCredentials?, settings: AppSettings
     ) async {
-        let previous = reconcileTask
-        let task = Task {
-            await previous?.value
+        await afterReconcile {
             await self.performReconcile(
                 remotes: remotes, port: port, credentials: credentials, settings: settings
             )
         }
-        reconcileTask = task
-        await task.value
-        if reconcileTask == task { reconcileTask = nil }
     }
 
     /// Turns the one Finder location on or off (`FinderModeSwitch`), never
     /// at the same time as a reconcile.
     func switchFinderMode(to combine: Bool, remotes: [String], settings: AppSettings) async
         -> FinderModeSwitch.Outcome {
-        let previous = reconcileTask
-        let task = Task { () -> FinderModeSwitch.Outcome in
-            await previous?.value
+        await afterReconcile {
             let inputs = FinderModeSwitch.Inputs(
                 remotes: remotes, disabled: settings.disabledFileProviderDomains,
                 assigned: Set(DriveAssignments.all().keys), now: Date())
@@ -374,6 +367,15 @@ final class FileProviderBridge {
             await self.refreshDomains()
             if case .switched = outcome { self.fetchKeptAfterSwitch() }
             return outcome
+        }
+    }
+
+    /// Runs `work` after the reconcile or switch running now, before later ones.
+    func afterReconcile<T: Sendable>(_ work: @escaping @MainActor () async -> T) async -> T {
+        let previous = reconcileTask
+        let task = Task {
+            await previous?.value
+            return await work()
         }
         reconcileTask = Task { _ = await task.value }
         return await task.value
@@ -784,7 +786,7 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         if let cached = materializedCache.value(for: domain) {
             entries = cached
         } else {
-            entries = await domainMaterializedEntries(domain: domain, maxPages: 32, readsDisk: false)
+            entries = await domainMaterializedEntries(domain: domain, maxPages: 32, readsDisk: false).entries
                 .map { MaterializedLookup.Entry(identifier: $0.identifier, filename: $0.filename) }
             materializedCache.store(entries, for: domain)
         }
@@ -807,19 +809,20 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
     /// Finder list the whole cloud.
     func materializedEntries(remote: String, maxPages: Int = 2_000, readsDisk: Bool = true) async -> [MaterializedEntry] {
         let domain = FinderLocation.resolve(remote: remote, path: "").domain
-        return await domainMaterializedEntries(domain: domain, maxPages: maxPages, readsDisk: readsDisk)
+        return await domainMaterializedEntries(domain: domain, maxPages: maxPages, readsDisk: readsDisk).entries
             .filter { MaterializedLookup.belongs($0.identifier, to: remote, domain: domain) }
     }
 
     /// Every item the system holds downloaded in the domain with store key
-    /// `domainKey`.
-    private func domainMaterializedEntries(domain domainKey: String, maxPages: Int,
-                                           readsDisk: Bool) async -> [MaterializedEntry] {
+    /// `domainKey`, and whether macOS listed them all.
+    func domainMaterializedEntries(domain domainKey: String, maxPages: Int,
+                                   readsDisk: Bool) async -> (entries: [MaterializedEntry], isComplete: Bool) {
         guard let domain = await FinderDomains.domain(for: domainKey),
               let manager = NSFileProviderManager(for: domain) else {
-            return []
+            return ([], false)
         }
         let enumerator = manager.enumeratorForMaterializedItems()
+        var failed = false
         var collected: [MaterializedEntry] = []
         // Defensive absolute cap: walk at most 32 pages. This bounds
         // worst-case walk time against a misbehaving extension that
@@ -834,8 +837,9 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
         var nextPage: NSFileProviderPage? = NSFileProviderPage(rawValue: Data())
         var pagesWalked = 0
         while let current = nextPage, pagesWalked < maxPages {
-            let (names, next, _) = await enumeratePage(enumerator: enumerator, startingAt: current)
+            let (names, next, error) = await enumeratePage(enumerator: enumerator, startingAt: current)
             collected.append(contentsOf: names)
+            if error != nil { failed = true }
             nextPage = next
             pagesWalked += 1
         }
@@ -843,7 +847,8 @@ extension FileProviderBridge: FileProviderBridgeProtocol {
             logger.warning("materializedEntries: hit \(maxPages)-page cap for domain '\(domainKey)'; materialized set may be incomplete")
         }
         enumerator.invalidate()
-        return readsDisk ? await withDiskFacts(collected, manager: manager) : collected
+        let entries = readsDisk ? await withDiskFacts(collected, manager: manager) : collected
+        return (entries, !failed && nextPage == nil)
     }
 
     /// The materialized enumerator often reports no size and no content
