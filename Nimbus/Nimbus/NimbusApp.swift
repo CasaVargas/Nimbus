@@ -37,6 +37,7 @@ struct NimbusApp: App {
     @State private var storageLocation: StorageLocationModel
     /// Settings › Finder › Combine clouds into one Finder location (#244).
     @State private var finderMode: FinderModeModel
+    @State private var googleDocuments: GoogleDocumentsModel
     /// Frees downloaded files by each cloud's rule (#207).
     @State private var autoFree: AutoFreeRunner
 
@@ -68,6 +69,7 @@ struct NimbusApp: App {
                                                        rules: { settings.autoFreeRules }))
         _storageLocation = State(initialValue: StorageLocationModel(source: .live(settings: settings, bridge: bridge)))
         _finderMode = State(initialValue: FinderModeModel.live(daemon: d, bridge: bridge, settings: settings))
+        _googleDocuments = State(initialValue: GoogleDocumentsModel.live(daemon: d, bridge: bridge, settings: settings))
         _settings = State(initialValue: settings)
         _diagnosticsService = State(initialValue: DiagnosticsService())
         _transferNotifier = State(initialValue: transferNotifier)
@@ -145,6 +147,7 @@ struct NimbusApp: App {
                     .environment(daemon)
                     .environment(mountManager)
                     .environment(fileProviderBridge)
+                    .environment(googleDocuments)
                     .environment(mountConfigs)
                     .environment(transferStore)
                     .environment(backupStore)
@@ -229,6 +232,7 @@ struct NimbusApp: App {
                 SettingsView(generalModel: generalSettingsModel, storageModel: storageModel,
                              locationModel: storageLocation, autoFreeRules: $settings.autoFreeRules)
                     .environment(finderMode)
+                    .environment(googleDocuments)
                     .environment(daemon)
                     .environment(mountManager)
                     .environment(fileProviderBridge)
