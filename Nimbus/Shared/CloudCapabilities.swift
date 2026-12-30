@@ -101,7 +101,7 @@ final class CloudCapabilities: @unchecked Sendable {
     }
 
     /// Every remote's entry, from the remotes' saved configs (one
-    /// `config/dump`) plus what only an rclone call knows, keyed by remote
+    /// `config/dump`) plus `shareLinks` and `fixedTopLevel`, keyed by remote
     /// name (a missing name is `false`). Reads only non-secret keys: `type`,
     /// an alias's `remote`, a combine's `upstreams`, a drive's
     /// `export_formats` and `formats`.

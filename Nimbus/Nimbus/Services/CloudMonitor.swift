@@ -137,7 +137,7 @@ final class CloudMonitor {
             if !client.needsSignIn(remote.name) {
                 shareLinks[remote.name] = (try? await client.features(fs: fs))?.publicLink ?? false
             }
-            fixedTopLevel[remote.name] = (try? await client.hasFixedTopLevel(fs: fs)) ?? false
+            fixedTopLevel[remote.name] = await RcloneClient.hasFixedTopLevel(fs: fs, remotes: remotes)
         }
         try? store.replace(with: CloudCapabilities.entries(from: remotes, shareLinks: shareLinks, fixedTopLevel: fixedTopLevel))
     }

@@ -102,7 +102,7 @@ extension RcloneClient {
     static let directoryMarkerBackends: Set<String> = ["s3", "google cloud storage", "azureblob"]
     /// Backend types whose top-level entries are fixed by config (`combine`'s
     /// top-level folders are its upstreams: purging one purges that upstream).
-    private static let fixedTopLevelBackends: Set<String> = ["combine"]
+    fileprivate static let fixedTopLevelBackends: Set<String> = ["combine"]
 
     /// Whether `remote` is there. `operations/stat` answers a missing path
     /// with `{"item": null}`, not an error.
@@ -153,8 +153,16 @@ extension RcloneClient {
     /// created, renamed, moved, or deleted there; on `combine`, purging one
     /// purges that whole upstream.
     public func hasFixedTopLevel(fs: String) async throws -> Bool {
-        guard let location = try await dataLocation(ofFs: fs) else { return false }
-        return Self.fixedTopLevelBackends.contains(location.type) && location.atRoot
+        try await dataLocation(ofFs: fs)?.hasFixedTopLevel ?? false
+    }
+
+    /// `hasFixedTopLevel(fs:)` answered from the configs `remotes` were loaded
+    /// with. It asks rclone nothing, so it can't fail partway through.
+    public static func hasFixedTopLevel(fs: String, remotes: [Remote]) async -> Bool {
+        let location = await dataLocation(ofFs: fs) { name in
+            remotes.first { $0.name == name }?.config ?? [:]
+        }
+        return location?.hasFixedTopLevel ?? false
     }
 
     /// The upstreams of `fs` when it is the root of a `combine` remote,
@@ -193,17 +201,28 @@ extension RcloneClient {
     /// chain (`crypt` over `"onedrive:Vault"`, or `"name:sub"` itself) or a
     /// `root_folder_id` on the base remote means it isn't.
     func dataLocation(ofFs fs: String) async throws -> DataLocation? {
+        try await Self.dataLocation(ofFs: fs) { name in
+            let config: [String: String?] = try await call("config/get", params: ["name": name])
+            return config.compactMapValues { $0 }
+        }
+    }
+
+    /// The walk behind `dataLocation(ofFs:)`; `savedConfig` gives a
+    /// remote's saved config, empty for an unknown one.
+    private static func dataLocation(
+        ofFs fs: String, savedConfig: (String) async throws -> [String: String]
+    ) async rethrows -> DataLocation? {
         var current = fs
         var atRoot = true
         // Wrappers nest (alias over crypt over S3); the bound stops a loop.
         for _ in 0..<CombineUpstreams.maxRootHops {
-            let split = Self.splitFs(current)
+            let split = splitFs(current)
             guard let name = split.name else { return nil }
             if !split.root.isEmpty { atRoot = false }
-            let config: RemoteConfigResponse = try await call("config/get", params: ["name": name])
-            guard let type = config.type else { return nil }
-            guard let wrapped = config.remote, !wrapped.isEmpty else {
-                if let folder = config.rootFolderID, !folder.isEmpty { atRoot = false }
+            let config = try await savedConfig(name)
+            guard let type = config["type"] else { return nil }
+            guard let wrapped = config["remote"], !wrapped.isEmpty else {
+                if let folder = config["root_folder_id"], !folder.isEmpty { atRoot = false }
                 return DataLocation(name: name, type: type, atRoot: atRoot)
             }
             current = wrapped
@@ -360,15 +379,8 @@ private struct RemoteConfigResponse: Decodable, Sendable {
     let type: String?
     /// What a wrapper (crypt, alias, chunker) wraps, e.g. `"s3:bucket/dir"`.
     let remote: String?
-    /// The folder some backends (OneDrive, Drive) treat as their root.
-    let rootFolderID: String?
     /// Upstream list for a `combine` or `union` remote.
     let upstreams: String?
-
-    enum CodingKeys: String, CodingKey {
-        case type, remote, upstreams
-        case rootFolderID = "root_folder_id"
-    }
 }
 
 /// See `RcloneClient.dataLocation(ofFs:)`.
@@ -376,6 +388,11 @@ struct DataLocation: Equatable, Sendable {
     let name: String
     let type: String
     let atRoot: Bool
+
+    /// See `RcloneClient.hasFixedTopLevel(fs:)`.
+    var hasFixedTopLevel: Bool {
+        atRoot && RcloneClient.fixedTopLevelBackends.contains(type)
+    }
 }
 
 private struct OptionalStatResponse: Decodable, Sendable {
