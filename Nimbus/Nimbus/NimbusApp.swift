@@ -55,6 +55,7 @@ struct NimbusApp: App {
         let status = RemoteStatusService(client: d.client)
         _statusService = State(initialValue: status)
         let bridge = FileProviderBridge()
+        bridge.onExistingClouds = { GoogleDocumentModeStore.shared?.recordExisting($0) }
         bridge.onCloudDeleted = { GoogleDocumentModeStore.shared?.remove($0) }
         let monitor = CloudMonitor.live(client: d.client, status: status, onRemotesLoaded: { remotes in
             // A remote added outside Nimbus (rclone config) only shows up here.
@@ -232,6 +233,7 @@ struct NimbusApp: App {
                 SettingsView(generalModel: generalSettingsModel, storageModel: storageModel,
                              locationModel: storageLocation, autoFreeRules: $settings.autoFreeRules)
                     .environment(finderMode)
+                    .environment(cloudMonitor)
                     .environment(googleDocuments)
                     .environment(daemon)
                     .environment(mountManager)

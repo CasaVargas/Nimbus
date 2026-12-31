@@ -43,6 +43,10 @@ final class FileProviderBridge {
     /// so features can drop what they keep about it. Not for a hidden one.
     @ObservationIgnored var onCloudDeleted: @MainActor (String) -> Void = { _ in }
 
+    /// Called in each reconcile, before it adds any cloud to Finder, with the
+    /// clouds there were before it, so features can treat new ones differently.
+    @ObservationIgnored var onExistingClouds: @MainActor (Set<String>) -> Void = { _ in }
+
     /// Bump whenever the extension's item-identifier scheme changes.
     /// v2: identifiers are "<remote>:<fullPathFromRemoteRoot>" (previously
     /// container-joined paths that double-prefixed subfolders). A mismatch
@@ -448,6 +452,7 @@ final class FileProviderBridge {
         let known = readKnownRemotes()
         let pendingStale = readPendingStale()
         let registered = Set(domains.map(\.remoteName))
+        onExistingClouds(FileProviderDomainReconciler.existing(known: known, registered: registered))
         let steps = DriveReconcile()
         let pass = steps.begin(
             remotes: remotes,

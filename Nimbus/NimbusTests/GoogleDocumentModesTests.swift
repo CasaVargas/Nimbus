@@ -128,7 +128,41 @@ final class GoogleDocumentModesTests {
         #expect(try rawFile() == ["gdrive": "links", "Work": "shortcuts"])
     }
 
-    @Test func writesNeverCreateTheFile() throws {
+    @Test func recordingKeepsExistingCloudsOnCopiesAndGivesOthersLinks() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = GoogleDocumentModeStore(url: url)
+        store.recordExisting(["gdrive", "Work"])
+        #expect(try rawFile() == ["gdrive": "copies", "Work": "copies"])
+        #expect(store.modes().mode(for: "new") == .links)
+    }
+
+    @Test func recordingOnAFreshInstallGivesEveryCloudLinks() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = GoogleDocumentModeStore(url: url)
+        store.recordExisting([])
+        #expect(store.state() == .loaded(GoogleDocumentModes(recorded: [:])))
+    }
+
+    @Test func aFailedRecordKeepsCopiesAndIsTriedAgain() throws {
+        // The folder is missing, so the first write fails.
+        let store = GoogleDocumentModeStore(url: url)
+        store.recordExisting(["gdrive"])
+        #expect(store.state() == .missing)
+        #expect(store.modes().mode(for: "gdrive") == .copies)
+
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        store.recordExisting(["gdrive"])
+        #expect(try rawFile() == ["gdrive": "copies"])
+    }
+
+    @Test(arguments: [#"{"gdrive":"links"}"#, "{}", #"{"gdrive":"#])
+    func recordingLeavesAnExistingFileAlone(contents: String) throws {
+        try write(contents)
+        GoogleDocumentModeStore(url: url).recordExisting(["gdrive", "new"])
+        #expect(try String(contentsOf: url, encoding: .utf8) == contents)
+    }
+
+    @Test func switchingNeverCreatesTheFile() throws {
         // The folder exists, so only the store's own rule prevents the write.
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let store = GoogleDocumentModeStore(url: url)

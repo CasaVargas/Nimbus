@@ -18,8 +18,8 @@ enum GoogleDocumentMode: String, Codable, Sendable {
 ///
 /// Follows two upgrade rules:
 /// - Until the mode file has been written (`recorded == nil`), every location
-///   behaves as `.copies` so nothing changes before the app records existing
-///   Drive locations.
+///   behaves as `.copies` so nothing changes before the app records the
+///   existing clouds.
 /// - Once the file exists (`recorded != nil`), any location without an entry
 ///   defaults to `.links`.
 struct GoogleDocumentModes: Equatable, Sendable {
@@ -58,8 +58,8 @@ struct GoogleDocumentModes: Equatable, Sendable {
 /// - Once a valid file exists, an absent location defaults to `.links`, while
 ///   an unrecognized value for an entry falls back to `.copies` without
 ///   discarding the rest of the file.
-/// - Writes never create the file or replace one that can't be decoded, and
-///   keep values they don't recognize.
+/// - Only `recordExisting` creates the file. The other writes keep values they
+///   don't recognize, and none replaces a file that can't be decoded.
 final class GoogleDocumentModeStore: @unchecked Sendable {
     /// What the mode file holds. `modes()` treats `missing` and `unreadable`
     /// alike; the app must not take a damaged file for one not written yet.
@@ -105,6 +105,19 @@ final class GoogleDocumentModeStore: @unchecked Sendable {
         let state = (try? rawModes()).map { State.loaded(Self.modes(from: $0)) } ?? .unreadable
         lock.withLock { cache = (modified, state) }
         return state
+    }
+
+    /// Creates the file unless there is one: the clouds that exist by then stay
+    /// on copies, and any added later gets links. If it fails, all stay on
+    /// copies and the next call tries again.
+    func recordExisting(_ clouds: Set<String>) {
+        guard state() == .missing else { return }
+        let copies = clouds.map { ($0, GoogleDocumentMode.copies.rawValue) }
+        do {
+            try JSONEncoder().encode(Dictionary(uniqueKeysWithValues: copies)).write(to: url, options: .atomic)
+        } catch {
+            Self.logger.error("Couldn't record the existing clouds' modes: \(String(describing: error), privacy: .private)")
+        }
     }
 
     /// Records `mode` for `location`. Throws, changing nothing, when the file

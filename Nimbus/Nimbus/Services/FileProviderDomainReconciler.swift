@@ -93,6 +93,12 @@ enum FileProviderDomainReconciler {
         )
     }
 
+    /// The clouds there were before this reconcile, hidden ones included; none
+    /// on a fresh install.
+    static func existing(known: Set<String>?, registered: Set<String>) -> Set<String> {
+        (known ?? []).union(registered).subtracting([OneLocation.domain])
+    }
+
     /// What to persist once the plan has run. `liveKnown` is the stored set
     /// read again at the end, so a remote that `addDomain` recorded during
     /// the reconcile's awaits isn't lost. A removal that failed keeps its
