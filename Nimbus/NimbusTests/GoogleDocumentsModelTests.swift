@@ -64,6 +64,22 @@ final class GoogleDocumentsModelTests {
         #expect(changes.count == 1)
     }
 
+    @Test func theTipIsAboutTheFirstCloudStillOnCopies() async throws {
+        modes = ["new": .links, "gdrive": .copies, "work": .copies]
+        let clouds = ["s3", "new", "gdrive", "work"]
+        let model = makeModel()
+        let first = try #require(model.tip(for: clouds))
+        #expect(first.cloud == "gdrive")
+        #expect(first.message.contains("gdrive"))
+
+        // Gone from the start of the switch, on to the next with the same id.
+        let switching = model.run(.init(cloud: "gdrive", target: .links))
+        #expect(model.tip(for: clouds)?.cloud == "work")
+        #expect(model.tip(for: clouds)?.id == first.id)
+        _ = await switching?.value
+        #expect(model.tip(for: ["s3", "new", "gdrive"]) == nil)
+    }
+
     @Test func everyFailureHasItsOwnMessage() {
         let failures: [GoogleDocumentSwitch.Outcome] = [.editsWaiting, .unavailable, .listingFailed, .saveFailed]
         let messages = failures.compactMap { GoogleDocumentsModel.report(for: $0, cloud: "Work")?.message }

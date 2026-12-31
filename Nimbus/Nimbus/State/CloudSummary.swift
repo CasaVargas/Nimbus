@@ -63,6 +63,7 @@ struct CloudSummary: Equatable {
         case backup(BackupNote)
         /// A Google Drive cloud on rclone's shared, rate-limited client ID.
         case sharedGoogleID(Row)
+        case finderTip(FinderTip)
 
         var id: String {
             switch self {
@@ -71,8 +72,18 @@ struct CloudSummary: Equatable {
             case .notInFinder(let row): "finder:\(row.id)"
             case .finderUnavailable(let row, _, let key): "finderfail:\(row.id):\(key)"
             case .backup(let note): note.dismissKey
+            case .finderTip(let tip): tip.id
             }
         }
+    }
+
+    /// Something to choose about a cloud in Finder, on its Finder tab. The
+    /// provider it belongs to words it and decides when it's due.
+    struct FinderTip: Equatable {
+        let id: String
+        let cloud: String
+        let title: String
+        let message: String
     }
 
     /// One saved backup that needs a look. The sentence is the whole title:
@@ -131,6 +142,7 @@ enum CloudSummaryBuilder {
         backupCatchUpPending: Bool = false,
         calendar: Calendar = .autoupdatingCurrent,
         finderFailures: [String: FinderAddFailures.Failure] = [:],
+        finderTips: [CloudSummary.FinderTip] = [],
         resolveType: (Remote) -> String = { $0.type }
     ) -> CloudSummary {
         let rows = remotes.enumerated().map { index, remote in
@@ -177,7 +189,8 @@ enum CloudSummaryBuilder {
             attention: attention,
             suggestions: suggestions(
                 for: rows, backups: backups, busyBackups: busyBackups, backupCatchUpPending: backupCatchUpPending,
-                dismissed: dismissedSuggestions, now: now, calendar: calendar, finderFailures: finderFailures),
+                dismissed: dismissedSuggestions, now: now, calendar: calendar, finderFailures: finderFailures,
+                finderTips: finderTips),
             usedBytes: totals.usedBytes,
             freeBytes: totals.freeBytes,
             capacityBytes: totals.capacityBytes
@@ -357,7 +370,8 @@ enum CloudSummaryBuilder {
 
     private static func suggestions(
         for rows: [CloudSummary.Row], backups: [BackupJob], busyBackups: Set<UUID>, backupCatchUpPending: Bool,
-        dismissed: Set<String>, now: Date, calendar: Calendar, finderFailures: [String: FinderAddFailures.Failure]
+        dismissed: Set<String>, now: Date, calendar: Calendar, finderFailures: [String: FinderAddFailures.Failure],
+        finderTips: [CloudSummary.FinderTip]
     ) -> [CloudSummary.Suggestion] {
         // A backup that needs you outranks storage tips.
         var result: [CloudSummary.Suggestion] = BackupSuggestions
@@ -370,6 +384,7 @@ enum CloudSummaryBuilder {
                 result.append(.finderUnavailable(row, failure.message, key: failure.dismissKey))
             }
         }
+        result += finderTips.map { .finderTip($0) }
         // Slow, failing folders and a retirement date outrank storage tips.
         // Only for a cloud that's signed in: one that needs sign-in gets
         // that banner first.
@@ -712,7 +727,8 @@ extension CloudSummaryBuilder {
         remotes: [Remote], status: RemoteStatusService, transfers: TransferStore,
         providers: ProviderDirectory, settings: AppSettings, daemon: RcloneDaemon,
         backups: BackupStore, runner: BackupRunner, scheduler: BackupScheduler,
-        finderFailures: [String: FinderAddFailures.Failure] = [:]
+        finderFailures: [String: FinderAddFailures.Failure] = [:],
+        finderTips: [CloudSummary.FinderTip] = []
     ) -> CloudSummary {
         build(
             remotes: remotes,
@@ -729,6 +745,7 @@ extension CloudSummaryBuilder {
             busyBackups: runner.busyJobIDs,
             backupCatchUpPending: scheduler.isCatchUpPending,
             finderFailures: finderFailures,
+            finderTips: finderTips,
             resolveType: { CloudNaming.resolvedType(of: $0, in: remotes) }
         )
     }

@@ -33,3 +33,18 @@ private struct FinderOptions: View {
         }
     }
 }
+
+/// Every provider's tips about its options, for Home, listed only here.
+struct FinderTips: DynamicProperty {
+    @Environment(AppSettings.self) private var settings
+    @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
+    @Environment(GoogleDocumentsModel.self) private var googleDocuments: GoogleDocumentsModel?
+
+    @MainActor
+    func due(for clouds: [String]) -> [CloudSummary.FinderTip] {
+        // Read so that the tips are looked up again after each load of the clouds.
+        _ = monitor?.capabilitiesRevision
+        let shown = clouds.filter { FinderIntegration.isShown(remote: $0, settings: settings) }
+        return [googleDocuments?.tip(for: shown)].compactMap { $0 }
+    }
+}
