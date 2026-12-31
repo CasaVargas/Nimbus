@@ -14290,6 +14290,9 @@
     "Google documents" : {
       "comment" : "Label of a menu in Settings > Finder. After it come: Links or Copies."
     },
+    "Google documents can show as links in Finder" : {
+      "comment" : "Home suggestion title."
+    },
     "Google documents in %@" : {
       "comment" : "VoiceOver label of a menu in Settings > Finder: Links or Copies. The text is the cloud's name."
     },
@@ -15796,6 +15799,9 @@
     },
     "Links" : {
       "comment" : "Choice in the Google documents menu in Settings > Finder: they show in Finder as links that open in the browser."
+    },
+    "Links open in your browser and are always up to date. %@ still shows copies." : {
+      "comment" : "Home suggestion text, about Google documents in Finder. The text is the cloud's name."
     },
     "Loading clouds…" : {
       "comment" : "Status while Settings > Finder reads the list of clouds.",

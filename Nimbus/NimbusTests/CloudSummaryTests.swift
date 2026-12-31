@@ -58,7 +58,9 @@ struct CloudSummaryTests {
         inFinder: Set<String>? = nil,
         lastConnected: [String: Date] = [:],
         dismissed: Set<String> = [],
-        daemon: RcloneDaemon.Status = .connected
+        daemon: RcloneDaemon.Status = .connected,
+        finderFailures: [String: FinderAddFailures.Failure] = [:],
+        finderTips: [CloudSummary.FinderTip] = []
     ) -> CloudSummary {
         CloudSummaryBuilder.build(
             remotes: remotes, statuses: statuses, quotas: quotas,
@@ -66,7 +68,7 @@ struct CloudSummaryTests {
             isInFinder: { inFinder?.contains($0) ?? true },
             providerName: { $0 == "drive" ? "Google Drive" : $0 },
             lastConnected: lastConnected, dismissedSuggestions: dismissed,
-            daemon: daemon, now: now
+            daemon: daemon, now: now, finderFailures: finderFailures, finderTips: finderTips
         )
     }
 
@@ -225,6 +227,18 @@ struct CloudSummaryTests {
                        quotas: ["Full": StorageQuota(used: 95, total: 100)],
                        inFinder: ["Full"], dismissed: ["finder:Hidden"])
         #expect(s2.suggestions.map(\.id) == ["full:Full"])
+    }
+
+    @Test func aFinderTipComesAfterProblemsBeforeAdviceUntilDismissed() {
+        let tip = CloudSummary.FinderTip(id: "tip", cloud: "Personal", title: "", message: "")
+        let failure = FinderAddFailures.Failure(message: "")
+        func ids(failing: Bool, dismissed: Set<String> = []) -> [String] {
+            build([sharedDrive("Personal")], statuses: ["Personal": .connected], dismissed: dismissed,
+                  finderFailures: failing ? ["Personal": failure] : [:], finderTips: [tip]).suggestions.map(\.id)
+        }
+        #expect(ids(failing: false) == ["tip", "sharedid:Personal"])
+        #expect(ids(failing: true) == ["finderfail:Personal::", "tip"])
+        #expect(ids(failing: false, dismissed: ["tip"]) == ["sharedid:Personal"])
     }
 
     // MARK: Activity

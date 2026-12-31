@@ -24,6 +24,7 @@ struct HomeView: View {
     @Environment(BackupScheduler.self) private var backupScheduler
     /// Optional: previews and tests host Home without one.
     @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
+    private var finderTips = FinderTips()
 
     @State private var reconnecting: CloudSummary.Row?
     @State private var settingUpClientID: CloudSummary.Row?
@@ -35,7 +36,8 @@ struct HomeView: View {
         CloudSummaryBuilder.live(remotes: remotes, status: statusService, transfers: transferStore,
                                  providers: providers, settings: settings, daemon: daemon,
                                  backups: backupStore, runner: backupRunner, scheduler: backupScheduler,
-                                 finderFailures: fileProviderBridge.addFailures.shown(hidden: settings.disabledFileProviderDomains))
+                                 finderFailures: fileProviderBridge.addFailures.shown(hidden: settings.disabledFileProviderDomains),
+                                 finderTips: finderTips.due(for: remotes.map(\.name)))
     }
 
     var body: some View {
@@ -128,6 +130,7 @@ struct HomeView: View {
         case .notInFinder(let row), .finderUnavailable(let row, _, _): Task { await showInFinder(row.name) }
         case .backup(let note): router.pending = .backups(note.jobID)
         case .sharedGoogleID(let row): settingUpClientID = row
+        case .finderTip(let tip): router.pending = .finder(tip.cloud)
         }
     }
 

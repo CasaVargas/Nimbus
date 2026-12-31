@@ -464,6 +464,7 @@ struct SuggestionView: View {
         case .finderUnavailable(let row, _, _): String(localized: "\(row.name) isn't in Finder", comment: "Home suggestion title: showing it there failed. The text is the name of a cloud.")
         case .backup(let note): note.sentence
         case .sharedGoogleID(let row): String(localized: "\(row.name) uses a shared Google sign-in", comment: "Home suggestion title. The text is the name of a cloud.")
+        case .finderTip(let tip): tip.title
         }
     }
 
@@ -489,6 +490,7 @@ struct SuggestionView: View {
             }
         case .sharedGoogleID:
             String(localized: "Google limits it, which makes folders slow to open or time out, and it stops working during 2026. Set up your own in a few minutes.", comment: "Home suggestion text. It is the shared Google sign-in a cloud uses.")
+        case .finderTip(let tip): tip.message
         }
     }
 
@@ -499,6 +501,7 @@ struct SuggestionView: View {
         case .finderUnavailable: String(localized: "Try Again")
         case .backup: String(localized: "Open Backups")
         case .sharedGoogleID: String(localized: "Set Up…", comment: "Button that opens the steps for setting up the person's own Google sign-in. A verb.")
+        case .finderTip(let tip): String(localized: "Open \(tip.cloud)", comment: "Button on a Home suggestion. The text is the name of a cloud.")
         }
     }
 }

@@ -149,6 +149,9 @@ struct ContentView: View {
         case .transfers(let name):
             requestedVolumeTab = .transfers
             selection = .remote(name)
+        case .finder(let name):
+            requestedVolumeTab = .finder
+            selection = .remote(name)
         case .signIn(let name):
             selection = .home
             pendingSignIn = name

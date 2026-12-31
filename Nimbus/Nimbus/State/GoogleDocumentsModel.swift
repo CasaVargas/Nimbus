@@ -41,6 +41,16 @@ final class GoogleDocumentsModel {
         mode(cloud).map { running?.cloud == cloud ? running?.target ?? $0 : $0 }
     }
 
+    /// Home's tip that there are links, about the first of `clouds` still on
+    /// copies. One id for all of them: dismissed, it stays away.
+    func tip(for clouds: [String]) -> CloudSummary.FinderTip? {
+        guard let cloud = clouds.first(where: { shown(for: $0) == .copies }) else { return nil }
+        return .init(id: "gdoclinks", cloud: cloud,
+                     title: String(localized: "Google documents can show as links in Finder", comment: "Home suggestion title."),
+                     message: String(localized: "Links open in your browser and are always up to date. \(cloud) still shows copies.",
+                                     comment: "Home suggestion text, about Google documents in Finder. The text is the cloud's name."))
+    }
+
     /// Starts the switch, one at a time, and returns what to report if it
     /// fails. `running` is set at once: the menu would otherwise show the old
     /// value between the question closing and the switch beginning.

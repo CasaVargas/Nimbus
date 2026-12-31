@@ -16,6 +16,8 @@ final class AppRouter {
         /// item named `select` selected in it when set (Show Destination).
         case browse(cloud: String, path: String, select: String? = nil)
         case transfers(String)
+        /// A cloud's Finder tab.
+        case finder(String)
         case signIn(String)
         case addCloud
         /// The Backups screen, scrolled to a job when there is one.
