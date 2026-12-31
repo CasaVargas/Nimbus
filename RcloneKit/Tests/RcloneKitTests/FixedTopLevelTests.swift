@@ -67,56 +67,86 @@ struct FixedTopLevelTests {
         return RcloneClient(port: 5572, session: URLSession(configuration: config))
     }
 
+    /// `hasFixedTopLevel` for `fs`, checked to be the same asked of rclone
+    /// and answered from the loaded configs.
+    private func hasFixedTopLevel(
+        _ fs: String, configs: [String: String], sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws -> Bool {
+        let asked = try await client(configs: configs).hasFixedTopLevel(fs: fs)
+        let remotes = try configs.map { name, json in
+            let config = try JSONDecoder().decode([String: String].self, from: Data(json.utf8))
+            return Remote(name: name, type: config["type"] ?? "unknown", config: config)
+        }
+        let loaded = await RcloneClient.hasFixedTopLevel(fs: fs, remotes: remotes)
+        #expect(loaded == asked, sourceLocation: sourceLocation)
+        return asked
+    }
+
     @Test func combineRemoteAtRootIsTrue() async throws {
-        let client = client(configs: ["clouds": #"{"type": "combine"}"#])
-        #expect(try await client.hasFixedTopLevel(fs: "clouds:"))
+        let configs = ["clouds": #"{"type": "combine"}"#]
+        #expect(try await hasFixedTopLevel("clouds:", configs: configs))
     }
 
     @Test func combineRemoteSubpathIsFalse() async throws {
-        let client = client(configs: ["clouds": #"{"type": "combine"}"#])
-        #expect(try await !client.hasFixedTopLevel(fs: "clouds:gdrive"))
+        let configs = ["clouds": #"{"type": "combine"}"#]
+        #expect(try await !hasFixedTopLevel("clouds:gdrive", configs: configs))
     }
 
     @Test func aliasToCombineRootIsTrue() async throws {
-        let client = client(configs: [
+        let configs = [
             "x": #"{"type": "alias", "remote": "clouds:"}"#,
             "clouds": #"{"type": "combine"}"#,
-        ])
-        #expect(try await client.hasFixedTopLevel(fs: "x:"))
+        ]
+        #expect(try await hasFixedTopLevel("x:", configs: configs))
     }
 
     @Test func aliasToCombineSubpathIsFalse() async throws {
-        let client = client(configs: [
+        let configs = [
             "y": #"{"type": "alias", "remote": "clouds:gdrive"}"#,
             "clouds": #"{"type": "combine"}"#,
-        ])
-        #expect(try await !client.hasFixedTopLevel(fs: "y:"))
+        ]
+        #expect(try await !hasFixedTopLevel("y:", configs: configs))
     }
 
     @Test func cryptOverCombineRootIsTrue() async throws {
-        let client = client(configs: [
+        let configs = [
             "vault": #"{"type": "crypt", "remote": "clouds:"}"#,
             "clouds": #"{"type": "combine"}"#,
-        ])
-        #expect(try await client.hasFixedTopLevel(fs: "vault:"))
+        ]
+        #expect(try await hasFixedTopLevel("vault:", configs: configs))
     }
 
     @Test func nonCombineRemoteIsFalse() async throws {
-        let client = client(configs: ["gdrive": #"{"type": "drive"}"#])
-        #expect(try await !client.hasFixedTopLevel(fs: "gdrive:"))
+        let configs = ["gdrive": #"{"type": "drive"}"#]
+        #expect(try await !hasFixedTopLevel("gdrive:", configs: configs))
+    }
+
+    @Test func combineWithARootFolderIsFalse() async throws {
+        let configs = ["clouds": #"{"type": "combine", "root_folder_id": "abc"}"#]
+        #expect(try await !hasFixedTopLevel("clouds:", configs: configs))
     }
 
     @Test func unknownRemoteIsFalse() async throws {
-        let client = client(configs: [:])
-        #expect(try await !client.hasFixedTopLevel(fs: "missing:"))
+        let configs: [String: String] = [:]
+        #expect(try await !hasFixedTopLevel("missing:", configs: configs))
+    }
+
+    /// Listed, but with no saved config: a cloud set through the environment.
+    @Test func remoteWithoutAConfigIsFalse() async throws {
+        #expect(try await !hasFixedTopLevel("env:", configs: ["env": "{}"]))
+    }
+
+    @Test func aliasToAMissingRemoteIsFalse() async throws {
+        let configs = ["x": #"{"type": "alias", "remote": "gone:"}"#]
+        #expect(try await !hasFixedTopLevel("x:", configs: configs))
     }
 
     @Test func wrapperCycleTerminatesAndIsFalse() async throws {
-        let client = client(configs: [
+        let configs = [
             "a": #"{"type": "alias", "remote": "b:"}"#,
             "b": #"{"type": "alias", "remote": "a:"}"#,
-        ])
-        #expect(try await !client.hasFixedTopLevel(fs: "a:"))
+        ]
+        #expect(try await !hasFixedTopLevel("a:", configs: configs))
     }
 
     @Test func configGetErrorPropagates() async {
@@ -130,11 +160,12 @@ struct FixedTopLevelTests {
     /// A hop whose target has connection-string params stops every config
     /// walk with nil, as on main (`config/get` of `comb,x=y` found nothing).
     @Test func aliasToCombineWithParamsStops() async throws {
-        let client = client(configs: [
+        let configs = [
             "myalias": #"{"type": "alias", "remote": "comb,x=y:"}"#,
             "comb": #"{"type": "combine", "upstreams": "a=gdrive:"}"#,
-        ])
-        #expect(try await !client.hasFixedTopLevel(fs: "myalias:"))
+        ]
+        let client = client(configs: configs)
+        #expect(try await !hasFixedTopLevel("myalias:", configs: configs))
         #expect(try await client.combineUpstreams(fs: "myalias:") == nil)
         #expect(try await client.dataLocation(ofFs: "myalias:") == nil)
     }
