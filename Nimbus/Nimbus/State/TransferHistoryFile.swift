@@ -87,7 +87,7 @@ struct TransferHistoryFile: TransferHistoryPersisting {
     private static let readableVersions: Set<Int> = [1, 2, 3, 4]
     private let url: URL
 
-    init(url: URL = Self.defaultURL) {
+    init(url: URL = Self.defaultURL()) {
         self.url = url
     }
 
@@ -150,7 +150,14 @@ struct TransferHistoryFile: TransferHistoryPersisting {
         return records.contains { $0.backupID != nil || $0.origin == .backup } ? 2 : 1
     }
 
-    private static var defaultURL: URL {
+    /// The user's own history, or a fresh temporary file in a process that only
+    /// hosts tests or previews: those share the Mac with the installed app.
+    static func defaultURL(context: LaunchContext = .current) -> URL {
+        guard context.managesSystemProcesses else {
+            return FileManager.default.temporaryDirectory
+                .appendingPathComponent("Nimbus-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+                .appendingPathComponent("transfer-history-\(UUID().uuidString).json")
+        }
         let applicationSupport = FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
