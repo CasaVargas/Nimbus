@@ -29,6 +29,7 @@ private struct CloudsInFinderSection: View {
     @Environment(FileProviderBridge.self) private var bridge: FileProviderBridge?
     @Environment(MountConfigStore.self) private var mountConfigs: MountConfigStore?
     @Environment(FinderModeModel.self) private var finderMode: FinderModeModel?
+    @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
 
     @State private var remotes: [Remote]?
     @State private var adding: String?
@@ -61,6 +62,8 @@ private struct CloudsInFinderSection: View {
             }
         }
         .task(id: daemon.status) { await load() }
+        // Clouds were added, removed or read again while this is open.
+        .onChange(of: monitor?.capabilitiesRevision) { Task { await load() } }
         .alert(
             "Couldn't update Finder",
             isPresented: Binding(get: { finderError != nil }, set: { if !$0 { finderError = nil } }),

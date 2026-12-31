@@ -5,7 +5,7 @@ import SwiftUI
 /// so the other window stays out of it.
 struct GoogleDocumentsMenu: View {
     let cloud: String
-    @Environment(RcloneDaemon.self) private var daemon
+    @Environment(CloudMonitor.self) private var monitor: CloudMonitor?
     @Environment(GoogleDocumentsModel.self) private var model: GoogleDocumentsModel?
 
     /// Picked, waiting for the question's answer.
@@ -14,8 +14,8 @@ struct GoogleDocumentsMenu: View {
     @State private var report: FinderModeModel.Report?
 
     var body: some View {
-        // Read so that the mode is looked up again once rclone connects.
-        let _ = daemon.status
+        // Read so that the mode is looked up again after each load of the clouds.
+        let _ = monitor?.capabilitiesRevision
         if let model, let mode = model.shown(for: cloud) {
             HStack(spacing: DesignSystem.Spacing.s) {
                 Picker(selection: Binding(get: { asking ?? mode }, set: { asking = $0 == mode ? nil : $0 })) {

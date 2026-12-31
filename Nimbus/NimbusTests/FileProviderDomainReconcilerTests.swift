@@ -317,4 +317,18 @@ struct FileProviderDomainReconcilerTests {
         #expect(saved.known == ["old"])
         #expect(saved.pendingStale == ["old": .distantPast])
     }
+
+    @Test func existingCloudsAreTheKnownAndTheRegisteredOnes() {
+        #expect(FileProviderDomainReconciler.existing(known: ["hidden", "a"], registered: ["a", "b"])
+            == ["hidden", "a", "b"])
+    }
+
+    @Test func existingCloudsBeforeTheFirstRunAreTheRegisteredOnes() {
+        #expect(FileProviderDomainReconciler.existing(known: nil, registered: ["a"]) == ["a"])
+        #expect(FileProviderDomainReconciler.existing(known: nil, registered: []).isEmpty)
+    }
+
+    @Test func theOneLocationIsNotAnExistingCloud() {
+        #expect(FileProviderDomainReconciler.existing(known: ["a"], registered: [OneLocation.domain]) == ["a"])
+    }
 }
