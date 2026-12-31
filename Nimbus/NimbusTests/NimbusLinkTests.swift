@@ -42,6 +42,17 @@ struct NimbusLinkTests {
         #expect(NimbusLink(url: url) == NimbusLink(remote: "gdrive", path: "foo"))
     }
 
+    @Test func anExportLinkRoundTripsAndIsNotAShowLink() throws {
+        let link = NimbusLink(remote: "My Drive", path: "Plans/Q1 plan.webloc", action: .export)
+        #expect(link.url.absoluteString == "nimbus://export/My%20Drive:Plans/Q1%20plan.webloc")
+        let parsed = try #require(NimbusLink(url: link.url))
+        #expect(parsed == link)
+        #expect(parsed.route == .export(link))
+        let shown = NimbusLink(remote: link.remote, path: link.path)
+        #expect(shown != link)
+        #expect(shown.route == .show(shown))
+    }
+
     @Test func refuses() throws {
         let refused = [
             "nimbus://send?inbox=x",
@@ -58,6 +69,9 @@ struct NimbusLinkTests {
             "nimbus://show/gdrive:../x",
             "nimbus://show/gdrive:a/../../b",
             "nimbus://show/gdrive:a%2F..%2Fb",
+            "nimbus://export/:s3,env_auth=true:bucket/x",
+            "nimbus://export/gdrive:../x",
+            "nimbus://export/gdrive:a?format=pdf",
             "http://show/gdrive:a",
             "nimbus:gdrive:a",
         ]

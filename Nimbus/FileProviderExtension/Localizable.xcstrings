@@ -54,6 +54,10 @@
         }
       }
     },
+    "Export As…" : {
+      "comment" : "Finder context menu action (NSExtensionFileProviderActionName in project.yml): saves an online document as a file in a format the user picks, such as PDF or Word. A verb.",
+      "extractionState" : "manual"
+    },
     "Failed to decode response: %@" : {
       "comment" : "Error text. The text is the technical detail from the decoder, shown as it is.",
       "localizations" : {

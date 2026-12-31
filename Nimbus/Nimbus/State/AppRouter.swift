@@ -27,6 +27,8 @@ final class AppRouter {
         /// A `nimbus://show/…` link. Once the clouds are loaded the window
         /// resolves it to a `.browse`.
         case show(NimbusLink)
+        /// A `nimbus://export/…` link: Export As… for a document in Finder.
+        case export(NimbusLink)
     }
 
     var pending: Route?

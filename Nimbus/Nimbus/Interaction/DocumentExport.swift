@@ -1,13 +1,16 @@
 import AppKit
+import FileProvider
 import Observation
 import RcloneKit
 
-/// Export As… in the browser: checks the document, asks where to save it and
-/// in which format, then starts the export as a transfer. Only Google
-/// documents offer it so far (`ServiceDocument.offersExport`).
+/// Export As… in the browser and Finder: checks the document, asks where to
+/// save it and in which format, then starts the export as a transfer. Only
+/// Google documents offer it so far (`ServiceDocument.offersExport`).
 @MainActor
 @Observable
 final class DocumentExport {
+    static let failureTitle = String(localized: "Couldn't Export", comment: "Title of the alert shown when Export As… fails to save a Google document as a file.")
+
     /// From checking the document until its transfer starts; another export
     /// meanwhile is ignored.
     private(set) var isRunning = false
@@ -26,5 +29,27 @@ final class DocumentExport {
         isPreparing = false
         guard let (format, url) = await ExportSavePanel.run(prepared: prepared, window: window) else { return }
         try await exporter.export(prepared, as: format, to: url)
+    }
+
+    /// Exports the document `link` names by its path in Finder, where it can
+    /// have another name than in the browser, and shows an alert if it can't.
+    func run(_ link: NimbusLink, transferStore: TransferStore, client: RcloneClient) async {
+        guard !isRunning else { return }
+        let window = NSApp.mainWindow
+        do {
+            let finder = try DomainFS.resolvedFinder(client: client, remoteName: link.remote)
+            let md5Requested = finder.router.routing(link.path).leaf.requestsMD5
+            guard let file = try await finder.item(link.path),
+                  let document = ServiceDocument.resolve(file, router: finder.router, md5Requested: md5Requested)
+            else { throw NSFileProviderError(.noSuchItem) }
+            try await run(
+                file, document: document, router: DomainFS.plain(client: client, remoteName: link.remote).router,
+                transferStore: transferStore, client: client, window: window)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = Self.failureTitle
+            alert.informativeText = NimbusError.classify(error).message
+            alert.runModal()
+        }
     }
 }

@@ -1651,6 +1651,11 @@ extension FileProviderExtension: NSFileProviderCustomAction {
                                                             rclone: rclone, logger: logger)
             }
         }
+        if ExportDocumentAction.handles(actionIdentifier) {
+            return runAction(actionIdentifier, completionHandler) {
+                try ExportDocumentAction.perform(items: itemIdentifiers, remoteName: remoteName)
+            }
+        }
         guard KeepDownloadedAction.handles(actionIdentifier) else {
             completionHandler(CocoaError(.featureUnsupported))
             return Progress(totalUnitCount: 1)

@@ -282,7 +282,7 @@ struct NimbusApp: App {
     private func installURLHandlers() {
         let router = router
         appDelegate.servicesProvider.onSend = { router.present(.send($0)) }
-        appDelegate.onNimbusLink = { router.present(.show($0)) }
+        appDelegate.onNimbusLink = { router.present($0.route) }
         appDelegate.onReopen = { router.reopen() }
     }
 

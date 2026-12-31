@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var clickBuffer = EarlyEventBuffer<UUID?>()
 
-    /// Shows a `nimbus://show/…` link's item in the browser.
+    /// Does what a `NimbusLink` asks for.
     var onNimbusLink: (@MainActor (NimbusLink) -> Void)? {
         didSet {
             guard let handler = onNimbusLink else { return }
@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         // The share extension's hand-off (`nimbus://send?inbox=…`) and
-        // `nimbus://show/…` links. Taken as an Apple Event, before SwiftUI
+        // `NimbusLink`s. Taken as an Apple Event, before SwiftUI
         // sees it, so routing goes through AppRouter instead of SwiftUI
         // opening the window by itself.
         NSAppleEventManager.shared().setEventHandler(
