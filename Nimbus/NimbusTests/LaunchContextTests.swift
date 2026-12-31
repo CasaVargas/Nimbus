@@ -85,4 +85,16 @@ struct LaunchContextTests {
         // Each store gets its own file, so one test's mounts never reach another's.
         #expect(MountConfigStore.defaultURL() != MountConfigStore.defaultURL())
     }
+
+    /// The transfer history used to be the user's own file in a test host, so
+    /// the restic tests listed a made-up restore in the installed app.
+    @Test func transferHistoryStaysOutOfRealDataInATestHost() {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].path
+        #expect(TransferHistoryFile.defaultURL(context: .normal).path == support + "/Nimbus/transfer-history-v1.json")
+        for url in [TransferHistoryFile.defaultURL(), TransferHistoryFile.defaultURL(context: .previewHost)] {
+            #expect(!url.path.hasPrefix(support))
+            #expect(url.path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        }
+        #expect(TransferHistoryFile.defaultURL() != TransferHistoryFile.defaultURL())
+    }
 }
