@@ -44,11 +44,11 @@ a Drive.
    - *Links* shows every Google document as a read-only `.webloc` file,
      "Report.webloc" for the Doc "Report". Double-clicking it opens the
      document in the default browser.
-   - The choice shows in Settings > Finder as a pop-up menu, "Google
-     documents: Links / Copies", under the cloud's name on each row that is
-     in Finder and reaches a Drive. Other rows show nothing. It stays apart
-     from Show in Finder: taking a cloud out of Finder stays on the cloud's
-     own page, and the choice means nothing while the cloud isn't shown.
+   - The choice is a pop-up menu, "Google documents: Links / Copies", in the
+     Finder tab of the cloud's own page, under Show in Finder, and in
+     Settings > Finder, under the cloud's name. It shows only for a cloud
+     that is in Finder and reaches a Drive: the choice means nothing while
+     the cloud isn't shown.
      Picking the other value asks for confirmation (decision 4).
 2. **The default keeps what people have.** At the update, each location that
    is in Finder and reaches a Drive is recorded as *copies*. Every other
@@ -264,9 +264,8 @@ Downloaded and Copy Path from the browser in a *links* location.
 
 ### 2c: links in Finder
 
-Decisions 1 to 4 and decision 7 in Finder: the Settings > Finder menu, the
-switch, the update record and the default for new locations, the tip, and
-Export As… in Finder.
+Decisions 1 to 4 and decision 7 in Finder: the menu, the switch, the update
+record and the default for new locations, the tip, and Export As… in Finder.
 
 Unit tests: which locations the record marks *copies*; entries added and
 removed with locations; the switch's refusal, pin moves and store cleanup;

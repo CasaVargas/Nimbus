@@ -6605,6 +6605,9 @@
     "Another program is using this repository. Try again when it has finished." : {
       "comment" : "Error. A repository is a folder of backups made with restic."
     },
+    "Any downloaded copies of them are removed. The documents stay in Google Drive. Finder reloads this cloud." : {
+      "comment" : "In the question before showing Google documents in Finder as links."
+    },
     "Anyone with the link can open it." : {
       "localizations" : {
         "de" : {
@@ -9364,6 +9367,9 @@
         }
       }
     },
+    "Copies" : {
+      "comment" : "Choice in the Google documents menu in Settings > Finder: they show in Finder as read-only files, such as Word documents."
+    },
     "Copies and moves between clouds show up here." : {
       "comment" : "Text in place of Home's recent activity. Copies and moves are nouns.",
       "localizations" : {
@@ -10513,6 +10519,9 @@
           }
         }
       }
+    },
+    "Couldn't change how Google documents show" : {
+      "comment" : "Title of an alert: switching Google documents in Finder between links and copies failed."
     },
     "Couldn't change this: %@" : {
       "comment" : "Why keeping a file on this Mac failed. The text is the reason.",
@@ -13593,6 +13602,9 @@
         }
       }
     },
+    "Finder can't reload %@ right now. Nothing was changed." : {
+      "comment" : "Alert after changing how Google documents show in Finder failed. The text is the cloud's name."
+    },
     "Finder change records" : {
       "comment" : "Label in Settings: what Nimbus remembers Finder has already seen of each folder.",
       "localizations" : {
@@ -14274,6 +14286,12 @@
           }
         }
       }
+    },
+    "Google documents" : {
+      "comment" : "Label of a menu in Settings > Finder. After it come: Links or Copies."
+    },
+    "Google documents in %@" : {
+      "comment" : "VoiceOver label of a menu in Settings > Finder: Links or Copies. The text is the cloud's name."
     },
     "Google doesn't offer %@ for “%@”. Choose another format." : {
       "comment" : "Error when Google refuses one export format for a document. The first placeholder is the name of a file format such as PDF (.pdf), the second the document's name.",
@@ -15776,6 +15794,9 @@
         }
       }
     },
+    "Links" : {
+      "comment" : "Choice in the Google documents menu in Settings > Finder: they show in Finder as links that open in the browser."
+    },
     "Loading clouds…" : {
       "comment" : "Status while Settings > Finder reads the list of clouds.",
       "localizations" : {
@@ -17069,6 +17090,9 @@
         }
       }
     },
+    "Nimbus couldn't reach %@. Nothing was changed." : {
+      "comment" : "Alert after changing how Google documents show in Finder failed. The text is the cloud's name."
+    },
     "Nimbus couldn't read its Finder change records." : {
       "localizations" : {
         "de" : {
@@ -17149,6 +17173,9 @@
           }
         }
       }
+    },
+    "Nimbus couldn't save the change. Finder shows Google documents as before." : {
+      "comment" : "Alert after changing how Google documents show in Finder failed."
     },
     "Nimbus couldn't start its rclone engine. Open Nimbus to see what's wrong." : {
       "localizations" : {
@@ -22052,6 +22079,12 @@
         }
       }
     },
+    "Show Google documents in %@ as copies?" : {
+      "comment" : "Title of the question before switching. The text is the cloud's name."
+    },
+    "Show Google documents in %@ as links?" : {
+      "comment" : "Title of the question before switching. The text is the cloud's name."
+    },
     "Show History" : {
       "localizations" : {
         "de" : {
@@ -23837,6 +23870,9 @@
         }
       }
     },
+    "Switch" : {
+      "comment" : "Button that confirms showing Google documents in Finder as links, or as copies."
+    },
     "Sync" : {
       "comment" : "Mode of the Copy Between Clouds screen: make two places the same",
       "localizations" : {
@@ -24943,6 +24979,9 @@
           }
         }
       }
+    },
+    "They show as read-only files. Finder reloads this cloud." : {
+      "comment" : "In the question before showing Google documents in Finder as copies."
     },
     "This Mac" : {
       "localizations" : {

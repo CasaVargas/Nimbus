@@ -182,6 +182,7 @@ struct MountsView: View {
                             expandedID = expandedID == config.id ? nil : config.id
                         }
                     }
+                    .finderOptions(for: config)
                     if expandedID == config.id {
                         MountInspector(
                             config: config,

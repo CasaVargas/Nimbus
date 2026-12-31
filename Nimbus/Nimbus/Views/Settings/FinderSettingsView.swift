@@ -48,6 +48,7 @@ private struct CloudsInFinderSection: View {
                 } else {
                     ForEach(remotes, id: \.name) { remote in
                         row(for: remote)
+                            .finderOptions(for: remote.name)
                     }
                 }
             } else {
