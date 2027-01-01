@@ -178,6 +178,21 @@ struct GoogleExporterTests {
         #expect(transfers.transfers.first?.srcFs == "gdrive:Folder/Report.docx")
     }
 
+    /// Finder's Export As…: Finder lists the document as a link.
+    @Test func aDocumentListedAsALinkIsExportedInItsOwnFormats() async throws {
+        let exporter = exporter()
+        let link = Self.file("Folder/Report.webloc", mimeType: "application/x-link-webloc")
+        rclone.found = Self.file("Folder/Report.webloc", mimeType: "application/x-link-webloc", metadata: Self.document)
+        let prepared = try await exporter.prepare(file: link, document: Self.serviceDocument(link))
+        #expect(prepared.formats == GoogleExport.formats(for: .docs))
+        #expect(prepared.title == "Report")
+        #expect(try parsed(try #require(rclone.stats.first).fs).params["export_formats"] == "webloc")
+
+        rclone.found = Self.file("Folder/Report.docx")
+        try await exporter.export(prepared, as: prepared.initial, to: URL(filePath: "/tmp/Report.docx"))
+        #expect(rclone.copies.first?.srcRemote == "Folder/Report.docx")
+    }
+
     @Test func exportRequestIgnoresTimes() async throws {
         let exporter = exporter()
         let prepared = try await prepared(exporter)

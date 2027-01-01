@@ -17,6 +17,8 @@ struct ContentView: View {
     @State private var pendingBackupDraft: BackupJob?
     /// A backup a notification asked to open on.
     @State private var backupFocus: UUID?
+    /// Finder's Export As….
+    @State private var documentExport = DocumentExport()
     /// Toolbar search text. Any non-blank text puts search results in the
     /// detail pane; clearing it brings back the previous screen.
     @State private var searchText = ""
@@ -133,7 +135,7 @@ struct ContentView: View {
         guard let route = router.take(where: { route in
             switch route {
             case .addCloud: false
-            case .show: monitor.hasLoaded
+            case .show, .export: monitor.hasLoaded
             default: true
             }
         }) else { return }
@@ -168,6 +170,13 @@ struct ContentView: View {
                     try await client.item(fs: "\(link.remote):", remote: $0)?.isDir
                 }
                 if let route { router.pending = route }
+            }
+        case .export(let link):
+            guard remotes.contains(where: { $0.name == link.remote }) else { return }
+            Task {
+                // Without the engine the export says that the cloud can't be reached.
+                try? await IntentServices.current?.waitForDaemon()
+                await documentExport.run(link, transferStore: transferStore, client: daemon.client)
             }
         case .addCloud:
             break

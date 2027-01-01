@@ -739,12 +739,10 @@ struct BrowserView: View {
                     file, document: document, router: router,
                     transferStore: transferStore, client: daemon.client, window: window)
             } catch {
-                actionError = ActionError(title: Self.exportFailureTitle, message: NimbusError.classify(error).message)
+                actionError = ActionError(title: DocumentExport.failureTitle, message: NimbusError.classify(error).message)
             }
         }
     }
-
-    private static let exportFailureTitle = String(localized: "Couldn't Export", comment: "Title of the alert shown when Export As… fails to save a Google document as a file.")
 
     static func panelMessage(for files: [FileItem]) -> String {
         if files.count == 1, let file = files.first {

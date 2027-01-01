@@ -179,6 +179,9 @@ targets:
             - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.open.googleDrive
               NSExtensionFileProviderActionName: Open in Google Drive
               NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDrive').@count == 1"
+            - NSExtensionFileProviderActionIdentifier: app.casavargas.nimbus.exportAs
+              NSExtensionFileProviderActionName: Export As…
+              NSExtensionFileProviderActionActivationRule: "fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDrive' AND $item.filename ENDSWITH '.webloc').@count == 1"
           # Nimbus's own Finder badges (#71). Finder shows only the first
           # Badge an item returns; ItemBadges orders them. System badge
           # images, so no assets ship.

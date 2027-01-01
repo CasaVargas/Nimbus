@@ -91,6 +91,14 @@
 				<key>NSExtensionFileProviderActionName</key>
 				<string>Open in Google Drive</string>
 			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>fileproviderItems.@count == 1 AND SUBQUERY(fileproviderItems, $item, $item.userInfo.serviceKind == 'googleDrive' AND $item.filename ENDSWITH '.webloc').@count == 1</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>app.casavargas.nimbus.exportAs</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Export As…</string>
+			</dict>
 		</array>
 		<key>NSExtensionFileProviderAllowsExternalVolumes</key>
 		<true/>
